@@ -1,0 +1,596 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+namespace CivilizationSim.World
+{
+public class WorldGenerator : MonoBehaviour
+{
+    [Header("Map")]
+    [SerializeField] private Tilemap targetTilemap;
+    [SerializeField] private Vector3Int origin = Vector3Int.zero;
+    [SerializeField, Min(1)] private int width = 100;
+    [SerializeField, Min(1)] private int height = 100;
+    [SerializeField] private int seed = 12345;
+    [SerializeField] private bool generateOnStart = true;
+    [SerializeField] private bool clearBeforeGenerate = true;
+
+    [Header("Terrain")]
+    [SerializeField, Min(0.01f)] private float elevationScale = 5f;
+    [SerializeField, Range(0f, 1f)] private float waterLevel = 0.36f;
+    [SerializeField, Range(0f, 1f)] private float hillLevel = 0.65f;
+    [SerializeField, Range(0f, 1f)] private float mountainLevel = 0.82f;
+    [SerializeField, Range(0f, 1f)] private float forestLevel = 0.64f;
+    [SerializeField, Min(0.01f)] private float forestScale = 8f;
+    [SerializeField, Min(0)] private int riverCount = 4;
+
+    [Header("Tile Assets")]
+    [SerializeField] private TileBase plainTile = null;
+    [SerializeField] private TileBase forestTile = null;
+    [SerializeField] private TileBase hillTile = null;
+    [SerializeField] private TileBase mountainTile = null;
+    [SerializeField] private TileBase waterTile = null;
+    [SerializeField] private TileBase riverTile = null;
+    [SerializeField] private TileBase coastTile = null;
+
+    private TileType[] generatedTiles = Array.Empty<TileType>();
+    private TileData[] generatedTileData = Array.Empty<TileData>();
+
+    public int Width => width;
+    public int Height => height;
+    public int Seed => seed;
+    public bool HasGeneratedWorld => generatedTileData != null && generatedTileData.Length > 0;
+    public IReadOnlyList<TileData> Tiles => generatedTileData;
+
+    private void Reset()
+    {
+        targetTilemap = GetComponent<Tilemap>();
+    }
+
+    private void OnValidate()
+    {
+        ClampSettings();
+    }
+
+    private void ClampSettings()
+    {
+        width = Mathf.Max(1, width);
+        height = Mathf.Max(1, height);
+        elevationScale = Mathf.Max(0.01f, elevationScale);
+        forestScale = Mathf.Max(0.01f, forestScale);
+        riverCount = Mathf.Max(0, riverCount);
+
+        waterLevel = Mathf.Clamp(waterLevel, 0f, 0.98f);
+        hillLevel = Mathf.Clamp(hillLevel, waterLevel + 0.01f, 0.99f);
+        mountainLevel = Mathf.Clamp(mountainLevel, hillLevel + 0.01f, 1f);
+    }
+
+    private void Start()
+    {
+        if (generateOnStart)
+        {
+            Generate();
+        }
+    }
+
+    [ContextMenu("Generate World")]
+    public void Generate()
+    {
+        ClampSettings();
+
+        if (targetTilemap == null)
+        {
+            targetTilemap = GetComponent<Tilemap>();
+        }
+
+        if (targetTilemap == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} needs a Tilemap reference.", this);
+            return;
+        }
+
+        WarnForMissingTileAssets();
+
+        generatedTiles = BuildTileTypes();
+        generatedTileData = BuildTileData(generatedTiles);
+        PaintTilemap(generatedTiles);
+    }
+
+    public TileType GetTileType(int x, int y)
+    {
+        if (generatedTiles == null || generatedTiles.Length == 0)
+        {
+            throw new InvalidOperationException("Generate the world before reading tile data.");
+        }
+
+        if (!IsInside(x, y))
+        {
+            throw new ArgumentOutOfRangeException($"Tile position ({x}, {y}) is outside the generated world.");
+        }
+
+        return generatedTiles[ToIndex(x, y)];
+    }
+
+    public TileData GetTileData(int x, int y)
+    {
+        if (!HasGeneratedWorld)
+        {
+            throw new InvalidOperationException("Generate the world before reading tile data.");
+        }
+
+        if (!IsInside(x, y))
+        {
+            throw new ArgumentOutOfRangeException($"Tile position ({x}, {y}) is outside the generated world.");
+        }
+
+        return generatedTileData[ToIndex(x, y)];
+    }
+
+    public bool TryGetTileData(Vector2Int position, out TileData tileData)
+    {
+        tileData = null;
+
+        if (!HasGeneratedWorld || !IsInside(position.x, position.y))
+        {
+            return false;
+        }
+
+        tileData = generatedTileData[ToIndex(position.x, position.y)];
+        return true;
+    }
+
+    public bool IsWalkable(Vector2Int position)
+    {
+        return TryGetTileData(position, out TileData tileData) && tileData.IsWalkable;
+    }
+
+    private TileType[] BuildTileTypes()
+    {
+        TileType[] tileTypes = new TileType[width * height];
+        float[] elevations = new float[width * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int index = ToIndex(x, y);
+                float elevation = SampleElevation(x, y);
+                elevations[index] = elevation;
+                tileTypes[index] = ClassifyTerrain(elevation);
+            }
+        }
+
+        AddRivers(tileTypes, elevations);
+        AddCoasts(tileTypes);
+        AddForests(tileTypes);
+
+        return tileTypes;
+    }
+
+    private TileData[] BuildTileData(TileType[] tileTypes)
+    {
+        TileData[] tileData = new TileData[tileTypes.Length];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int index = ToIndex(x, y);
+                tileData[index] = new TileData(new Vector2Int(x, y), tileTypes[index]);
+            }
+        }
+
+        return tileData;
+    }
+
+    private float SampleElevation(int x, int y)
+    {
+        float nx = width <= 1 ? 0f : (float)x / (width - 1);
+        float ny = height <= 1 ? 0f : (float)y / (height - 1);
+
+        float baseNoise = FractalNoise(nx * elevationScale, ny * elevationScale, seed, 5, 0.5f);
+        float ridgeNoise = 1f - Mathf.Abs(FractalNoise(nx * elevationScale * 1.9f, ny * elevationScale * 1.9f, seed ^ 0x45d9f3b, 3, 0.55f) * 2f - 1f);
+        float elevation = baseNoise * 0.82f + ridgeNoise * 0.18f;
+
+        float edgeX = Mathf.Abs(nx - 0.5f) * 2f;
+        float edgeY = Mathf.Abs(ny - 0.5f) * 2f;
+        float edgeDistance = Mathf.Max(edgeX, edgeY);
+        float continentMask = Mathf.Lerp(1.08f, 0.72f, edgeDistance * edgeDistance);
+
+        return Mathf.Clamp01(elevation * continentMask);
+    }
+
+    private TileType ClassifyTerrain(float elevation)
+    {
+        if (elevation < waterLevel)
+        {
+            return TileType.Water;
+        }
+
+        if (elevation < hillLevel)
+        {
+            return TileType.Plain;
+        }
+
+        if (elevation < mountainLevel)
+        {
+            return TileType.Hill;
+        }
+
+        return TileType.Mountain;
+    }
+
+    private void AddRivers(TileType[] tileTypes, float[] elevations)
+    {
+        if (riverCount <= 0 || width < 3 || height < 3)
+        {
+            return;
+        }
+
+        System.Random random = new System.Random(seed ^ 0x5f3759df);
+
+        for (int riverIndex = 0; riverIndex < riverCount; riverIndex++)
+        {
+            Vector2Int start = FindRiverStart(tileTypes, elevations, random);
+
+            if (start.x < 0)
+            {
+                continue;
+            }
+
+            CarveRiver(start, tileTypes, elevations);
+        }
+    }
+
+    private Vector2Int FindRiverStart(TileType[] tileTypes, float[] elevations, System.Random random)
+    {
+        Vector2Int bestPosition = new Vector2Int(-1, -1);
+        float bestScore = float.MinValue;
+        int attempts = Mathf.Max(64, width * height / 2);
+
+        for (int i = 0; i < attempts; i++)
+        {
+            int x = random.Next(1, width - 1);
+            int y = random.Next(1, height - 1);
+            int index = ToIndex(x, y);
+            TileType tileType = tileTypes[index];
+
+            if (tileType != TileType.Hill && tileType != TileType.Mountain)
+            {
+                continue;
+            }
+
+            float edgePenalty = IsNearMapEdge(x, y) ? 0.2f : 0f;
+            float score = elevations[index] + (float)random.NextDouble() * 0.15f - edgePenalty;
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestPosition = new Vector2Int(x, y);
+            }
+        }
+
+        return bestPosition;
+    }
+
+    private void CarveRiver(Vector2Int start, TileType[] tileTypes, float[] elevations)
+    {
+        bool[] visited = new bool[width * height];
+        Vector2Int current = start;
+        Vector2Int previous = new Vector2Int(-1, -1);
+        int maxSteps = width + height + Mathf.Max(width, height);
+
+        for (int step = 0; step < maxSteps; step++)
+        {
+            if (!IsInside(current.x, current.y))
+            {
+                return;
+            }
+
+            int currentIndex = ToIndex(current.x, current.y);
+
+            if (tileTypes[currentIndex] == TileType.Water || visited[currentIndex])
+            {
+                return;
+            }
+
+            visited[currentIndex] = true;
+            tileTypes[currentIndex] = TileType.River;
+
+            Vector2Int next = PickNextRiverCell(current, previous, tileTypes, elevations, visited);
+
+            if (!IsInside(next.x, next.y))
+            {
+                return;
+            }
+
+            int nextIndex = ToIndex(next.x, next.y);
+
+            if (tileTypes[nextIndex] == TileType.Water)
+            {
+                return;
+            }
+
+            previous = current;
+            current = next;
+        }
+    }
+
+    private Vector2Int PickNextRiverCell(Vector2Int current, Vector2Int previous, TileType[] tileTypes, float[] elevations, bool[] visited)
+    {
+        Vector2Int best = new Vector2Int(-1, -1);
+        float bestScore = float.MaxValue;
+        float currentElevation = elevations[ToIndex(current.x, current.y)];
+        Vector2Int[] directions =
+        {
+            Vector2Int.up,
+            Vector2Int.right,
+            Vector2Int.down,
+            Vector2Int.left
+        };
+
+        for (int i = 0; i < directions.Length; i++)
+        {
+            Vector2Int next = current + directions[i];
+
+            if (!IsInside(next.x, next.y) || next == previous)
+            {
+                continue;
+            }
+
+            int nextIndex = ToIndex(next.x, next.y);
+            float score = elevations[nextIndex];
+
+            if (tileTypes[nextIndex] == TileType.Water)
+            {
+                score -= 1f;
+            }
+
+            if (elevations[nextIndex] > currentElevation)
+            {
+                score += (elevations[nextIndex] - currentElevation) * 2f + 0.12f;
+            }
+
+            if (visited[nextIndex])
+            {
+                score += 10f;
+            }
+
+            score += HashToUnit(next.x, next.y, seed ^ 0x27d4eb2d) * 0.03f;
+
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = next;
+            }
+        }
+
+        return best;
+    }
+
+    private void AddCoasts(TileType[] tileTypes)
+    {
+        TileType[] source = (TileType[])tileTypes.Clone();
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int index = ToIndex(x, y);
+
+                if (source[index] != TileType.Plain && source[index] != TileType.Hill && source[index] != TileType.Mountain)
+                {
+                    continue;
+                }
+
+                if (HasNeighborOfType(source, x, y, TileType.Water))
+                {
+                    tileTypes[index] = TileType.Coast;
+                }
+            }
+        }
+    }
+
+    private void AddForests(TileType[] tileTypes)
+    {
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int index = ToIndex(x, y);
+
+                if (tileTypes[index] != TileType.Plain && tileTypes[index] != TileType.Hill)
+                {
+                    continue;
+                }
+
+                float nx = width <= 1 ? 0f : (float)x / (width - 1);
+                float ny = height <= 1 ? 0f : (float)y / (height - 1);
+                float vegetation = FractalNoise(nx * forestScale, ny * forestScale, seed ^ 0x6c8e9cf5, 4, 0.55f);
+
+                if (vegetation >= forestLevel)
+                {
+                    tileTypes[index] = TileType.Forest;
+                }
+            }
+        }
+    }
+
+    private bool HasNeighborOfType(TileType[] tileTypes, int x, int y, TileType targetType)
+    {
+        for (int offsetY = -1; offsetY <= 1; offsetY++)
+        {
+            for (int offsetX = -1; offsetX <= 1; offsetX++)
+            {
+                if (offsetX == 0 && offsetY == 0)
+                {
+                    continue;
+                }
+
+                int neighborX = x + offsetX;
+                int neighborY = y + offsetY;
+
+                if (IsInside(neighborX, neighborY) && tileTypes[ToIndex(neighborX, neighborY)] == targetType)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void PaintTilemap(TileType[] tileTypes)
+    {
+        if (clearBeforeGenerate)
+        {
+            targetTilemap.ClearAllTiles();
+        }
+
+        TileBase[] tiles = new TileBase[tileTypes.Length];
+
+        for (int i = 0; i < tileTypes.Length; i++)
+        {
+            tiles[i] = GetTileAsset(tileTypes[i]);
+        }
+
+        BoundsInt bounds = new BoundsInt(origin.x, origin.y, origin.z, width, height, 1);
+        targetTilemap.SetTilesBlock(bounds, tiles);
+        targetTilemap.CompressBounds();
+    }
+
+    private TileBase GetTileAsset(TileType tileType)
+    {
+        switch (tileType)
+        {
+            case TileType.Plain:
+                return plainTile;
+            case TileType.Forest:
+                return forestTile != null ? forestTile : plainTile;
+            case TileType.Hill:
+                return hillTile;
+            case TileType.Mountain:
+                return mountainTile;
+            case TileType.Water:
+                return waterTile;
+            case TileType.River:
+                return riverTile;
+            case TileType.Coast:
+                return coastTile;
+            default:
+                return null;
+        }
+    }
+
+    private void WarnForMissingTileAssets()
+    {
+        if (plainTile == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} has no tile assigned for {TileType.Plain}.", this);
+        }
+
+        if (hillTile == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} has no tile assigned for {TileType.Hill}.", this);
+        }
+
+        if (forestTile == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} has no tile assigned for {TileType.Forest}; {TileType.Plain} will be used.", this);
+        }
+
+        if (mountainTile == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} has no tile assigned for {TileType.Mountain}.", this);
+        }
+
+        if (waterTile == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} has no tile assigned for {TileType.Water}.", this);
+        }
+
+        if (riverTile == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} has no tile assigned for {TileType.River}.", this);
+        }
+
+        if (coastTile == null)
+        {
+            Debug.LogWarning($"{nameof(WorldGenerator)} has no tile assigned for {TileType.Coast}.", this);
+        }
+    }
+
+    private bool IsNearMapEdge(int x, int y)
+    {
+        return x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
+    }
+
+    private bool IsInside(int x, int y)
+    {
+        return x >= 0 && y >= 0 && x < width && y < height;
+    }
+
+    private int ToIndex(int x, int y)
+    {
+        return y * width + x;
+    }
+
+    private static float FractalNoise(float x, float y, int noiseSeed, int octaves, float persistence)
+    {
+        float total = 0f;
+        float amplitude = 1f;
+        float frequency = 1f;
+        float maxValue = 0f;
+
+        for (int i = 0; i < octaves; i++)
+        {
+            total += ValueNoise(x * frequency, y * frequency, noiseSeed + i * 1013) * amplitude;
+            maxValue += amplitude;
+            amplitude *= persistence;
+            frequency *= 2f;
+        }
+
+        return maxValue <= 0f ? 0f : total / maxValue;
+    }
+
+    private static float ValueNoise(float x, float y, int noiseSeed)
+    {
+        int x0 = Mathf.FloorToInt(x);
+        int y0 = Mathf.FloorToInt(y);
+        int x1 = x0 + 1;
+        int y1 = y0 + 1;
+
+        float tx = SmoothStep(x - x0);
+        float ty = SmoothStep(y - y0);
+
+        float bottom = Mathf.Lerp(HashToUnit(x0, y0, noiseSeed), HashToUnit(x1, y0, noiseSeed), tx);
+        float top = Mathf.Lerp(HashToUnit(x0, y1, noiseSeed), HashToUnit(x1, y1, noiseSeed), tx);
+
+        return Mathf.Lerp(bottom, top, ty);
+    }
+
+    private static float SmoothStep(float value)
+    {
+        return value * value * (3f - 2f * value);
+    }
+
+    private static float HashToUnit(int x, int y, int noiseSeed)
+    {
+        unchecked
+        {
+            uint hash = (uint)noiseSeed;
+            hash ^= (uint)x * 0x9e3779b9u;
+            hash = (hash << 13) | (hash >> 19);
+            hash ^= (uint)y * 0x85ebca6bu;
+            hash ^= hash >> 16;
+            hash *= 0x7feb352du;
+            hash ^= hash >> 15;
+            hash *= 0x846ca68bu;
+            hash ^= hash >> 16;
+
+            return (hash & 0x00ffffffu) / 16777215f;
+        }
+    }
+}
+}
