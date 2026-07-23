@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using CivilizationSim.World;
 using UnityEngine;
 
-namespace CivilizationSim.Actors
+namespace CivilizationSim.Unit
 {
     public class HumanManager : MonoBehaviour
     {

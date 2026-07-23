@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using CivilizationSim.Actors;
+using CivilizationSim.Unit;
 using UnityEngine;
 
 namespace CivilizationSim.Society

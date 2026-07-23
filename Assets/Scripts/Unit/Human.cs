@@ -2,7 +2,7 @@ using System;
 using CivilizationSim.Core;
 using UnityEngine;
 
-namespace CivilizationSim.Actors
+namespace CivilizationSim.Unit
 {
     [Serializable]
     public class Human

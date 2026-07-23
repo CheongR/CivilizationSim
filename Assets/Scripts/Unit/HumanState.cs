@@ -1,4 +1,4 @@
-namespace CivilizationSim.Actors
+namespace CivilizationSim.Unit
 {
     public enum HumanState
     {
