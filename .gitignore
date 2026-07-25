@@ -27,6 +27,11 @@
 
 # Visual Studio cache directory
 .vs/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
 
 # Gradle cache directory
 .gradle/

@@ -1,2 +1,26 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Unity scene/prefab/asset files: text-based but must not be auto-merged.
+# A conflict should force picking one side whole, not a line-level merge.
+*.unity merge=binary
+*.prefab merge=binary
+*.asset merge=binary
+*.mat merge=binary
+*.anim merge=binary
+*.controller merge=binary
+
+# Images, audio, fonts
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.psd binary
+*.tga binary
+*.tif binary
+*.tiff binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.ttf binary
+*.otf binary
