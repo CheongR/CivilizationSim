@@ -10,6 +10,7 @@ namespace CivilizationSim.Society
     {
         public int Id;
         public string Name;
+        public bool IsPlayerControlled;
         public int Population;
         public int SettlementId;
         public Vector2Int SettlementPosition;
@@ -20,10 +21,11 @@ namespace CivilizationSim.Society
         public int FederationId;
         public Dictionary<int, int> Relations;
 
-        public Tribe(int id, string name, int settlementId, Vector2Int settlementPosition)
+        public Tribe(int id, string name, int settlementId, Vector2Int settlementPosition, bool isPlayerControlled = false)
         {
             Id = id;
             Name = name;
+            IsPlayerControlled = isPlayerControlled;
             SettlementId = settlementId;
             SettlementPosition = settlementPosition;
             Population = 0;

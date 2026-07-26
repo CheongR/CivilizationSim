@@ -151,10 +151,11 @@ namespace CivilizationSim.Simulation
                     continue;
                 }
 
+                bool isPlayerTribe = tribeManager.Tribes.Count == 0;
                 string settlementName = $"Settlement {tribeManager.Tribes.Count + 1}";
                 Settlement settlement = settlementManager.CreateSettlement(candidate.Position, settlementName, founders);
 
-                if (!tribeManager.TryCreateTribeForSettlement(settlement, founders, out Tribe tribe))
+                if (!tribeManager.TryCreateTribeForSettlement(settlement, founders, out Tribe tribe, isPlayerTribe))
                 {
                     continue;
                 }

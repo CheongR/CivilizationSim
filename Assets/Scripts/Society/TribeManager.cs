@@ -20,7 +20,7 @@ namespace CivilizationSim.Society
 
         public IReadOnlyList<Tribe> Tribes => tribes;
 
-        public bool TryCreateTribeForSettlement(Settlement settlement, IReadOnlyList<Human> founders, out Tribe tribe)
+        public bool TryCreateTribeForSettlement(Settlement settlement, IReadOnlyList<Human> founders, out Tribe tribe, bool isPlayerControlled = false)
         {
             tribe = null;
 
@@ -30,7 +30,7 @@ namespace CivilizationSim.Society
             }
 
             string tribeName = GetNextTribeName();
-            tribe = new Tribe(nextTribeId, tribeName, settlement.Id, settlement.Position);
+            tribe = new Tribe(nextTribeId, tribeName, settlement.Id, settlement.Position, isPlayerControlled);
             nextTribeId++;
 
             settlement.TribeId = tribe.Id;
