@@ -124,6 +124,10 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 - 세부 정치 제도
 - 전술 전투 (전투는 수치 비교로 처리)
 - 기분·정신붕괴, 부위별 부상·의료, 연구 트리, 제작 주문 체계
+- **Federation / FederationManager — 휴면 상태.**
+  씬에 연결하지 말고, 확장하지 말고, 다른 코드에서 호출하지 마라.
+  "부족 연맹"은 단독 목표에서 회유 노선의 결과 중 하나로 격하되었다.
+  프로토타입 이후 되살릴 수 있으므로 파일은 삭제하지 않는다.
 
 관련 코드를 미리 넣거나 확장 포인트를 과도하게 만들지 말 것.
 
@@ -171,6 +175,21 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 
 성향과 신앙을 조건으로 사회 체제를 해금한다. 해금되지 않은 체제도 **조건과 함께 보여준다.**
 플레이어가 특정 체제를 노리고 역산할 수 있어야 하므로, **게임 진행 중에도 현재 성향 수치가 항상 보여야 한다.**
+
+### 확정된 설계 결정 (미구현)
+
+**Tribe가 최상위 개체다. Settlement는 Tribe가 소유한다.**
+
+현재 코드는 `TryCreateTribeForSettlement`처럼 정착지가 부족을 만드는 구조이나,
+이는 다음 이유로 뒤집어야 한다.
+
+- 성향·권위·자원·관계도가 모두 Tribe에 붙는데, 정착 전에는 담을 곳이 없다
+- 타 부족은 정착지 없이 수치로만 존재해야 한다
+- 부족이 정착지를 모두 잃어도 부족은 존속해야 한다
+
+변경 방향: `부족(게임 시작부터 존재) → 유닛 소속 → 정착지 건설`
+
+이 수정은 해당 부분을 씬에 연결하는 단계에서 함께 수행한다. 지금은 기록만 한다.
 
 ---
 
@@ -237,6 +256,18 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 - 다만 나중에 확장이 불가능한 완전한 임시 코드도 피한다.
 - 여러 방법이 있으면 **가장 단순한 방법**과 **확장성 있는 방법**을 구분해서 제시한다.
 
+### 씬 배선 규칙 (반드시 지킬 것)
+
+현재 `Assets/Scripts/`의 코드는 한 번도 실행된 적이 없는 초안이다.
+컴파일이 된다는 것은 문법이 맞다는 뜻일 뿐, 동작을 보장하지 않는다.
+
+- **한 번에 하나의 스크립트만 씬에 연결한다.**
+- 연결한 것이 눈이나 Console 로그로 확인되기 전에는 다음 것을 연결하지 않는다.
+- 의존성이 적은 것부터 연결한다. 권장 순서:
+  SimulationClock → WorldGenerator(+Tilemap) → Human 뷰 계층 → 이동 → JobManager
+- 기존 스크립트는 "완성된 기반"이 아니라 "참고용 초안"으로 취급한다.
+  검증 과정에서 다시 쓰는 편이 빠르다고 판단되면 다시 써도 된다.
+
 ---
 
 ## 8. 현재 진행 상황
@@ -246,13 +277,22 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 - GitHub Desktop과 Unity 프로젝트 연동
 - 다른 PC에서 Clone 후 Unity Hub에서 여는 흐름 확인
 - 프로토타입 범위 확정 (위 4번)
-- 프로젝트 폴더 구조(`Assets/_Project/...`, `Docs/`) 생성, `.gitignore` / `.gitattributes` / `README.md` 정비 (2026-07-25)
+- `Docs/`, `.gitignore` / `.gitattributes` / `README.md` 정비 (2026-07-25)
+- 기존 코드 전수 점검 완료 (2026-07-25). 결과: `Assets/Scripts/`에 World/Unit/Jobs/Society/Simulation/Core/UI 7개 네임스페이스, 23개 스크립트가 있으나 **씬(SampleScene.unity)에 하나도 연결되어 있지 않아 Play를 눌러도 아무 동작도 하지 않는다.** 상세 발견 사항은 대화 로그 참고, 요약은 아래 ⚠ 항목들.
+- 3번 절대 원칙 위반 수정 (2026-07-25): `Tribe`(`Assets/Scripts/Society/Tribe.cs`)에 `IsPlayerControlled` 플래그 추가. `TribeManager.TryCreateTribeForSettlement`와 `SimulationManager.TryFoundSettlements`를 수정해 시뮬레이션에서 맨 처음 만들어지는 부족(현재 유일한 인간 발생원인 시작 유닛 5명이 세우는 부족)을 플레이어 부족으로 표시하도록 함.
+- 구조 정리 및 문서 정합성 확보 (2026-07-25): `Assets/_Project/` 삭제(빈 프로젝트 전제로 만든 구조였으나 실제 코드는 `Assets/Scripts/`에 있어 폐기). `CivilizationSim.slnx`를 Git 추적에서 제외(`*.slnx`를 `.gitignore`에 추가, `git rm --cached`, 디스크 파일은 유지). `CLAUDE.md`에 13번 "폴더 구조" 섹션 신설(실제 `Assets/Scripts/` 구조 기준), 4번에 Federation 휴면 처리 명시, 5번에 "Tribe가 최상위 개체" 설계 결정 기록(미구현), 7번에 씬 배선 규칙 추가, 10번에 범위 검증 규칙 추가.
 
-> ⚠️ `Assets/Scripts/` 아래에 Core / Jobs / Simulation / Society / UI / Unit / World 관련 코드가 이미 존재하지만,
-> 각 스크립트가 실제로 어디까지 동작을 완료했는지는 사용자가 명시적으로 확인하기 전까지 이 섹션에 "완료"로 기록하지 않는다.
-> (참고: 위 새 폴더 구조는 `Assets/_Project/` 아래이고, 기존 코드는 `Assets/Scripts/`에 그대로 남아 있다. 아직 마이그레이션되지 않았다.)
-
-> Claude는 작업을 완료할 때마다 이 섹션을 스스로 갱신한다. 사용자가 별도로 요청하지 않아도 된다.
+> ⚠ 임시: 위 `IsPlayerControlled` 판정은 "가장 먼저 생성된 부족 = 플레이어 부족"이라는 발생 순서 기반 규칙이다. 아직 타 부족(수치 시뮬레이션) 생성기가 없어서 성립하는 임시 방편이며, 2개월차에 타 부족을 별도로 만들 때 반드시 재검토해야 한다.
+> ⚠ 임시: 아래는 이번 점검에서 발견했지만 아직 고치지 않은 항목이다.
+> - 씬에 `WorldGenerator`/`SimulationManager`/`HumanManager`/`TribeManager`/`SettlementManager`/`FederationManager`/`SimulationClock`/`SimulationHud` 중 어느 것도 연결되어 있지 않음
+> - `Human`이 순수 데이터라 유닛을 화면에 그리고 움직이는 뷰 계층이 없음
+> - `JobManager.CreateJob()`을 호출하는 곳이 없어 작업 큐가 실제로 발동되지 않음
+> - `Federation`(연방) 기능은 프로토타입 스펙(4번)에 없는 범위 밖 기능 — 4번에 휴면 처리로 명시 완료, 코드 자체는 아직 손대지 않음
+> - 안개, 도구 3단계, 인구 상한 100, 성향/신앙/권위, 이벤트 발생기, 사회 체제 선택 화면: 전부 미착수
+> - `Settlement`가 `Tribe`를 만드는 현재 구조는 5번 "확정된 설계 결정"과 반대 방향 — 씬에 연결하는 단계에서 뒤집어야 함
+>
+> `Assets/Scripts/` 아래에 있는 코드가 실제로 어디까지 동작을 완료했는지는 사용자가 명시적으로 확인하기 전까지 이 섹션에 "완료"로 기록하지 않는다.
+> `Assets/_Project/` 구조는 폐기되었다 (2026-07-25). 13번 "폴더 구조" 참고.
 
 ---
 
@@ -286,6 +326,15 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 6. 파일명·클래스명·변수명은 프로젝트 전체에서 일관되게 유지한다.
 7. 포트폴리오에 기록할 만한 기술적 결정이나 문제 해결 과정이 있으면 따로 알려준다.
 8. 아트 작업(스프라이트 제작, 타일 변형)은 로직이 완성된 뒤로 미룬다.
+9. **작업을 완료할 때마다 `CLAUDE.md` 8번 "현재 진행 상황" 섹션을 직접 갱신한다.**
+   - 완료한 항목을 추가하고, 생성한 주요 파일 경로를 함께 적는다
+   - 미완성이거나 임시로 처리한 부분은 `⚠ 임시:` 로 표시한다
+   - 이 섹션은 다른 세션 및 다른 도구와 진행 상황을 공유하는 유일한 수단이다.
+     갱신을 빠뜨리면 다음 세션이 이미 만든 것을 다시 만들거나 없는 것을 있다고 가정한다.
+10. 구조적 판단이나 방향 전환이 있었다면 `Docs/DevLog.md`에 한 항목을 추가한다.
+11. 수정이 필요하다고 판단되더라도 그 작업의 범위 밖이면 **실행하지 말고 제안 목록에 넣는다.**
+    작업 완료 시 `git status`와 `git diff --stat`을 확인해,
+    그 작업에서 변경하기로 한 파일 외에는 변경되지 않았음을 스스로 검증한다.
 
 ### 코드 작업 시 답변 순서
 
@@ -311,3 +360,39 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 ## 12. 응답 언어
 
 **한국어로 답변한다.** 추상적인 조언보다 실제 Unity 작업으로 연결되는 구체적인 설명을 우선한다.
+
+---
+
+## 13. 폴더 구조
+
+```
+프로젝트루트/
+├── Docs/
+│   ├── DevLog.md
+│   └── Design/
+└── Assets/
+    ├── Scenes/
+    ├── Scripts/
+    │   ├── Core/         SimulationEvent, SimulationEventLog, SimulationIds
+    │   ├── Simulation/   SimulationClock, SimulationManager
+    │   ├── Jobs/         Job, JobManager, JobStatus, JobType
+    │   ├── Society/      Tribe, TribeManager, TribeRelationState,
+    │   │                 Settlement, SettlementManager, Federation, FederationManager
+    │   ├── Unit/         Human, HumanManager, HumanState
+    │   ├── World/        TileData, TileType, WorldGenerator
+    │   └── UI/           SimulationHud
+    ├── Sprites/
+    ├── Palletes/         (타일 팔레트 및 타일 에셋)
+    ├── Settings/         (URP 설정 — Unity 템플릿 생성물, 건드리지 않음)
+    └── Tilemap/
+```
+
+- 새 스크립트는 위 7개 폴더(`Core`/`Simulation`/`Jobs`/`Society`/`Unit`/`World`/`UI`) 중 성격에 맞는 곳에 만든다. 새 최상위 폴더를 만들지 않는다.
+- `Resources`라는 이름의 폴더는 여전히 금지한다. (Unity가 참조 여부와 무관하게 빌드에 강제 포함시킨다)
+- 네임스페이스는 `CivilizationSim.<폴더명>` 형식으로 통일한다.
+  기존 파일 23개는 전부 이 규칙을 따르고 있다 (2026-07-25 확인).
+
+> ⚠️ 과거에 `Assets/_Project/...` 구조를 만들었다가 폐기했다 (2026-07-25).
+> 빈 프로젝트를 전제로 설계한 구조였으나 실제로는 `Assets/Scripts/`에 코드가 이미 자리잡고 있었고,
+> 검증되지 않은 코드를 옮기는 위험이 서드파티 격리라는 이점보다 크다고 판단했다.
+> 자세한 경위는 `Docs/DevLog.md` 참고.
