@@ -52,6 +52,7 @@ namespace CivilizationSim.Simulation
         private void AdvanceDay()
         {
             CurrentDay++;
+            Debug.Log($"[SimulationClock] Day advanced: {CurrentDay}");
             DayAdvanced?.Invoke(CurrentDay);
         }
     }
