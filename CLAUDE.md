@@ -218,7 +218,7 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 | 작업 종류 | 채집 / 채광 / 운반 / 건설 (4종) |
 | 건물 종류 | 거주지 / 창고 / 작업장 (3종, 아트 변형 없음) |
 | 도구 단계 | 석기 → 청동기 → 철기 (3단계 직선) |
-| 초기 지형 | 3~4종으로 제한 (평원, 물, 자원 지대, 산지) |
+| 초기 지형 | 7종 (평원 / 숲 / 언덕 / 산 / 물 / 강 / 해안) — `WorldGenerator.cs` 기존 구현을 그대로 채택하기로 확정 (2026-09-07) |
 
 바이옴 정보는 맵 생성 시 타일에 **기록만 해둔다.** 프로토타입에서는 아트가 아니라
 숫자에만 영향을 준다. (예: 사막에서 거주지 유지 비용 +20%)
@@ -281,15 +281,23 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 - 기존 코드 전수 점검 완료 (2026-07-25). 결과: `Assets/Scripts/`에 World/Unit/Jobs/Society/Simulation/Core/UI 7개 네임스페이스, 23개 스크립트가 있으나 **씬(SampleScene.unity)에 하나도 연결되어 있지 않아 Play를 눌러도 아무 동작도 하지 않는다.** 상세 발견 사항은 대화 로그 참고, 요약은 아래 ⚠ 항목들.
 - 3번 절대 원칙 위반 수정 (2026-07-25): `Tribe`(`Assets/Scripts/Society/Tribe.cs`)에 `IsPlayerControlled` 플래그 추가. `TribeManager.TryCreateTribeForSettlement`와 `SimulationManager.TryFoundSettlements`를 수정해 시뮬레이션에서 맨 처음 만들어지는 부족(현재 유일한 인간 발생원인 시작 유닛 5명이 세우는 부족)을 플레이어 부족으로 표시하도록 함.
 - 구조 정리 및 문서 정합성 확보 (2026-07-25): `Assets/_Project/` 삭제(빈 프로젝트 전제로 만든 구조였으나 실제 코드는 `Assets/Scripts/`에 있어 폐기). `CivilizationSim.slnx`를 Git 추적에서 제외(`*.slnx`를 `.gitignore`에 추가, `git rm --cached`, 디스크 파일은 유지). `CLAUDE.md`에 13번 "폴더 구조" 섹션 신설(실제 `Assets/Scripts/` 구조 기준), 4번에 Federation 휴면 처리 명시, 5번에 "Tribe가 최상위 개체" 설계 결정 기록(미구현), 7번에 씬 배선 규칙 추가, 10번에 범위 검증 규칙 추가.
+- 씬 배선 1~4단계 완료 및 Play로 육안 확인 (2026-09-07): 7번 권장 순서대로 하나씩 연결.
+  1. `SimulationClock` — 씬에 연결, Console에 Day 경과 로그 확인
+  2. `WorldGenerator` + `Tilemap` — `Grid`(기존) 아래 `Tilemap` 생성 후 연결. 지형 7종(평원/숲/언덕/산/물/강/해안) 랜덤 생성 확인. 임시 픽셀아트로 `Assets/Sprites/tile_*.png` 7개 생성 → Tile Palette로 `Assets/Palletes/GroundPalette.prefab` + `tile_*_0.asset` 7개 제작해 연결
+  3. `HumanManager` + `SimulationManager` — 씬에 연결, 부족민 5명 스폰 확인. `SettlementManager`/`TribeManager`/`FederationManager`는 의도적으로 미연결 상태 유지 (아래 ⚠ 참고)
+  4. Human 뷰 계층 — 신규 `Assets/Scripts/Unit/HumanViewManager.cs`. `Human`(순수 데이터)을 읽어 `SpriteRenderer` 뷰 GameObject를 만들고 위치 동기화. 임시 스프라이트 `Assets/Sprites/human.png` 사용
+  5. 이동(직선, 장애물 무시) — 신규 `Assets/Scripts/Unit/HumanMovementSystem.cs`. `Human.Position`(타일 좌표)은 도착 시에만 갱신, 이동 중 보간 좌표는 `HumanViewManager`가 별도로 읽어 부드럽게 표시. 검증용으로 목적지 없는 사람에게 주기적으로 랜덤 타일을 배정하는 `debugAssignRandomTargets` 기능 포함
 
 > ⚠ 임시: 위 `IsPlayerControlled` 판정은 "가장 먼저 생성된 부족 = 플레이어 부족"이라는 발생 순서 기반 규칙이다. 아직 타 부족(수치 시뮬레이션) 생성기가 없어서 성립하는 임시 방편이며, 2개월차에 타 부족을 별도로 만들 때 반드시 재검토해야 한다.
-> ⚠ 임시: 아래는 이번 점검에서 발견했지만 아직 고치지 않은 항목이다.
-> - 씬에 `WorldGenerator`/`SimulationManager`/`HumanManager`/`TribeManager`/`SettlementManager`/`FederationManager`/`SimulationClock`/`SimulationHud` 중 어느 것도 연결되어 있지 않음
-> - `Human`이 순수 데이터라 유닛을 화면에 그리고 움직이는 뷰 계층이 없음
+> ⚠ 임시: `Assets/Sprites/`의 타일 7종 + `human.png`는 전부 단색/단순 도형 placeholder다. 10번 규칙("아트는 로직 완성 후")에 따라 의도적으로 미룬 것이며 실제 아트로 교체 예정.
+> ⚠ 임시: `HumanMovementSystem.debugAssignRandomTargets`는 이동 로직 검증용 랜덤 목적지 배정 기능이다. JobManager 연결 시 반드시 끄고 실제 작업 목적지 배정으로 교체해야 한다.
+> ⚠ 임시: 이동 도착 후 `Human.State`가 `Idle`로 돌아오지 않는 버그 발견 (`Human.ClearMoveTarget()`이 `State`를 안 건드림). 지금은 State를 쓰는 화면이 없어 안 보이지만, JobManager 연결 단계에서 같이 고치기로 하고 지금은 방치.
+> ⚠ 임시: 아래는 아직 씬에 연결되지 않았거나 손대지 않은 항목이다.
+> - 씬에 `TribeManager`/`SettlementManager`/`FederationManager`/`SimulationHud`/`JobManager` 중 어느 것도 연결되어 있지 않음 (`SimulationClock`/`WorldGenerator`/`HumanManager`/`SimulationManager`/`HumanViewManager`/`HumanMovementSystem`은 연결 완료)
 > - `JobManager.CreateJob()`을 호출하는 곳이 없어 작업 큐가 실제로 발동되지 않음
-> - `Federation`(연방) 기능은 프로토타입 스펙(4번)에 없는 범위 밖 기능 — 4번에 휴면 처리로 명시 완료, 코드 자체는 아직 손대지 않음
+> - `Federation`(연방) 기능은 프로토타입 스펙(4번)에 없는 범위 밖 기능 — 씬 미연결 유지, 코드 자체는 손대지 않음
 > - 안개, 도구 3단계, 인구 상한 100, 성향/신앙/권위, 이벤트 발생기, 사회 체제 선택 화면: 전부 미착수
-> - `Settlement`가 `Tribe`를 만드는 현재 구조는 5번 "확정된 설계 결정"과 반대 방향 — 씬에 연결하는 단계에서 뒤집어야 함
+> - `Settlement`가 `Tribe`를 만드는 현재 구조는 5번 "확정된 설계 결정"과 반대 방향 — `TribeManager`/`SettlementManager`를 씬에 연결하는 단계에서 뒤집어야 함
 >
 > `Assets/Scripts/` 아래에 있는 코드가 실제로 어디까지 동작을 완료했는지는 사용자가 명시적으로 확인하기 전까지 이 섹션에 "완료"로 기록하지 않는다.
 > `Assets/_Project/` 구조는 폐기되었다 (2026-07-25). 13번 "폴더 구조" 참고.
