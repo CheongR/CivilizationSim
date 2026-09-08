@@ -22,8 +22,8 @@ namespace CivilizationSim.Unit
         [SerializeField] private WorldGenerator worldGenerator;
         [SerializeField, Min(0.1f)] private float tilesPerSecond = 2f;
 
-        [Header("Debug / 검증용 (JobManager 연결 후 끌 것)")]
-        [SerializeField] private bool debugAssignRandomTargets = true;
+        [Header("Debug / 검증용 (JobAssignmentSystem 연결 후 꺼야 함 — 새로 놓는 컴포넌트는 기본 false)")]
+        [SerializeField] private bool debugAssignRandomTargets = false;
         [SerializeField, Min(0.5f)] private float retargetInterval = 3f;
         [SerializeField] private int randomSeed = 777;
 
@@ -92,7 +92,7 @@ namespace CivilizationSim.Unit
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive || human.HasMoveTarget)
+                if (!human.IsAlive || human.HasMoveTarget || human.HasJob)
                 {
                     continue;
                 }

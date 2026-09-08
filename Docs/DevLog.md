@@ -39,3 +39,70 @@ CLAUDE.md 3번 "절대 어기면 안 되는 설계 원칙" — 플레이어 부�
 
 **막힌 점 / 해결:**
 씬에 오브젝트를 다 만들고 Play로 확인했는데도 `git status`에 `SampleScene.unity` 변경 사항이 안 잡히는 문제가 있었다 — Edit 모드에서 씬을 저장(Ctrl+S)하지 않은 상태였다. Play 모드 테스트만으로는 씬 파일이 디스크에 저장되지 않는다는 점을 다시 확인. 커밋 전에는 항상 씬 저장 여부를 `git status`/파일 내용으로 직접 확인하기로 함.
+
+## 2026-09-08 — Tick 기반 작업 AI 뼈대(JobAssignmentSystem) 작성, 이동/작업 State 버그 수정
+
+**한 일:**
+7번 씬 배선 권장 순서의 마지막 단계인 `JobManager` 차례가 되어, 새 스크립트 `Assets/Scripts/Jobs/JobAssignmentSystem.cs`를 작성했다. 유휴(Idle) 상태인 사람을 찾아 근처(반경 `jobSearchRadius`, 기본 8타일) 자원 타일에 채집 Job(`GatherFood`/`ChopWood`)을 만들어 배정하고, 도착 후 몇 틱(`jobWorkRequired`, 기본 3틱)에 걸쳐 일한 뒤 `TileData.HarvestFood`/`HarvestWood`로 자원을 걷어가는 최소 단위 Tick AI다. 걷어간 양은 아직 부족 창고가 아니라 `JobAssignmentSystem.TotalFoodGathered`/`TotalWoodGathered`에 임시로만 쌓이고 Console 로그로 확인한다.
+
+이 작업 중 CLAUDE.md 8번에 기록해둔 두 임시 항목을 같이 고쳤다: `Human.ClearMoveTarget()`이 `State`를 `Idle`로 되돌리지 않던 버그, 그리고 이번에 새로 쓰기 시작한 `Gathering` 상태에서도 같은 문제가 생길 수 있어 `Human.ClearJob()`도 같이 손봤다. `HumanMovementSystem.debugAssignRandomTargets`는 기본값을 `false`로 바꿨다(기존 씬 오브젝트는 Inspector에서 사용자가 직접 꺼야 함 — Editor 값은 코드로 못 건드림).
+
+**왜 이렇게 했는가:**
+9번 마일스톤의 1개월차 목표가 "Tick AI 뼈대 → 자원 채집 → 창고 운반" 세 단계인데, 이 중 "창고 운반"은 5번에 미구현으로 기록해둔 "Tribe가 정착지보다 먼저 존재해야 한다"는 구조 변경이 선행돼야 의미가 있다(지금 구조는 정착지가 있어야 Tribe가 생기고, `TribeManager`/`SettlementManager`도 아직 씬에 연결 안 됨). 그 구조 변경까지 한 번에 하려면 손댈 파일이 너무 넓어지고 "한 번에 하나만 연결·확인" 규칙에도 어긋나므로, 이번 단계는 창고 없이 "Job이 만들어지고 → 사람이 찾아가고 → 몇 틱 일하고 → 자원이 줄어드는" 것까지만 눈으로 확인하는 데 그친다. 창고 운반은 `TribeManager`/`SettlementManager` 씬 연결 + Tribe-first 리팩터링을 하는 다음 단계에서 이어서 만든다.
+
+두 State 버그는 CLAUDE.md에 "JobManager 연결 단계에서 같이 고치기로" 이미 기록해둔 부채였고, 실제로 Job 로직이 이 State들을 제어 흐름에 쓰기 시작하면서 고치지 않으면 사람이 일을 마친 뒤에도 계속 `Gathering`으로 멈춰 있는 형태로 바로 드러나는 상황이라 지금 같이 처리했다.
+
+**막힌 점 / 해결:**
+1차로 씬 연결 후 확인했을 때는 "사람이 더 이상 제자리에 안 서 있다"는 보고만 있고 Console 로그가 하나도 안 찍혀서 원인을 좁히려고 `TryAssignJob`/`TryCreateNearbyResourceJob`/`ProcessWorkingHuman`(일 시작 시점) 세 곳에 진단용 `Debug.Log`를 추가했다. 그런데도 로그가 "아예" 안 뜬다는 답이 와서 원인이 로직이 아니라 **씬 연결 자체가 안 되어 있었다는 것**으로 좁혀졌다 — 실제로 사용자가 `JobManager`/`JobAssignmentSystem` GameObject를 씬에 만드는 걸 빼먹은 상태였다(그때 보였던 "이동"은 Job 시스템이 아니라 아직 남아있던 다른 동작이었을 가능성이 크다). GameObject를 만들어 두 컴포넌트를 연결한 뒤에는 `Created job → assigned → arrived/starting → gathered/chopped` 로그가 순서대로 정상적으로 찍혔다.
+
+**교훈**: 내가(Claude) 작성하는 건 스크립트 "파일"뿐이고, Unity Editor 조작(GameObject 생성, 컴포넌트 부착)은 매번 사용자가 직접 해야 반영된다 — 이번처럼 그 단계가 빠지면 코드는 멀쩡한데 아무 로그도 안 뜨는 상태가 되고, 증상만 보면 로직 버그처럼 보일 수 있다. 앞으로 "로그가 전혀 안 뜬다"는 보고를 받으면 로직보다 먼저 "그 컴포넌트가 씬에 실제로 붙어있는지"부터 확인하기로 한다. 진단용 로그 3종(`TryAssignJob`/`TryCreateNearbyResourceJob`/작업 시작 시점)은 디버깅에 유용했으므로 코드에 그대로 남겨뒀다.
+
+## 2026-09-08 — Tribe-first 리팩터링 + 창고 운반 (코드, 씬 연결 전)
+
+**한 일:**
+5번에 "미구현"으로 기록해뒀던 "Tribe가 최상위 개체, Settlement는 Tribe가 소유한다"는 설계 결정을 실제 코드에 반영했다. `TribeManager`에 `CreateTribe`(정착지 없이 부족만 생성)/`AssignHumanToTribe`(사람을 부족에 소속)/`AttachSettlement`(이미 있는 부족에 정착지를 붙임) 세 메서드를 새로 만들고, 정착지가 부족을 만들던 예전 `TryCreateTribeForSettlement`는 삭제했다. `SettlementManager.CanFoundSettlement`는 이제 특정 `Tribe`를 받아서 그 부족 소속 인원이 모였는지만 검사한다. `SimulationManager`는 `Start()`에서 `EnsurePlayerTribe()`로 시작 유닛 5명을 담을 플레이어 부족을 곧바로 만들고, `TryFoundSettlements`는 "아직 정착지 없는 부족마다 부족원이 모이면 정착지를 붙이는" 방향으로 다시 짰다. `Tribe`에는 `AddPopulation`/`AddFood`/`AddWood`를 추가해 인구·자원을 Tribe가 직접 소유하게 했고(예전에는 `RecalculateFromSettlement`가 Settlement 값으로 덮어썼음), 이 메서드는 이제 위치 정보만 동기화한다.
+
+같이 "창고 운반"도 만들었다 — `JobAssignmentSystem.HarvestJob`이 채집한 양을 사람의 소속 부족(`Tribe.StoredFood`/`StoredWood`)에 바로 더한다.
+
+**왜 이렇게 했는가:**
+1개월차 마지막 조각인 "창고 운반"이 의미를 가지려면 걷은 자원이 어딘가에 쌓여야 하는데, 예전 구조(정착지가 부족을 만듦)에서는 정착지가 생기기 전까지 자원을 담을 곳이 없었다. 5번에 이미 "정착지 없이도 부족이 먼저 있어야 한다"는 이유(성향·권위·자원·관계도가 전부 Tribe에 붙는데 정착 전엔 담을 곳이 없다, 타 부족은 정착지 없이 수치로만 존재해야 한다, 정착지를 잃어도 부족은 존속해야 한다)가 적혀 있었고 "씬에 연결하는 단계에서 함께 수행한다"고 못박아뒀던 것을 그대로 실행한 것이다. 미루면 미룰수록 창고 운반 같은 이후 기능이 계속 예전 구조에 얹혀 더 손대기 어려워질 것이라 지금 처리했다.
+
+**막힌 점 / 해결:**
+`SocietySystem` GameObject에 `TribeManager`+`SettlementManager`를 연결하고 Play로 확인한 결과, `JobAssignmentSystem`의 채집 로그에 부족 창고 수치(`... 창고 food: N`)가 실제로 올라가는 것을 확인했다 — 창고 운반까지 정상 동작. 정착지 형성(`CanFoundSettlement`)은 시작 유닛 5명이 맵 전역에 완전 무작위로 흩어져 스폰되는 구조상(`HumanManager.SpawnRandomHumans`) 서로를 향해 모이는 로직이 없어 우연에 크게 좌우될 수 있다는 한계를 CLAUDE.md에 기록해뒀다. 실제로 정착지가 계속 안 생기는 게 확인되면 그때 스폰 방식이나 founding 조건을 다시 본다.
+
+## 2026-09-08 — 정착지 형성 확인용: 스폰 뭉치기 + 정착지 마커 (코드, Play 확인 전)
+
+**한 일:**
+바로 위에서 기록한 한계("시작 유닛이 완전 무작위로 흩어져서 정착지가 잘 안 생길 수 있다")를 실제로 확인하기 위해 두 가지를 추가했다. `HumanManager.SpawnRandomHumans`는 이제 맵에서 자원(식량+나무)이 좋은 지점을 40개 후보 중 골라, 그 주변 `spawnClusterRadius`(기본 1타일, 3x3 범위) 안에서만 5명을 스폰한다 — 반경을 1로 잡은 건 `SettlementManager`의 기본 `foundingRadius`(4타일)와 정확히 맞아떨어지는 값이라서(3x3 안에서는 어떤 두 점도 맨해튼 거리 4를 넘지 않는다), "인원이 모였는가" 조건은 항상 통과하도록 계산해서 골랐다. 그리고 신규 `Assets/Scripts/Society/SettlementViewManager.cs`를 만들어 정착지가 생기면 그 위치에 금색 사각 마커를 띄우도록 했다 — 이미지 파일 없이 코드에서 8x8 단색 텍스처를 만들어 스프라이트로 쓴다(`HumanViewManager`와 같은 뷰 전용 패턴).
+
+**왜 이렇게 했는가:**
+사용자가 "정착지 형성을 육안으로 확인하고 싶다"고 명확히 요청했고, 그러려면 (1) 애초에 정착지 조건이 실제로 성립해야 하고 (2) 성립했을 때 화면에서 보여야 한다는 두 가지가 필요했다. 마커는 원래 Tilemap에 새 타일 종류를 추가하는 방법도 있었지만, 그러려면 스프라이트 이미지 제작 + Tile Palette 등록이라는 추가 Editor 작업이 필요했다. 반대로 7번 LOD 설계에는 이미 "정착지는 아이콘 하나로 표시한다"고 방향이 잡혀 있었으므로, `HumanViewManager`와 같은 방식(코드로 스프라이트 생성)을 그대로 재사용하는 쪽이 Editor 작업도 덜 들고 나중에 실제로 필요한 방향과도 맞아서 이 방법을 택했다.
+
+**막힌 점 / 해결:**
+아직 Play로 확인 전이다. 다음 턴에 씬 저장 여부부터 확인하고(지난 두 번 다 이 문제가 있었다), `SettlementViewManager`를 씬에 연결한 뒤 실제로 정착지 마커가 뜨는지 봐야 한다.
+
+## 2026-09-09 — "유닛이 안 움직인다" 진단: 버그 아니고 밸런스 문제였음
+
+**한 일:**
+정착지 마커까지는 정상적으로 뜨는데 사람이 안 움직인다는 보고를 받고, 먼저 `JobAssignmentSystem`에 `WarnNoJobFound`(반경 안에 채집할 자원이 없으면 경고 로그)를 추가해 원인을 좁혔다. 재현해보니 "Created job → assigned → arrived, starting"까지는 로그가 정상적으로 계속 찍히는데 위치는 안 바뀌는 패턴(B)이었다.
+
+원인은 버그가 아니라 밸런스였다: `TryCreateNearbyResourceJob`이 "가장 가까운" 자원 타일을 고르는데, 사람이 서 있는 타일 자체도 기본 식량/나무를 갖고 있어서(예: Plain은 식량 6·나무 2) 항상 거리 0으로 뽑힌다. 그런데 기존 `harvestAmountPerJob`이 4였고 Job은 한 번에 한 자원 종류만 걷어가므로, Plain 한 칸을 완전히 비우는 데만 식량 2번 + 나무 1번, 총 3번의 Job 사이클(약 5~6초)이 걸렸다. 즉 사람은 멈춘 게 아니라 "자기 발밑 자원을 다 캘 때까지" 그 자리에서 반복 채집하고 있었던 것이다. `harvestAmountPerJob`을 999로 올려 한 번의 Job이 그 타일의 그 자원을 통째로 걷어가게 바꿨다 — 이제 타일 하나당 최대 2번(식량 1번, 나무 1번)이면 바닥나서 훨씬 빨리 옆 타일로 움직인다.
+
+**왜 이렇게 했는가:**
+"유닛이 움직이는지" 자체를 눈으로 확인하는 게 이번 검증의 목적이었는데, 밸런스 값 때문에 그 확인까지 걸리는 시간이 너무 길어서 버그처럼 보였다. `harvestAmountPerJob`을 크게 잡아도 `TileData.HarvestFood`/`HarvestWood`가 남은 양으로 알아서 clamp하기 때문에 음수가 되거나 하는 부작용이 없다.
+
+**막힌 점 / 해결:**
+`JobSystem` GameObject의 `Job Assignment System` 컴포넌트는 이미 씬에 저장되어 있어서 Inspector에 예전 값(`harvestAmountPerJob: 4`)이 그대로 남아있다 — 코드 기본값을 바꿔도 기존 씬 오브젝트에는 자동 반영이 안 된다는 걸 `debugAssignRandomTargets` 때 이미 한 번 겪었는데 또 같은 패턴이 나왔다. 다음부터는 SerializeField 기본값을 바꿀 때마다 "기존 씬에 이미 놓인 컴포넌트는 직접 값을 갱신해야 한다"는 걸 사용자에게 매번 명시하기로 한다.
+
+Inspector 값을 999로 수정하고 재확인한 결과, 진단이 맞았음을 확인 — 사람이 자기 타일에서 많아야 2번 정도 채집하고 바로 옆 타일로 이동했다.
+
+## 2026-09-09 — 나무 자원 시각화 (ResourceOverlayManager, 코드, Play 확인 전)
+
+**한 일:**
+"지형에 자원 정보를 넣은 거냐, 나무 같은 오브젝트로 만들어서 배치해달라"는 요청에 신규 `Assets/Scripts/World/ResourceOverlayManager.cs`를 작성했다. Forest 타일 위에 별도 Tilemap을 하나 더 만들어(지형 Tilemap은 그대로 두고) 나무 모양을 겹쳐 그린다. 나무 모양은 코드에서 16x16 텍스처를 직접 그려 만들었다(줄기+삼각형 잎, 이미지 파일 없음, `HumanViewManager`/`SettlementViewManager`와 같은 패턴). 시작할 때 `SetTilesBlock`으로 전체를 한 번에 칠하고, 이후 `JobAssignmentSystem`이 나무를 다 베면(`WoodAmount`가 0이 되면) `ClearTree`를 호출해 그 칸 하나만 지운다. 부수적으로 `WorldGenerator`에 `Origin` 프로퍼티를 추가했다(기존엔 private라 다른 스크립트가 참조 못 함).
+
+**왜 이렇게 했는가:**
+"나무 오브젝트"를 문자 그대로 해석해서 자원이 있는 타일마다 GameObject를 하나씩 만들면, 맵이 200x200(4만 타일)이고 기본 지형 대부분이 식량이나 나무를 조금씩은 갖고 있어서(Plain도 나무 2) 수천~수만 개의 GameObject가 생길 수 있었다. 이건 `HumanViewManager`가 사람 5~100명 정도만 관리하는 것과는 다른 규모라, 같은 SpriteRenderer 방식을 그대로 쓰면 성능 문제가 생긴다. Tilemap의 `SetTile`/`SetTilesBlock`은 이런 대량 타일 표시에 최적화돼 있어서 그쪽을 택했고, 표시 대상도 "나무"라는 요청에 맞춰 Forest 타일로만 좁혔다(Plain/Hill의 자투리 나무 2~3까지 다 그리면 초원에 나무가 흩뿌려진 것처럼 보여서 오히려 헷갈린다).
+
+**막힌 점 / 해결:**
+`Grid` 아래 `ResourceTilemap`을 새로 만들고(`Order in Layer`를 지형 Tilemap보다 높게) `ResourceOverly`(오브젝트 이름에 오타가 있지만 동작엔 지장 없음) GameObject에 `ResourceOverlayManager`를 연결, 씬에 저장 완료.

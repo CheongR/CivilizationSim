@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CivilizationSim.Society
+{
+    /// <summary>
+    /// 정착지가 생기면 맵 위에 눈에 보이는 마커를 하나 띄운다.
+    /// 7번 "시뮬레이션 해상도 분리(LOD)" 설계상 정착지는 "아이콘 하나"로 표시하기로
+    /// 되어 있어서(타 부족은 개별 유닛 없이 정착지 아이콘만 가짐), 나중에 진짜
+    /// 아이콘/아트로 바꾸기 전까지 쓸 자리표시자를 코드로 직접 그린다 — 이미지 파일이
+    /// 따로 필요 없고, 그만큼 Tile Palette 같은 Editor 작업도 줄어든다.
+    /// Settlement(순수 데이터)는 이 스크립트가 건드리지 않는다 — HumanViewManager와 같은 뷰 전용 패턴.
+    /// </summary>
+    public class SettlementViewManager : MonoBehaviour
+    {
+        [SerializeField] private SettlementManager settlementManager;
+        [SerializeField] private Color markerColor = new Color(1f, 0.82f, 0.2f); // 골드색 — 지형 색과 안 겹치게
+        [SerializeField, Range(0.1f, 2f)] private float markerScale = 0.9f;
+        [SerializeField] private string sortingLayerName = "Default";
+        [SerializeField] private int sortingOrder = 1;
+
+        private readonly Dictionary<int, Transform> views = new Dictionary<int, Transform>();
+        private Sprite markerSprite;
+
+        private void Awake()
+        {
+            if (settlementManager == null)
+            {
+                settlementManager = FindAnyObjectByType<SettlementManager>();
+            }
+
+            markerSprite = CreateSquareSprite(markerColor);
+        }
+
+        private void LateUpdate()
+        {
+            if (settlementManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Settlement> settlements = settlementManager.Settlements;
+
+            for (int i = 0; i < settlements.Count; i++)
+            {
+                Settlement settlement = settlements[i];
+
+                if (views.ContainsKey(settlement.Id))
+                {
+                    continue; // 정착지는 위치가 안 바뀌므로 마커도 한 번만 만들면 된다
+                }
+
+                CreateMarker(settlement);
+            }
+        }
+
+        private void CreateMarker(Settlement settlement)
+        {
+            GameObject markerObject = new GameObject($"Settlement_{settlement.Id}_{settlement.Name}");
+            markerObject.transform.SetParent(transform);
+            markerObject.transform.position = new Vector3(settlement.Position.x + 0.5f, settlement.Position.y + 0.5f, 0f);
+            markerObject.transform.localScale = new Vector3(markerScale, markerScale, 1f);
+
+            SpriteRenderer renderer = markerObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = markerSprite;
+            renderer.sortingLayerName = sortingLayerName;
+            renderer.sortingOrder = sortingOrder;
+
+            views[settlement.Id] = markerObject.transform;
+
+            Debug.Log($"[SettlementViewManager] {settlement.Name} 정착지 마커 표시 at {settlement.Position}.");
+        }
+
+        private static Sprite CreateSquareSprite(Color color)
+        {
+            const int pixelSize = 8;
+            Texture2D texture = new Texture2D(pixelSize, pixelSize)
+            {
+                filterMode = FilterMode.Point
+            };
+
+            Color[] pixels = new Color[pixelSize * pixelSize];
+
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = color;
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+
+            return Sprite.Create(texture, new Rect(0f, 0f, pixelSize, pixelSize), new Vector2(0.5f, 0.5f), pixelSize);
+        }
+    }
+}
