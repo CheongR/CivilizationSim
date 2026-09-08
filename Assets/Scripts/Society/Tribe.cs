@@ -74,6 +74,12 @@ namespace CivilizationSim.Society
             return TribeRelationState.Neutral;
         }
 
+        /// <summary>
+        /// 정착지가 새로 생기거나 위치가 바뀌었을 때 Tribe가 참조할 위치 정보만 동기화한다.
+        /// 인구·자원은 5번 "확정된 설계 결정"(부족이 정착지보다 먼저 존재)에 따라
+        /// Tribe가 직접 소유하므로, 여기서 Settlement 값으로 덮어쓰지 않는다.
+        /// 인구는 <see cref="AddPopulation"/>, 자원은 <see cref="AddFood"/>/<see cref="AddWood"/> 참고.
+        /// </summary>
         public void RecalculateFromSettlement(Settlement settlement)
         {
             if (settlement == null)
@@ -81,10 +87,23 @@ namespace CivilizationSim.Society
                 return;
             }
 
-            Population = settlement.Population;
-            StoredFood = settlement.StoredFood;
-            StoredWood = settlement.StoredWood;
+            SettlementId = settlement.Id;
             SettlementPosition = settlement.Position;
+        }
+
+        public void AddPopulation(int amount)
+        {
+            Population = Mathf.Max(0, Population + amount);
+        }
+
+        public void AddFood(int amount)
+        {
+            StoredFood = Mathf.Max(0, StoredFood + amount);
+        }
+
+        public void AddWood(int amount)
+        {
+            StoredWood = Mathf.Max(0, StoredWood + amount);
         }
     }
 }

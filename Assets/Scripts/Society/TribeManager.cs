@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CivilizationSim.Core;
 using CivilizationSim.Unit;
 using UnityEngine;
 
@@ -20,31 +21,44 @@ namespace CivilizationSim.Society
 
         public IReadOnlyList<Tribe> Tribes => tribes;
 
-        public bool TryCreateTribeForSettlement(Settlement settlement, IReadOnlyList<Human> founders, out Tribe tribe, bool isPlayerControlled = false)
+        /// <summary>
+        /// 정착지 없이 부족만 먼저 만든다 (5번 "확정된 설계 결정": 부족 → 유닛 소속 → 정착지 건설).
+        /// 정착지는 나중에 <see cref="AttachSettlement"/>로 붙인다.
+        /// </summary>
+        public Tribe CreateTribe(bool isPlayerControlled = false, string name = null)
         {
-            tribe = null;
+            string tribeName = string.IsNullOrEmpty(name) ? GetNextTribeName() : name;
+            Tribe tribe = new Tribe(nextTribeId, tribeName, SimulationIds.None, Vector2Int.zero, isPlayerControlled);
+            nextTribeId++;
 
-            if (settlement == null || founders == null || founders.Count == 0)
+            InitializeRelationsForNewTribe(tribe);
+            tribes.Add(tribe);
+            return tribe;
+        }
+
+        /// <summary>사람을 부족에 소속시키고 인구를 1 늘린다. 이미 다른 부족 소속이면 실패.</summary>
+        public bool AssignHumanToTribe(Tribe tribe, Human human)
+        {
+            if (tribe == null || human == null || human.HasTribe)
             {
                 return false;
             }
 
-            string tribeName = GetNextTribeName();
-            tribe = new Tribe(nextTribeId, tribeName, settlement.Id, settlement.Position, isPlayerControlled);
-            nextTribeId++;
+            human.TribeId = tribe.Id;
+            tribe.AddPopulation(1);
+            return true;
+        }
 
-            settlement.TribeId = tribe.Id;
-
-            for (int i = 0; i < founders.Count; i++)
+        /// <summary>이미 존재하는 부족에 정착지를 붙인다.</summary>
+        public bool AttachSettlement(Tribe tribe, Settlement settlement)
+        {
+            if (tribe == null || settlement == null)
             {
-                Human founder = founders[i];
-                founder.TribeId = tribe.Id;
-                settlement.AddResident(founder.Id);
+                return false;
             }
 
+            settlement.TribeId = tribe.Id;
             tribe.RecalculateFromSettlement(settlement);
-            InitializeRelationsForNewTribe(tribe);
-            tribes.Add(tribe);
             return true;
         }
 

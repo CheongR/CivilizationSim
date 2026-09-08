@@ -176,12 +176,9 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 성향과 신앙을 조건으로 사회 체제를 해금한다. 해금되지 않은 체제도 **조건과 함께 보여준다.**
 플레이어가 특정 체제를 노리고 역산할 수 있어야 하므로, **게임 진행 중에도 현재 성향 수치가 항상 보여야 한다.**
 
-### 확정된 설계 결정 (미구현)
+### 확정된 설계 결정
 
 **Tribe가 최상위 개체다. Settlement는 Tribe가 소유한다.**
-
-현재 코드는 `TryCreateTribeForSettlement`처럼 정착지가 부족을 만드는 구조이나,
-이는 다음 이유로 뒤집어야 한다.
 
 - 성향·권위·자원·관계도가 모두 Tribe에 붙는데, 정착 전에는 담을 곳이 없다
 - 타 부족은 정착지 없이 수치로만 존재해야 한다
@@ -189,7 +186,12 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 
 변경 방향: `부족(게임 시작부터 존재) → 유닛 소속 → 정착지 건설`
 
-이 수정은 해당 부분을 씬에 연결하는 단계에서 함께 수행한다. 지금은 기록만 한다.
+> ✅ 코드 반영 완료 (2026-09-08, 씬 연결·Play 확인 전 — 8번 참고).
+> `TribeManager.CreateTribe`가 정착지 없이 부족을 먼저 만들고 `AssignHumanToTribe`로
+> 사람을 소속시킨다. `SettlementManager.CanFoundSettlement`는 이제 특정 부족을 받아
+> 그 부족 소속 인원이 모였는지만 검사하고, `TribeManager.AttachSettlement`로
+> 이미 있는 부족에 정착지를 붙인다. `TryCreateTribeForSettlement`(정착지가 부족을
+> 만들던 예전 방식)는 삭제했다.
 
 ---
 
@@ -287,17 +289,18 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
   3. `HumanManager` + `SimulationManager` — 씬에 연결, 부족민 5명 스폰 확인. `SettlementManager`/`TribeManager`/`FederationManager`는 의도적으로 미연결 상태 유지 (아래 ⚠ 참고)
   4. Human 뷰 계층 — 신규 `Assets/Scripts/Unit/HumanViewManager.cs`. `Human`(순수 데이터)을 읽어 `SpriteRenderer` 뷰 GameObject를 만들고 위치 동기화. 임시 스프라이트 `Assets/Sprites/human.png` 사용
   5. 이동(직선, 장애물 무시) — 신규 `Assets/Scripts/Unit/HumanMovementSystem.cs`. `Human.Position`(타일 좌표)은 도착 시에만 갱신, 이동 중 보간 좌표는 `HumanViewManager`가 별도로 읽어 부드럽게 표시. 검증용으로 목적지 없는 사람에게 주기적으로 랜덤 타일을 배정하는 `debugAssignRandomTargets` 기능 포함
+- Tick 기반 작업 AI 뼈대 + 자원 채집 연결 및 Play로 확인 (2026-09-08): 씬 배선 권장 순서의 마지막 `JobManager` 차례. 신규 `Assets/Scripts/Jobs/JobAssignmentSystem.cs`를 작성해 `JobManager`와 함께 `JobSystem` GameObject에 연결. Console에서 `Created job → assigned → arrived/starting → gathered/chopped` 순서로 로그가 찍히는 것과, 사람이 실제로 자원 타일까지 걸어가 잠깐 멈춰 일한 뒤 다음 자원으로 이동하는 것을 확인함. 함께 고친 버그: `Human.ClearMoveTarget()`/`Human.ClearJob()`이 이동·작업 완료 후 `State`를 `Idle`로 안 돌리던 문제. `HumanMovementSystem.debugAssignRandomTargets`는 꺼서 랜덤 이동과 Job 이동이 섞이지 않게 함.
+- Tribe-first 리팩터링 + 창고 운반, `TribeManager`/`SettlementManager` 씬 연결 및 Play로 확인 (2026-09-08): 5번 "확정된 설계 결정"(부족이 정착지보다 먼저 존재)을 코드에 반영 — `TribeManager.CreateTribe`/`AssignHumanToTribe`/`AttachSettlement` 신설(정착지가 부족을 만들던 `TryCreateTribeForSettlement`는 삭제), `SettlementManager.CanFoundSettlement`가 특정 부족을 받아 그 소속 인원만 검사하도록 변경, `SimulationManager.EnsurePlayerTribe()`가 게임 시작 시 시작 유닛을 담을 플레이어 부족을 바로 생성. `JobAssignmentSystem.HarvestJob`이 걷은 자원을 사람의 소속 부족(`Tribe.StoredFood`/`StoredWood`)에 직접 적립하도록 해 "창고 운반"까지 구현. `SocietySystem` GameObject에 `TribeManager`+`SettlementManager`를 연결해 Console 로그로 부족 창고가 실제로 늘어나는 것을 확인함.
 
 > ⚠ 임시: 위 `IsPlayerControlled` 판정은 "가장 먼저 생성된 부족 = 플레이어 부족"이라는 발생 순서 기반 규칙이다. 아직 타 부족(수치 시뮬레이션) 생성기가 없어서 성립하는 임시 방편이며, 2개월차에 타 부족을 별도로 만들 때 반드시 재검토해야 한다.
 > ⚠ 임시: `Assets/Sprites/`의 타일 7종 + `human.png`는 전부 단색/단순 도형 placeholder다. 10번 규칙("아트는 로직 완성 후")에 따라 의도적으로 미룬 것이며 실제 아트로 교체 예정.
-> ⚠ 임시: `HumanMovementSystem.debugAssignRandomTargets`는 이동 로직 검증용 랜덤 목적지 배정 기능이다. JobManager 연결 시 반드시 끄고 실제 작업 목적지 배정으로 교체해야 한다.
-> ⚠ 임시: 이동 도착 후 `Human.State`가 `Idle`로 돌아오지 않는 버그 발견 (`Human.ClearMoveTarget()`이 `State`를 안 건드림). 지금은 State를 쓰는 화면이 없어 안 보이지만, JobManager 연결 단계에서 같이 고치기로 하고 지금은 방치.
+> ✅ 확인됨 (2026-09-09): `HumanManager.SpawnRandomHumans`를 자원 좋은 지점 주변 `spawnClusterRadius`(기본 1타일, 3x3 범위)로 뭉쳐서 스폰하도록 바꾼 뒤, 정착지가 실제로 형성되는 것을 Play로 확인함. 신규 `Assets/Scripts/Society/SettlementViewManager.cs`(정착지 위치에 금색 사각 마커 표시, 7번 LOD 설계의 "정착지는 아이콘 하나로 표시"를 미리 구현)도 씬에 연결.
+> ✅ 확인됨 (2026-09-09): "유닛이 안 움직인다" 문제 원인 확정 → 버그가 아니라 밸런스 문제였음. 사람이 서 있는 타일 자체에도 기본 자원이 있어서 항상 그 자리가 "가장 가까운" 채집 대상으로 뽑히는데, 기존 `harvestAmountPerJob`(4)로는 타일 하나를 다 비우는 데 최대 3번의 Job 사이클(약 5~6초)이 걸려서 그동안 안 움직이는 것처럼 보였다. `harvestAmountPerJob`을 999로 올려(한 번에 그 타일의 그 자원을 통째로 걷어감) 해결 확인됨. `JobAssignmentSystem`의 `WarnNoJobFound`(반경 안에 자원이 없으면 경고 로그)는 진단용으로 계속 남겨둠.
+> ✅ 씬 연결 완료 (2026-09-09): 나무 자원을 눈으로 확인하려고 신규 `Assets/Scripts/World/ResourceOverlayManager.cs` 작성 — Forest 타일 위에 별도 `ResourceTilemap`으로 나무 모양을 겹쳐 그리고(코드로 생성한 16x16 텍스처, 이미지 파일 없음), `JobAssignmentSystem`이 나무를 다 베면(`WoodAmount`가 0이 되면) 그 칸의 나무 표시를 지운다. `ResourceOverly`(오타 있는 오브젝트 이름, 기능엔 지장 없음) GameObject에 연결되어 씬에 저장됨. 식량(FoodAmount) 표시는 아직 없음 — 필요해지면 같은 방식으로 추가.
 > ⚠ 임시: 아래는 아직 씬에 연결되지 않았거나 손대지 않은 항목이다.
-> - 씬에 `TribeManager`/`SettlementManager`/`FederationManager`/`SimulationHud`/`JobManager` 중 어느 것도 연결되어 있지 않음 (`SimulationClock`/`WorldGenerator`/`HumanManager`/`SimulationManager`/`HumanViewManager`/`HumanMovementSystem`은 연결 완료)
-> - `JobManager.CreateJob()`을 호출하는 곳이 없어 작업 큐가 실제로 발동되지 않음
+> - 씬에 `FederationManager`/`SimulationHud`는 연결되어 있지 않음 (그 외 — `SimulationClock`/`WorldGenerator`/`HumanManager`/`SimulationManager`/`HumanViewManager`/`HumanMovementSystem`/`JobManager`/`JobAssignmentSystem`/`TribeManager`/`SettlementManager`/`SettlementViewManager`/`ResourceOverlayManager` — 는 연결 완료)
 > - `Federation`(연방) 기능은 프로토타입 스펙(4번)에 없는 범위 밖 기능 — 씬 미연결 유지, 코드 자체는 손대지 않음
 > - 안개, 도구 3단계, 인구 상한 100, 성향/신앙/권위, 이벤트 발생기, 사회 체제 선택 화면: 전부 미착수
-> - `Settlement`가 `Tribe`를 만드는 현재 구조는 5번 "확정된 설계 결정"과 반대 방향 — `TribeManager`/`SettlementManager`를 씬에 연결하는 단계에서 뒤집어야 함
 >
 > `Assets/Scripts/` 아래에 있는 코드가 실제로 어디까지 동작을 완료했는지는 사용자가 명시적으로 확인하기 전까지 이 섹션에 "완료"로 기록하지 않는다.
 > `Assets/_Project/` 구조는 폐기되었다 (2026-07-25). 13번 "폴더 구조" 참고.

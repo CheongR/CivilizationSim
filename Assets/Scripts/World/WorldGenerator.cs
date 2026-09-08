@@ -40,6 +40,7 @@ public class WorldGenerator : MonoBehaviour
     public int Width => width;
     public int Height => height;
     public int Seed => seed;
+    public Vector3Int Origin => origin;
     public bool HasGeneratedWorld => generatedTileData != null && generatedTileData.Length > 0;
     public IReadOnlyList<TileData> Tiles => generatedTileData;
 

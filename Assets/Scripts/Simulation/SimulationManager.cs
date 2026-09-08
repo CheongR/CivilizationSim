@@ -59,6 +59,7 @@ namespace CivilizationSim.Simulation
         {
             EnsureWorldGenerated();
             EnsureStartingHumans();
+            EnsurePlayerTribe();
             TryFoundSettlements(CurrentDay);
         }
 
@@ -128,6 +129,41 @@ namespace CivilizationSim.Simulation
             TryFoundSettlements(day);
         }
 
+        /// <summary>
+        /// 게임 시작 시 시작 유닛들을 담을 플레이어 부족을 만든다.
+        /// 5번 "확정된 설계 결정": 부족(게임 시작부터 존재) → 유닛 소속 → 정착지 건설.
+        /// 정착지가 없어도 부족은 이미 존재한다 — 정착지는 <see cref="TryFoundSettlements"/>에서
+        /// 나중에 조건이 맞으면 붙는다.
+        /// </summary>
+        private void EnsurePlayerTribe()
+        {
+            if (tribeManager == null || humanManager == null || tribeManager.Tribes.Count > 0)
+            {
+                return;
+            }
+
+            IReadOnlyList<Human> humans = humanManager.Humans;
+
+            if (humans.Count == 0)
+            {
+                return;
+            }
+
+            Tribe playerTribe = tribeManager.CreateTribe(isPlayerControlled: true);
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                tribeManager.AssignHumanToTribe(playerTribe, humans[i]);
+            }
+
+            eventLog.Add(CurrentDay, $"{playerTribe.Name} formed with {playerTribe.Population} members.");
+        }
+
+        /// <summary>
+        /// 아직 정착지가 없는 부족마다, 그 부족원 중 한 명의 위치를 기준으로
+        /// 정착지를 세울 수 있는지 검사한다. 정착지가 부족을 만드는 게 아니라
+        /// 이미 있는 부족에 정착지가 붙는 방향이다 (5번 참고).
+        /// </summary>
         private void TryFoundSettlements(int day)
         {
             if (worldGenerator == null || humanManager == null || settlementManager == null || tribeManager == null)
@@ -135,30 +171,33 @@ namespace CivilizationSim.Simulation
                 return;
             }
 
+            IReadOnlyList<Tribe> tribes = tribeManager.Tribes;
             IReadOnlyList<Human> humans = humanManager.Humans;
 
-            for (int i = 0; i < humans.Count; i++)
+            for (int i = 0; i < tribes.Count; i++)
             {
-                Human candidate = humans[i];
+                Tribe tribe = tribes[i];
 
-                if (!candidate.IsAlive || candidate.HasTribe)
+                if (SimulationIds.IsAssigned(tribe.SettlementId))
+                {
+                    continue; // 이미 정착지가 있다
+                }
+
+                Vector2Int? candidatePosition = FindFirstMemberPosition(tribe, humans);
+
+                if (candidatePosition == null)
                 {
                     continue;
                 }
 
-                if (!settlementManager.CanFoundSettlement(candidate.Position, humans, worldGenerator, out List<Human> founders))
+                if (!settlementManager.CanFoundSettlement(tribe, candidatePosition.Value, humans, worldGenerator, out List<Human> founders))
                 {
                     continue;
                 }
 
-                bool isPlayerTribe = tribeManager.Tribes.Count == 0;
-                string settlementName = $"Settlement {tribeManager.Tribes.Count + 1}";
-                Settlement settlement = settlementManager.CreateSettlement(candidate.Position, settlementName, founders);
-
-                if (!tribeManager.TryCreateTribeForSettlement(settlement, founders, out Tribe tribe, isPlayerTribe))
-                {
-                    continue;
-                }
+                string settlementName = $"Settlement {settlementManager.Settlements.Count + 1}";
+                Settlement settlement = settlementManager.CreateSettlement(candidatePosition.Value, settlementName, founders);
+                tribeManager.AttachSettlement(tribe, settlement);
 
                 if (worldGenerator.TryGetTileData(settlement.Position, out TileData tile))
                 {
@@ -167,6 +206,21 @@ namespace CivilizationSim.Simulation
 
                 eventLog.Add(day, $"{tribe.Name} founded {settlement.Name}.");
             }
+        }
+
+        private static Vector2Int? FindFirstMemberPosition(Tribe tribe, IReadOnlyList<Human> humans)
+        {
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human human = humans[i];
+
+                if (human.IsAlive && human.TribeId == tribe.Id)
+                {
+                    return human.Position;
+                }
+            }
+
+            return null;
         }
     }
 }

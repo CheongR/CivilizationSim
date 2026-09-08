@@ -45,7 +45,7 @@ namespace CivilizationSim.Unit
         {
             CurrentJobId = SimulationIds.None;
 
-            if (State == HumanState.WorkingJob)
+            if (State == HumanState.WorkingJob || State == HumanState.Gathering)
             {
                 State = HumanState.Idle;
             }
@@ -62,6 +62,14 @@ namespace CivilizationSim.Unit
         {
             MoveTarget = Position;
             HasMoveTarget = false;
+
+            // 도착 후 State가 Moving에 그대로 남아있던 버그 수정 (CLAUDE.md 2026-09-07 기록).
+            // JobAssignmentSystem이 이 시점의 State를 보고 "다음에 뭘 할지" 판단하므로
+            // 여기서 Idle로 되돌려놔야 한다.
+            if (State == HumanState.Moving)
+            {
+                State = HumanState.Idle;
+            }
         }
 
         public void TickNeeds(int hungerIncrease)

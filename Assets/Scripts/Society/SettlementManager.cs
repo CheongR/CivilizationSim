@@ -18,11 +18,17 @@ namespace CivilizationSim.Society
 
         public IReadOnlyList<Settlement> Settlements => settlements;
 
-        public bool CanFoundSettlement(Vector2Int position, IReadOnlyList<Human> humans, WorldGenerator world, out List<Human> founders)
+        /// <summary>
+        /// 이미 존재하는 <paramref name="tribe"/>가 <paramref name="position"/> 주변에
+        /// 정착지를 세울 수 있는지 검사한다. founders는 그 부족 소속 인원 중
+        /// 반경 안에 있는 사람들이다 (5번 "확정된 설계 결정": 부족이 먼저 있고
+        /// 그 소속 인원이 모여서 정착지를 세운다 — 정착지가 부족을 만들지 않는다).
+        /// </summary>
+        public bool CanFoundSettlement(Tribe tribe, Vector2Int position, IReadOnlyList<Human> humans, WorldGenerator world, out List<Human> founders)
         {
             founders = new List<Human>();
 
-            if (world == null || humans == null || !world.TryGetTileData(position, out TileData tile))
+            if (tribe == null || world == null || humans == null || !world.TryGetTileData(position, out TileData tile))
             {
                 return false;
             }
@@ -36,7 +42,7 @@ namespace CivilizationSim.Society
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive || human.HasTribe)
+                if (!human.IsAlive || human.TribeId != tribe.Id)
                 {
                     continue;
                 }
