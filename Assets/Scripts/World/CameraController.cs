@@ -1,22 +1,21 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace CivilizationSim.World
 {
 /// <summary>
-/// 마우스 오른쪽 버튼 드래그 또는 키보드 방향키로 카메라를 이동(팬)하고, 마우스 휠로 확대/축소한다.
+/// 마우스 포인터가 화면 가장자리에 닿으면 그 방향으로 카메라가 스크롤되고(엣지 스크롤),
+/// 키보드 방향키/WASD로도 이동(팬)한다. 마우스 휠로는 확대/축소한다.
 /// 카메라가 맵(WorldGenerator 기준 origin~origin+width/height) 바깥을 비추지 않도록
 /// 위치와 줌 범위를 매 프레임 클램프한다.
+///
+/// 예전에는 오른쪽 클릭 드래그로 팬했는데, 그 방식 대신 엣지 스크롤로 바꿨다(2026-09-11 요청).
+/// 오른쪽 클릭은 이제 카메라와 무관 — WanderAreaDesignator가 배회 구역 지정 모드에서
+/// 오른쪽 클릭으로 구역을 지우는 데 쓴다.
 /// </summary>
 [RequireComponent(typeof(Camera))]
 public class CameraController : MonoBehaviour
 {
-    private enum MouseButton
-    {
-        Left = 0,
-        Right = 1,
-        Middle = 2
-    }
-
     [Header("맵 범위")]
     [Tooltip("비워두면 아래 mapWidth/mapHeight/mapOrigin 값을 직접 사용한다. " +
              "연결하면 Start 시 WorldGenerator의 값을 그대로 읽어온다.")]
@@ -26,10 +25,11 @@ public class CameraController : MonoBehaviour
     [SerializeField] private Vector2Int mapOrigin = Vector2Int.zero;
 
     [Header("이동(팬)")]
-    [Tooltip("드래그로 카메라를 움직일 때 누르고 있을 마우스 버튼 (기본: 오른쪽 클릭)")]
-    [SerializeField] private MouseButton panButton = MouseButton.Right;
-    [Tooltip("방향키(← → ↑ ↓)로 이동하는 속도. " +
-             "실제 이동 속도는 이 값 × 현재 줌(Orthographic Size)이라 확대했을 땐 느리게, 축소했을 땐 빠르게 움직인다.")]
+    [Tooltip("마우스 포인터가 화면 가장자리에서 이 픽셀 거리 안에 있으면 그 방향으로 스크롤한다.")]
+    [SerializeField, Min(1f)] private float edgeScrollThickness = 24f;
+    [Tooltip("엣지 스크롤 속도. 실제 이동 속도는 이 값 × 현재 줌(Orthographic Size)이라 확대했을 땐 느리게, 축소했을 땐 빠르게 움직인다.")]
+    [SerializeField, Min(0.1f)] private float edgeScrollSpeed = 4f;
+    [Tooltip("방향키(← → ↑ ↓, WASD)로 이동하는 속도. 계산 방식은 엣지 스크롤과 동일.")]
     [SerializeField, Min(0.1f)] private float keyboardMoveSpeed = 4f;
 
     [Header("확대/축소")]
@@ -38,8 +38,6 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float minOrthographicSize = 2f;
 
     private Camera cam;
-    private Vector3 dragOrigin;
-    private bool isDragging;
 
     private void Awake()
     {
@@ -63,7 +61,7 @@ public class CameraController : MonoBehaviour
     private void Update()
     {
         HandleZoom();
-        HandlePan();
+        HandleEdgeScroll();
         HandleKeyboardPan();
         ClampZoom();
         ClampPosition();
@@ -81,56 +79,77 @@ public class CameraController : MonoBehaviour
         cam.orthographicSize -= scroll * zoomSpeed;
     }
 
-    private void HandlePan()
+    private void HandleEdgeScroll()
     {
-        int button = (int)panButton;
+        Vector3 mouse = Input.mousePosition;
 
-        if (Input.GetMouseButtonDown(button))
-        {
-            dragOrigin = cam.ScreenToWorldPoint(Input.mousePosition);
-            isDragging = true;
-        }
-
-        if (Input.GetMouseButtonUp(button))
-        {
-            isDragging = false;
-        }
-
-        if (!isDragging || !Input.GetMouseButton(button))
+        // 마우스가 게임 화면 자체를 벗어났으면(창 밖 등) 반응하지 않는다.
+        if (mouse.x < 0f || mouse.x > Screen.width || mouse.y < 0f || mouse.y > Screen.height)
         {
             return;
         }
 
-        Vector3 currentWorldPoint = cam.ScreenToWorldPoint(Input.mousePosition);
-        Vector3 difference = dragOrigin - currentWorldPoint;
+        // UI(버튼 등) 위에 있을 때는 가장자리 스크롤이 끼어들지 않게 한다.
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            return;
+        }
 
-        // 카메라는 Orthographic이므로 z는 건드리지 않고 x/y만 이동시킨다.
-        transform.position += new Vector3(difference.x, difference.y, 0f);
-    }
-
-    private void HandleKeyboardPan()
-    {
-        // Input.GetAxis("Horizontal"/"Vertical")는 프로젝트 기본 설정상 WASD도 같이 잡히므로,
-        // 방향키만 반응하도록 KeyCode를 직접 검사한다.
         float horizontal = 0f;
         float vertical = 0f;
 
-        if (Input.GetKey(KeyCode.LeftArrow))
+        if (mouse.x <= edgeScrollThickness)
         {
             horizontal -= 1f;
         }
-
-        if (Input.GetKey(KeyCode.RightArrow))
+        else if (mouse.x >= Screen.width - edgeScrollThickness)
         {
             horizontal += 1f;
         }
 
-        if (Input.GetKey(KeyCode.DownArrow))
+        if (mouse.y <= edgeScrollThickness)
+        {
+            vertical -= 1f;
+        }
+        else if (mouse.y >= Screen.height - edgeScrollThickness)
+        {
+            vertical += 1f;
+        }
+
+        if (Mathf.Approximately(horizontal, 0f) && Mathf.Approximately(vertical, 0f))
+        {
+            return;
+        }
+
+        float speed = edgeScrollSpeed * cam.orthographicSize * Time.deltaTime;
+        Vector3 move = new Vector3(horizontal, vertical, 0f).normalized * speed;
+        transform.position += move;
+    }
+
+    private void HandleKeyboardPan()
+    {
+        // 방향키와 WASD를 둘 다 받는다. Input.GetAxis("Horizontal"/"Vertical") 대신
+        // KeyCode를 직접 검사하는 이유는 이 프로젝트 기본 Input 설정에 없는 조합이라도
+        // (예: 방향키만) 코드에서 명확하게 제어하기 위해서다.
+        float horizontal = 0f;
+        float vertical = 0f;
+
+        if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A))
+        {
+            horizontal -= 1f;
+        }
+
+        if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D))
+        {
+            horizontal += 1f;
+        }
+
+        if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S))
         {
             vertical -= 1f;
         }
 
-        if (Input.GetKey(KeyCode.UpArrow))
+        if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W))
         {
             vertical += 1f;
         }

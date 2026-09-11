@@ -19,6 +19,10 @@ namespace CivilizationSim.Society
 
         private int nextTribeId;
 
+        [Header("배회 구역 (미확정 값 — 여기서 바꾸면 됨)")]
+        [Tooltip("정착지가 생기거나 옮겨질 때 자동으로 잡히는 배회 구역의 반지름(타일). 플레이어가 직접 구역을 지정하면 이 값은 더 이상 쓰이지 않는다.")]
+        [SerializeField, Min(1)] private int defaultWanderRadius = 10;
+
         public IReadOnlyList<Tribe> Tribes => tribes;
 
         /// <summary>
@@ -59,7 +63,46 @@ namespace CivilizationSim.Society
 
             settlement.TribeId = tribe.Id;
             tribe.RecalculateFromSettlement(settlement);
+            tribe.SetAutoWanderArea(settlement.Position, defaultWanderRadius);
             return true;
+        }
+
+        /// <summary>
+        /// 플레이어가 직접 지정했던 배회 구역을 지우고 정착지 중심 자동 구역으로 되돌린다.
+        /// 아직 정착지가 없으면(드문 경우 — 정착 전에 구역을 지정했던 경우) 구역 자체를 없애서
+        /// 맵 전체에서 배회하도록 둔다.
+        /// </summary>
+        public void ResetWanderAreaToAuto(Tribe tribe)
+        {
+            if (tribe == null)
+            {
+                return;
+            }
+
+            tribe.ClearCustomWanderArea();
+
+            if (SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                tribe.SetAutoWanderArea(tribe.SettlementPosition, defaultWanderRadius);
+            }
+            else
+            {
+                tribe.WanderArea = default;
+            }
+        }
+
+        /// <summary>씬에 플레이어 부족은 하나뿐이라고 가정한다 (5번 설계: IsPlayerControlled 플래그로만 구분).</summary>
+        public Tribe GetPlayerTribe()
+        {
+            for (int i = 0; i < tribes.Count; i++)
+            {
+                if (tribes[i].IsPlayerControlled)
+                {
+                    return tribes[i];
+                }
+            }
+
+            return null;
         }
 
         public Tribe GetTribe(int tribeId)

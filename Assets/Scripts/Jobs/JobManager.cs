@@ -18,7 +18,12 @@ namespace CivilizationSim.Jobs
             return job;
         }
 
-        public bool TryReserveNearestJob(Vector2Int fromPosition, int humanId, out Job reservedJob)
+        /// <summary>
+        /// 주어진 작업 종류(type)로 한정해서 가장 가까운 미배정 Job을 찾아 예약한다.
+        /// WorkPriorityManager가 정한 우선순위 순서대로 이 메서드를 호출하는 쪽(JobAssignmentSystem)이
+        /// 어떤 종류를 먼저 찾을지 결정하므로, 여기서는 타입 필터링 + 거리 비교만 한다.
+        /// </summary>
+        public bool TryReserveNearestJobOfType(Vector2Int fromPosition, int humanId, JobType type, out Job reservedJob)
         {
             reservedJob = null;
             int bestDistance = int.MaxValue;
@@ -27,7 +32,7 @@ namespace CivilizationSim.Jobs
             {
                 Job job = jobs[i];
 
-                if (!job.IsAvailable)
+                if (job.Type != type || !job.IsAvailable)
                 {
                     continue;
                 }
