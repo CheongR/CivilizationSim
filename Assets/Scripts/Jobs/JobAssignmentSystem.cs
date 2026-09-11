@@ -8,7 +8,8 @@ namespace CivilizationSim.Jobs
 {
     /// <summary>
     /// Tick 기반 작업 AI 뼈대.
-    /// 유휴(Idle) 상태인 사람을 찾아 근처 자원 타일에 채집 Job(GatherFood/ChopWood)을
+    /// 유휴(Idle) 상태인 사람을 찾아 WorkPriorityManager가 정한 우선순위 순서대로
+    /// 작업 종류를 하나씩 시도해 근처 자원 타일에 채집 Job(GatherFood/ChopWood)을
     /// 만들어 배정하고, 도착하면 몇 틱에 걸쳐 일한 뒤 자원을 타일에서 걷어간다.
     ///
     /// 걷어간 자원은 사람이 소속된 부족의 창고(Tribe.StoredFood/StoredWood)로 들어간다
@@ -23,6 +24,7 @@ namespace CivilizationSim.Jobs
         [SerializeField] private WorldGenerator worldGenerator;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private ResourceOverlayManager resourceOverlayManager;
+        [SerializeField] private WorkPriorityManager workPriorityManager;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -73,11 +75,16 @@ namespace CivilizationSim.Jobs
             {
                 resourceOverlayManager = FindAnyObjectByType<ResourceOverlayManager>();
             }
+
+            if (workPriorityManager == null)
+            {
+                workPriorityManager = FindAnyObjectByType<WorkPriorityManager>();
+            }
         }
 
         private void Update()
         {
-            if (humanManager == null || jobManager == null || worldGenerator == null || !worldGenerator.HasGeneratedWorld)
+            if (humanManager == null || jobManager == null || worldGenerator == null || !worldGenerator.HasGeneratedWorld || workPriorityManager == null)
             {
                 return;
             }
@@ -157,16 +164,35 @@ namespace CivilizationSim.Jobs
             }
         }
 
+        /// <summary>
+        /// WorkPriorityManager가 정한 순서(우선순위 숫자가 작은 것부터)대로 작업 종류를 하나씩 시도한다.
+        /// 예: 식량 채집이 최우선(1)이고 나무 채집이 보통(2)이면, 근처에 채집할 식량이 남아있는 한
+        /// 나무 채집 Job은 아예 만들지 않는다 — 플레이어가 우선순위를 낮추거나 끄면(0) 그 즉시 반영된다.
+        /// </summary>
         private void TryAssignJob(Human human)
         {
-            if (!jobManager.TryReserveNearestJob(human.Position, human.Id, out Job job))
+            List<JobType> orderedTypes = workPriorityManager.GetEnabledTypesOrderedByPriority();
+
+            for (int i = 0; i < orderedTypes.Count; i++)
             {
-                job = TryCreateNearbyResourceJob(human.Position);
+                if (TryAssignJobOfType(human, orderedTypes[i]))
+                {
+                    return;
+                }
+            }
+
+            WarnNoJobFound(human); // 켜진 작업 종류 전부 둘러봐도 반경 안에 할 일이 없다
+        }
+
+        private bool TryAssignJobOfType(Human human, JobType type)
+        {
+            if (!jobManager.TryReserveNearestJobOfType(human.Position, human.Id, type, out Job job))
+            {
+                job = TryCreateNearbyResourceJob(human.Position, type);
 
                 if (job == null)
                 {
-                    WarnNoJobFound(human);
-                    return; // 반경 안에 채집할 자원이 없다
+                    return false;
                 }
 
                 job.TryReserve(human.Id);
@@ -179,6 +205,8 @@ namespace CivilizationSim.Jobs
             {
                 human.SetMoveTarget(job.TargetTile, HumanState.Moving);
             }
+
+            return true;
         }
 
         /// <summary>
@@ -199,10 +227,14 @@ namespace CivilizationSim.Jobs
             Debug.LogWarning($"[JobAssignmentSystem] Human {human.Id} 근처(반경 {jobSearchRadius}타일, 위치 {human.Position})에 채집할 자원이 없습니다 — Idle 상태로 남습니다.");
         }
 
-        private Job TryCreateNearbyResourceJob(Vector2Int origin)
+        /// <summary>
+        /// 주어진 작업 종류(type)에 맞는 자원이 있는 타일만 반경 안에서 찾는다.
+        /// 예전에는 식량/나무를 한 번에 스캔해서 더 가까운 쪽을 무조건 골랐지만,
+        /// 그러면 우선순위를 반영할 수 없어서 타입 하나로 한정해 찾도록 바꿨다.
+        /// </summary>
+        private Job TryCreateNearbyResourceJob(Vector2Int origin, JobType type)
         {
             Vector2Int bestPosition = new Vector2Int(int.MinValue, int.MinValue);
-            JobType bestType = JobType.GatherFood;
             int bestDistance = int.MaxValue;
 
             for (int y = origin.y - jobSearchRadius; y <= origin.y + jobSearchRadius; y++)
@@ -216,7 +248,10 @@ namespace CivilizationSim.Jobs
                         continue;
                     }
 
-                    if (!tile.HasFood && !tile.HasWood)
+                    bool matchesType = type == JobType.GatherFood ? tile.HasFood
+                        : type == JobType.ChopWood && tile.HasWood;
+
+                    if (!matchesType)
                     {
                         continue;
                     }
@@ -230,7 +265,6 @@ namespace CivilizationSim.Jobs
 
                     bestDistance = distance;
                     bestPosition = candidate;
-                    bestType = tile.HasFood ? JobType.GatherFood : JobType.ChopWood;
                 }
             }
 
@@ -239,8 +273,8 @@ namespace CivilizationSim.Jobs
                 return null;
             }
 
-            Job job = jobManager.CreateJob(bestType, bestPosition, jobWorkRequired);
-            Debug.Log($"[JobAssignmentSystem] Created job {job.Id} ({bestType}) at {bestPosition} (distance {bestDistance} from {origin}).");
+            Job job = jobManager.CreateJob(type, bestPosition, jobWorkRequired);
+            Debug.Log($"[JobAssignmentSystem] Created job {job.Id} ({type}) at {bestPosition} (distance {bestDistance} from {origin}).");
 
             if (worldGenerator.TryGetTileData(bestPosition, out TileData reservedTile))
             {

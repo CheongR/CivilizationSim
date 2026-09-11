@@ -24,6 +24,10 @@ public class WorldGenerator : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float forestLevel = 0.64f;
     [SerializeField, Min(0.01f)] private float forestScale = 8f;
     [SerializeField, Min(0)] private int riverCount = 4;
+    [Tooltip("숲 타일 중 실제로 나무(WoodAmount>0)가 생기는 비율. 나머지 숲 타일은 나무 없이 빈 숲 바닥이 된다.")]
+    [SerializeField, Range(0f, 1f)] private float forestTreeDensity = 0.35f;
+    [Tooltip("식량이 있는 지형(평원/숲/해안/언덕) 중 실제로 식량(FoodAmount>0)이 남는 비율. 너무 높으면(모든 칸에 식량) 유닛이 채집할 때마다 바로 옆 칸만 오가서 한 칸씩만 움직이는 것처럼 보인다.")]
+    [SerializeField, Range(0f, 1f)] private float foodPatchDensity = 0.4f;
 
     [Header("Tile Assets")]
     [SerializeField] private TileBase plainTile = null;
@@ -179,6 +183,27 @@ public class WorldGenerator : MonoBehaviour
             {
                 int index = ToIndex(x, y);
                 tileData[index] = new TileData(new Vector2Int(x, y), tileTypes[index]);
+
+                // 숲이라고 모든 타일에 나무가 있는 건 아니다 — forestTreeDensity 비율만큼만
+                // (타일 좌표 기반 해시라 시드가 같으면 항상 같은 칸에 나무가 생긴다) 나무를 남기고,
+                // 나머지는 빈 숲 바닥으로 만든다. ResourceOverlayManager는 WoodAmount>0인 칸에만
+                // 나무를 그리고, JobAssignmentSystem도 WoodAmount>0인 칸만 채집 대상으로 삼으므로
+                // 여기서 값만 0으로 만들면 나머지는 자동으로 맞춰진다.
+                if (tileTypes[index] == TileType.Forest && HashToUnit(x, y, seed ^ 0x1b873593) >= forestTreeDensity)
+                {
+                    tileData[index].WoodAmount = 0;
+                }
+
+                // 식량은 평원/숲/해안/언덕 전부에 기본으로 깔려있어서, 한 칸을 다 채집하면
+                // 바로 옆 칸도 거의 항상 식량이 있는 "가장 가까운 채집 대상"이 된다.
+                // 그러면 유닛이 매번 딱 한 칸만 이동하고 멈추는 부자연스러운 움직임으로 보인다
+                // (2026-09-11 사용자 리포트). 나무와 같은 방식(타일별 해시)으로 식량도 듬성듬성하게
+                // 만들어서 채집 지점 사이에 실제로 걸어갈 거리가 생기게 한다. 나무와는 다른 salt를
+                // 써서 "식량은 있는데 나무는 없는 칸" 같은 조합도 자연스럽게 섞이게 했다.
+                if (tileData[index].FoodAmount > 0 && HashToUnit(x, y, seed ^ 0x2545f491) >= foodPatchDensity)
+                {
+                    tileData[index].FoodAmount = 0;
+                }
             }
         }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CivilizationSim.World;
 using UnityEngine;
 
 namespace CivilizationSim.Unit
@@ -8,16 +9,21 @@ namespace CivilizationSim.Unit
     /// 이 스크립트가 HumanManager의 데이터를 읽어서 SpriteRenderer가 붙은
     /// 뷰 GameObject를 만들고 위치를 매 프레임 동기화하는 역할만 담당한다.
     /// (Human 데이터 자체는 건드리지 않는다 — 뷰 전용)
+    ///
+    /// UnitSelector가 들고 있는 선택 상태를 읽어서 선택된 유닛의 색을 바꿔 강조한다.
     /// </summary>
     public class HumanViewManager : MonoBehaviour
     {
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private HumanMovementSystem movementSystem;
+        [SerializeField] private UnitSelector unitSelector;
         [SerializeField] private Sprite humanSprite;
         [SerializeField] private string sortingLayerName = "Default";
         [SerializeField] private int sortingOrder = 1;
+        [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.2f);
+        [SerializeField] private Color normalColor = Color.white;
 
-        private readonly Dictionary<int, Transform> views = new Dictionary<int, Transform>();
+        private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
 
         private void Awake()
         {
@@ -29,6 +35,11 @@ namespace CivilizationSim.Unit
             if (movementSystem == null)
             {
                 movementSystem = FindAnyObjectByType<HumanMovementSystem>();
+            }
+
+            if (unitSelector == null)
+            {
+                unitSelector = FindAnyObjectByType<UnitSelector>();
             }
         }
 
@@ -55,14 +66,15 @@ namespace CivilizationSim.Unit
                     continue;
                 }
 
-                Transform view = GetOrCreateView(human.Id);
-                view.position = ResolveWorldPosition(human);
+                SpriteRenderer view = GetOrCreateView(human.Id);
+                view.transform.position = ResolveWorldPosition(human);
+                view.color = unitSelector != null && unitSelector.IsSelected(human.Id) ? selectedColor : normalColor;
             }
         }
 
-        private Transform GetOrCreateView(int humanId)
+        private SpriteRenderer GetOrCreateView(int humanId)
         {
-            if (views.TryGetValue(humanId, out Transform existing) && existing != null)
+            if (views.TryGetValue(humanId, out SpriteRenderer existing) && existing != null)
             {
                 return existing;
             }
@@ -75,8 +87,8 @@ namespace CivilizationSim.Unit
             renderer.sortingLayerName = sortingLayerName;
             renderer.sortingOrder = sortingOrder;
 
-            views[humanId] = viewObject.transform;
-            return viewObject.transform;
+            views[humanId] = renderer;
+            return renderer;
         }
 
         private Vector3 ResolveWorldPosition(Human human)

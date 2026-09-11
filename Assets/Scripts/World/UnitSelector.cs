@@ -1,0 +1,207 @@
+using System.Collections.Generic;
+using CivilizationSim.Unit;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace CivilizationSim.World
+{
+/// <summary>
+/// 기본 상호작용 모드(MapInteractionMode.Select)에서 왼쪽 클릭 드래그로 사각형 안의
+/// 유닛(Human)을 한꺼번에 선택한다. 살짝만 움직인 클릭이면 그 자리에서 가장 가까운 유닛
+/// 한 명만 선택하고, 아무도 없으면 선택을 해제한다.
+///
+/// 지금은 선택 상태를 들고 있고(HumanViewManager가 읽어서 색으로 강조) Console에 로그를
+/// 남기는 것까지만 한다 — 선택한 유닛에게 뭔가를 지시하는 기능은 아직 없다(추후 확장).
+/// </summary>
+public class UnitSelector : MonoBehaviour
+{
+    [SerializeField] private HumanManager humanManager;
+    [SerializeField] private MapInteractionModeController modeController;
+    [Tooltip("이보다 작게 드래그하면 '클릭'으로 취급해 그 위치에서 가장 가까운 유닛 한 명만 선택한다(없으면 선택 해제).")]
+    [SerializeField, Min(0.1f)] private float minDragTiles = 1f;
+    [SerializeField, Min(0.1f)] private float clickSelectRadius = 0.6f;
+    [SerializeField] private Color previewColor = new Color(0.4f, 0.75f, 1f, 0.20f);
+
+    private Camera cam;
+    private RectTransform previewRect;
+    private bool isDragging;
+    private Vector2 dragStartScreen;
+    private readonly HashSet<int> selectedHumanIds = new HashSet<int>();
+
+    public int SelectedCount => selectedHumanIds.Count;
+
+    private void Awake()
+    {
+        cam = Camera.main;
+
+        if (humanManager == null)
+        {
+            humanManager = FindAnyObjectByType<HumanManager>();
+        }
+
+        if (modeController == null)
+        {
+            modeController = FindAnyObjectByType<MapInteractionModeController>();
+        }
+
+        BuildPreviewUi();
+    }
+
+    private void Update()
+    {
+        if (cam == null)
+        {
+            cam = Camera.main;
+        }
+
+        if (cam == null || humanManager == null)
+        {
+            return;
+        }
+
+        bool isActiveMode = modeController == null || modeController.Mode == MapInteractionMode.Select;
+
+        if (!isActiveMode)
+        {
+            if (isDragging)
+            {
+                isDragging = false;
+                previewRect.gameObject.SetActive(false);
+            }
+
+            return;
+        }
+
+        if (Input.GetMouseButtonDown(0) && !IsPointerOverUi())
+        {
+            dragStartScreen = Input.mousePosition;
+            isDragging = true;
+            previewRect.gameObject.SetActive(true);
+        }
+
+        if (isDragging)
+        {
+            UpdatePreviewRect(dragStartScreen, Input.mousePosition);
+
+            if (Input.GetMouseButtonUp(0))
+            {
+                isDragging = false;
+                previewRect.gameObject.SetActive(false);
+                CommitSelection(dragStartScreen, Input.mousePosition);
+            }
+        }
+    }
+
+    public bool IsSelected(int humanId)
+    {
+        return selectedHumanIds.Contains(humanId);
+    }
+
+    private static bool IsPointerOverUi()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+    }
+
+    private void CommitSelection(Vector2 startScreen, Vector2 endScreen)
+    {
+        Vector2 worldStart = cam.ScreenToWorldPoint(startScreen);
+        Vector2 worldEnd = cam.ScreenToWorldPoint(endScreen);
+
+        float minX = Mathf.Min(worldStart.x, worldEnd.x);
+        float maxX = Mathf.Max(worldStart.x, worldEnd.x);
+        float minY = Mathf.Min(worldStart.y, worldEnd.y);
+        float maxY = Mathf.Max(worldStart.y, worldEnd.y);
+
+        bool isRealDrag = (maxX - minX) >= minDragTiles || (maxY - minY) >= minDragTiles;
+
+        selectedHumanIds.Clear();
+        IReadOnlyList<Human> humans = humanManager.Humans;
+
+        if (isRealDrag)
+        {
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human human = humans[i];
+
+                if (!human.IsAlive)
+                {
+                    continue;
+                }
+
+                Vector2 position = GetSelectablePosition(human);
+
+                if (position.x >= minX && position.x <= maxX && position.y >= minY && position.y <= maxY)
+                {
+                    selectedHumanIds.Add(human.Id);
+                }
+            }
+        }
+        else
+        {
+            Human nearest = null;
+            float bestDistanceSq = clickSelectRadius * clickSelectRadius;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human human = humans[i];
+
+                if (!human.IsAlive)
+                {
+                    continue;
+                }
+
+                float distanceSq = (GetSelectablePosition(human) - worldEnd).sqrMagnitude;
+
+                if (distanceSq <= bestDistanceSq)
+                {
+                    bestDistanceSq = distanceSq;
+                    nearest = human;
+                }
+            }
+
+            if (nearest != null)
+            {
+                selectedHumanIds.Add(nearest.Id);
+            }
+        }
+
+        Debug.Log($"[UnitSelector] {selectedHumanIds.Count}명 선택됨: [{string.Join(", ", selectedHumanIds)}]");
+    }
+
+    private static Vector2 GetSelectablePosition(Human human)
+    {
+        return new Vector2(human.Position.x + 0.5f, human.Position.y + 0.5f);
+    }
+
+    private void UpdatePreviewRect(Vector2 startScreen, Vector2 currentScreen)
+    {
+        Vector2 min = Vector2.Min(startScreen, currentScreen);
+        Vector2 max = Vector2.Max(startScreen, currentScreen);
+
+        previewRect.position = min;
+        previewRect.sizeDelta = max - min;
+    }
+
+    private void BuildPreviewUi()
+    {
+        GameObject canvasGo = new GameObject("UnitSelectPreviewCanvas", typeof(RectTransform));
+        canvasGo.transform.SetParent(transform, false);
+        Canvas previewCanvas = canvasGo.AddComponent<Canvas>();
+        previewCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvasGo.AddComponent<CanvasScaler>();
+
+        GameObject rectGo = new GameObject("Preview", typeof(RectTransform));
+        rectGo.transform.SetParent(canvasGo.transform, false);
+        Image image = rectGo.AddComponent<Image>();
+        image.color = previewColor;
+        image.raycastTarget = false;
+
+        previewRect = rectGo.GetComponent<RectTransform>();
+        previewRect.pivot = Vector2.zero;
+        previewRect.anchorMin = Vector2.zero;
+        previewRect.anchorMax = Vector2.zero;
+        rectGo.SetActive(false);
+    }
+}
+}

@@ -19,7 +19,22 @@ namespace CivilizationSim.Society
         public int Satisfaction;
         public int Control;
         public int FederationId;
-        public Dictionary<int, int> Relations;
+
+        // Dictionary는 Unity가 Inspector/씬에 직렬화할 수 없는 타입이다(UAC1009 경고).
+        // Tribe는 어디서도 [SerializeField]로 안 쓰고 항상 런타임에 코드로만 다루므로
+        // 실제로는 문제 없지만, [NonSerialized]로 "이 필드는 Unity 직렬화 대상이 아니다"를
+        // 명시해서 경고를 없앤다.
+        [NonSerialized] public Dictionary<int, int> Relations;
+
+        /// <summary>
+        /// 잡(Job)이 없는 유휴 인원이 자유롭게 돌아다닐 수 있는 사각 구역(타일 좌표).
+        /// 정착지가 생기면 TribeManager.AttachSettlement가 자동으로 정착지 중심 사각형을 잡아준다
+        /// (<see cref="SetAutoWanderArea"/>). 플레이어가 마우스로 직접 구역을 지정하면
+        /// <see cref="HasCustomWanderArea"/>가 true가 되고, 그 뒤로는 정착지가 옮겨져도 자동으로
+        /// 덮어쓰지 않는다. 아직 한 번도 안 정해졌으면(width/height 0) "구역 제한 없음"으로 취급한다.
+        /// </summary>
+        public RectInt WanderArea;
+        public bool HasCustomWanderArea;
 
         public Tribe(int id, string name, int settlementId, Vector2Int settlementPosition, bool isPlayerControlled = false)
         {
@@ -104,6 +119,35 @@ namespace CivilizationSim.Society
         public void AddWood(int amount)
         {
             StoredWood = Mathf.Max(0, StoredWood + amount);
+        }
+
+        /// <summary>정착지 위치가 바뀔 때마다 호출된다. 플레이어가 직접 구역을 지정했으면 건드리지 않는다.</summary>
+        public void SetAutoWanderArea(Vector2Int center, int radius)
+        {
+            if (HasCustomWanderArea)
+            {
+                return;
+            }
+
+            int size = Mathf.Max(1, radius) * 2 + 1;
+            WanderArea = new RectInt(center.x - radius, center.y - radius, size, size);
+        }
+
+        /// <summary>플레이어가 마우스 드래그로 직접 지정한 구역. 이후로는 자동 갱신을 멈춘다.</summary>
+        public void SetCustomWanderArea(RectInt area)
+        {
+            HasCustomWanderArea = true;
+            WanderArea = area;
+        }
+
+        /// <summary>
+        /// 직접 지정했던 구역을 지운다. 이 자체로는 구역이 사라지지 않고(호출하는 쪽에서
+        /// SetAutoWanderArea를 다시 불러야 정착지 중심 구역으로 돌아간다) 플래그만 내린다 —
+        /// TribeManager.ResetWanderAreaToAuto 참고.
+        /// </summary>
+        public void ClearCustomWanderArea()
+        {
+            HasCustomWanderArea = false;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CivilizationSim.Society;
 using CivilizationSim.World;
 using UnityEngine;
 
@@ -13,23 +14,29 @@ namespace CivilizationSim.Unit
     /// 이동 중의 부드러운 화면 표시는 TryGetPrecisePosition으로 노출되는
     /// 보간 좌표를 HumanViewManager가 읽어서 처리한다.
     ///
-    /// debugAssignRandomTargets는 이동 로직 검증을 위한 임시 기능이다.
-    /// JobManager가 실제 작업 목적지를 배정하기 시작하면 이 옵션은 꺼야 한다.
+    /// 유휴 배회: Job이 없고 공식 이동(Human.MoveTarget)도 없는 사람에게 일정 주기로
+    /// 자기 부족의 배회 구역(Tribe.WanderArea) 안 무작위 타일을 목적지로 준다. 이 배회 목적지는
+    /// Human.MoveTarget이 아니라 이 스크립트 안의 별도 딕셔너리(wanderTargets)에만 저장한다 —
+    /// JobAssignmentSystem은 Human.HasMoveTarget만 보고 "일 줄 수 있는 사람"을 고르기 때문에,
+    /// 배회 중이던 사람도 일이 생기면 그 즉시(다음 Job 틱에) 배회를 멈추고 일하러 가야 한다.
     /// </summary>
     public class HumanMovementSystem : MonoBehaviour
     {
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private WorldGenerator worldGenerator;
+        [SerializeField] private TribeManager tribeManager;
         [SerializeField, Min(0.1f)] private float tilesPerSecond = 2f;
 
-        [Header("Debug / 검증용 (JobAssignmentSystem 연결 후 꺼야 함 — 새로 놓는 컴포넌트는 기본 false)")]
-        [SerializeField] private bool debugAssignRandomTargets = false;
-        [SerializeField, Min(0.5f)] private float retargetInterval = 3f;
+        [Header("유휴 배회 (미확정 밸런스 값 — 여기서 바꾸면 됨)")]
+        [Tooltip("Job이 없는 사람이 자유롭게 돌아다니게 할지 여부.")]
+        [SerializeField] private bool enableIdleWander = true;
+        [SerializeField, Min(0.5f)] private float wanderRetargetInterval = 3f;
         [SerializeField] private int randomSeed = 777;
 
         private readonly Dictionary<int, Vector2> precisePositions = new Dictionary<int, Vector2>();
+        private readonly Dictionary<int, Vector2Int> wanderTargets = new Dictionary<int, Vector2Int>();
         private System.Random random;
-        private float retargetTimer;
+        private float wanderRetargetTimer;
 
         private void Awake()
         {
@@ -43,6 +50,11 @@ namespace CivilizationSim.Unit
                 worldGenerator = FindAnyObjectByType<WorldGenerator>();
             }
 
+            if (tribeManager == null)
+            {
+                tribeManager = FindAnyObjectByType<TribeManager>();
+            }
+
             random = new System.Random(randomSeed);
         }
 
@@ -53,9 +65,9 @@ namespace CivilizationSim.Unit
                 return;
             }
 
-            if (debugAssignRandomTargets)
+            if (enableIdleWander)
             {
-                UpdateDebugTargets();
+                UpdateIdleWander();
             }
 
             MoveHumans();
@@ -70,16 +82,16 @@ namespace CivilizationSim.Unit
             return precisePositions.TryGetValue(humanId, out position);
         }
 
-        private void UpdateDebugTargets()
+        private void UpdateIdleWander()
         {
-            retargetTimer -= Time.deltaTime;
+            wanderRetargetTimer -= Time.deltaTime;
 
-            if (retargetTimer > 0f)
+            if (wanderRetargetTimer > 0f)
             {
                 return;
             }
 
-            retargetTimer = retargetInterval;
+            wanderRetargetTimer = wanderRetargetInterval;
 
             if (worldGenerator == null || !worldGenerator.HasGeneratedWorld)
             {
@@ -92,27 +104,34 @@ namespace CivilizationSim.Unit
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive || human.HasMoveTarget || human.HasJob)
+                if (!human.IsAlive || human.HasJob || human.HasMoveTarget || human.State != HumanState.Idle)
                 {
-                    continue;
+                    continue; // 일이 있거나 공식 이동 중이면 배회 대상이 아니다
                 }
 
-                Vector2Int target = FindRandomWalkableTile();
+                if (wanderTargets.ContainsKey(human.Id))
+                {
+                    continue; // 이미 배회 목적지로 이동 중
+                }
+
+                Vector2Int target = FindRandomWanderTile(human);
 
                 if (target.x >= 0)
                 {
-                    human.SetMoveTarget(target, HumanState.Moving);
+                    wanderTargets[human.Id] = target;
                 }
             }
         }
 
-        private Vector2Int FindRandomWalkableTile()
+        private Vector2Int FindRandomWanderTile(Human human)
         {
+            RectInt? area = GetWanderArea(human);
+
             for (int attempt = 0; attempt < 30; attempt++)
             {
-                int x = random.Next(0, worldGenerator.Width);
-                int y = random.Next(0, worldGenerator.Height);
-                Vector2Int candidate = new Vector2Int(x, y);
+                Vector2Int candidate = area.HasValue
+                    ? new Vector2Int(random.Next(area.Value.xMin, area.Value.xMax), random.Next(area.Value.yMin, area.Value.yMax))
+                    : new Vector2Int(random.Next(0, worldGenerator.Width), random.Next(0, worldGenerator.Height));
 
                 if (worldGenerator.IsWalkable(candidate))
                 {
@@ -121,6 +140,27 @@ namespace CivilizationSim.Unit
             }
 
             return new Vector2Int(-1, -1);
+        }
+
+        /// <summary>
+        /// 부족의 배회 구역을 돌려준다. 아직 구역이 안 잡혔으면(정착 전 등) null을 돌려주고,
+        /// 이 경우 FindRandomWanderTile은 맵 전체에서 목적지를 고른다.
+        /// </summary>
+        private RectInt? GetWanderArea(Human human)
+        {
+            if (tribeManager == null || !human.HasTribe)
+            {
+                return null;
+            }
+
+            Tribe tribe = tribeManager.GetTribe(human.TribeId);
+
+            if (tribe == null || tribe.WanderArea.width <= 0 || tribe.WanderArea.height <= 0)
+            {
+                return null;
+            }
+
+            return tribe.WanderArea;
         }
 
         private void MoveHumans()
@@ -132,25 +172,47 @@ namespace CivilizationSim.Unit
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive || !human.HasMoveTarget)
+                if (!human.IsAlive)
                 {
                     continue;
                 }
 
-                Vector2 current = GetPrecisePosition(human);
-                Vector2 target = human.MoveTarget;
-                Vector2 moved = Vector2.MoveTowards(current, target, step);
-
-                if (moved == target)
+                if (human.HasMoveTarget)
                 {
-                    human.Position = human.MoveTarget;
-                    human.ClearMoveTarget();
-                    precisePositions.Remove(human.Id);
+                    // 공식 이동(Job 등)이 우선이다 — 배회 목적지가 남아있었다면 버린다.
+                    wanderTargets.Remove(human.Id);
+                    StepTowards(human, human.MoveTarget, step, isWander: false);
+                }
+                else if (wanderTargets.TryGetValue(human.Id, out Vector2Int wanderTarget))
+                {
+                    StepTowards(human, wanderTarget, step, isWander: true);
+                }
+            }
+        }
+
+        private void StepTowards(Human human, Vector2Int targetTile, float step, bool isWander)
+        {
+            Vector2 current = GetPrecisePosition(human);
+            Vector2 target = targetTile;
+            Vector2 moved = Vector2.MoveTowards(current, target, step);
+
+            if (moved == target)
+            {
+                human.Position = targetTile;
+                precisePositions.Remove(human.Id);
+
+                if (isWander)
+                {
+                    wanderTargets.Remove(human.Id);
                 }
                 else
                 {
-                    precisePositions[human.Id] = moved;
+                    human.ClearMoveTarget();
                 }
+            }
+            else
+            {
+                precisePositions[human.Id] = moved;
             }
         }
 
