@@ -85,12 +85,19 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 ### 플레이 방식 (RimWorld식)
 
 ```
-플레이어: 작업 우선순위 조정 + 이벤트 선택 + 타 부족 외교/정복 결정
-내 부족 유닛: 우선순위에 따라 채집·채광·운반·건설을 자율 수행
+플레이어: 작업 우선순위 조정 + 개별 유닛 직접 명령(이동 / 특정 작업 지정) + 이벤트 선택 + 타 부족 외교/정복 결정
+내 부족 유닛: 직접 명령이 없으면 우선순위에 따라 채집·채광·운반·건설을 자율 수행.
+             직접 명령을 받으면 우선순위와 무관하게 그 명령부터 수행하고, 끝나면 다시 자율 행동으로 복귀
 타 부족: 개별 유닛 없이 수치로만 성장, 관계도로 상호작용
 축적: 모든 선택과 행동이 성향에 기록됨
 종료: 조건 충족 시 → 사회 체제 선택 화면 (프로토타입의 엔딩)
 ```
+
+> ✏️ 수정 (2026-09-14): 원래 "플레이어는 우선순위로만 개입한다"로 너무 엄격하게 적혀 있었다.
+> 실제로는 개별 유닛에게 이동이나 특정 작업을 직접 명령하는 것도 허용한다 — 우선순위 시스템은
+> "평소 자율 행동 규칙"이고, 직접 명령은 그 규칙에 대한 예외적 오버라이드다.
+> 2번의 "플레이어는 통제하지만 완전히 통제할 수는 없다"는 이 직접 명령과는 다른 상위 개념
+> (장기적으로 성향·만족도에 따라 반란 등 통제를 벗어나는 일이 생긴다는 것)이라 바뀌지 않는다.
 
 ### 포함 (필수)
 
@@ -201,6 +208,7 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 임시값을 쓸 경우 **한 곳에서 쉽게 바꿀 수 있게** 만들고 그 사실을 명시할 것.
 
 - Tick 주기 (0.5초 검토 중)
+- **인구 성장 방식** (2026-09-14 보류: 만족도 기반으로 매일 자동 증가시키는 시안을 코드로 짰다가, 사용자가 "인구를 늘리는 방식에 대해 아직 생각을 안 해봤다"며 되돌렸다. 재개 전 정해야 할 것 — 무엇을 조건으로 늘어나는지(만족도만? 식량 여유? 거주지 유무?), 늘어날 때 실제로 새 Human을 스폰하는지, 상한 100명 근처에서 어떻게 처리하는지)
 - 관계도 수치 범위와 증감 규칙
 - 회유의 구체적 성공 조건
 - 부족 파트 종료 조건 (인구? 흡수 부족 수? 도구 단계?)
@@ -305,8 +313,15 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 > ✅ Play로 확인 (2026-09-11): 구역 지정 모드에서 지금 지정된 배회 구역을 주황 사각형으로 항상 보여주고(`WanderAreaDesignator.UpdateCurrentAreaIndicator`), 그 사각형 안을 오른쪽 클릭하면 지우고 정착지 중심 자동 모드로 되돌리는 기능(`TribeManager.ResetWanderAreaToAuto`, `Tribe.ClearCustomWanderArea`) 추가.
 > ✅ Play로 확인 (2026-09-11): `CameraController` 키보드 이동에 WASD를 방향키와 함께 다시 추가(둘 다 동작). `WorldGenerator`에 `foodPatchDensity`(기본 0.4) 추가 — 식량이 평원/숲/해안/언덕 전부에 항상 있어서 유닛이 채집할 때마다 바로 옆 칸만 오가며 한 칸씩만 움직이는 것처럼 보인다는 사용자 리포트에 대한 조치. `forestTreeDensity`와 같은 타일별 해시 방식이지만 다른 salt를 써서 식량/나무 패턴이 서로 안 겹치게 함.
 > ✅ Play로 확인 (2026-09-11): `CameraController`의 카메라 이동 방식을 오른쪽 클릭 드래그 팬 → **엣지 스크롤**(마우스 포인터가 화면 가장자리 `edgeScrollThickness`px 안에 들어가면 그 방향으로 자동 스크롤)로 교체. `panButton`/드래그 관련 필드·`HandlePan()` 삭제, `HandleEdgeScroll()` 신규. UI 위에 포인터가 있을 때는 반응 안 하게 `EventSystem.IsPointerOverGameObject()`로 걸러둠. 오른쪽 클릭은 이제 카메라와 완전히 무관 — `WanderAreaDesignator`의 "구역 지우기"만 씀.
+> ✅ 씬 연결 완료 및 Play로 확인 (2026-09-14): 4번 "플레이 방식" 수정에 따라 개별 유닛 직접 명령 기능을 추가했다.
+> `UnitSelector.SelectedHumanIds` 프로퍼티 신설(선택된 id 목록을 밖에서 읽을 수 있게), 신규 `Assets/Scripts/UI/UnitInfoUI.cs`(선택한 유닛 1명의 상태/체력/배고픔/소속 부족/현재 작업을 화면에 표시, 2명 이상이면 "N명 선택됨"만), 신규 `Assets/Scripts/World/UnitCommandController.cs`(Select 모드에서 오른쪽 클릭 → 선택된 유닛에게 이동 또는 자원 채집 강제 지정, 우선순위 무시, 기존 Job은 취소). `UnitCommandController`는 자원 Job을 선택 인원 중 첫 번째에게만 주는 단순화가 들어있음(가장 가까운 사람 아님 — 나중에 정교화 가능). 사용자가 유닛 직접 이동/명령이 정상 동작함을 Play로 확인함.
+>
+> 이 작업 중 오브젝트 중복 연결 버그가 있었다 — Claude가 8번의 낡은 "미연결" 기록만 보고 `WanderAreaDesignator`/`UnitSelector`/`MapInteractionModeController`/`MapModeToggleUI`가 이미 `WanderAreaTool`에 다 붙어있다는 걸 모른 채 `MapInteractionTool`이라는 새 오브젝트에 앞 3개를 또 만들라고 안내했고, 토글 버튼도 `Canvas` 아래(중첩 Canvas라 위치가 화면 중앙에 붙는 문제 발생)에 따로 만들게 했다. 결과적으로 같은 역할의 컴포넌트 두 세트가 서로 다른 `MapInteractionModeController` 인스턴스를 참조하며 따로 존재하게 됐다(우상단 버튼은 죽은 세트를, 중앙 체크박스는 실제로 화면에 연결된 세트를 조작). `WanderAreaTool`과 그 아래 잘못 만들어진 `MapmodeToggle`(Toggle 체크박스 잔재 포함)을 삭제하고, `MapInteractionTool` 하나에 `MapModeToggleUI`+`UnitCommandController`를 추가로 붙여 전부 한 오브젝트로 합친 뒤 Play로 정상 동작을 확인했다.
+> **교훈**: 8번 "현재 진행 상황"에 적힌 연결 여부는 실제 씬 파일(`SampleScene.unity`)과 어긋날 수 있다 — 특히 오래전에 적어두고 그 뒤로 검증 없이 그대로 복사해온 항목일수록 의심해야 한다. 앞으로 씬 연결 지시를 하기 전에는 8번 기록을 그대로 믿지 말고 `.unity` 파일에서 해당 스크립트/오브젝트 이름을 먼저 검색해 실제 상태를 확인한다.
+> ⚠ 시도했다가 되돌림 (2026-09-14): 타 부족 없이 진행할 다음 로드맵(건물/도구/성향·신앙·권위/이벤트/엔딩) 중 "인구 성장"부터 착수해 `Tribe.GrowthProgress` + `TribeManager`의 만족도 기반 자동 증가 + `SimulationManager`의 실제 Human 스폰 로직을 짰으나, 사용자가 "인구를 늘리는 방식을 아직 안 정했다"고 해서 세 파일 모두 되돌렸다(git diff에 안 남음). 6번 "미확정 사항"에 "인구 성장 방식" 항목으로 옮겨 적어뒀다 — 이 부분 재작업 전에 먼저 방식을 정해야 한다.
+> ✅ 씬 연결 전 (코드만, Play 확인 전): 이 작업 중 `Assets/Scripts/UI/SimulationHud.cs`는 남겨뒀다. 원래 Text 3개를 Editor에서 손으로 만들어 드래그로 연결해야 했는데, 그 방식이 바로 앞의 두 버그(`UnitInfoPanel` 크기 오입력, `MapModeToggle` 중복 생성)를 낳은 패턴이라 `WorkPriorityUI`/`UnitInfoUI`처럼 빈 Panel 위에 텍스트를 코드로 직접 만들도록 다시 썼다. 인구 성장과는 무관한, 순수 디버그 HUD(Day/인구/부족별 자원·만족도/이벤트 로그) 표시 기능이라 그대로 남겨뒀지만, 아직 씬에 `SimulationHudPanel` 오브젝트를 만들어 연결하지 않았다.
 > ⚠ 임시: 아래는 아직 씬에 연결되지 않았거나 손대지 않은 항목이다.
-> - 씬에 `FederationManager`/`SimulationHud`/`WanderAreaDesignator`/`UnitSelector`/`MapInteractionModeController`/`MapModeToggleUI`는 연결되어 있지 않음 (그 외 — `SimulationClock`/`WorldGenerator`/`HumanManager`/`SimulationManager`/`HumanViewManager`/`HumanMovementSystem`/`JobManager`/`JobAssignmentSystem`/`TribeManager`/`SettlementManager`/`SettlementViewManager`/`ResourceOverlayManager`/`CameraController`/`WorkPriorityManager`/`WorkPriorityUI` — 는 연결 완료)
+> - 씬에 `FederationManager`/`SimulationHud`는 연결되어 있지 않음 (그 외 — `SimulationClock`/`WorldGenerator`/`HumanManager`/`SimulationManager`/`HumanViewManager`/`HumanMovementSystem`/`JobManager`/`JobAssignmentSystem`/`TribeManager`/`SettlementManager`/`SettlementViewManager`/`ResourceOverlayManager`/`CameraController`/`WorkPriorityManager`/`WorkPriorityUI`/`WanderAreaDesignator`/`UnitSelector`/`MapInteractionModeController`/`MapModeToggleUI`/`UnitInfoUI`/`UnitCommandController` — 는 `MapInteractionTool` 오브젝트 하나로 정리되어 연결 완료, Play로 확인됨)
 > - `Federation`(연방) 기능은 프로토타입 스펙(4번)에 없는 범위 밖 기능 — 씬 미연결 유지, 코드 자체는 손대지 않음
 > - 안개, 도구 3단계, 인구 상한 100, 성향/신앙/권위, 이벤트 발생기, 사회 체제 선택 화면: 전부 미착수
 >

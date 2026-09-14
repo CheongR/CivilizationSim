@@ -1,0 +1,208 @@
+using System.Collections.Generic;
+using CivilizationSim.Jobs;
+using CivilizationSim.Society;
+using CivilizationSim.Unit;
+using CivilizationSim.World;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace CivilizationSim.UI
+{
+/// <summary>
+/// UnitSelector가 선택한 유닛의 정보를 화면에 보여주는 패널.
+///
+/// - 선택 인원 0명: 패널을 숨긴다.
+/// - 선택 인원 1명: 그 사람의 상세 정보(체력/배고픔/상태/소속 부족/현재 작업)를 보여준다.
+/// - 선택 인원 2명 이상: "N명 선택됨"만 보여준다 — 여러 명을 한꺼번에 자세히 보여주는 건
+///   지금 범위 밖(4번 스펙에 없음). 필요해지면 나중에 목록 형태로 확장한다.
+///
+/// WorkPriorityUI와 같은 방식으로, 이 오브젝트에는 빈 RectTransform(Panel)만 있으면 되고
+/// 실제 글자는 여기서 코드로 만든다. 패널의 화면 위치/크기는 Inspector에서 이 오브젝트의
+/// RectTransform으로 직접 잡는다(WorkPriorityPanel과 동일한 방식).
+/// </summary>
+public class UnitInfoUI : MonoBehaviour
+{
+    [SerializeField] private UnitSelector unitSelector;
+    [SerializeField] private HumanManager humanManager;
+    [SerializeField] private JobManager jobManager;
+    [SerializeField] private TribeManager tribeManager;
+
+    private Image background;
+    private Text bodyText;
+    private Font uiFont;
+
+    private void Awake()
+    {
+        if (unitSelector == null)
+        {
+            unitSelector = FindAnyObjectByType<UnitSelector>();
+        }
+
+        if (humanManager == null)
+        {
+            humanManager = FindAnyObjectByType<HumanManager>();
+        }
+
+        if (jobManager == null)
+        {
+            jobManager = FindAnyObjectByType<JobManager>();
+        }
+
+        if (tribeManager == null)
+        {
+            tribeManager = FindAnyObjectByType<TribeManager>();
+        }
+
+        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        BuildUi();
+    }
+
+    private void Update()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        if (unitSelector == null || humanManager == null)
+        {
+            SetPanelVisible(false);
+            return;
+        }
+
+        int count = unitSelector.SelectedCount;
+
+        if (count <= 0)
+        {
+            SetPanelVisible(false);
+            return;
+        }
+
+        SetPanelVisible(true);
+
+        if (count == 1)
+        {
+            int singleId = GetFirstSelectedId();
+            Human human = humanManager.GetHuman(singleId);
+            bodyText.text = human != null ? BuildSingleUnitText(human) : "선택한 유닛을 찾을 수 없음";
+        }
+        else
+        {
+            bodyText.text = $"{count}명 선택됨";
+        }
+    }
+
+    private int GetFirstSelectedId()
+    {
+        foreach (int id in unitSelector.SelectedHumanIds)
+        {
+            return id;
+        }
+
+        return -1;
+    }
+
+    private string BuildSingleUnitText(Human human)
+    {
+        string tribeName = "없음";
+
+        if (tribeManager != null && human.HasTribe)
+        {
+            Tribe tribe = tribeManager.GetTribe(human.TribeId);
+            tribeName = tribe != null ? tribe.Name : "없음";
+        }
+
+        string jobText = "없음";
+
+        if (jobManager != null && human.HasJob)
+        {
+            Job job = jobManager.GetJob(human.CurrentJobId);
+
+            if (job != null)
+            {
+                jobText = GetJobDisplayName(job.Type);
+            }
+        }
+
+        return $"유닛 #{human.Id}\n"
+            + $"상태: {GetStateDisplayName(human.State)}\n"
+            + $"체력: {human.Health} / 100\n"
+            + $"배고픔: {human.Hunger} / 100\n"
+            + $"소속 부족: {tribeName}\n"
+            + $"현재 작업: {jobText}";
+    }
+
+    private static string GetStateDisplayName(HumanState state)
+    {
+        switch (state)
+        {
+            case HumanState.Idle: return "대기";
+            case HumanState.Wandering: return "배회";
+            case HumanState.SeekingFood: return "식량 찾는 중";
+            case HumanState.Moving: return "이동 중";
+            case HumanState.Eating: return "식사 중";
+            case HumanState.Gathering: return "채집 중";
+            case HumanState.ReturningToSettlement: return "복귀 중";
+            case HumanState.WorkingJob: return "작업 중";
+            default: return state.ToString();
+        }
+    }
+
+    private static string GetJobDisplayName(JobType type)
+    {
+        switch (type)
+        {
+            case JobType.GatherFood: return "식량 채집";
+            case JobType.ChopWood: return "나무 채집";
+            case JobType.Build: return "건설";
+            case JobType.Haul: return "운반";
+            case JobType.Move: return "이동";
+            case JobType.FoundSettlement: return "정착지 건설";
+            default: return type.ToString();
+        }
+    }
+
+    // 이 스크립트가 붙은 오브젝트 자체를 SetActive(false)로 끄면 Update()도 같이 멈춰서
+    // 다시 선택했을 때 패널이 살아나지 못한다. 그래서 오브젝트는 항상 켜둔 채
+    // 배경/글자만 껐다 켰다 한다.
+    private void SetPanelVisible(bool visible)
+    {
+        background.enabled = visible;
+        bodyText.gameObject.SetActive(visible);
+    }
+
+    private void BuildUi()
+    {
+        background = GetOrAddComponent<Image>();
+        background.color = new Color(0f, 0f, 0f, 0.55f);
+
+        VerticalLayoutGroup layout = GetOrAddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(10, 10, 8, 8);
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        layout.childAlignment = TextAnchor.UpperLeft;
+
+        ContentSizeFitter fitter = GetOrAddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        GameObject textGo = new GameObject("Body", typeof(RectTransform));
+        textGo.transform.SetParent(transform, false);
+
+        bodyText = textGo.AddComponent<Text>();
+        bodyText.font = uiFont;
+        bodyText.fontSize = 15;
+        bodyText.color = Color.white;
+        bodyText.alignment = TextAnchor.UpperLeft;
+
+        LayoutElement layoutElement = textGo.AddComponent<LayoutElement>();
+        layoutElement.preferredWidth = 200f;
+    }
+
+    private T GetOrAddComponent<T>() where T : Component
+    {
+        T component = GetComponent<T>();
+        return component != null ? component : gameObject.AddComponent<T>();
+    }
+}
+}

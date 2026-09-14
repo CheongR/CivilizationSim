@@ -26,7 +26,7 @@ public class CameraController : MonoBehaviour
 
     [Header("이동(팬)")]
     [Tooltip("마우스 포인터가 화면 가장자리에서 이 픽셀 거리 안에 있으면 그 방향으로 스크롤한다.")]
-    [SerializeField, Min(1f)] private float edgeScrollThickness = 24f;
+    [SerializeField, Min(1f)] private float edgeScrollThickness = 80f;
     [Tooltip("엣지 스크롤 속도. 실제 이동 속도는 이 값 × 현재 줌(Orthographic Size)이라 확대했을 땐 느리게, 축소했을 땐 빠르게 움직인다.")]
     [SerializeField, Min(0.1f)] private float edgeScrollSpeed = 4f;
     [Tooltip("방향키(← → ↑ ↓, WASD)로 이동하는 속도. 계산 방식은 엣지 스크롤과 동일.")]
