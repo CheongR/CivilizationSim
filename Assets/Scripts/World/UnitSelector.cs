@@ -31,6 +31,9 @@ public class UnitSelector : MonoBehaviour
 
     public int SelectedCount => selectedHumanIds.Count;
 
+    /// <summary>지금 선택된 유닛들의 id. UnitInfoUI가 정보 패널에 표시할 대상을 읽어가는 용도.</summary>
+    public IReadOnlyCollection<int> SelectedHumanIds => selectedHumanIds;
+
     private void Awake()
     {
         cam = Camera.main;

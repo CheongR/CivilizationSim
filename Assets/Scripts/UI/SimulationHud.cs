@@ -7,114 +7,151 @@ using UnityEngine.UI;
 
 namespace CivilizationSim.UI
 {
-    public class SimulationHud : MonoBehaviour
+/// <summary>
+/// 4번 스펙 18항 "현재 상황 확인 UI + 디버그 정보". Day/전체 인구/부족별 자원·만족도·성장
+/// 누적치/최근 이벤트 로그를 항상 화면에 보여준다.
+///
+/// WorkPriorityUI/UnitInfoUI와 같은 방식으로 빈 RectTransform(Panel) 위에 텍스트 3칸을
+/// 코드로 만든다 — Text 오브젝트를 Editor에서 하나씩 만들어 드래그로 연결하던 예전 방식(이 파일의
+/// 이전 버전)은 실수하기 쉬웠다(2026-09-14: UnitInfoPanel 크기 오입력, MapModeToggle 중복 생성
+/// 두 버그 모두 Editor에서 수동으로 UI를 만들다 생겼다). 이 오브젝트에는 빈 Panel만 있으면 된다.
+/// </summary>
+public class SimulationHud : MonoBehaviour
+{
+    [SerializeField] private SimulationManager simulationManager;
+    [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
+    [Tooltip("이벤트 로그 패널에 최근 몇 줄까지 보여줄지. 전체 로그는 SimulationManager.Events에 계속 쌓인다.")]
+    [SerializeField, Min(1)] private int maxEventLines = 8;
+
+    private readonly StringBuilder builder = new StringBuilder();
+    private Text summaryText;
+    private Text tribeText;
+    private Text eventLogText;
+    private Font uiFont;
+    private float refreshTimer;
+
+    private void Awake()
     {
-        [SerializeField] private SimulationManager simulationManager = null;
-        [SerializeField] private Text summaryText = null;
-        [SerializeField] private Text tribeText = null;
-        [SerializeField] private Text eventLogText = null;
-        [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
-
-        private readonly StringBuilder builder = new StringBuilder();
-        private float refreshTimer;
-
-        private void Awake()
+        if (simulationManager == null)
         {
-            if (simulationManager == null)
-            {
-                simulationManager = UnityEngine.Object.FindAnyObjectByType<SimulationManager>();
-            }
+            simulationManager = FindAnyObjectByType<SimulationManager>();
         }
 
-        private void Update()
-        {
-            refreshTimer -= Time.deltaTime;
-
-            if (refreshTimer > 0f)
-            {
-                return;
-            }
-
-            refreshTimer = refreshInterval;
-            Refresh();
-        }
-
-        private void Refresh()
-        {
-            if (simulationManager == null)
-            {
-                return;
-            }
-
-            RefreshSummary();
-            RefreshTribes();
-            RefreshEvents();
-        }
-
-        private void RefreshSummary()
-        {
-            if (summaryText == null)
-            {
-                return;
-            }
-
-            builder.Clear();
-            builder.Append("Day: ").Append(simulationManager.CurrentDay).AppendLine();
-            builder.Append("Population: ").Append(simulationManager.TotalPopulation).AppendLine();
-            builder.Append("Tribes: ").Append(simulationManager.Tribes.Count).AppendLine();
-            builder.Append("Federations: ").Append(simulationManager.Federations.Count);
-            summaryText.text = builder.ToString();
-        }
-
-        private void RefreshTribes()
-        {
-            if (tribeText == null)
-            {
-                return;
-            }
-
-            builder.Clear();
-
-            for (int i = 0; i < simulationManager.Tribes.Count; i++)
-            {
-                Tribe tribe = simulationManager.Tribes[i];
-                builder.Append(tribe.Name)
-                    .Append(" | Pop ")
-                    .Append(tribe.Population)
-                    .Append(" | Food ")
-                    .Append(tribe.StoredFood)
-                    .Append(" | Wood ")
-                    .Append(tribe.StoredWood)
-                    .Append(" | Sat ")
-                    .Append(tribe.Satisfaction)
-                    .Append(" | Ctrl ")
-                    .Append(tribe.Control)
-                    .AppendLine();
-            }
-
-            tribeText.text = builder.ToString();
-        }
-
-        private void RefreshEvents()
-        {
-            if (eventLogText == null)
-            {
-                return;
-            }
-
-            builder.Clear();
-
-            for (int i = 0; i < simulationManager.Events.Count; i++)
-            {
-                SimulationEvent simulationEvent = simulationManager.Events[i];
-                builder.Append("Day ")
-                    .Append(simulationEvent.Day)
-                    .Append(": ")
-                    .Append(simulationEvent.Message)
-                    .AppendLine();
-            }
-
-            eventLogText.text = builder.ToString();
-        }
+        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        BuildUi();
     }
+
+    private void Update()
+    {
+        refreshTimer -= Time.deltaTime;
+
+        if (refreshTimer > 0f)
+        {
+            return;
+        }
+
+        refreshTimer = refreshInterval;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        if (simulationManager == null)
+        {
+            return;
+        }
+
+        RefreshSummary();
+        RefreshTribes();
+        RefreshEvents();
+    }
+
+    private void RefreshSummary()
+    {
+        builder.Clear();
+        builder.Append("Day: ").Append(simulationManager.CurrentDay).AppendLine();
+        builder.Append("Population: ").Append(simulationManager.TotalPopulation).AppendLine();
+        builder.Append("Tribes: ").Append(simulationManager.Tribes.Count).AppendLine();
+        builder.Append("Federations: ").Append(simulationManager.Federations.Count);
+        summaryText.text = builder.ToString();
+    }
+
+    private void RefreshTribes()
+    {
+        builder.Clear();
+
+        for (int i = 0; i < simulationManager.Tribes.Count; i++)
+        {
+            Tribe tribe = simulationManager.Tribes[i];
+            builder.Append(tribe.Name)
+                .Append(" | Pop ").Append(tribe.Population)
+                .Append(" | Food ").Append(tribe.StoredFood)
+                .Append(" | Wood ").Append(tribe.StoredWood)
+                .Append(" | Sat ").Append(tribe.Satisfaction)
+                .Append(" | Ctrl ").Append(tribe.Control)
+                .AppendLine();
+        }
+
+        tribeText.text = builder.ToString();
+    }
+
+    private void RefreshEvents()
+    {
+        builder.Clear();
+        int total = simulationManager.Events.Count;
+        int start = Mathf.Max(0, total - maxEventLines);
+
+        for (int i = start; i < total; i++)
+        {
+            SimulationEvent simulationEvent = simulationManager.Events[i];
+            builder.Append("Day ").Append(simulationEvent.Day).Append(": ").Append(simulationEvent.Message).AppendLine();
+        }
+
+        eventLogText.text = builder.ToString();
+    }
+
+    private void BuildUi()
+    {
+        Image background = GetOrAddComponent<Image>();
+        background.color = new Color(0f, 0f, 0f, 0.55f);
+
+        VerticalLayoutGroup layout = GetOrAddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(10, 10, 8, 8);
+        layout.spacing = 6f;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        layout.childAlignment = TextAnchor.UpperLeft;
+
+        ContentSizeFitter fitter = GetOrAddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        summaryText = CreateTextBlock("Summary", 220f);
+        tribeText = CreateTextBlock("Tribes", 420f);
+        eventLogText = CreateTextBlock("EventLog", 420f);
+    }
+
+    private Text CreateTextBlock(string name, float preferredWidth)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+
+        Text text = go.AddComponent<Text>();
+        text.font = uiFont;
+        text.fontSize = 14;
+        text.color = Color.white;
+        text.alignment = TextAnchor.UpperLeft;
+
+        LayoutElement layoutElement = go.AddComponent<LayoutElement>();
+        layoutElement.preferredWidth = preferredWidth;
+
+        return text;
+    }
+
+    private T GetOrAddComponent<T>() where T : Component
+    {
+        T component = GetComponent<T>();
+        return component != null ? component : gameObject.AddComponent<T>();
+    }
+}
 }

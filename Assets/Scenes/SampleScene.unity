@@ -364,10 +364,127 @@ MonoBehaviour:
   mapWidth: 200
   mapHeight: 200
   mapOrigin: {x: 0, y: 0}
-  panButton: 1
-  keyboardMoveSpeed: 4
+  edgeScrollThickness: 80
+  edgeScrollSpeed: 5
+  keyboardMoveSpeed: 5
   zoomSpeed: 5
   minOrthographicSize: 2
+--- !u!1 &333964665
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 333964669}
+  - component: {fileID: 333964668}
+  - component: {fileID: 333964667}
+  - component: {fileID: 333964666}
+  - component: {fileID: 333964671}
+  - component: {fileID: 333964670}
+  m_Layer: 0
+  m_Name: MapInteractionTool
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &333964666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333964665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5f12a14a8c733748a97fbfe8cc4adc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.WanderAreaDesignator
+  tribeManager: {fileID: 0}
+  modeController: {fileID: 0}
+  minDragTiles: 2
+  previewColor: {r: 0.3, g: 0.9, b: 0.4, a: 0.25}
+  currentAreaColor: {r: 0.95, g: 0.6, b: 0.15, a: 0.25}
+--- !u!114 &333964667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333964665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8271bda368e6ee6478d5494c90eb1a49, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.UnitSelector
+  humanManager: {fileID: 0}
+  modeController: {fileID: 0}
+  minDragTiles: 1
+  clickSelectRadius: 0.6
+  previewColor: {r: 0.4, g: 0.75, b: 1, a: 0.2}
+--- !u!114 &333964668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333964665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0468ec05a026054dbe359c6ea5ad771, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.MapInteractionModeController
+  mode: 0
+--- !u!4 &333964669
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333964665}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 77.65258, y: 104.38343, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &333964670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333964665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1630391a8a711148bbfdcc2bd203341, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.UnitCommandController
+  unitSelector: {fileID: 0}
+  humanManager: {fileID: 0}
+  jobManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  modeController: {fileID: 0}
+  forcedJobWorkRequired: 3
+--- !u!114 &333964671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333964665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8cbd4913fef927429e14d15fc597a47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.MapModeToggleUI
+  modeController: {fileID: 0}
+  selectModeColor: {r: 0.82, g: 0.82, b: 0.82, a: 1}
+  designateModeColor: {r: 0.3, g: 0.9, b: 0.4, a: 1}
 --- !u!1 &419929612
 GameObject:
   m_ObjectHideFlags: 0
@@ -415,6 +532,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1133a1a834427a44eb9fcaa00ac1f5d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.TribeManager
+  defaultWanderRadius: 10
 --- !u!4 &419929615
 Transform:
   m_ObjectHideFlags: 0
@@ -773,9 +891,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.HumanViewManager
   humanManager: {fileID: 1760872501}
   movementSystem: {fileID: 1399009837}
+  unitSelector: {fileID: 333964667}
   humanSprite: {fileID: -803138403708184043, guid: 4e1d3cf04e496e04c908eaa2000492cb, type: 3}
   sortingLayerName: Default
   sortingOrder: 2
+  selectedColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!4 &837841895
 Transform:
   m_ObjectHideFlags: 0
@@ -964,6 +1085,59 @@ Transform:
   m_Children: []
   m_Father: {fileID: 699058621}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1106363413
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1106363414}
+  - component: {fileID: 1106363415}
+  m_Layer: 5
+  m_Name: SimulationHudPanel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1106363414
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1106363413}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: -20, y: 20}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1106363415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1106363413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: febc19ca62dd81f49a5a0a9cbb2237e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.SimulationHud
+  simulationManager: {fileID: 0}
+  summaryText: {fileID: 0}
+  tribeText: {fileID: 0}
+  eventLogText: {fileID: 0}
+  refreshInterval: 0.25
 --- !u!1 &1262614147
 GameObject:
   m_ObjectHideFlags: 0
@@ -995,6 +1169,98 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1314106175
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1314106176}
+  - component: {fileID: 1314106179}
+  - component: {fileID: 1314106178}
+  - component: {fileID: 1314106177}
+  m_Layer: 5
+  m_Name: UnitInfoPanel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1314106176
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314106175}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 20, y: 20}
+  m_SizeDelta: {x: 260, y: 140}
+  m_Pivot: {x: 0, y: 0}
+--- !u!114 &1314106177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314106175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c67072f34d10054d8a182d9f97758f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.UnitInfoUI
+  unitSelector: {fileID: 0}
+  humanManager: {fileID: 0}
+  jobManager: {fileID: 0}
+  tribeManager: {fileID: 0}
+--- !u!114 &1314106178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314106175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1314106179
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314106175}
+  m_CullTransparentMesh: 1
 --- !u!1 &1399009836
 GameObject:
   m_ObjectHideFlags: 0
@@ -1026,9 +1292,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.HumanMovementSystem
   humanManager: {fileID: 0}
   worldGenerator: {fileID: 0}
+  tribeManager: {fileID: 419929614}
   tilesPerSecond: 2
-  debugAssignRandomTargets: 0
-  retargetInterval: 3
+  enableIdleWander: 1
+  wanderRetargetInterval: 3
   randomSeed: 777
 --- !u!4 &1399009838
 Transform:
@@ -1105,6 +1372,8 @@ MonoBehaviour:
   forestLevel: 0.64
   forestScale: 8
   riverCount: 4
+  forestTreeDensity: 0.35
+  foodPatchDensity: 0.4
   plainTile: {fileID: 11400000, guid: 41cfe3c19980e754abdfdc653184c41a, type: 2}
   forestTile: {fileID: 11400000, guid: f330386f336411c4ca558c6aad2514e1, type: 2}
   hillTile: {fileID: 11400000, guid: d703eaa6fee8b094c82507dff41f2ffc, type: 2}
@@ -1349,6 +1618,8 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 219246213}
+  - {fileID: 1314106176}
+  - {fileID: 1106363414}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1373,3 +1644,4 @@ SceneRoots:
   - {fileID: 881169094}
   - {fileID: 2095388377}
   - {fileID: 592972871}
+  - {fileID: 333964669}
