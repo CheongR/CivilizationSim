@@ -25,6 +25,7 @@ namespace CivilizationSim.Jobs
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private ResourceOverlayManager resourceOverlayManager;
         [SerializeField] private WorkPriorityManager workPriorityManager;
+        [SerializeField] private BuildingManager buildingManager;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -79,6 +80,11 @@ namespace CivilizationSim.Jobs
             if (workPriorityManager == null)
             {
                 workPriorityManager = FindAnyObjectByType<WorkPriorityManager>();
+            }
+
+            if (buildingManager == null)
+            {
+                buildingManager = FindAnyObjectByType<BuildingManager>();
             }
         }
 
@@ -153,7 +159,7 @@ namespace CivilizationSim.Jobs
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} arrived at {job.TargetTile}, starting job {job.Id} ({job.Type}).");
             }
 
-            human.State = HumanState.Gathering;
+            human.State = job.Type == JobType.Build ? HumanState.WorkingJob : HumanState.Gathering;
             job.StartWork();
             bool finished = job.AddWork(1);
 
@@ -248,10 +254,7 @@ namespace CivilizationSim.Jobs
                         continue;
                     }
 
-                    bool matchesType = type == JobType.GatherFood ? tile.HasFood
-                        : type == JobType.ChopWood && tile.HasWood;
-
-                    if (!matchesType)
+                    if (!TileHasResourceFor(type, tile))
                     {
                         continue;
                     }
@@ -284,6 +287,18 @@ namespace CivilizationSim.Jobs
             return job;
         }
 
+        private static bool TileHasResourceFor(JobType type, TileData tile)
+        {
+            switch (type)
+            {
+                case JobType.GatherFood: return tile.HasFood;
+                case JobType.ChopWood: return tile.HasWood;
+                case JobType.MineStone: return tile.HasStone;
+                case JobType.MineOre: return tile.HasOre;
+                default: return false;
+            }
+        }
+
         private void HarvestJob(Human human, Job job)
         {
             if (!worldGenerator.TryGetTileData(job.TargetTile, out TileData tile))
@@ -300,6 +315,12 @@ namespace CivilizationSim.Jobs
                 job.ProducedFood = harvested;
                 TotalFoodGathered += harvested;
                 tribe?.AddFood(harvested);
+
+                if (tile.FoodAmount <= 0)
+                {
+                    resourceOverlayManager?.ClearFood(job.TargetTile);
+                }
+
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 food: {tribe.StoredFood}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} gathered {harvested} food at {job.TargetTile} (total food: {TotalFoodGathered}{tribeInfo}).");
             }
@@ -317,6 +338,41 @@ namespace CivilizationSim.Jobs
 
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 wood: {tribe.StoredWood}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} chopped {harvested} wood at {job.TargetTile} (total wood: {TotalWoodGathered}{tribeInfo}).");
+            }
+            else if (job.Type == JobType.MineStone)
+            {
+                int harvested = tile.HarvestStone(harvestAmountPerJob);
+                job.ProducedStone = harvested;
+                tribe?.AddStone(harvested);
+
+                if (tile.StoneAmount <= 0)
+                {
+                    resourceOverlayManager?.ClearStone(job.TargetTile);
+                }
+
+                string tribeInfo = tribe != null ? $", {tribe.Name} 창고 stone: {tribe.StoredStone}" : ", 소속 부족 없음";
+                Debug.Log($"[JobAssignmentSystem] Human {human.Id} mined {harvested} stone at {job.TargetTile}{tribeInfo}.");
+            }
+            else if (job.Type == JobType.MineOre)
+            {
+                int harvested = tile.HarvestOre(harvestAmountPerJob);
+                job.ProducedOre = harvested;
+                tribe?.AddOre(harvested);
+
+                if (tile.OreAmount <= 0)
+                {
+                    resourceOverlayManager?.ClearOre(job.TargetTile);
+                }
+
+                string tribeInfo = tribe != null ? $", {tribe.Name} 창고 ore: {tribe.StoredOre}" : ", 소속 부족 없음";
+                Debug.Log($"[JobAssignmentSystem] Human {human.Id} mined {harvested} ore at {job.TargetTile}{tribeInfo}.");
+            }
+            else if (job.Type == JobType.Build)
+            {
+                if (buildingManager != null && buildingManager.TryCompleteBuildingAt(job.TargetTile, out Building building))
+                {
+                    Debug.Log($"[JobAssignmentSystem] Human {human.Id} completed building {building.Id} ({building.Type}) at {job.TargetTile}.");
+                }
             }
         }
     }

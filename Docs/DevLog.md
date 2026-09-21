@@ -145,3 +145,83 @@ CLAUDE.md 6번 규칙 "미확정 사항은 확정된 것처럼 가정하고 코�
 
 **막힌 점 / 해결:**
 없음. 코드 변경 없이 문서만 수정했으므로 `git status`로 `CLAUDE.md`/`Docs/DevLog.md`/`Docs/Design/CivilizationVision.md`(신규) 세 파일만 바뀌었는지 확인하고 커밋 여부는 사용자 판단에 맡긴다.
+
+## 2026-09-22 — 건물 시스템: 고정 비용 대신 "부품 + 재료" 구조로 착수
+
+**한 일:**
+사용자가 "고정 비용 건물" 대신 부품(기초/골조/벽/지붕)별로 재료를 고르고 그 조합이 건물의 최종 성능(비용/공사량/내구도/화재저항)을 만드는 확장형 건축 시스템 기획안을 제시했다. 4번 스펙 8항목("건물 3종")을 이 구조로 구현하기로 하되, 재료는 지금 당장 `Wood` 하나로 제한해 실제 플레이 난이도는 "고정 비용" 버전과 다르지 않게 유지했다.
+
+신규: `BuildingType.cs`/`BuildingMaterial.cs`/`BuildingMaterialCatalog.cs`/`Building.cs`(부품 4개의 재료 스탯을 합산/평균해 비용·공사량·내구도·화재저항을 계산, Society), `BuildingManager.cs`(배치 시 나무 즉시 차감 + `JobType.Build` Job 생성, 완공 시 `TryCompleteBuildingAt`, Society), `BuildingViewManager.cs`(공사중/완공 마커, Society), `BuildingPlacementController.cs`(배치 모드 미리보기+클릭 배치, World), `BuildMenuUI.cs`(건물 3종 선택 버튼, UI). 기존 파일 수정: `MapInteractionMode`에 `PlaceBuilding` 추가, `WorkPriorityManager` 기본 목록에 `Build` 항목 추가, `JobAssignmentSystem`이 `Build` Job 완료 시 `BuildingManager.TryCompleteBuildingAt`을 호출하도록 `HarvestJob`에 분기 추가.
+
+**왜 이렇게 했는가:**
+10번 규칙 4항("필수/여유 있으면/이후로 미룸" 분류 + 인과관계 평가)에 따라 제안 전체를 검토한 결과: (1) 부품별 재료 선택 UI, 재료 4종 이상 확장, 정복지 건축 전통 충돌은 4번 "제외" 목록의 "자유 건설"과 겹치고, 9번 마일스톤상 건설은 일정이 밀리면 가장 먼저 잘리는 항목이라 지금 투자하기엔 리스크가 컸다 — 이후로 미룸. (2) 반면 "부품+재료" **데이터 구조** 자체(Building이 4개 필드를 갖고 재료 표에서 스탯을 찾아 계산)는 재료가 1종뿐이어도 추가 공수가 거의 없고, 나중에 재료가 늘어나도 이 구조는 그대로 재사용된다 — 여유 있으면 채택. 사용자가 AskUserQuestion으로 이 "확장 가능한 구조" 안을 직접 선택했다.
+
+건물 배치 반경은 타일 소유권(`TileData.OwnerTribeId`)이 아직 정착지 타일 하나에만 찍히는 수준이라 그대로 쓰면 사실상 배치 불가에 가까워서, 대신 이미 있는 `Tribe.WanderArea`(배회 구역)를 "부족이 통제하는 영역"으로 재사용해 배치 가능 범위로 삼았다 — 새 영역 개념을 만들지 않기 위해서다.
+
+**막힌 점 / 해결:**
+`WorkPriorityManager.priorities`는 `SocietySystem`이 아니라 `JobSystem`의 컴포넌트로 이미 씬에 직렬화되어 있어서, 코드의 기본값 리스트에 `Build` 항목을 추가해도 씬에 저장된 기존 2개짜리 리스트에는 자동 반영되지 않는다 — Inspector에서 수동으로 리스트 크기를 3으로 늘리고 세 번째 항목을 `Build`/`2`로 채워야 한다. `Docs/DevLog.md` 2026-09-14 항목에서 봤던 "Editor 수동 작업이 버그의 근원" 패턴과 비슷해서, Editor 체크리스트에 이 부분을 굵게 강조했다.
+
+Play로 아직 검증 전이다 — CLAUDE.md 8번에는 "씬 연결 전(코드만)"으로 기록했다.
+
+## 2026-09-22 — 건물 크기(타일 점유) 추가
+
+**한 일:**
+사용자가 "건물 사이즈도 조정하자"고 해서, 마커 크기만 다르게 보이는 시각적 변경이 아니라 **실제로 여러 타일을 차지**하는 쪽으로 구현했다(AskUserQuestion으로 확인). `Building.GetFootprint(BuildingType)`을 추가해 거주지/창고는 1x1, 작업장은 2x2로 확정. `Building.Position`은 차지 사각형의 왼쪽 아래 모서리로 재정의하고 `GetOccupiedTiles()`로 전체 타일 목록을 얻을 수 있게 했다. `WoodCost`/`WorkRequired`는 재료 스탯 합계에 차지 타일 수를 곱해서 커지고(작업장은 4배), `Durability`/`FireResistance`는 "단위 면적당" 값이라 그대로 뒀다. `BuildingManager.CanPlaceBuilding`/`TryPlaceBuilding`이 footprint의 모든 타일에 대해 조건(걸을 수 있음/건물 없음/부족 영역 안)을 검사하고 전부에 `BuildingId`를 찍도록 바꿨고, `BuildingViewManager`/`BuildingPlacementController`의 마커·미리보기도 크기만큼 늘려서 표시하도록 고쳤다.
+
+**왜 이렇게 했는가:**
+"단순 시각 효과"와 "실제 게임플레이 크기" 중 어느 쪽인지 명확하지 않아 AskUserQuestion으로 먼저 물었다 — 후자는 배치 검사/점유 로직 전체를 건드려야 하는 더 큰 변경이라 잘못 짚으면 되돌리는 비용이 컸기 때문이다. 크기가 커질수록 비용도 같이 늘게 한 건, "큰 건물 = 더 큰 투자"라는 최소한의 인과관계를 넣기 위해서다(10번 규칙 4항 평가 기준).
+
+**막힌 점 / 해결:**
+없음. 이전 턴에서 만든 건물 시스템을 사용자가 이미 Editor에 전부 연결해뒀다는 걸 `git status`로 확인했다(`SampleScene.unity` 변경분 검토) — `BuildingManager`→`SocietySystem`, `BuildingViewManager`→`SettlementView`, `BuildingPlacementController`+`BuildMenuUI`→`MapInteractionTool`, `WorkPriorityManager.priorities`에 `Build` 항목까지 전부 지시한 그대로 되어 있었다. 이번 크기 변경은 기존 필드 구조를 안 건드리고 메서드 시그니처(`CanPlaceBuilding`에 `type` 매개변수 추가)만 바뀌었으므로 Editor 재작업은 필요 없다.
+
+## 2026-09-22 — 건물 마커를 색 사각형 → 용도별 픽셀아트 아이콘으로 교체
+
+**한 일:**
+"지금 구분이 안 가네"라는 사용자 피드백에 따라, 건물 3종이 전부 같은 정사각형에 색만 다른 마커였던 걸 `ResourceOverlayManager`의 나무 아이콘과 같은 방식(이미지 파일 없이 코드로 16x16 픽셀 텍스처 생성)으로 용도별 모양을 그리도록 바꿨다 — 거주지는 삼각 지붕+문이 있는 집, 창고는 평지붕 널빤지 상자, 작업장은 모루(받침대+몸통+넓은 윗면)+불꽃. 공사 중/완공 구분은 색 자체를 바꾸던 것에서 투명도(반투명↔불투명)로 바꿔서, 짓는 도중에도 어떤 건물인지 바로 보이게 했다. `BuildingViewManager`의 `pendingColor`/`residenceColor`/`warehouseColor`/`workshopColor` 필드를 지우고 `pendingAlpha` 하나로 정리했다.
+
+**왜 이렇게 했는가:**
+10번 규칙 8항 "아트는 로직 완성 후"에 따라 지금까지는 진짜 아트(스프라이트 파일)를 미뤄왔지만, 이건 최종 아트가 아니라 `ResourceOverlayManager`/`SettlementViewManager`가 이미 쓰고 있던 "코드로 그린 placeholder" 패턴을 건물에도 그대로 적용한 것이다 — Tile Palette나 Sprite Import 설정 같은 Editor 작업이 전혀 필요 없어서, 로직이 아직 Play 검증 전인 지금 단계에서도 안전하게 끼워 넣을 수 있었다.
+
+**막힌 점 / 해결:**
+없음. `BuildingViewManager`에 남아있던 4개 색 필드가 씬에 이미 직렬화돼 있었지만, 필드를 지워도 Unity가 컴파일 에러 없이 조용히 무시하므로(직렬화된 값이 고아 데이터로 남을 뿐) 별도 조치가 필요 없다.
+
+## 2026-09-22 — 자원 4종(식량/나무/돌/광석) 전체 배선 + 가시화
+
+**한 일:**
+4번 스펙 6항목 "자원 수집(식량/나무/돌/광석)"을 완성했다. 지금까지 식량/나무만 있었는데 돌/광석을 새로 추가했다: `TileData`에 `StoneAmount`/`OreAmount`(+`HasStone`/`HasOre`/`HarvestStone`/`HarvestOre`) 추가, 기본값은 둘 다 **언덕(Hill)에서만** 남(산은 아직 `IsWalkable=false`라 아무도 못 캐는 죽은 데이터가 되므로 의도적으로 뺐다). `WorldGenerator`가 나무/식량과 같은 타일별 해시 방식으로 `stonePatchDensity`(0.5)/`orePatchDensity`(0.2, 돌보다 희귀)만큼만 남기고 듬성듬성하게 만든다. `JobType`에 `MineStone`/`MineOre` 추가, `Tribe`에 `StoredStone`/`StoredOre`/`AddStone`/`AddOre` 추가, `JobAssignmentSystem`이 두 Job을 채집·창고 적립까지 처리하도록 확장, `WorkPriorityManager` 기본 목록에도 추가해 우선순위 UI에 자동으로 줄이 생기게 했다. `UnitCommandController`(개별 유닛 직접 명령)도 돌/광석 타일에 반응하도록 확장.
+
+가시화는 `ResourceOverlayManager`를 4종 전부 지원하도록 다시 짰다 — 자원마다 별도 Tilemap(나무는 기존 `ResourceTilemap` 재사용, 식량/돌/광석은 신규)에 16x16 코드 픽셀아트 아이콘을 그린다. 한 타일에 자원이 여러 개 겹칠 수 있어서(예: 언덕에 식량+돌+광석) 식량/돌/광석 아이콘은 타일의 서로 다른 구석(왼쪽아래/오른쪽아래/오른쪽위)에 작게 그려 겹쳐도 구분되게 했다. 나무 아이콘은 기존처럼 타일 전체를 채운다(숲에서만 그려지므로 겹칠 상대가 적음).
+
+**왜 이렇게 했는가:**
+자원마다 GameObject를 만드는 대신 Tilemap 방식을 그대로 재사용한 건 2026-09-09 나무 아이콘 때 이미 확립한 성능상의 이유(7번 규칙, 수천 개 GameObject 회피)가 그대로 적용되기 때문이다. 자원 하나당 Tilemap 하나가 필요해서(한 Tilemap 셀에는 타일 하나만 들어갈 수 있어 여러 자원을 한 셀에 겹쳐 그릴 수 없다) Editor에서 Tilemap 3개를 더 만들어야 하는 비용이 생겼지만, 기존 `ResourceTilemap`을 복제하면 컴포넌트 설정까지 그대로 복사되므로 최소한으로 줄였다. 기존 `overlayTilemap` 필드는 `[FormerlySerializedAs]`로 `woodOverlayTilemap`에 매핑해서, 이미 연결되어 있던 참조가 필드 이름을 바꿔도 끊기지 않게 했다(재드래그 안 해도 됨).
+
+돌/광석을 산이 아니라 언덕에만 둔 건 임시 결정이다 — 산이 통행 가능해지거나 "인접 타일에서 채굴" 같은 메커니즘이 생기면 재검토해야 한다.
+
+**막힌 점 / 해결:**
+없음.
+
+## 2026-09-22 — 돌/광석이 "아무 데나" 흩어져 보이는 문제 수정
+
+**한 일:**
+사용자가 Play로 확인 후 "광석이랑 돌 자원이 너무 아무데나 생성되는 거 같다"고 리포트했다. 원인은 `WorldGenerator.BuildTileData`가 돌/광석을 나무·식량과 똑같이 "언덕 타일 하나하나마다 독립적으로 50%/20% 확률" 방식(타일별 해시)으로 넣었기 때문 — 나무는 숲(Forest)이라는 지형 자체가 이미 `AddForests`의 뭉친 노이즈로 몇 군데 군락을 이루고 있어서 그 안에서 듬성듬성해도 "숲"으로 보이지만, 언덕은 지형 생성 특성상 맵 전체에 흩어진 채로 생기기 때문에 그 위에 독립 확률을 얹으면 전역에 무작위 점처럼 보인다.
+
+`AddForests`와 같은 방식(뭉친 fractal noise로 "영역"을 먼저 정하고, 그 영역 안에서만 타일별 해시로 듬성듬성)으로 바꿨다. 새 필드: `mineralScale`(광맥이 뭉치는 정도, 숲의 `forestScale`과 대응), `stoneDepositLevel`/`oreDepositLevel`(이 노이즈 값 이상인 언덕에만 광맥 형성). 광석은 돌보다 더 높은 임계값을 써서, 돌 광맥 중에서도 노이즈 값이 특히 높은 "노다지" 구역에만 광석이 섞이도록 했다(광석이 돌의 부분집합처럼 나옴 — 별도 노이즈 채널을 쓰지 않고 하나의 mineralNoise 값에 임계값만 다르게 적용해서 얻은 부수 효과인데, "큰 광맥일수록 귀금속도 섞여 있다"는 그럴듯한 결과라 그대로 유지했다).
+
+**왜 이렇게 했는가:**
+"지형 자체가 뭉쳐 있어야 그 위의 희소 자원도 뭉쳐 보인다"는 게 핵심이었다 — 자원 밀도(density)만 낮추는 건 이미 시도한 접근이고 그걸로는 해결이 안 된다(밀도를 낮춰도 위치가 전역에 고르게 무작위인 건 똑같음). `Docs/Design/CivilizationVision.md`의 "환경이 가능성과 제약을 준다" 철학과도 맞다 — 광물 자원이 몇 군데 뭉쳐 있어야 "여기 정착하면 채석장을 낀다" 같은 입지 선택이 의미를 가진다.
+
+**막힌 점 / 해결:**
+없음. 사용자가 Play로 재확인해주면 CLAUDE.md 8번을 갱신한다.
+
+## 2026-09-22 — 식량 밀도 하향 + "이미 씬에 저장된 필드" 재확인
+
+**한 일:**
+"식량(채집)자원도 너무 많다"는 리포트에 따라 `WorldGenerator.foodPatchDensity` 기본값을 0.4→0.18로 낮췄다. 식량은 돌/광석과 달리 지형 4종(평원/숲/해안/언덕)에 걸쳐 있어서 애초에 광맥처럼 "뭉쳐서 희귀하게" 만들 대상이 아니라, 단순히 밀도(타일당 확률)만 낮추는 게 맞는 방향이라고 판단했다.
+
+이 값을 코드에서 고쳐도 씬에는 반영되지 않는다 — `SampleScene.unity`를 직접 확인해보니 `foodPatchDensity: 0.4`가 이미 저장돼 있었다(2026-09-11에 이 필드를 처음 추가하면서 씬에 값이 굳어짐). 지난번 `WorkPriorityManager.priorities` 리스트에서 겪은 것과 같은 문제라 Inspector에서 수동으로 0.18로 바꿔야 한다고 안내했다. 겸사겸사 지난 턴에 `orePatchDensity` 기본값을 0.2→0.4로 바꿨던 것도 똑같이 씬 값(0.2)에 안 먹힌다는 걸 발견해서, 실제로 안 쓰이는 "0.4"라는 잘못된 기본값을 남겨두지 않으려고 코드를 다시 0.2로 되돌렸다(오행성 rarity는 이제 `oreDepositLevel`이 주로 담당하므로 되돌려도 문제없음).
+
+**왜 이렇게 했는가:**
+코드의 필드 초기값과 씬에 저장된 실제 값이 다를 수 있다는 걸 매번 놓치기 쉽다(8번 규칙의 "8번 기록은 씬보다 뒤처질 수 있다" 교훈과 같은 종류의 함정, 대상만 CLAUDE.md 문서 → 씬 직렬화 필드로 바뀐 것). 이번엔 미리 `grep`으로 씬 파일의 실제 값을 확인하고 나서 안내해서, 사용자가 "코드는 고쳤다는데 왜 그대로지"를 겪지 않도록 했다.
+
+**막힌 점 / 해결:**
+없음.

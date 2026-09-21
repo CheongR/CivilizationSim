@@ -16,6 +16,8 @@ namespace CivilizationSim.Society
         public Vector2Int SettlementPosition;
         public int StoredFood;
         public int StoredWood;
+        public int StoredStone;
+        public int StoredOre;
         public int Satisfaction;
         public int Control;
         public int FederationId;
@@ -46,6 +48,8 @@ namespace CivilizationSim.Society
             Population = 0;
             StoredFood = 0;
             StoredWood = 0;
+            StoredStone = 0;
+            StoredOre = 0;
             Satisfaction = 50;
             Control = 60;
             FederationId = SimulationIds.None;
@@ -119,6 +123,16 @@ namespace CivilizationSim.Society
         public void AddWood(int amount)
         {
             StoredWood = Mathf.Max(0, StoredWood + amount);
+        }
+
+        public void AddStone(int amount)
+        {
+            StoredStone = Mathf.Max(0, StoredStone + amount);
+        }
+
+        public void AddOre(int amount)
+        {
+            StoredOre = Mathf.Max(0, StoredOre + amount);
         }
 
         /// <summary>정착지 위치가 바뀔 때마다 호출된다. 플레이어가 직접 구역을 지정했으면 건드리지 않는다.</summary>

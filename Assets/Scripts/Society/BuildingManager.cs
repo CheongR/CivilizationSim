@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using CivilizationSim.Jobs;
+using CivilizationSim.World;
+using UnityEngine;
+
+namespace CivilizationSim.Society
+{
+    /// <summary>
+    /// 건물 배치/완공을 관리한다. 4번 스펙 8항목("건물 3종 설치")의 백엔드.
+    /// 배치 시점에 재료 비용(지금은 나무만)을 부족 창고에서 바로 빼고, 그만큼의 공사량이
+    /// 필요한 Build Job을 하나 만든다 — 이후 JobAssignmentSystem이 유휴 인원에게
+    /// 그 Job을 배정해 진행시키고, 다 채워지면 TryCompleteBuildingAt으로 완공 처리한다.
+    /// </summary>
+    public class BuildingManager : MonoBehaviour
+    {
+        [SerializeField] private JobManager jobManager;
+
+        private readonly List<Building> buildings = new List<Building>();
+        private int nextBuildingId;
+
+        public IReadOnlyList<Building> Buildings => buildings;
+
+        private void Awake()
+        {
+            if (jobManager == null)
+            {
+                jobManager = FindAnyObjectByType<JobManager>();
+            }
+        }
+
+        /// <summary>
+        /// 배치 가능 여부만 검사한다(자원 소모 없음) — 배치 미리보기용. Position은 건물이
+        /// 차지할 사각형의 왼쪽 아래 모서리이고, type의 크기(<see cref="Building.GetFootprint"/>)
+        /// 만큼 차지하는 타일 전부가 조건을 만족해야 한다(2x2 이상인 작업장 등).
+        /// </summary>
+        public bool CanPlaceBuilding(Tribe tribe, BuildingType type, Vector2Int position, WorldGenerator world, out string failReason)
+        {
+            failReason = null;
+
+            if (tribe == null)
+            {
+                failReason = "부족 없음";
+                return false;
+            }
+
+            if (world == null)
+            {
+                failReason = "맵 범위 밖";
+                return false;
+            }
+
+            Vector2Int size = Building.GetFootprint(type);
+
+            for (int dx = 0; dx < size.x; dx++)
+            {
+                for (int dy = 0; dy < size.y; dy++)
+                {
+                    Vector2Int tilePosition = new Vector2Int(position.x + dx, position.y + dy);
+
+                    if (!world.TryGetTileData(tilePosition, out TileData tile))
+                    {
+                        failReason = "맵 범위 밖";
+                        return false;
+                    }
+
+                    if (!tile.IsWalkable)
+                    {
+                        failReason = "지을 수 없는 타일이 포함됨";
+                        return false;
+                    }
+
+                    if (tile.HasBuilding)
+                    {
+                        failReason = "이미 건물이 있는 타일이 포함됨";
+                        return false;
+                    }
+
+                    if (tribe.WanderArea.width > 0 && !tribe.WanderArea.Contains(tilePosition))
+                    {
+                        failReason = "부족 영역을 벗어남";
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 자원(나무)을 즉시 소모하고 건물을 배치한다. 아직 완공은 아니고(IsComplete=false),
+        /// 그만큼 공사량이 필요한 Build Job을 만든다 — 실제 진행은 JobAssignmentSystem이 맡는다.
+        /// </summary>
+        public bool TryPlaceBuilding(Tribe tribe, BuildingType type, Vector2Int position, WorldGenerator world, out Building building, out string failReason)
+        {
+            building = null;
+
+            if (!CanPlaceBuilding(tribe, type, position, world, out failReason))
+            {
+                return false;
+            }
+
+            Building candidate = new Building(nextBuildingId, type, tribe.Id, position);
+
+            if (tribe.StoredWood < candidate.WoodCost)
+            {
+                failReason = $"나무 부족 (필요 {candidate.WoodCost}, 보유 {tribe.StoredWood})";
+                return false;
+            }
+
+            tribe.AddWood(-candidate.WoodCost);
+            nextBuildingId++;
+            buildings.Add(candidate);
+
+            foreach (Vector2Int tilePosition in candidate.GetOccupiedTiles())
+            {
+                if (world.TryGetTileData(tilePosition, out TileData tile))
+                {
+                    tile.BuildingId = candidate.Id;
+                }
+            }
+
+            // 일꾼은 Position(왼쪽 아래 모서리) 한 칸으로 이동해서 건물 전체를 짓는다 —
+            // 부품별로 다른 위치에서 작업하는 건 프로토타입 범위 밖.
+            jobManager?.CreateJob(JobType.Build, position, candidate.WorkRequired);
+
+            building = candidate;
+            return true;
+        }
+
+        /// <summary>주어진 위치의 미완공 건물을 완공 처리한다. Build Job이 끝나면 JobAssignmentSystem이 호출.</summary>
+        public bool TryCompleteBuildingAt(Vector2Int position, out Building building)
+        {
+            building = GetBuildingAt(position);
+
+            if (building == null || building.IsComplete)
+            {
+                return false;
+            }
+
+            building.IsComplete = true;
+            return true;
+        }
+
+        public Building GetBuildingAt(Vector2Int position)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                if (buildings[i].Position == position)
+                {
+                    return buildings[i];
+                }
+            }
+
+            return null;
+        }
+    }
+}

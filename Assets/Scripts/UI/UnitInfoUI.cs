@@ -158,6 +158,8 @@ public class UnitInfoUI : MonoBehaviour
             case JobType.Haul: return "운반";
             case JobType.Move: return "이동";
             case JobType.FoundSettlement: return "정착지 건설";
+            case JobType.MineStone: return "돌 채굴";
+            case JobType.MineOre: return "광석 채굴";
             default: return type.ToString();
         }
     }

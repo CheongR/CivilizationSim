@@ -12,6 +12,8 @@ namespace CivilizationSim.World
         public bool IsWalkable;
         public int FoodAmount;
         public int WoodAmount;
+        public int StoneAmount;
+        public int OreAmount;
         public int OwnerTribeId;
         public int BuildingId;
         public int ReservedJobId;
@@ -21,6 +23,8 @@ namespace CivilizationSim.World
         public bool HasReservedJob => SimulationIds.IsAssigned(ReservedJobId);
         public bool HasFood => FoodAmount > 0;
         public bool HasWood => WoodAmount > 0;
+        public bool HasStone => StoneAmount > 0;
+        public bool HasOre => OreAmount > 0;
 
         public TileData(Vector2Int position, TileType terrainType)
         {
@@ -37,6 +41,8 @@ namespace CivilizationSim.World
             IsWalkable = GetDefaultWalkable(terrainType);
             FoodAmount = GetDefaultFood(terrainType);
             WoodAmount = GetDefaultWood(terrainType);
+            StoneAmount = GetDefaultStone(terrainType);
+            OreAmount = GetDefaultOre(terrainType);
         }
 
         public int HarvestFood(int requestedAmount)
@@ -50,6 +56,20 @@ namespace CivilizationSim.World
         {
             int taken = Mathf.Clamp(requestedAmount, 0, WoodAmount);
             WoodAmount -= taken;
+            return taken;
+        }
+
+        public int HarvestStone(int requestedAmount)
+        {
+            int taken = Mathf.Clamp(requestedAmount, 0, StoneAmount);
+            StoneAmount -= taken;
+            return taken;
+        }
+
+        public int HarvestOre(int requestedAmount)
+        {
+            int taken = Mathf.Clamp(requestedAmount, 0, OreAmount);
+            OreAmount -= taken;
             return taken;
         }
 
@@ -109,6 +129,19 @@ namespace CivilizationSim.World
                 default:
                     return 0;
             }
+        }
+
+        // 돌/광석은 지금 언덕(Hill)에서만 난다. 산(Mountain)이 자원 지형으로는 더 그럴듯하지만
+        // 아직 통행 불가(IsWalkable=false)라서 아무도 그 타일에 서서 캘 수 없다 — 채굴 가능한
+        // 지형이 생기기 전까지는 산에 자원을 심어봤자 아무도 못 캐는 죽은 데이터라 의도적으로 뺐다.
+        private static int GetDefaultStone(TileType terrainType)
+        {
+            return terrainType == TileType.Hill ? 10 : 0;
+        }
+
+        private static int GetDefaultOre(TileType terrainType)
+        {
+            return terrainType == TileType.Hill ? 8 : 0;
         }
     }
 }
