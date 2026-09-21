@@ -7,6 +7,8 @@ namespace CivilizationSim.Jobs
         Build,
         Haul,
         Move,
-        FoundSettlement
+        FoundSettlement,
+        MineStone,
+        MineOre
     }
 }

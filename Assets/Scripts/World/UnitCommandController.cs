@@ -176,6 +176,14 @@ public class UnitCommandController : MonoBehaviour
         {
             type = JobType.ChopWood;
         }
+        else if (tile.HasStone)
+        {
+            type = JobType.MineStone;
+        }
+        else if (tile.HasOre)
+        {
+            type = JobType.MineOre;
+        }
         else
         {
             return false;

@@ -26,8 +26,18 @@ public class WorldGenerator : MonoBehaviour
     [SerializeField, Min(0)] private int riverCount = 4;
     [Tooltip("숲 타일 중 실제로 나무(WoodAmount>0)가 생기는 비율. 나머지 숲 타일은 나무 없이 빈 숲 바닥이 된다.")]
     [SerializeField, Range(0f, 1f)] private float forestTreeDensity = 0.35f;
-    [Tooltip("식량이 있는 지형(평원/숲/해안/언덕) 중 실제로 식량(FoodAmount>0)이 남는 비율. 너무 높으면(모든 칸에 식량) 유닛이 채집할 때마다 바로 옆 칸만 오가서 한 칸씩만 움직이는 것처럼 보인다.")]
-    [SerializeField, Range(0f, 1f)] private float foodPatchDensity = 0.4f;
+    [Tooltip("식량이 있는 지형(평원/숲/해안/언덕) 중 실제로 식량(FoodAmount>0)이 남는 비율. 너무 높으면(모든 칸에 식량) 유닛이 채집할 때마다 바로 옆 칸만 오가서 한 칸씩만 움직이는 것처럼 보이고, 식량이 지형 4종에 걸쳐 있다 보니 맵 전체가 식량 천지로 보이기도 한다(2026-09-22 사용자 리포트로 0.4→0.18).")]
+    [SerializeField, Range(0f, 1f)] private float foodPatchDensity = 0.18f;
+    [Tooltip("돌/광석 광맥이 뭉치는 정도. 숲(forestScale)과 같은 개념 — 값이 작을수록 광맥이 큼직하게 몇 군데 뭉치고, 클수록 잘게 흩어진다.")]
+    [SerializeField, Min(0.01f)] private float mineralScale = 10f;
+    [Tooltip("언덕 중 이 노이즈 값 이상인 영역에만 돌 광맥이 생긴다. 낮을수록 돌이 흔해진다.")]
+    [SerializeField, Range(0f, 1f)] private float stoneDepositLevel = 0.55f;
+    [Tooltip("돌보다 더 높은(= 더 좁은) 영역에서만 광석이 생긴다 — 돌 광맥 중 '노다지'인 곳에만 광석도 섞여 있는 느낌.")]
+    [SerializeField, Range(0f, 1f)] private float oreDepositLevel = 0.72f;
+    [Tooltip("돌 광맥 영역 안에서도 실제로 돌(StoneAmount>0)이 남는 타일 비율 — 광맥이 꽉 찬 덩어리가 아니라 듬성듬성해 보이게 한다.")]
+    [SerializeField, Range(0f, 1f)] private float stonePatchDensity = 0.5f;
+    [Tooltip("광석 광맥 영역 안에서도 실제로 광석(OreAmount>0)이 남는 타일 비율.")]
+    [SerializeField, Range(0f, 1f)] private float orePatchDensity = 0.2f;
 
     [Header("Tile Assets")]
     [SerializeField] private TileBase plainTile = null;
@@ -184,6 +194,9 @@ public class WorldGenerator : MonoBehaviour
                 int index = ToIndex(x, y);
                 tileData[index] = new TileData(new Vector2Int(x, y), tileTypes[index]);
 
+                float nx = width <= 1 ? 0f : (float)x / (width - 1);
+                float ny = height <= 1 ? 0f : (float)y / (height - 1);
+
                 // 숲이라고 모든 타일에 나무가 있는 건 아니다 — forestTreeDensity 비율만큼만
                 // (타일 좌표 기반 해시라 시드가 같으면 항상 같은 칸에 나무가 생긴다) 나무를 남기고,
                 // 나머지는 빈 숲 바닥으로 만든다. ResourceOverlayManager는 WoodAmount>0인 칸에만
@@ -203,6 +216,29 @@ public class WorldGenerator : MonoBehaviour
                 if (tileData[index].FoodAmount > 0 && HashToUnit(x, y, seed ^ 0x2545f491) >= foodPatchDensity)
                 {
                     tileData[index].FoodAmount = 0;
+                }
+
+                // 돌/광석은 지금 언덕에만 있다(TileData.GetDefaultStone/GetDefaultOre). 처음엔 나무·식량과
+                // 같은 방식(타일별 독립 해시)으로 듬성듬성하게 만들었는데, 그러면 언덕 자체가 맵 전체에
+                // 흩어져 있어서 돌/광석도 "아무 데나" 흩뿌려진 것처럼 보였다(2026-09-22 사용자 리포트).
+                // AddForests처럼 뭉친 노이즈(mineralScale)로 "광맥 영역"을 먼저 정하고, 그 영역 안에서만
+                // 타일별 해시로 듬성듬성하게 만들어서 몇 군데 광산 지대로 뭉쳐 보이게 한다. 광석은 돌보다
+                // 더 좁은(=더 높은 노이즈 값) 영역에서만 나와서, 돌 광맥 중 "노다지"인 곳에만 섞여 있다.
+                if (tileTypes[index] == TileType.Hill)
+                {
+                    float mineralNoise = FractalNoise(nx * mineralScale, ny * mineralScale, seed ^ 0x1a2b3c4d, 4, 0.5f);
+                    bool inStoneDeposit = mineralNoise >= stoneDepositLevel;
+                    bool inOreDeposit = mineralNoise >= oreDepositLevel;
+
+                    if (!inStoneDeposit || HashToUnit(x, y, seed ^ 0x7ed55d16) >= stonePatchDensity)
+                    {
+                        tileData[index].StoneAmount = 0;
+                    }
+
+                    if (!inOreDeposit || HashToUnit(x, y, seed ^ 0x3c6ef372) >= orePatchDensity)
+                    {
+                        tileData[index].OreAmount = 0;
+                    }
                 }
             }
         }

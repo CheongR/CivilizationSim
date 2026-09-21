@@ -7,6 +7,7 @@ namespace CivilizationSim.World
 public enum MapInteractionMode
 {
     Select,
-    DesignateWanderArea
+    DesignateWanderArea,
+    PlaceBuilding
 }
 }

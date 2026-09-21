@@ -16,6 +16,8 @@ namespace CivilizationSim.Jobs
         public int WorkDone;
         public int ProducedFood;
         public int ProducedWood;
+        public int ProducedStone;
+        public int ProducedOre;
 
         public bool IsAvailable => Status == JobStatus.Open && !SimulationIds.IsAssigned(AssignedHumanId);
         public bool IsComplete => Status == JobStatus.Complete;

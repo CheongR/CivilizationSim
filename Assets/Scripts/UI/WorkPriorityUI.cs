@@ -133,6 +133,10 @@ public class WorkPriorityUI : MonoBehaviour
                 return "건설";
             case JobType.Haul:
                 return "운반";
+            case JobType.MineStone:
+                return "돌 채굴";
+            case JobType.MineOre:
+                return "광석 채굴";
             default:
                 return type.ToString();
         }
