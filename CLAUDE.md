@@ -437,6 +437,8 @@ RimWorld, WorldBox의 영향을 받은 2D 문명 시뮬레이션.
 │   ├── DevLog.md
 │   ├── Progress.md   (진행사항 체크리스트 — 10번 9항 참고)
 │   └── Design/
+│       ├── CivilizationVision.md   (장기 비전 기획안)
+│       └── UIControls.md           (UI 구성·단축키 설계안, 2026-10-07)
 └── Assets/
     ├── Scenes/
     ├── Scripts/
