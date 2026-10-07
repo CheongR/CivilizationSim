@@ -1,6 +1,6 @@
 # CivilizationSim
 
-작은 부족에서 시작해 추장사회를 거쳐 국가로 전환하기까지의 인류사 발전을 재연하는 2D 문명 시뮬레이션 게임 (개인 포트폴리오 프로젝트).
+작은 부족에서 시작해 추장사회를 거쳐 국가로 전환하기까지의 인류사 발전을 재연하는 2D 문명 시뮬레이션 게임 (개인 게임 프로젝트).
 
 > "내가 이런 선택들을 해왔더니 이런 문명이 되었다" — 플레이어의 선택이 성향으로 쌓이고, 쌓인 성향이 이후 선택지를 바꾼다.
 
@@ -47,7 +47,8 @@
 | 문서 | 내용 |
 |---|---|
 | [`Docs/Progress.md`](Docs/Progress.md) | 마일스톤별 진행 체크리스트, 다음 할 일, 결정이 필요한 것 |
-| [`Docs/DevLog.md`](Docs/DevLog.md) | 개발 로그 — 왜 이 구조를 택했는가, 무엇이 안 돼서 바꿨는가 |
+| [`Docs/TechNotes.md`](Docs/TechNotes.md) | 개발 철학, 시스템별 설계 의도 · 구현 방식 · 사용 기술 |
+| [`Docs/DevLog.md`](Docs/DevLog.md) | 개발 로그(시간순) — 왜 이 구조를 택했는가, 무엇이 안 돼서 바꿨는가 |
 | [`Docs/Design/StateTransitionPlan.md`](Docs/Design/StateTransitionPlan.md) | 국가 전환까지의 시스템 설계 (M1~M4) |
 | [`Docs/Design/CivilizationVision.md`](Docs/Design/CivilizationVision.md) | 장기 비전과 설계 철학 |
 | [`Docs/Design/UIControls.md`](Docs/Design/UIControls.md) | UI 구성 · 단축키 설계 |
@@ -60,6 +61,7 @@
 ├── Docs/
 │   ├── DevLog.md
 │   ├── Progress.md
+│   ├── TechNotes.md
 │   └── Design/        CivilizationVision, StateTransitionPlan, UIControls
 └── Assets/
     ├── Scenes/
