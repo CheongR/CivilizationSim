@@ -4,30 +4,30 @@
 > 기준: `CLAUDE.md` 4번 "포함(필수)" 19항목 + 9번 3개월 마일스톤.
 > 상세 경위는 `CLAUDE.md` 8번 "현재 진행 상황"과 `Docs/DevLog.md` 참고.
 
-범례: `[v]` 완료(씬 연결 + Play 확인) · `[~]` 부분 완료 · `[ ]` 미착수 · `⏸` 보류(설계 미정)
+범례: `[x]` 완료(씬 연결 + Play 확인) · `[~]` 부분 완료 · `[ ]` 미착수 · `⏸` 보류(설계 미정)
 
 ---
 
 ## 1개월차 — "유닛이 알아서 일하는 화면을 본다" ✅
 
-- [v] 프로젝트 구조 정리 (`Assets/Scripts/` 7개 네임스페이스)
-- [v] 타일 기반 랜덤 맵 생성 — `WorldGenerator`, 지형 7종 *(필수 1)*
+- [x] 프로젝트 구조 정리 (`Assets/Scripts/` 7개 네임스페이스)
+- [x] 타일 기반 랜덤 맵 생성 — `WorldGenerator`, 지형 7종 *(필수 1)*
 - [~] 부족민 유닛 생성 및 이동 *(필수 3)*
-  - [v] 시작 유닛 5명 스폰 — `HumanManager`
-  - [v] 뷰 계층 + 부드러운 이동 — `HumanViewManager`, `HumanMovementSystem`
+  - [x] 시작 유닛 5명 스폰 — `HumanManager`
+  - [x] 뷰 계층 + 부드러운 이동 — `HumanViewManager`, `HumanMovementSystem`
   - [ ] A* 경로 탐색 (지금은 직선 이동, 장애물 무시)
-- [v] Tick 기반 자율 작업 AI — `JobAssignmentSystem`, `JobManager` *(필수 4)*
+- [x] Tick 기반 자율 작업 AI — `JobAssignmentSystem`, `JobManager` *(필수 4)*
 - [~] 자원 운반 및 창고 *(필수 7)* — 채집한 자원이 부족 창고(`Tribe.Stored*`)에 바로 적립되는 단순화 버전. 실제 창고 건물까지 들고 가는 운반은 없음
 
 ## 2개월차 — "부족 간 상호작용이 돌아간다" (진행 중)
 
-- [v] 작업 우선순위 시스템 + UI — `WorkPriorityManager`, `WorkPriorityUI` *(필수 5)*
-- [v] Tribe 데이터 / 부족 우선 구조 — `TribeManager.CreateTribe`, `AttachSettlement`
+- [x] 작업 우선순위 시스템 + UI — `WorkPriorityManager`, `WorkPriorityUI` *(필수 5)*
+- [x] Tribe 데이터 / 부족 우선 구조 — `TribeManager.CreateTribe`, `AttachSettlement`
 - [~] 자원 수집 4종 *(필수 6)*
-  - [v] 식량 / 나무 / 돌 / 광석 채집 + 아이콘 표시 — `ResourceOverlayManager`
+  - [x] 식량 / 나무 / 돌 / 광석 채집 + 아이콘 표시 — `ResourceOverlayManager`
   - [ ] 돌/광석 광맥 뭉침 분포 Play 재확인
 - [~] 건물 3종 설치 (거주지 / 창고 / 작업장) *(필수 8)*
-  - [v] 배치 · 공사 · 완공, 부품별 재료 구조 — `BuildingManager`, `BuildingPlacementController`, `BuildMenuUI`
+  - [x] 배치 · 공사 · 완공, 부품별 재료 구조 — `BuildingManager`, `BuildingPlacementController`, `BuildMenuUI`
   - [ ] 건물별 실제 효과 (거주지/창고/작업장의 역할)
 - [ ] 도구 3단계 (석기 → 청동기 → 철기) *(필수 9)*
 - [ ] 유닛 다수 (상한 100, 초과분은 통계)
@@ -43,7 +43,7 @@
 - [ ] 이벤트 발생기 (선택지 포함) *(필수 16)*
 - [~] 이벤트 로그 *(필수 17)* — `SimulationEventLog` 코드만 있음
 - [~] 현재 상황 확인 UI + 디버그 정보 *(필수 18)*
-  - [v] 선택 유닛 정보 — `UnitInfoUI`
+  - [x] 선택 유닛 정보 — `UnitInfoUI`
   - [ ] 부족 수치 HUD — `SimulationHud` 코드만 있음, 씬 미연결
   - [ ] 성향 수치 상시 표시
 - [ ] 안개 (미탐색 지역) + 시야 확장 *(필수 2)*
@@ -57,10 +57,10 @@
 
 ## 스펙 외 부가 기능 (구현됨)
 
-- [v] 카메라 엣지 스크롤 / WASD·방향키 / 줌 — `CameraController`
-- [v] 유닛 선택 + 직접 명령 (이동 / 채집 지정) — `UnitSelector`, `UnitCommandController`
-- [v] 배회 구역 지정 / 초기화 — `WanderAreaDesignator`
-- [v] 정착지 마커 — `SettlementViewManager`
+- [x] 카메라 엣지 스크롤 / WASD·방향키 / 줌 — `CameraController`
+- [x] 유닛 선택 + 직접 명령 (이동 / 채집 지정) — `UnitSelector`, `UnitCommandController`
+- [x] 배회 구역 지정 / 초기화 — `WanderAreaDesignator`
+- [x] 정착지 마커 — `SettlementViewManager`
 
 ---
 
