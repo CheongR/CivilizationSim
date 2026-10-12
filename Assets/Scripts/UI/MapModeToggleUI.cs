@@ -12,8 +12,8 @@ namespace CivilizationSim.UI
 public class MapModeToggleUI : MonoBehaviour
 {
     [SerializeField] private MapInteractionModeController modeController;
-    [SerializeField] private Color selectModeColor = new Color(0.82f, 0.82f, 0.82f);
-    [SerializeField] private Color designateModeColor = new Color(0.3f, 0.9f, 0.4f);
+    [SerializeField] private Color selectModeColor = UITheme.ButtonNormal;
+    [SerializeField] private Color designateModeColor = UITheme.ButtonSelected;
 
     private Button button;
     private Image buttonImage;
@@ -27,7 +27,7 @@ public class MapModeToggleUI : MonoBehaviour
             modeController = FindAnyObjectByType<MapInteractionModeController>();
         }
 
-        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        uiFont = UITheme.Font;
         BuildUi();
     }
 
@@ -56,7 +56,7 @@ public class MapModeToggleUI : MonoBehaviour
 
         bool isDesignateMode = modeController.Mode == MapInteractionMode.DesignateWanderArea;
         label.text = isDesignateMode ? "구역 지정 중 (클릭하면 선택 모드로)" : "배회 구역 지정하기";
-        buttonImage.color = isDesignateMode ? designateModeColor : selectModeColor;
+        UITheme.ApplyButtonStyle(buttonImage, isDesignateMode ? designateModeColor : selectModeColor);
     }
 
     private void BuildUi()
@@ -72,7 +72,7 @@ public class MapModeToggleUI : MonoBehaviour
         buttonGo.transform.SetParent(canvasGo.transform, false);
 
         buttonImage = buttonGo.AddComponent<Image>();
-        buttonImage.color = selectModeColor;
+        UITheme.ApplyButtonStyle(buttonImage, selectModeColor);
 
         button = buttonGo.AddComponent<Button>();
         button.targetGraphic = buttonImage;
@@ -90,7 +90,7 @@ public class MapModeToggleUI : MonoBehaviour
         label = textGo.AddComponent<Text>();
         label.font = uiFont;
         label.fontSize = 14;
-        label.color = Color.black;
+        label.color = UITheme.ButtonText;
         label.alignment = TextAnchor.MiddleCenter;
 
         RectTransform textRect = label.rectTransform;

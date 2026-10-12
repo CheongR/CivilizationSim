@@ -75,10 +75,10 @@ public class SimulationHud : MonoBehaviour
     private void RefreshSummary()
     {
         builder.Clear();
-        builder.Append("Day: ").Append(simulationManager.CurrentDay).AppendLine();
-        builder.Append("Population: ").Append(simulationManager.TotalPopulation).AppendLine();
-        builder.Append("Tribes: ").Append(simulationManager.Tribes.Count).AppendLine();
-        builder.Append("Federations: ").Append(simulationManager.Federations.Count);
+        builder.Append("일수: ").Append(simulationManager.CurrentDay).AppendLine();
+        builder.Append("인구: ").Append(simulationManager.TotalPopulation).AppendLine();
+        builder.Append("부족 수: ").Append(simulationManager.Tribes.Count).AppendLine();
+        builder.Append("연맹 수: ").Append(simulationManager.Federations.Count);
         summaryText.text = builder.ToString();
     }
 
@@ -123,7 +123,7 @@ public class SimulationHud : MonoBehaviour
         for (int i = start; i < total; i++)
         {
             SimulationEvent simulationEvent = simulationManager.Events[i];
-            builder.Append("Day ").Append(simulationEvent.Day).Append(": ").Append(simulationEvent.Message).AppendLine();
+            builder.Append(simulationEvent.Day).Append("일차: ").Append(simulationEvent.Message).AppendLine();
         }
 
         eventLogText.text = builder.ToString();
@@ -131,12 +131,11 @@ public class SimulationHud : MonoBehaviour
 
     private void BuildUi()
     {
-        Image background = GetOrAddComponent<Image>();
-        background.color = new Color(0f, 0f, 0f, 0.55f);
+        UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
 
         VerticalLayoutGroup layout = GetOrAddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(10, 10, 8, 8);
-        layout.spacing = 6f;
+        layout.padding = new RectOffset(14, 14, 10, 10);
+        layout.spacing = 8f;
         layout.childForceExpandWidth = false;
         layout.childForceExpandHeight = false;
         layout.childAlignment = TextAnchor.UpperLeft;
@@ -145,9 +144,29 @@ public class SimulationHud : MonoBehaviour
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
+        CreateHeader("현재 상황");
         summaryText = CreateTextBlock("Summary", 220f);
-        tribeText = CreateTextBlock("Tribes", 420f);
-        eventLogText = CreateTextBlock("EventLog", 420f);
+        CreateHeader("부족");
+        tribeText = CreateTextBlock("Tribes", 460f);
+        CreateHeader("최근 사건");
+        eventLogText = CreateTextBlock("EventLog", 460f);
+    }
+
+    private void CreateHeader(string label)
+    {
+        GameObject go = new GameObject(label + "Header", typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+
+        Text text = go.AddComponent<Text>();
+        text.text = label;
+        text.font = uiFont;
+        text.fontSize = 13;
+        text.fontStyle = FontStyle.Bold;
+        text.color = UITheme.TextAccent;
+        text.alignment = TextAnchor.UpperLeft;
+
+        LayoutElement layoutElement = go.AddComponent<LayoutElement>();
+        layoutElement.preferredHeight = 16f;
     }
 
     private Text CreateTextBlock(string name, float preferredWidth)
@@ -158,7 +177,7 @@ public class SimulationHud : MonoBehaviour
         Text text = go.AddComponent<Text>();
         text.font = uiFont;
         text.fontSize = 14;
-        text.color = Color.white;
+        text.color = UITheme.TextSecondary;
         text.alignment = TextAnchor.UpperLeft;
 
         LayoutElement layoutElement = go.AddComponent<LayoutElement>();

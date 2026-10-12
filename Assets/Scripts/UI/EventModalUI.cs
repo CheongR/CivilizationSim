@@ -30,7 +30,7 @@ namespace CivilizationSim.UI
                 eventQueueManager = FindAnyObjectByType<EventQueueManager>();
             }
 
-            uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            uiFont = UITheme.Font;
             BuildUi();
         }
 
@@ -83,7 +83,7 @@ namespace CivilizationSim.UI
             go.transform.SetParent(choiceContainer, false);
 
             Image image = go.AddComponent<Image>();
-            image.color = new Color(0.3f, 0.3f, 0.36f);
+            UITheme.ApplyButtonStyle(image, UITheme.ButtonNormal);
 
             Button button = go.AddComponent<Button>();
             button.targetGraphic = image;
@@ -91,7 +91,7 @@ namespace CivilizationSim.UI
 
             LayoutElement layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredWidth = 360f;
-            layoutElement.preferredHeight = 32f;
+            layoutElement.preferredHeight = 34f;
 
             GameObject textGo = new GameObject("Text", typeof(RectTransform));
             textGo.transform.SetParent(go.transform, false);
@@ -99,7 +99,7 @@ namespace CivilizationSim.UI
             text.text = label;
             text.font = uiFont;
             text.fontSize = 14;
-            text.color = Color.white;
+            text.color = UITheme.ButtonText;
             text.alignment = TextAnchor.MiddleCenter;
 
             RectTransform textRect = text.rectTransform;
@@ -123,8 +123,7 @@ namespace CivilizationSim.UI
             panelRect.sizeDelta = new Vector2(420f, 280f);
             panelRect.anchoredPosition = Vector2.zero;
 
-            Image background = panelRoot.AddComponent<Image>();
-            background.color = new Color(0.08f, 0.08f, 0.1f, 0.96f);
+            UITheme.ApplyPanelStyle(panelRoot, UITheme.PanelFillStrong);
 
             VerticalLayoutGroup layout = panelRoot.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(16, 16, 14, 14);
@@ -157,7 +156,7 @@ namespace CivilizationSim.UI
             text.font = uiFont;
             text.fontSize = fontSize;
             text.fontStyle = style;
-            text.color = Color.white;
+            text.color = style == FontStyle.Bold ? UITheme.TextAccent : UITheme.TextPrimary;
             text.alignment = TextAnchor.UpperLeft;
 
             LayoutElement layoutElement = go.AddComponent<LayoutElement>();

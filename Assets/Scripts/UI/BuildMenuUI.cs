@@ -16,9 +16,9 @@ namespace CivilizationSim.UI
 
         [SerializeField] private BuildingPlacementController placementController;
         [SerializeField] private TribeManager tribeManager;
-        [SerializeField] private Color selectedColor = new Color(0.30f, 0.65f, 0.95f);
-        [SerializeField] private Color normalColor = new Color(0.82f, 0.82f, 0.82f);
-        [SerializeField] private Color lockedColor = new Color(0.4f, 0.4f, 0.4f);
+        [SerializeField] private Color selectedColor = UITheme.ButtonSelected;
+        [SerializeField] private Color normalColor = UITheme.ButtonNormal;
+        [SerializeField] private Color lockedColor = UITheme.ButtonLocked;
 
         private readonly Button[] buttons = new Button[Types.Length];
         private Font uiFont;
@@ -35,7 +35,7 @@ namespace CivilizationSim.UI
                 tribeManager = FindAnyObjectByType<TribeManager>();
             }
 
-            uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            uiFont = UITheme.Font;
             BuildUi();
         }
 
@@ -76,7 +76,14 @@ namespace CivilizationSim.UI
 
                 if (image != null)
                 {
-                    image.color = locked ? lockedColor : (isSelected ? selectedColor : normalColor);
+                    UITheme.ApplyButtonStyle(image, locked ? lockedColor : (isSelected ? selectedColor : normalColor));
+                }
+
+                Text label = buttons[i].GetComponentInChildren<Text>();
+
+                if (label != null)
+                {
+                    label.color = locked ? UITheme.ButtonTextLocked : UITheme.ButtonText;
                 }
             }
         }
@@ -134,14 +141,14 @@ namespace CivilizationSim.UI
             go.transform.SetParent(parent, false);
 
             Image image = go.AddComponent<Image>();
-            image.color = normalColor;
+            UITheme.ApplyButtonStyle(image, normalColor);
 
             Button button = go.AddComponent<Button>();
             button.targetGraphic = image;
 
             LayoutElement layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredWidth = 90f;
-            layoutElement.preferredHeight = 28f;
+            layoutElement.preferredHeight = 30f;
 
             GameObject textGo = new GameObject("Text", typeof(RectTransform));
             textGo.transform.SetParent(go.transform, false);
@@ -149,7 +156,7 @@ namespace CivilizationSim.UI
             text.text = label;
             text.font = uiFont;
             text.fontSize = 13;
-            text.color = Color.black;
+            text.color = UITheme.ButtonText;
             text.alignment = TextAnchor.MiddleCenter;
 
             RectTransform textRect = text.rectTransform;

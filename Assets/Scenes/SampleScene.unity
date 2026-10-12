@@ -219,8 +219,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.WorkPriorityUI
   workPriorityManager: {fileID: 600716271}
-  selectedColor: {r: 0.3, g: 0.65, b: 0.95, a: 1}
-  normalColor: {r: 0.82, g: 0.82, b: 0.82, a: 1}
+  selectedColor: {r: 0.72, g: 0.55, b: 0.26, a: 1}
+  normalColor: {r: 0.26, g: 0.22, b: 0.17, a: 1}
 --- !u!114 &219246215
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -534,8 +534,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.MapModeToggleUI
   modeController: {fileID: 0}
-  selectModeColor: {r: 0.82, g: 0.82, b: 0.82, a: 1}
-  designateModeColor: {r: 0.3, g: 0.9, b: 0.4, a: 1}
+  selectModeColor: {r: 0.26, g: 0.22, b: 0.17, a: 1}
+  designateModeColor: {r: 0.72, g: 0.55, b: 0.26, a: 1}
 --- !u!114 &333964672
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -550,9 +550,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.BuildMenuUI
   placementController: {fileID: 0}
   tribeManager: {fileID: 0}
-  selectedColor: {r: 0.3, g: 0.65, b: 0.95, a: 1}
-  normalColor: {r: 0.82, g: 0.82, b: 0.82, a: 1}
-  lockedColor: {r: 0.4, g: 0.4, b: 0.4, a: 1}
+  selectedColor: {r: 0.72, g: 0.55, b: 0.26, a: 1}
+  normalColor: {r: 0.26, g: 0.22, b: 0.17, a: 1}
+  lockedColor: {r: 0.17, g: 0.16, b: 0.15, a: 0.8}
 --- !u!114 &333964673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1765,6 +1765,7 @@ MonoBehaviour:
   worldGenerator: {fileID: 0}
   tribeManager: {fileID: 419929614}
   tilesPerSecond: 2
+  maxPathRequestsPerFrame: 5
   enableIdleWander: 1
   wanderRetargetInterval: 3
   randomSeed: 777

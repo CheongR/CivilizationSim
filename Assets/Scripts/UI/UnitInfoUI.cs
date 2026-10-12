@@ -53,7 +53,7 @@ public class UnitInfoUI : MonoBehaviour
             tribeManager = FindAnyObjectByType<TribeManager>();
         }
 
-        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        uiFont = UITheme.Font;
         BuildUi();
     }
 
@@ -160,6 +160,7 @@ public class UnitInfoUI : MonoBehaviour
             case JobType.FoundSettlement: return "정착지 건설";
             case JobType.MineStone: return "돌 채굴";
             case JobType.MineOre: return "광석 채굴";
+            case JobType.Farm: return "농경";
             default: return type.ToString();
         }
     }
@@ -175,11 +176,10 @@ public class UnitInfoUI : MonoBehaviour
 
     private void BuildUi()
     {
-        background = GetOrAddComponent<Image>();
-        background.color = new Color(0f, 0f, 0f, 0.55f);
+        background = UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
 
         VerticalLayoutGroup layout = GetOrAddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(10, 10, 8, 8);
+        layout.padding = new RectOffset(12, 12, 10, 10);
         layout.childForceExpandWidth = false;
         layout.childForceExpandHeight = false;
         layout.childAlignment = TextAnchor.UpperLeft;
@@ -194,7 +194,7 @@ public class UnitInfoUI : MonoBehaviour
         bodyText = textGo.AddComponent<Text>();
         bodyText.font = uiFont;
         bodyText.fontSize = 15;
-        bodyText.color = Color.white;
+        bodyText.color = UITheme.TextPrimary;
         bodyText.alignment = TextAnchor.UpperLeft;
 
         LayoutElement layoutElement = textGo.AddComponent<LayoutElement>();
