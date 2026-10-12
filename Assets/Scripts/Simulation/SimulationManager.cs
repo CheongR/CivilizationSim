@@ -21,6 +21,9 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0)] private int startingHumans = 5;
         [SerializeField] private int startingHumanSeed = 9911;
 
+        [Header("Config")]
+        [SerializeField] private SimulationEventLogConfig eventLogConfig;
+
         private static readonly Human[] EmptyHumans = new Human[0];
         private static readonly Tribe[] EmptyTribes = new Tribe[0];
         private static readonly Federation[] EmptyFederations = new Federation[0];
@@ -37,6 +40,11 @@ namespace CivilizationSim.Simulation
         private void Awake()
         {
             ResolveReferences();
+
+            if (eventLogConfig != null)
+            {
+                eventLog.MaxEntries = eventLogConfig.MaxEntries;
+            }
         }
 
         private void OnEnable()
@@ -115,7 +123,8 @@ namespace CivilizationSim.Simulation
 
             if (spawnedHumans.Count > 0)
             {
-                eventLog.Add(CurrentDay, $"Created {spawnedHumans.Count} humans.");
+                eventLog.Add(CurrentDay, SimulationEventType.Generic, $"Created {spawnedHumans.Count} humans.",
+                    changes: new[] { new SimulationEventChange("Population", spawnedHumans.Count) });
             }
         }
 
@@ -156,7 +165,9 @@ namespace CivilizationSim.Simulation
                 tribeManager.AssignHumanToTribe(playerTribe, humans[i]);
             }
 
-            eventLog.Add(CurrentDay, $"{playerTribe.Name} formed with {playerTribe.Population} members.");
+            eventLog.Add(CurrentDay, SimulationEventType.TribeFormed, $"{playerTribe.Name} formed with {playerTribe.Population} members.",
+                tribeId: playerTribe.Id,
+                changes: new[] { new SimulationEventChange("Population", playerTribe.Population) });
         }
 
         /// <summary>
@@ -204,7 +215,8 @@ namespace CivilizationSim.Simulation
                     tile.OwnerTribeId = tribe.Id;
                 }
 
-                eventLog.Add(day, $"{tribe.Name} founded {settlement.Name}.");
+                eventLog.Add(day, SimulationEventType.SettlementFounded, $"{tribe.Name} founded {settlement.Name}.",
+                    tribeId: tribe.Id);
             }
         }
 

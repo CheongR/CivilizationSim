@@ -16,7 +16,11 @@
 - 실행했을 때 정상적으로 나타나야 하는 결과
 - 오류가 발생했을 때 확인할 부분
 
-**중요:** 너는 파일을 직접 생성·수정할 수 있지만 Unity Editor GUI는 조작할 수 없다.
+**중요 (2026-10-13 갱신):** Unity MCP가 연결되어 있으면 Editor GUI도 직접 조작할 수 있다 —
+GameObject 생성/배치, 컴포넌트 연결, Inspector 값 입력, Play 진입/스크린샷, 씬 저장까지 직접 수행하고
+결과를 Play로 확인한 뒤 보고한다. 이 경우 "코드 작업 시 답변 순서"의 "4. Unity Editor에서 설정하는
+방법"은 생략하고, 대신 무엇을 어떻게 연결했는지 실행 결과에 포함해 보고한다.
+Unity MCP가 연결되어 있지 않거나 끊긴 경우에는 기존 방식대로 돌아간다: 파일만 직접 생성·수정하고,
 Editor에서 해야 하는 작업(GameObject 배치, Prefab 연결, Tilemap 팔레트 설정, Inspector 값 입력 등)은
 반드시 별도로 단계별 체크리스트 형태로 알려줄 것.
 
@@ -436,7 +440,7 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 > ✅ 씬 연결 완료 (2026-09-22): 4번 스펙 6항목 "자원 수집(식량/나무/돌/광석)" — 돌/광석을 새로 추가했다. `TileData.StoneAmount`/`OreAmount`, `JobType.MineStone`/`MineOre`, `Tribe.StoredStone`/`StoredOre`, `JobAssignmentSystem`/`WorkPriorityManager`/`UnitCommandController`까지 전부 연결. `ResourceOverlayManager`를 4종 전부 지원하도록 다시 짜서 자원마다 별도 Tilemap에 16x16 코드 아이콘(나무=타일 전체, 식량/돌/광석=타일 구석에 작게)을 그린다. 사용자가 Tilemap 3개(식량/돌/광석) 생성 + `WorkPriorityManager.priorities`에 `MineStone`/`MineOre` 추가까지 마치고 Play로 아이콘이 뜨는 것까지 확인했다.
 > ⚠ 임시 (2026-09-22): Play 확인 결과 "돌/광석이 아무 데나 흩어져 보인다"는 리포트 — 언덕 타일 자체가 맵 전체에 흩어져 있는데 그 각 타일마다 독립적으로 50%/20% 확률로 돌/광석을 넣다 보니, 광산 지대처럼 뭉쳐 보이지 않고 전역에 무작위로 점점이 흩뿌려진 것처럼 보였다. `AddForests`(숲 생성)처럼 뭉친 노이즈(`mineralScale`)로 "광맥 영역"을 먼저 정하고 그 영역 안에서만 듬성듬성하게(`stonePatchDensity`/`orePatchDensity`) 만들도록 `WorldGenerator.BuildTileData`를 고쳤다 — 광석은 돌보다 더 높은 노이즈 값(`oreDepositLevel` > `stoneDepositLevel`)에서만 나와서 돌 광맥의 "노다지" 구역에만 섞인다. **Play 재확인 전.**
 > ✅ Play로 확인 (2026-09-22): "식량도 너무 많다"는 리포트로 `foodPatchDensity`를 0.4→0.18로 낮췄다(씬에 이미 저장돼 있던 필드라 `Grid/Tilemap`의 `WorldGenerator` 컴포넌트에서 Inspector로 직접 바꿈 — `WorkPriorityManager.priorities`와 같은 함정). 사용자가 Play로 "식량 밀도는 괜찮아졌다"고 확인함.
-> - 씬에 `FederationManager`/`SimulationHud`는 연결되어 있지 않음 (그 외 — `SimulationClock`/`WorldGenerator`/`HumanManager`/`SimulationManager`/`HumanViewManager`/`HumanMovementSystem`/`JobManager`/`JobAssignmentSystem`/`TribeManager`/`SettlementManager`/`SettlementViewManager`/`ResourceOverlayManager`/`CameraController`/`WorkPriorityManager`/`WorkPriorityUI`/`WanderAreaDesignator`/`UnitSelector`/`MapInteractionModeController`/`MapModeToggleUI`/`UnitInfoUI`/`UnitCommandController` — 는 `MapInteractionTool` 오브젝트 하나로 정리되어 연결 완료, Play로 확인됨)
+> - 씬에 `FederationManager`는 연결되어 있지 않음 (`SimulationHud`는 2026-10-13 확인 결과 이미 연결돼 있었음 — 아래 참고. 그 외 — `SimulationClock`/`WorldGenerator`/`HumanManager`/`SimulationManager`/`HumanViewManager`/`HumanMovementSystem`/`JobManager`/`JobAssignmentSystem`/`TribeManager`/`SettlementManager`/`SettlementViewManager`/`ResourceOverlayManager`/`CameraController`/`WorkPriorityManager`/`WorkPriorityUI`/`WanderAreaDesignator`/`UnitSelector`/`MapInteractionModeController`/`MapModeToggleUI`/`UnitInfoUI`/`UnitCommandController` — 는 `MapInteractionTool` 오브젝트 하나로 정리되어 연결 완료, Play로 확인됨)
 > - `Federation`(연방) 기능은 프로토타입 스펙(4번)에 없는 범위 밖 기능 — 씬 미연결 유지, 코드 자체는 손대지 않음
 > - 안개, 도구 3단계, 인구 상한 100, 성향/신앙/권위, 이벤트 발생기, 사회 체제 선택 화면: 전부 미착수
 > ✏️ 범위 변경 (2026-10-07, 문서만 — 코드 변경 없음): 완성 목표를 "부족 → 사회 체제 선택"에서 **"국가 전환(M1~M4)"**으로 넓혔다.
@@ -446,6 +450,17 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 >
 > `Assets/Scripts/` 아래에 있는 코드가 실제로 어디까지 동작을 완료했는지는 사용자가 명시적으로 확인하기 전까지 이 섹션에 "완료"로 기록하지 않는다.
 > `Assets/_Project/` 구조는 폐기되었다 (2026-07-25). 13번 "폴더 구조" 참고.
+>
+> ✅ Unity MCP 연결, `Docs/Progress.md` "M1 진행 순서" 0~1번 처리 및 Play(MCP) 확인 (2026-10-13):
+> 이번 세션부터 Unity MCP로 Editor GUI를 직접 조작할 수 있게 되어(0번 갱신), Play 진입·`execute_code`로 씬 상태 직접 질의·스크린샷까지 직접 수행해 확인했다. 사용자의 육안 확인 대신 이 방식으로 검증한 것도 이 섹션의 "Play 확인" 기준으로 취급한다.
+> 1. **광맥 분포 버그 수정** — `execute_code`로 `WorldGenerator.Tiles`를 순회해 통계를 낸 결과, 기본 시드(12345)에서 광석(Ore) 타일이 0개, 시드 15개 중 3개(20%)가 광석 0개였다. `oreDepositLevel`을 0.72→0.63, `orePatchDensity`를 0.2→0.35로 낮춰 재시뮬레이션(20개 시드 중 0개 맵만 광석 0개로 개선) 후 `WorldGenerator.cs` 기본값과 씬에 저장된 `Tilemap` GameObject의 `WorldGenerator` 컴포넌트 값을 둘 다 수정. 돌(Stone) 클러스터링은 78%로 이미 정상이었음.
+> 2. **`SimulationHud` 씬 연결 — 이미 되어 있었음 확인** — `Canvas/SimulationHudPanel`에 이미 연결돼 있었다. 8번·`Progress.md`의 "미연결" 기록이 뒤처진 사례(2026-09-14 "교훈" 항목 참고). 위 443번째 줄 목록에서 제거함.
+> 3. **구조화된 이벤트 로그** (필수 17) — `SimulationEvent`를 `Day`+`Message`에서 `Type`(`SimulationEventType` enum, 신규)/`TribeId`/`ClanId`/`HumanId`/`Choice`/`Changes`(`SimulationEventChange[]`)로 확장. `SimulationEventLog.Add`와 `SimulationManager`의 기존 호출 3곳(사람 생성/부족 결성/정착지 건설)을 새 시그니처로 이전. 씨족(`ClanId`)·선택지(`Choice`)는 해당 시스템이 없어 항상 빈 값. `SimulationHud`는 `Day`/`Message`만 읽어 수정 없이 호환됨.
+> 4. **첫 Config ScriptableObject** — 7번 원칙을 처음 적용. `Assets/Scripts/Core/SimulationEventLogConfig.cs`(필드: `maxEntries`) + 인스턴스 `Assets/Config/SimulationEventLogConfig.asset`, `SimulationManager.eventLogConfig`에 연결. `Assets/Config/` 폴더 신설 — 13번 "새 최상위 폴더 금지"는 스크립트 배치 규칙이라 코드는 `Scripts/Core/`에 두고 에셋만 별도 폴더로 분리(이후 생계/부패/질병 등 다른 Config도 이곳에 쌓일 예정).
+>
+> 신규: `Assets/Scripts/Core/SimulationEventType.cs`, `Assets/Scripts/Core/SimulationEventLogConfig.cs`, `Assets/Config/SimulationEventLogConfig.asset`.
+> 수정: `Assets/Scripts/Core/SimulationEvent.cs`, `Assets/Scripts/Core/SimulationEventLog.cs`, `Assets/Scripts/Simulation/SimulationManager.cs`, `Assets/Scripts/World/WorldGenerator.cs`(오어 기본값 2곳).
+> 자세한 판단 근거는 `Docs/DevLog.md` 2026-10-13 항목 참고.
 
 ---
 

@@ -276,3 +276,27 @@ Claude(web) 설계 세션에서 정한 "설계 변경 종합(국가 전환 목�
 
 **막힌 점 / 해결:**
 없음.
+
+## 2026-10-13 — Unity MCP 연결, 광맥 분포 버그 수정, 구조화된 이벤트 로그 + 첫 Config SO
+
+**한 일:**
+이번 세션부터 Unity MCP(Unity Editor를 직접 조작하는 MCP 서버)가 연결되어, 지금까지 "Editor 작업은 사용자가 체크리스트대로 수동으로" 하던 방식 대신 GameObject 생성·컴포넌트 연결·Play 진입·스크린샷까지 직접 수행할 수 있게 됐다. `Docs/Progress.md`의 "M1 진행 순서" 0번(짧은 마무리)과 1번(구조화된 이벤트 로그)을 처리했다.
+
+1. **광맥 분포 버그 발견 및 수정**: `execute_code`로 `WorldGenerator`가 만든 `TileData`를 직접 순회해 돌/광석 클러스터링을 통계로 확인했다. 돌은 78% 클러스터링으로 정상이었지만, 기본 시드(12345)에서 **광석(Ore) 타일이 맵 전체에 0개**였다. 시드 15개를 반복 생성해보니 3개(20%)가 광석 0개, 나머지도 대부분 10개 안팎으로 너무 희박했다. 원인은 `oreDepositLevel`(0.72)이 광맥 노이즈의 실제 최댓값(~0.73~0.88)에 거의 붙어있어 후보 타일이 맵당 7개 안팎뿐이었고, 거기에 `orePatchDensity`(0.2) 필터가 한 번 더 걸리면서 전멸할 확률이 높았기 때문. `oreDepositLevel`을 0.63으로 낮추고 `orePatchDensity`를 0.35로 올려(코드 기본값 + 씬에 저장된 값 둘 다) 재시뮬레이션한 결과 20개 시드 중 0개 광석 맵이 1개로 줄었다. `WorldGenerator.cs`만 수정, `TileData`/다른 시스템은 손대지 않았다(이미 `OreAmount>0` 기준으로 동작해서 자동으로 맞춰짐).
+2. **`SimulationHud` 씬 연결 — 이미 되어 있었음 확인**: `CLAUDE.md` 8번·`Progress.md`에 "미연결"로 기록돼 있었지만, 실제 씬(`Canvas/SimulationHudPanel`)에는 이미 연결돼 있었고 Play로 정상 동작(Day/인구/부족 수치 표시)도 확인됐다. 문서가 실제 씬보다 뒤처진 또 다른 사례 — 8번의 "교훈"(2026-09-14 항목)이 다시 한번 들어맞았다.
+3. **구조화된 이벤트 로그**: `SimulationEvent`를 `Day`+`Message` 두 필드에서 설계안(`StateTransitionPlan.md` 4.2) 최소 필드대로 확장했다 — `Type`(새 `SimulationEventType` enum), `TribeId`/`ClanId`/`HumanId`, `Choice`, `Changes`(`SimulationEventChange[]`, 수치 변화 목록). 씨족·이벤트 선택지는 아직 시스템 자체가 없어서 필드만 만들어두고 항상 빈 값(`ClanId=SimulationIds.None`, `Choice=""`)이다. `SimulationEventLog.Add`도 이 시그니처로 바꾸고, `SimulationManager`의 기존 3개 호출 지점(사람 생성/부족 결성/정착지 건설)을 전부 새 시그니처로 옮겼다. `SimulationHud`는 `Day`/`Message`만 읽어서 수정 없이 그대로 호환된다.
+4. **첫 Config ScriptableObject**: `CLAUDE.md` 7번 "튜닝 수치는 Config SO로" 원칙을 처음 적용했다. `SimulationEventLogConfig`(필드: `maxEntries`)를 만들고 `Assets/Config/SimulationEventLogConfig.asset`에 인스턴스를 하나 생성, `SimulationManager.eventLogConfig`에 연결했다. `Assets/Config/` 폴더를 새로 만들었다 — 13번 "새 최상위 폴더 금지" 규칙은 *스크립트* 배치 규칙이라 코드는 그대로 `Scripts/Core/`에 뒀고, Config *에셋*(.asset)만 별도 폴더에 모았다. 앞으로 생계/부패/질병 등 설계안 9장의 다른 Config들도 이 폴더에 쌓일 걸 염두에 둔 선택이다.
+
+**왜 이렇게 했는가:**
+광맥 버그는 "Play 재확인"이라는 체크리스트 항목이 정확히 잡아내야 할 종류의 문제였다 — 코드는 컴파일되고 그럴듯해 보이지만 실제 분포를 확인하기 전까지는 20%의 맵에서 핵심 자원(광석) 하나가 통째로 빠지는 걸 몰랐을 것이다. MCP의 `execute_code`로 씬을 플레이하지 않고도(정확히는 Play 모드에서) 생성된 타일 배열을 직접 순회해 통계를 낼 수 있어서, "사람이 맵을 보고 느낌으로 판단" 대신 클러스터링 비율과 광석 타일 수를 숫자로 확인하고 수정 전/후를 비교할 수 있었다.
+
+이벤트 로그는 `Choice`/`ClanId` 필드를 지금 당장 쓰지 않는데도 미리 만들어둔 게 10번 규칙("범위를 넘는 선반영 금지")과 배치되는 것처럼 보일 수 있다. 하지만 이건 설계안이 못박은 "최소 필드"이고, M4 문명의 연대기가 M1부터 쌓인 로그를 읽어야 하므로 필드 자체를 나중에 추가하면 그 사이에 기록된 이벤트들은 영영 그 정보를 가질 수 없다 — 데이터 스키마만 미리 정하고 값 채우기는 각 시스템이 생길 때 하는 것으로 범위를 좁혔다.
+
+**구현 방식 / 사용 기술:**
+Unity MCP `execute_code`(에디터 내 임시 C# 실행)로 `WorldGenerator`의 private 필드(`seed`, `oreDepositLevel`, `orePatchDensity`)를 리플렉션으로 바꿔가며 20개 시드를 반복 생성 → 통계 비교 → 원래 시드로 복원, 이후 실제 수정은 스크립트 파일 자체에 반영했다. `manage_camera(screenshot, view_position=...)`로 광맥 좌표를 직접 찾아가 광석 아이콘이 뭉쳐 보이는 것도 육안으로 확인했다.
+
+**막힌 점 / 해결:**
+`manage_gameobject(action=modify)`로 Play 모드 중 카메라 위치를 바꾸려 하니 "This cannot be used during play mode" 에러가 났다 — `manage_camera`의 `screenshot` 액션이 지원하는 `view_position` 파라미터(카메라를 옮기지 않고 그 위치에서 찍은 것처럼 렌더링)로 우회했다.
+
+**배운 점:**
+Unity MCP가 연결된 뒤로는 "Play로 확인"이 사용자의 육안 확인에만 의존하지 않아도 된다 — `execute_code`로 시뮬레이션 상태를 직접 질의해 숫자로 검증하는 게 가능해졌다. `CLAUDE.md` 0번의 "Editor GUI는 조작할 수 없다"는 전제가 더 이상 유효하지 않으므로, 다음 세션에서 이 문서의 관련 서술(0번, 7번 "씬 배선 규칙")을 갱신할 필요가 있다.

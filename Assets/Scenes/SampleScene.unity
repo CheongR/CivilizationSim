@@ -634,6 +634,7 @@ MonoBehaviour:
   clock: {fileID: 0}
   startingHumans: 5
   startingHumanSeed: 9911
+  eventLogConfig: {fileID: 11400000, guid: 68cc0071fa5735144b522f24202550b7, type: 2}
 --- !u!4 &536374604
 Transform:
   m_ObjectHideFlags: 0
@@ -1835,9 +1836,9 @@ MonoBehaviour:
   foodPatchDensity: 0.18
   mineralScale: 10
   stoneDepositLevel: 0.55
-  oreDepositLevel: 0.72
+  oreDepositLevel: 0.63
   stonePatchDensity: 0.5
-  orePatchDensity: 0.2
+  orePatchDensity: 0.35
   plainTile: {fileID: 11400000, guid: 41cfe3c19980e754abdfdc653184c41a, type: 2}
   forestTile: {fileID: 11400000, guid: f330386f336411c4ca558c6aad2514e1, type: 2}
   hillTile: {fileID: 11400000, guid: d703eaa6fee8b094c82507dff41f2ffc, type: 2}
