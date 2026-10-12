@@ -485,6 +485,15 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 > 신규: `Assets/Scripts/World/WildFoodConfig.cs`, `Assets/Scripts/World/WildFoodRegenSystem.cs`, `Assets/Scripts/Society/FarmingConfig.cs`, `Assets/Scripts/Society/FarmProductionSystem.cs`, `Assets/Config/WildFoodConfig.asset`, `Assets/Config/FarmingConfig.asset`.
 > 수정: `Tribe.cs`, `TribeManager.cs`, `TraitsAuthorityConfig.cs`, `TileData.cs`, `WorldGenerator.cs`, `JobType.cs`, `Job.cs`, `JobAssignmentSystem.cs`, `UnitCommandController.cs`, `WorkPriorityManager.cs`(+ 씬에 저장된 우선순위 목록에도 Farm 추가), `BuildingType.cs`, `BuildingViewManager.cs`, `BuildMenuUI.cs`, `SimulationEventType.cs`, `SimulationManager.cs`.
 > 씬 연결: `WildFoodRegenSystem`→`Tilemap`, `FarmProductionSystem`→`SocietySystem`, 둘 다 Config 에셋 연결 완료.
+>
+> ✅ 4번 스펙 21항 "식량 부패", Play(MCP) 확인 (2026-10-13, 같은 세션 이어서, M1 진행 순서 4번):
+> `FoodDecaySystem`(신규, `SocietySystem`에 연결)이 `SimulationClock.DayAdvanced`마다 부족별로 `Tribe.StoredFood`/`StoredGrain`을 종류별 비율(`FoodDecayConfig`: 야생 식량 5%/일, 곡물 2%/일)만큼 깎는다. "창고 밖 가중"은 완공된 `BuildingType.Warehouse`가 하나도 없으면 배율(기본 2배)을 곱하는 것으로 단순화했다 — 창고 용량/초과분 계산은 만들지 않음(지금 구조에 "용량" 개념 자체가 없어서). "저장 기술로 감소"는 도구 3단계(M1 진행 순서 5번, 아직 미착수)가 없어서 구현 안 함 — 생기면 `FoodDecayConfig`에 배율 필드를 추가해 연결.
+> `PredictWildFoodDecay`/`PredictGrainDecay`는 실제로 깎지 않고 "오늘 이대로면 얼마나 깎일지"만 계산해서, `SimulationHud`의 `DecayNext -N` 표시가 실제 적용 로직과 같은 메서드를 공유한다(표시와 실제가 어긋나는 걸 원천 차단).
+> Unity MCP `execute_code`로 창고 없을 때/있을 때 예측값(100 기준 야생 10→5, 곡물 4→2)과 실제 하루 경과 후 차감(100→90, 100→96)이 일치함을 확인, HUD 텍스트(`DecayNext -7`, 창고 있는 상태)도 리플렉션으로 직접 읽어 확인.
+>
+> 신규: `Assets/Scripts/Society/FoodDecayConfig.cs`, `Assets/Scripts/Society/FoodDecaySystem.cs`, `Assets/Config/FoodDecayConfig.asset`.
+> 수정: `Assets/Scripts/UI/SimulationHud.cs`(Grain/DecayNext 표시 추가).
+> 씬 연결: `FoodDecaySystem`→`SocietySystem`, Config 에셋 연결 완료.
 
 ---
 

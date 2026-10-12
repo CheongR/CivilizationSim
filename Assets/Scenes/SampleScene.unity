@@ -535,6 +535,7 @@ GameObject:
   - component: {fileID: 419929613}
   - component: {fileID: 419929616}
   - component: {fileID: 419929617}
+  - component: {fileID: 419929618}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -617,6 +618,22 @@ MonoBehaviour:
   worldGenerator: {fileID: 0}
   clock: {fileID: 0}
   config: {fileID: 11400000, guid: d12d3d5beacff3444895e938fe62d2f5, type: 2}
+--- !u!114 &419929618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee82e7c34f023754ba5fc9e244a2dbf4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.FoodDecaySystem
+  tribeManager: {fileID: 0}
+  buildingManager: {fileID: 0}
+  clock: {fileID: 0}
+  config: {fileID: 11400000, guid: 82e3e9430d471454daabf8c9feadbbc4, type: 2}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -1237,6 +1254,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.SimulationHud
   simulationManager: {fileID: 0}
+  foodDecaySystem: {fileID: 0}
   refreshInterval: 0.25
   maxEventLines: 8
 --- !u!1 &1150441799

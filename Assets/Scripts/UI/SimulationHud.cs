@@ -19,6 +19,7 @@ namespace CivilizationSim.UI
 public class SimulationHud : MonoBehaviour
 {
     [SerializeField] private SimulationManager simulationManager;
+    [SerializeField] private CivilizationSim.Society.FoodDecaySystem foodDecaySystem;
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
     [Tooltip("이벤트 로그 패널에 최근 몇 줄까지 보여줄지. 전체 로그는 SimulationManager.Events에 계속 쌓인다.")]
     [SerializeField, Min(1)] private int maxEventLines = 8;
@@ -35,6 +36,11 @@ public class SimulationHud : MonoBehaviour
         if (simulationManager == null)
         {
             simulationManager = FindAnyObjectByType<SimulationManager>();
+        }
+
+        if (foodDecaySystem == null)
+        {
+            foodDecaySystem = FindAnyObjectByType<CivilizationSim.Society.FoodDecaySystem>();
         }
 
         uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -86,14 +92,22 @@ public class SimulationHud : MonoBehaviour
             builder.Append(tribe.Name)
                 .Append(" | Pop ").Append(tribe.Population)
                 .Append(" | Food ").Append(tribe.StoredFood)
+                .Append(" | Grain ").Append(tribe.StoredGrain)
                 .Append(" | Wood ").Append(tribe.StoredWood)
                 .Append(" | Sat ").Append(tribe.Satisfaction)
                 .Append(" | Ctrl ").Append(tribe.Control)
                 .Append(" | Mil ").Append(tribe.Militancy)
                 .Append(" | Coh ").Append(tribe.Cohesion)
                 .Append(" | Trad ").Append(tribe.Tradition)
-                .Append(" | Auth ").Append(tribe.Authority)
-                .AppendLine();
+                .Append(" | Auth ").Append(tribe.Authority);
+
+            if (foodDecaySystem != null)
+            {
+                int decay = foodDecaySystem.PredictWildFoodDecay(tribe) + foodDecaySystem.PredictGrainDecay(tribe);
+                builder.Append(" | DecayNext -").Append(decay);
+            }
+
+            builder.AppendLine();
         }
 
         tribeText.text = builder.ToString();
