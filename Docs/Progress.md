@@ -1,6 +1,6 @@
 # 진행사항 체크리스트
 
-> 마지막 갱신: 2026-10-13 (M1 진행 순서 0~6번 완료 — 광맥 버그 수정, SimulationHud 확인, 이벤트 로그, 성향+권위, 생계 구분+잉여→권위, 식량 부패, 도구 3단계, 이벤트 발생기, placeholder 스프라이트 교체. **SimulationClock 컴포넌트 누락 버그 발견·수정**)
+> 마지막 갱신: 2026-10-13 (M1 진행 순서 0~6번 완료 + UI 테마 적용 + A* 경로 탐색 — 광맥 버그 수정, SimulationHud 확인, 이벤트 로그, 성향+권위, 생계 구분+잉여→권위, 식량 부패, 도구 3단계, 이벤트 발생기, placeholder 스프라이트 교체. **SimulationClock 컴포넌트 누락 버그 발견·수정**)
 > 기준: `CLAUDE.md` 4번 "구현 범위"(필수 1~28) + 9번 마일스톤. 시스템 상세는 `Docs/Design/StateTransitionPlan.md`.
 > 상세 경위는 `CLAUDE.md` 8번 "현재 진행 상황"과 `Docs/DevLog.md` 참고.
 
@@ -16,10 +16,10 @@
 
 - [x] 프로젝트 구조 정리 (`Assets/Scripts/` 7개 네임스페이스)
 - [x] 타일 기반 랜덤 맵 생성 — `WorldGenerator`, 지형 7종 *(필수 1)*
-- [~] 부족민 유닛 생성 및 이동 *(필수 3)*
+- [x] 부족민 유닛 생성 및 이동 *(필수 3)*
   - [x] 시작 유닛 5명 스폰 — `HumanManager`
   - [x] 뷰 계층 + 부드러운 이동 — `HumanViewManager`, `HumanMovementSystem`
-  - [ ] A* 경로 탐색 (지금은 직선 이동, 장애물 무시)
+  - [x] A* 경로 탐색 — `AStarPathfinder`(4방향), `HumanMovementSystem`이 경로를 한 칸씩 추적. 프레임당 요청 수 제한(`maxPathRequestsPerFrame`), 목적지 바뀔 때만 재계산. Play(MCP) 확인 (2026-10-13)
 - [x] Tick 기반 자율 작업 AI — `JobAssignmentSystem`, `JobManager` *(필수 4)*
 - [x] 작업 우선순위 시스템 + UI — `WorkPriorityManager`, `WorkPriorityUI` *(필수 5)*
 - [x] 자원 수집 4종 *(필수 6)*
@@ -120,6 +120,7 @@
 - [x] 유닛 선택 + 직접 명령 (이동 / 채집 지정) — `UnitSelector`, `UnitCommandController`
 - [x] 배회 구역 지정 / 초기화 — `WanderAreaDesignator`
 - [x] 정착지 마커 — `SettlementViewManager`
+- [x] UI 공통 테마(둥근 모서리 패널 + 청동기 톤 색상) — `UITheme`, 기존 UI 6종에 적용 (2026-10-13, 사용자 요청)
 
 ---
 

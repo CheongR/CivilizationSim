@@ -516,6 +516,18 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 > 신규: `Assets/Scripts/Core/PendingEvent.cs`, `Assets/Scripts/Simulation/EventQueueManager.cs`, `Assets/Scripts/UI/EventModalUI.cs`.
 > 수정: `Assets/Scripts/Society/TribeManager.cs`(`FarmingDiscovered`→`FoodShortageDetected`로 역할 축소, `Tribe.FarmingDiscoveryOffered` 가드), `Assets/Scripts/Society/Tribe.cs`(가드 필드), `Assets/Scripts/Simulation/SimulationManager.cs`(이벤트 구독+큐잉).
 > 씬 연결: `EventQueueManager`→`SimulationManager`, `EventModalUI`→`Canvas/EventModalPanel`(신규), **`SimulationClock` 컴포넌트 복구**→`SimulationClock` GameObject.
+>
+> ✅ 기존 UI 6종에 공통 테마 적용, Play(MCP) 확인 (2026-10-13, 사용자 요청 — "기존 UI 창을 게임같이 깔끔하게"):
+> `Assets/Scripts/UI/UITheme.cs`(신규) — 청동기 부족 문명 톤 색상 팔레트 + 둥근 모서리 패널/버튼 스프라이트를 코드로 생성(해시 기반 SDF, Bilinear 필터 — 픽셀아트 스프라이트와 달리 매끈하게 보이게 함). `SimulationHud`/`WorkPriorityUI`/`UnitInfoUI`/`BuildMenuUI`/`MapModeToggleUI`/`EventModalUI` 6개 전부 이 테마로 교체(배경 Image를 `UITheme.ApplyPanelStyle`/`ApplyButtonStyle`로, 텍스트 색을 `UITheme.TextPrimary`/`TextSecondary`/`TextAccent`/`ButtonText`로). `SimulationHud`는 섹션 헤더("현재 상황"/"부족"/"최근 사건")와 Summary 필드 한국어화도 함께 함. 10번 규칙("아트는 로직 완성 후")의 명시적 예외 — 범위를 코드 생성 UI 6개의 겉모습(패널/버튼/텍스트 색)으로만 한정했다.
+> ⚠ **씬 저장값 함정 재발**: `WorkPriorityUI`/`MapModeToggleUI`/`BuildMenuUI`의 `[SerializeField] private Color selectedColor = ...` 같은 필드는 C# 기본값을 바꿔도 씬에 이미 저장된 인스턴스 값이 그대로 남아 적용이 안 된다(8번에 이미 여러 번 기록된 함정과 동일 패턴, 2026-09-22 `foodPatchDensity` 등). Play로 색이 안 바뀐 걸 보고 발견 → `manage_components.set_property`로 씬의 3개 컴포넌트에 새 색상을 직접 덮어써서 해결. **새 UI 색상 상수를 코드에서 바꿀 때마다 이 함정을 의심할 것.**
+>
+> ✅ 4번 스펙 3항 "경로 탐색 — A* 도입", Play(MCP) 확인 (2026-10-13, 사용자 요청 "지형에 따른 이동 제한"):
+> `Assets/Scripts/World/AStarPathfinder.cs`(신규) — 4방향 A*(대각선 없음, 코너 커팅 규칙 불필요해 단순함 유지), Open list는 정렬 자료구조 대신 선형 탐색 List(맵 규모상 충분, 느려지면 이진 힙으로 교체 예정이라 주석에 남김). `HumanMovementSystem`을 직선 이동(장애물 무시) → 경로 추적으로 전환(CLAUDE.md 7번 "경로 탐색 도입 순서"의 두 번째 단계). 목적지가 바뀔 때만 재계산(`pathTargets`로 감지), 프레임당 최대 `maxPathRequestsPerFrame`(기본 5)건만 A* 실행(7번 "프레임당 경로 요청 처리 수를 제한한다" 그대로 구현) — 나머지는 큐에서 대기. `Human.Position`은 이제 경로의 각 칸에 도착할 때마다(한 칸씩) 갱신되고, 길이 없는 목적지(섬 등)는 조용히 포기(MoveTarget 해제)하도록 안전 처리. 배회(wander) 이동도 같은 경로 시스템을 타서 호수 건너편이 뽑혀도 안전하다.
+> Unity MCP `execute_code`로: 물 타일을 사이에 둔 두 지점 간 A*가 돌아가는 경로(12칸, 전부 걸을 수 있는 타일)를 찾는 것, 유닛이 그 경로를 끝까지 따라가 정확히 목적지에 도착하고 그동안 단 한 번도 통행 불가 타일을 밟지 않는 것, 통행 불가 타일을 목적지로 주면 조용히 포기하고 멈추는 것을 확인했다.
+> ⚠ **검증 중 발견한 테스트 환경 특성**: Unity 에디터가 포커스 없이(사람이 클릭해서 보고 있지 않은 채) MCP로만 구동되는 이 세션에서는 Play 모드의 `Update()` 틱이 고르게 돌지 않고 뭉쳐서(몰아서) 처리되는 현상이 있었다 — `Time.frameCount`가 실제 경과한 벽시계 시간과 안 맞고, 한참 멈춰있다가 한 번에 큰 `deltaTime`으로 점프하는 것처럼 보였다. 실시간 `sleep` 후 상태를 확인하는 검증 방식이 이 때문에 한동안 오해를 낳았다(유닛이 안 움직이는 버그로 착각) — 실제로는 로직이 멀쩡했고, `Update()`/`MoveHumans()`를 리플렉션으로 수백 번 직접 호출해 "여러 프레임"을 통제된 방식으로 재현하니 정상 동작이 확인됐다. **다음 세션에서 비슷하게 "분명 되는 코드인데 Play에서 안 움직인다"는 증상이 보이면, 에디터 포커스/백그라운드 틱 문제부터 의심하고 리플렉션 직접 호출로 통제된 재현을 먼저 시도할 것** — 씬 연결이나 컴포넌트 누락(SimulationClock 때처럼 진짜 버그인 경우)과는 구분해야 한다.
+>
+> 신규: `Assets/Scripts/UI/UITheme.cs`, `Assets/Scripts/World/AStarPathfinder.cs`.
+> 수정: `SimulationHud.cs`, `WorkPriorityUI.cs`, `UnitInfoUI.cs`, `BuildMenuUI.cs`, `MapModeToggleUI.cs`, `EventModalUI.cs`(테마 적용), `HumanMovementSystem.cs`(경로 추적으로 전면 수정).
 
 ---
 
