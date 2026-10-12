@@ -53,6 +53,11 @@ namespace CivilizationSim.Simulation
             {
                 clock.DayAdvanced += HandleDayAdvanced;
             }
+
+            if (tribeManager != null)
+            {
+                tribeManager.FarmingDiscovered += HandleFarmingDiscovered;
+            }
         }
 
         private void OnDisable()
@@ -61,6 +66,17 @@ namespace CivilizationSim.Simulation
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
             }
+
+            if (tribeManager != null)
+            {
+                tribeManager.FarmingDiscovered -= HandleFarmingDiscovered;
+            }
+        }
+
+        private void HandleFarmingDiscovered(Tribe tribe)
+        {
+            eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} discovered grain farming.",
+                tribeId: tribe.Id);
         }
 
         private void Start()

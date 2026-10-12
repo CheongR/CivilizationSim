@@ -334,3 +334,26 @@ Unity MCP가 연결된 뒤로는 "Play로 확인"이 사용자의 육안 확인�
 
 **막힌 점 / 해결:**
 없음 — AI 생성 키 부재는 사용자에게 먼저 묻고 바로 대안으로 전환해서 막힌 상태로 남지 않았다.
+
+## 2026-10-13 — 생계 구분(수렵채집/농경) + 잉여 → 권위 (M1 진행 순서 3번)
+
+**한 일:**
+식량을 야생 식량(`Tribe.StoredFood`)과 곡물(`Tribe.StoredGrain`)로 분리했다. 야생 식량은 고갈된 타일이 `WildFoodRegenSystem`으로 서서히 재생되고, 곡물은 새 건물(`BuildingType.Farm`)을 짓고 완공되면 `FarmProductionSystem`이 매일 타일에 채워 넣는 걸 기존 Job 파이프라인(`JobType.Farm`)이 그대로 수확해 창고로 옮긴다. 농경은 처음엔 잠겨 있다가 식량 부족을 한 번 겪으면 해금된다(`Tribe.FarmingUnlocked`). `TribeManager.ApplyAuthorityGain`에 식량 잉여(야생+곡물 합산이 인구의 3배 이상) 시 권위 보너스를 추가했다.
+
+**왜 이렇게 했는가:**
+설계안(필수 20)은 "고기/야생 식량/곡물" 세 종류를 언급하지만, 이 프로젝트에는 사냥(동물·사냥 Job)이 아예 스펙에 없다(필수 1~19의 작업 4종에 "사냥" 없음) — "고기"를 별도로 분리할 근거 데이터가 없어서, 야생 식량/곡물 두 축만 구현했다. 부패율 차등(고기가 더 빨리 썩는다는 설계)은 어차피 다음 작업인 "식량 부패"(필수 21)에서 다룰 몫이라 거기서 재검토하기로 하고 지금은 범위에서 뺐다.
+
+농경 해금은 "특정 사건을 계기로"(5번) 탄생해야 하는데, 그 사건에 선택지가 있어야 하는 "이벤트 발생기"(필수 16)가 아직 없다. 선택지 모달 UI를 이번에 같이 만들면 M1 진행 순서 6번을 선반영하는 꼴이라, 대신 "식량 부족을 겪는 순간 자동 해금"이라는 선택지 없는 임시 트리거로 대체했다 — "압박이 새 생계 수단을 찾게 만든다"는 설계 의도(5번)는 그대로 살리면서 UI 작업은 제6순서로 미뤘다. `TribeManager`에 `FarmingDiscovered` C# 이벤트를 따로 둬서, 트리거 로직(TribeManager)과 로그 기록(SimulationManager)을 분리했다 — 나중에 트리거를 이벤트 발생기로 바꿀 때 `FarmingDiscovered`를 발사하는 지점만 바꾸면 되고, 구독 쪽(이벤트 로그 기록)은 안 건드려도 된다.
+
+밭 생산을 "유닛이 상시 배치돼 있어야 생산"이 아니라 "완공되면 자동으로 자라고, Job으로 수확"으로 단순화한 이유: 기존 GatherFood/ChopWood/MineStone/MineOre가 전부 "자원이 있으면 근처 유휴 인원이 와서 수확"이라는 동일한 패턴이다. 밭만 "항상 그 자리를 지켜야 하는" 다른 동작 방식으로 만들면 Job 시스템에 특수 케이스가 하나 더 생긴다 — 지금 구조에 자연스럽게 맞물리는 쪽을 택했다.
+
+**구현 방식 / 사용 기술:**
+`WildFoodRegenSystem`/`FarmProductionSystem` 둘 다 `SimulationClock.DayAdvanced`를 직접 구독하는 독립 시스템으로 만들었다(TribeManager를 거치지 않음) — 전자는 타일(월드) 단위, 후자는 건물(부족 소유) 단위라 부족을 순회하는 `TribeManager.TickTribeNeeds`에 억지로 끼워 넣는 것보다 책임이 분명하게 나뉜다. Config SO 패턴(7번)을 세 번째(`WildFoodConfig`)·네 번째(`FarmingConfig`)로 적용했고, `TraitsAuthorityConfig`에도 잉여 판정 필드 2개를 추가했다.
+
+검증은 Unity MCP `execute_code`로 Play 모드에서 전체 사이클을 강제로 돌렸다: 식량을 0으로 만들어 `TickTribeNeeds()` 1회 호출 → 해금 확인 → 이벤트 로그에 `GrainDiscovered` 확인 → `BuildingManager` API로 밭을 직접 배치·완공 처리(배치 UI 클릭 없이) → `FarmProductionSystem`의 private 메서드를 리플렉션으로 5회 호출(5일치 생산 시뮬레이션) → `JobAssignmentSystem.HarvestJob`을 리플렉션으로 직접 호출해 수확 → `Tribe.StoredGrain` 증가 확인. `WildFoodRegenSystem`도 같은 방식으로 고갈→재생을 확인했다. `BuildMenuUI`는 리플렉션으로 버튼 배열을 읽어 잠금/해제 시 색이 바뀌는 것까지 확인했다(스크린샷 대신 — 전전 항목과 같은 이유로 이번 세션은 Overlay 캔버스 스크린샷이 불안정했다).
+
+**막힌 점 / 해결:**
+`BuildMenuUI` 잠금 해제를 테스트할 때, `Tribe.FarmingUnlocked`를 true로 바꾼 직후 바로 버튼 색을 읽으니 여전히 잠금색이었다. `RefreshButtonColors()`가 `Update()`에서만 호출되는데, 연속된 `execute_code` 호출 사이에 Unity의 `Update()`가 몇 번 돌았는지 보장이 없어서 생긴 타이밍 문제였다 — 버그가 아니라 테스트 방식의 한계였다. `RefreshButtonColors()`를 리플렉션으로 직접 호출해 로직 자체가 맞다는 걸 확인하는 걸로 해결했다.
+
+**배운 점:**
+Play 모드에서 private 메서드를 리플렉션으로 직접 호출하면, "며칠이 지나야 보이는" 느린 시스템(식량 재생, 밭 생산)도 실시간 대기 없이 그 자리에서 여러 날치를 한 번에 시뮬레이션해서 검증할 수 있다. 이번 세션 내내 쓴 패턴이라 다음에도 비슷한 Tick 기반 시스템을 만들 때 재사용할 만하다.

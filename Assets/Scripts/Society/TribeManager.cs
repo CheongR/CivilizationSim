@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CivilizationSim.Core;
 using CivilizationSim.Unit;
@@ -33,6 +34,9 @@ namespace CivilizationSim.Society
         [SerializeField] private TraitsAuthorityConfig traitsAuthorityConfig;
 
         public IReadOnlyList<Tribe> Tribes => tribes;
+
+        /// <summary>필수 20 "야생 곡물 발견"으로 농경이 해금된 순간 알림. SimulationManager가 구독해 이벤트 로그에 남긴다.</summary>
+        public event Action<Tribe> FarmingDiscovered;
 
         /// <summary>
         /// 정착지 없이 부족만 먼저 만든다 (5번 "확정된 설계 결정": 부족 → 유닛 소속 → 정착지 건설).
@@ -138,16 +142,34 @@ namespace CivilizationSim.Society
                     continue;
                 }
 
+                // 생계 구분(필수 20): 수렵채집(StoredFood)과 농경(StoredGrain) 둘 다 같은 식량
+                // 수요를 채운다 — "둘 다 끝까지 유효한 길"(5번)이어야 하므로 소비도 합산해서 뺀다.
+                // 수렵채집 비축분을 먼저 쓰고, 모자라면 곡물로 채운다(순서에 큰 의미는 없음).
                 int foodNeed = tribe.Population;
-                tribe.StoredFood = Mathf.Max(0, tribe.StoredFood - foodNeed);
+                int fromWild = Mathf.Min(tribe.StoredFood, foodNeed);
+                tribe.StoredFood -= fromWild;
+                int fromGrain = Mathf.Min(tribe.StoredGrain, foodNeed - fromWild);
+                tribe.StoredGrain -= fromGrain;
 
-                if (tribe.StoredFood >= tribe.Population * 2)
+                bool hadShortage = (fromWild + fromGrain) < foodNeed;
+
+                if (!hadShortage && tribe.TotalFood >= tribe.Population * 2)
                 {
                     tribe.Satisfaction = Mathf.Clamp(tribe.Satisfaction + 1, 0, 100);
                 }
                 else
                 {
                     tribe.Satisfaction = Mathf.Clamp(tribe.Satisfaction - 2, 0, 100);
+                }
+
+                // ⚠ 임시: "야생 곡물 발견" 이벤트의 진짜 트리거는 이벤트 발생기(필수 16)가 생기면
+                // 선택지가 있는 이벤트로 바뀔 것이다. 그 전까지는 식량 부족을 겪는 순간 자동으로
+                // 농경이 해금되는 것으로 대신한다 — "압박이 새로운 생계 수단을 찾게 만든다"는
+                // 설계 의도(5번)는 유지하되, 플레이어 선택은 아직 없다.
+                if (!tribe.FarmingUnlocked && hadShortage)
+                {
+                    tribe.FarmingUnlocked = true;
+                    FarmingDiscovered?.Invoke(tribe);
                 }
 
                 if (tribe.Population > 8)
@@ -159,8 +181,7 @@ namespace CivilizationSim.Society
             }
         }
 
-        /// <summary>5번 "권위" 획득 경로 중 "인구와 만족도에 비례한 자동 축적" 부분만 처리한다.
-        /// 식량 잉여 경로는 3번(생계 구분) 작업에서 추가된다.</summary>
+        /// <summary>5번 "권위" 획득 경로: 인구×만족도 비례 자동 축적 + 식량 잉여 보너스(필수 22).</summary>
         private void ApplyAuthorityGain(Tribe tribe)
         {
             if (traitsAuthorityConfig == null)
@@ -179,6 +200,13 @@ namespace CivilizationSim.Society
             }
 
             authorityAccumulators[tribe.Id] = accumulated;
+
+            // 잉여 판정: 창고 식량(수렵채집+농경 합산)이 인구 대비 기준을 넘으면 추가 권위.
+            // 기준·보너스 둘 다 미확정 값(6번) — TraitsAuthorityConfig에서 바꾼다.
+            if (tribe.TotalFood >= tribe.Population * traitsAuthorityConfig.FoodSurplusMultiplier)
+            {
+                tribe.AddAuthority(traitsAuthorityConfig.AuthorityBonusOnSurplusPerDay);
+            }
         }
 
         private void InitializeRelationsForNewTribe(Tribe newTribe)

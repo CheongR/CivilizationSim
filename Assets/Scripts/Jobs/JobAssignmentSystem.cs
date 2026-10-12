@@ -295,6 +295,7 @@ namespace CivilizationSim.Jobs
                 case JobType.ChopWood: return tile.HasWood;
                 case JobType.MineStone: return tile.HasStone;
                 case JobType.MineOre: return tile.HasOre;
+                case JobType.Farm: return tile.HasGrain;
                 default: return false;
             }
         }
@@ -366,6 +367,15 @@ namespace CivilizationSim.Jobs
 
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 ore: {tribe.StoredOre}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} mined {harvested} ore at {job.TargetTile}{tribeInfo}.");
+            }
+            else if (job.Type == JobType.Farm)
+            {
+                int harvested = tile.HarvestGrain(harvestAmountPerJob);
+                job.ProducedGrain = harvested;
+                tribe?.AddGrain(harvested);
+
+                string tribeInfo = tribe != null ? $", {tribe.Name} 창고 grain: {tribe.StoredGrain}" : ", 소속 부족 없음";
+                Debug.Log($"[JobAssignmentSystem] Human {human.Id} harvested {harvested} grain at {job.TargetTile}{tribeInfo}.");
             }
             else if (job.Type == JobType.Build)
             {

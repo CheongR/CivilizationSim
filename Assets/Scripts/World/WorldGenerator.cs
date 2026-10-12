@@ -216,6 +216,7 @@ public class WorldGenerator : MonoBehaviour
                 if (tileData[index].FoodAmount > 0 && HashToUnit(x, y, seed ^ 0x2545f491) >= foodPatchDensity)
                 {
                     tileData[index].FoodAmount = 0;
+                    tileData[index].MaxFoodAmount = 0; // 애초에 식량이 없는 칸이라 재생 대상도 아니다
                 }
 
                 // 돌/광석은 지금 언덕에만 있다(TileData.GetDefaultStone/GetDefaultOre). 처음엔 나무·식량과

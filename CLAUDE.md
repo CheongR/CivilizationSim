@@ -471,6 +471,20 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 >
 > 신규: `Assets/Scripts/Society/TraitsAuthorityConfig.cs`, `Assets/Config/TraitsAuthorityConfig.asset`.
 > 수정: `Assets/Scripts/Society/Tribe.cs`(필드+메서드 추가), `Assets/Scripts/Society/TribeManager.cs`(Config 필드, 권위 누적 로직), `Assets/Scripts/UI/SimulationHud.cs`(부족별 줄에 4개 수치 추가).
+>
+> ✅ placeholder 타일 7종 + `human.png`를 절차적 픽셀아트로 교체, Play(MCP) 확인 (2026-10-13, 같은 세션): 사용자가 "기존 아트가 너무 허접하다"고 피드백. AI 이미지 생성은 두 provider(fal.ai/OpenRouter) 모두 API 키 미설정이라 막혀서, `ResourceOverlayManager`와 같은 절차적 코드 방식(해시 노이즈+도형)을 Unity MCP `execute_code`로 한 번 실행해 `Assets/Sprites/`의 PNG 8장을 덮어썼다. import 설정(32x32/Point/PPU32/스프라이트 이름)은 전혀 안 건드려서 코드·Palette 참조 수정 없음. 10번 규칙("아트는 로직 완성 후")의 명시적 예외 — 사용자가 범위를 한정해 직접 요청함. 여전히 placeholder이며 최종 아트 아님.
+>
+> ✅ 4번 스펙 20·22항 "생계 구분(수렵채집/농경) + 잉여 → 권위", Play(MCP) 확인 (2026-10-13, 같은 세션 이어서, M1 진행 순서 3번):
+> `Tribe.StoredGrain`(곡물, `StoredFood`=야생 식량과 분리) + `Tribe.FarmingUnlocked` 추가. `TileData.MaxFoodAmount`(재생 상한)+`GrainAmount`(밭 전용) 추가, `WorldGenerator`가 식량 희박화 필터 적용 시 `MaxFoodAmount`도 함께 0 처리.
+> 야생 식량 재생: `WildFoodRegenSystem`(신규, `Tilemap` GameObject에 연결)이 `SimulationClock.DayAdvanced`마다 고갈된 타일을 `WildFoodConfig.RegenPerDay`만큼 채우고, 0→양수로 바뀌면 `ResourceOverlayManager.ShowFood`(신규 메서드)로 아이콘을 되살린다.
+> 농경: `BuildingType.Farm`(건물 4번째 종류, `BuildMenuUI`에 밭 버튼 추가, `BuildingViewManager`에 고랑+작물 아이콘 추가) + `JobType.Farm`(신규) + `FarmProductionSystem`(신규, `SocietySystem`에 연결, 완공된 밭 타일마다 `FarmingConfig.GrainPerDayPerTile`만큼 매일 `TileData.GrainAmount` 채움, `MaxGrainPerTile` 상한) — 수확 자체는 기존 Job 파이프라인(`JobAssignmentSystem.HarvestJob`에 Farm 분기 추가, `TileHasResourceFor`에 `HasGrain` 추가)을 그대로 재사용해 `Tribe.StoredGrain`에 적립된다. "유닛 배치"는 "완공되면 자동 생산 + Job으로 수확"으로 단순화했다(상시 배치 유지 아님) — 기존 GatherFood/ChopWood와 동일한 패턴이라 자연스럽게 맞물림.
+> 해금: `TribeManager.TickTribeNeeds`가 (야생 식량+곡물) 합산 소비로 식량 수요를 처리하고, 부족(shortage)이 발생하는 순간 `Tribe.FarmingUnlocked`를 true로 바꾸며 `TribeManager.FarmingDiscovered` 이벤트를 쏜다 — `SimulationManager`가 구독해 `SimulationEventType.GrainDiscovered`로 이벤트 로그에 남긴다. **⚠ 임시**: 진짜 "야생 곡물 발견" 이벤트는 선택지가 있어야 하는데 이벤트 발생기(필수 16)가 아직 없어서, 지금은 식량 부족 즉시 자동 해금으로 대신한다 — 이벤트 발생기가 생기면 교체해야 함.
+> 잉여→권위: `TribeManager.ApplyAuthorityGain`이 (야생 식량+곡물) 합산이 인구×`TraitsAuthorityConfig.FoodSurplusMultiplier`(기본 3) 이상이면 매일 `AuthorityBonusOnSurplusPerDay`(기본 1)를 추가로 준다.
+> Unity MCP `execute_code`로 전체 사이클(강제 식량 고갈→해금 확인→이벤트 로그 확인→밭 배치/완공→5일치 생산→Job 수확→`Tribe.StoredGrain` 적립 확인, 야생 식량 0→재생 확인, `BuildMenuUI` 잠금/해제 색 반영 확인)을 Play 모드에서 직접 검증함.
+>
+> 신규: `Assets/Scripts/World/WildFoodConfig.cs`, `Assets/Scripts/World/WildFoodRegenSystem.cs`, `Assets/Scripts/Society/FarmingConfig.cs`, `Assets/Scripts/Society/FarmProductionSystem.cs`, `Assets/Config/WildFoodConfig.asset`, `Assets/Config/FarmingConfig.asset`.
+> 수정: `Tribe.cs`, `TribeManager.cs`, `TraitsAuthorityConfig.cs`, `TileData.cs`, `WorldGenerator.cs`, `JobType.cs`, `Job.cs`, `JobAssignmentSystem.cs`, `UnitCommandController.cs`, `WorkPriorityManager.cs`(+ 씬에 저장된 우선순위 목록에도 Farm 추가), `BuildingType.cs`, `BuildingViewManager.cs`, `BuildMenuUI.cs`, `SimulationEventType.cs`, `SimulationManager.cs`.
+> 씬 연결: `WildFoodRegenSystem`→`Tilemap`, `FarmProductionSystem`→`SocietySystem`, 둘 다 Config 에셋 연결 완료.
 
 ---
 

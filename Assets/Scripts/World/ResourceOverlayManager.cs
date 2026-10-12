@@ -61,6 +61,15 @@ namespace CivilizationSim.World
         public void ClearStone(Vector2Int position) => ClearCell(stoneOverlayTilemap, position);
         public void ClearOre(Vector2Int position) => ClearCell(oreOverlayTilemap, position);
 
+        /// <summary>WildFoodRegenSystem이 고갈됐던 칸을 다시 채웠을 때 아이콘을 되살리는 용도.</summary>
+        public void ShowFood(Vector2Int position)
+        {
+            if (foodOverlayTilemap != null)
+            {
+                foodOverlayTilemap.SetTile(new Vector3Int(position.x, position.y, 0), foodTile);
+            }
+        }
+
         private static void ClearCell(Tilemap tilemap, Vector2Int position)
         {
             if (tilemap != null)

@@ -500,8 +500,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.BuildMenuUI
   placementController: {fileID: 0}
+  tribeManager: {fileID: 0}
   selectedColor: {r: 0.3, g: 0.65, b: 0.95, a: 1}
   normalColor: {r: 0.82, g: 0.82, b: 0.82, a: 1}
+  lockedColor: {r: 0.4, g: 0.4, b: 0.4, a: 1}
 --- !u!114 &333964673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -532,6 +534,7 @@ GameObject:
   - component: {fileID: 419929614}
   - component: {fileID: 419929613}
   - component: {fileID: 419929616}
+  - component: {fileID: 419929617}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -598,6 +601,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.BuildingManager
   jobManager: {fileID: 600716269}
+--- !u!114 &419929617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 038103568f2d150459f883508f33fe6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.FarmProductionSystem
+  buildingManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  clock: {fileID: 0}
+  config: {fileID: 11400000, guid: d12d3d5beacff3444895e938fe62d2f5, type: 2}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -823,6 +842,8 @@ MonoBehaviour:
     Priority: 2
   - Type: 7
     Priority: 2
+  - Type: 8
+    Priority: 1
 --- !u!1 &654541990
 GameObject:
   m_ObjectHideFlags: 0
@@ -1785,6 +1806,7 @@ GameObject:
   - component: {fileID: 1641457763}
   - component: {fileID: 1641457762}
   - component: {fileID: 1641457761}
+  - component: {fileID: 1641457764}
   m_Layer: 0
   m_Name: Tilemap
   m_TagString: Untagged
@@ -1941,6 +1963,22 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
+--- !u!114 &1641457764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1641457759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cdd99f81584aa429b1fef1dcfccb89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.WildFoodRegenSystem
+  worldGenerator: {fileID: 0}
+  clock: {fileID: 0}
+  resourceOverlayManager: {fileID: 0}
+  config: {fileID: 11400000, guid: e913316c577c9694eb52e865682f5423, type: 2}
 --- !u!1 &1760872500
 GameObject:
   m_ObjectHideFlags: 0

@@ -12,11 +12,13 @@ namespace CivilizationSim.UI
     /// </summary>
     public class BuildMenuUI : MonoBehaviour
     {
-        private static readonly BuildingType[] Types = { BuildingType.Residence, BuildingType.Warehouse, BuildingType.Workshop };
+        private static readonly BuildingType[] Types = { BuildingType.Residence, BuildingType.Warehouse, BuildingType.Workshop, BuildingType.Farm };
 
         [SerializeField] private BuildingPlacementController placementController;
+        [SerializeField] private TribeManager tribeManager;
         [SerializeField] private Color selectedColor = new Color(0.30f, 0.65f, 0.95f);
         [SerializeField] private Color normalColor = new Color(0.82f, 0.82f, 0.82f);
+        [SerializeField] private Color lockedColor = new Color(0.4f, 0.4f, 0.4f);
 
         private readonly Button[] buttons = new Button[Types.Length];
         private Font uiFont;
@@ -26,6 +28,11 @@ namespace CivilizationSim.UI
             if (placementController == null)
             {
                 placementController = FindAnyObjectByType<BuildingPlacementController>();
+            }
+
+            if (tribeManager == null)
+            {
+                tribeManager = FindAnyObjectByType<TribeManager>();
             }
 
             uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -39,7 +46,7 @@ namespace CivilizationSim.UI
 
         private void OnButtonClicked(BuildingType type)
         {
-            if (placementController == null)
+            if (placementController == null || IsLocked(type))
             {
                 return;
             }
@@ -63,14 +70,30 @@ namespace CivilizationSim.UI
 
             for (int i = 0; i < Types.Length; i++)
             {
-                bool isSelected = placementController.IsPlacing && placementController.PendingType == Types[i];
+                bool locked = IsLocked(Types[i]);
+                bool isSelected = !locked && placementController.IsPlacing && placementController.PendingType == Types[i];
                 Image image = buttons[i].targetGraphic as Image;
 
                 if (image != null)
                 {
-                    image.color = isSelected ? selectedColor : normalColor;
+                    image.color = locked ? lockedColor : (isSelected ? selectedColor : normalColor);
                 }
             }
+        }
+
+        /// <summary>
+        /// 밭(Farm)은 "야생 곡물 발견"으로 해금되기 전까지 지을 수 없다(필수 20).
+        /// 플레이어 부족을 못 찾으면 안전하게 잠긴 것으로 취급한다.
+        /// </summary>
+        private bool IsLocked(BuildingType type)
+        {
+            if (type != BuildingType.Farm)
+            {
+                return false;
+            }
+
+            Tribe playerTribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            return playerTribe == null || !playerTribe.FarmingUnlocked;
         }
 
         private void BuildUi()
@@ -145,6 +168,7 @@ namespace CivilizationSim.UI
                 case BuildingType.Residence: return "거주지";
                 case BuildingType.Warehouse: return "창고";
                 case BuildingType.Workshop: return "작업장";
+                case BuildingType.Farm: return "밭";
                 default: return type.ToString();
             }
         }

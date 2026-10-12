@@ -13,6 +13,14 @@ namespace CivilizationSim.Society
         [Tooltip("Tick(=지금은 Day)마다 권위 획득량 = 이 값 x 인구 x (만족도/100). 인구·만족도가 높을수록 더 빨리 쌓인다.")]
         [SerializeField, Min(0f)] private float authorityGainPerPopulationPerDay = 0.1f;
 
+        [Tooltip("필수 22 '잉여 → 권위'. 창고 식량(수렵채집+농경 합산)이 인구 x 이 값 이상이면 잉여로 판정한다.")]
+        [SerializeField, Min(1f)] private float foodSurplusMultiplier = 3f;
+
+        [Tooltip("잉여 판정을 만족한 날 하루에 추가로 받는 권위.")]
+        [SerializeField, Min(0)] private int authorityBonusOnSurplusPerDay = 1;
+
         public float AuthorityGainPerPopulationPerDay => authorityGainPerPopulationPerDay;
+        public float FoodSurplusMultiplier => foodSurplusMultiplier;
+        public int AuthorityBonusOnSurplusPerDay => authorityBonusOnSurplusPerDay;
     }
 }

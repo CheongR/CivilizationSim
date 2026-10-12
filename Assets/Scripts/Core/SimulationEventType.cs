@@ -10,5 +10,6 @@ namespace CivilizationSim.Core
         Generic,
         TribeFormed,
         SettlementFounded,
+        GrainDiscovered,
     }
 }

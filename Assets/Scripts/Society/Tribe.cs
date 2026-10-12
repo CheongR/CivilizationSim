@@ -18,6 +18,12 @@ namespace CivilizationSim.Society
         public int StoredWood;
         public int StoredStone;
         public int StoredOre;
+        public int StoredGrain;
+
+        // 필수 20 "생계 구분" — 농경(밭)은 처음부터 열려있지 않고 "야생 곡물 발견"으로 해금된다.
+        // 해금 조건은 TribeManager.TickTribeNeeds가 판정한다(지금은 식량 부족을 임시 트리거로
+        // 쓴다 — 진짜 이벤트 선택지는 이벤트 발생기(필수 16)가 생기면 그쪽으로 옮길 ⚠ 임시).
+        public bool FarmingUnlocked;
         public int Satisfaction;
         public int Control;
         public int FederationId;
@@ -63,6 +69,8 @@ namespace CivilizationSim.Society
             StoredWood = 0;
             StoredStone = 0;
             StoredOre = 0;
+            StoredGrain = 0;
+            FarmingUnlocked = false;
             Satisfaction = 50;
             Control = 60;
             FederationId = SimulationIds.None;
@@ -151,6 +159,15 @@ namespace CivilizationSim.Society
         {
             StoredOre = Mathf.Max(0, StoredOre + amount);
         }
+
+        public void AddGrain(int amount)
+        {
+            StoredGrain = Mathf.Max(0, StoredGrain + amount);
+        }
+
+        /// <summary>식량 수요 계산에 쓰는 전체 식량 — 수렵채집(StoredFood)과 농경(StoredGrain)을
+        /// 합산한다. "둘 다 끝까지 유효한 길"이어야 하므로(5번) 소비·잉여 판정 모두 이 합계를 쓴다.</summary>
+        public int TotalFood => StoredFood + StoredGrain;
 
         public void AddAuthority(int amount)
         {

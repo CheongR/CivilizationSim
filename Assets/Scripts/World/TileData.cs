@@ -11,9 +11,14 @@ namespace CivilizationSim.World
         public TileType TerrainType;
         public bool IsWalkable;
         public int FoodAmount;
+        public int MaxFoodAmount;
         public int WoodAmount;
         public int StoneAmount;
         public int OreAmount;
+
+        // 농경(밭) 전용 — 지형이 아니라 그 타일에 완공된 Farm 건물이 있을 때만
+        // FarmProductionSystem이 채워준다. 다른 자원처럼 지형 기본값이 없어 항상 0에서 시작한다.
+        public int GrainAmount;
         public int OwnerTribeId;
         public int BuildingId;
         public int ReservedJobId;
@@ -25,6 +30,7 @@ namespace CivilizationSim.World
         public bool HasWood => WoodAmount > 0;
         public bool HasStone => StoneAmount > 0;
         public bool HasOre => OreAmount > 0;
+        public bool HasGrain => GrainAmount > 0;
 
         public TileData(Vector2Int position, TileType terrainType)
         {
@@ -40,9 +46,11 @@ namespace CivilizationSim.World
             TerrainType = terrainType;
             IsWalkable = GetDefaultWalkable(terrainType);
             FoodAmount = GetDefaultFood(terrainType);
+            MaxFoodAmount = FoodAmount;
             WoodAmount = GetDefaultWood(terrainType);
             StoneAmount = GetDefaultStone(terrainType);
             OreAmount = GetDefaultOre(terrainType);
+            GrainAmount = 0;
         }
 
         public int HarvestFood(int requestedAmount)
@@ -71,6 +79,25 @@ namespace CivilizationSim.World
             int taken = Mathf.Clamp(requestedAmount, 0, OreAmount);
             OreAmount -= taken;
             return taken;
+        }
+
+        public int HarvestGrain(int requestedAmount)
+        {
+            int taken = Mathf.Clamp(requestedAmount, 0, GrainAmount);
+            GrainAmount -= taken;
+            return taken;
+        }
+
+        /// <summary>야생 식량이 고갈된 타일을 Max까지 서서히 되돌린다 (필수 20 "야생 식량 고갈·재생").</summary>
+        public void RegenerateFood(int amount)
+        {
+            FoodAmount = Mathf.Min(MaxFoodAmount, FoodAmount + amount);
+        }
+
+        /// <summary>완공된 Farm 건물이 매일 곡물을 채워 넣을 때 쓴다. cap 없이 호출부에서 상한을 넘기지 않게 관리한다.</summary>
+        public void AddGrain(int amount)
+        {
+            GrainAmount = Mathf.Max(0, GrainAmount + amount);
         }
 
         public void ReserveJob(int jobId)
