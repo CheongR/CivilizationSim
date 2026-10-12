@@ -1,6 +1,8 @@
 # CivilizationSim
 
-부족 → 도시 → 국가로 이어지는 인류사 발전을 재연하는 2D 문명 시뮬레이션 게임 (개인 포트폴리오 프로젝트).
+작은 부족에서 시작해 추장사회를 거쳐 국가로 전환하기까지의 인류사 발전을 재연하는 2D 문명 시뮬레이션 게임 (개인 게임 프로젝트).
+
+> "내가 이런 선택들을 해왔더니 이런 문명이 되었다" — 플레이어의 선택이 성향으로 쌓이고, 쌓인 성향이 이후 선택지를 바꾼다.
 
 ## Unity 버전
 
@@ -12,53 +14,45 @@
 2. Unity Hub에서 "프로젝트 추가" → Clone한 폴더를 선택해 연다.
 3. Unity가 자동으로 지정된 에디터 버전을 설치하거나 찾도록 한다.
 
-## 현재 개발 단계
+## 구현 범위
 
-3개월 프로토타입(부족 파트) 진행 중. 아래는 `CLAUDE.md` 4번 필수 구현 목록 19항목 기준 체크리스트다. (마지막 갱신: 2026-09-19)
+`부족 → 추장사회 → 국가 전환(종료)` — 국가 이후(제국·문명권)는 구현하지 않는다.
+각 마일스톤 끝에서 처음부터 끝까지 플레이 가능한 빌드를 유지한다.
 
-### ✅ 완료 (씬 연결 + Play 확인됨)
+| 마일스톤 | 목표 | 종료 시 플레이 가능한 상태 | 상태 |
+|---|---|---|---|
+| **M1 부족 완성** | 부족 한 판이 사회 체제 선택까지 돌아간다 | 부족 성장 → 정복/흡수 → 사회 체제 선택 화면 | 🟡 진행 중 |
+| **M2 추장사회** | 고른 체제로 정착지를 넓힌다 | 추장사회 운영 → 정착지 확장 | ⬜ |
+| **M3 LOD 전환** | 개별 유닛과 통계가 섞여도 끊기지 않는다 | 개별 유닛 → 통계 혼합 운영 | ⬜ |
+| **M4 국가 전환** | 국가가 되고, 그 문명의 역사를 읽는다 | 국가 체제 선택 + 문명의 연대기 | ⬜ |
 
-- [x] 타일 기반 랜덤 맵 생성 — `WorldGenerator`, 지형 7종
-- [x] Tick 기반 자율 작업 AI — `JobAssignmentSystem`
-- [x] 작업 우선순위 시스템 + UI — `WorkPriorityManager`/`WorkPriorityUI`
-- [x] 자원 운반 및 창고 — 채집한 자원이 `Tribe.StoredFood`/`StoredWood`로 적립
+## 현재 개발 단계 (2026-10-07)
 
-### 🟡 부분 완료
+**M1 진행 중.** 유닛이 스스로 일하는 기반은 완성됐고, 이제 이 게임의 핵심인 성향·권위·이벤트와 생계(수렵채집/농경) 시스템을 올리는 단계다.
 
-- [ ] 부족민 유닛 생성 및 이동(경로 탐색) — 생성·이동은 됨, 단 **직선 이동만** 구현. 물/산이 통행 불가가 되는 시점에 A* 도입 예정
-- [ ] 자원 수집(식량, 나무, 돌, 광석) — 식량/나무만 구현. 돌/광석과 "채광" 작업 종류는 미착수
-- [ ] 이벤트 로그 / 현재 상황 확인 UI — `SimulationHud.cs` 코드는 작성됐지만 씬에 연결 안 됨(Play 확인 전)
+**완료 (씬 연결 + Play 확인)**
+- 타일 기반 랜덤 맵 (지형 7종), 자원 4종(식량/나무/돌/광석) 분포와 아이콘 표시
+- Tick 기반 자율 작업 AI + 작업 우선순위 UI
+- 부족 우선 구조 (부족 → 유닛 소속 → 정착지), 채집 자원의 부족 창고 적립
+- 건물 3종(거주지/창고/작업장) 배치 · 공사 · 완공
+- 유닛 선택 · 직접 명령, 배회 구역 지정, 카메라 엣지 스크롤/줌
 
-### ⬜ 미착수
+**다음 순서**
+구조화된 이벤트 로그 → 성향 3축 + 권위 → 생계 구분(수렵채집/농경) + 잉여 → 권위 → 식량 부패 → 도구 3단계 → 이벤트 발생기 → …
 
-- [ ] 안개(미탐색 지역) 및 시야 확장
-- [ ] 건물 3종 설치(거주지/창고/작업장)
-- [ ] 도구 3단계(석기→청동기→철기)
-- [ ] 인구 성장 — 보류 중(늘어나는 조건 미정, 아래 참고)
-- [ ] 타 부족 3~5개(수치 시뮬레이션)
-- [ ] 부족 간 관계도
-- [ ] 회유 / 정복
-- [ ] 성향 3축 + 신앙 1종
-- [ ] 권위(Authority)
-- [ ] 이벤트 발생기
-- [ ] 사회 체제 선택 전환 화면(엔딩) — **일정이 밀려도 절대 자르지 않는 부분**
+👉 전체 체크리스트: [`Docs/Progress.md`](Docs/Progress.md)
 
-### ➕ 스펙엔 없지만 이미 구현된 부가 기능
+## 문서
 
-개별 유닛 선택/직접 명령, 배회 구역 지정, 카메라 엣지 스크롤/줌, 정착지 마커, 나무 자원 시각화
-
-### 결정이 필요한 것
-
-- Tick 주기(0.5초 검토 중)
-- 인구 성장 방식(늘어나는 조건 — 만족도? 식량 여유? 거주지 유무?)
-- 관계도 수치 범위와 증감 규칙
-- 회유의 구체적 성공 조건
-- 부족 파트 종료 조건(인구? 흡수 부족 수? 도구 단계?)
-- 사회 체제 종류와 해금 조건
-- 성향 증감 수치 밸런스
-- 기후·지형별 건축 양식을 플레이어가 고르는지 환경이 자동 결정하는지
-
-자세한 설계 방향과 진행 기록은 `CLAUDE.md`와 `Docs/DevLog.md` 참고.
+| 문서 | 내용 |
+|---|---|
+| [`Docs/Progress.md`](Docs/Progress.md) | 마일스톤별 진행 체크리스트, 다음 할 일, 결정이 필요한 것 |
+| [`Docs/TechNotes.md`](Docs/TechNotes.md) | 개발 철학, 시스템별 설계 의도 · 구현 방식 · 사용 기술 |
+| [`Docs/DevLog.md`](Docs/DevLog.md) | 개발 로그(시간순) — 왜 이 구조를 택했는가, 무엇이 안 돼서 바꿨는가 |
+| [`Docs/Design/StateTransitionPlan.md`](Docs/Design/StateTransitionPlan.md) | 국가 전환까지의 시스템 설계 (M1~M4) |
+| [`Docs/Design/CivilizationVision.md`](Docs/Design/CivilizationVision.md) | 장기 비전과 설계 철학 |
+| [`Docs/Design/UIControls.md`](Docs/Design/UIControls.md) | UI 구성 · 단축키 설계 |
+| `CLAUDE.md` | 개발 규칙, 범위 정의, 상세 진행 기록 |
 
 ## 폴더 구조 요약
 
@@ -66,18 +60,21 @@
 프로젝트루트/
 ├── Docs/
 │   ├── DevLog.md
-│   └── Design/
+│   ├── Progress.md
+│   ├── TechNotes.md
+│   └── Design/        CivilizationVision, StateTransitionPlan, UIControls
 └── Assets/
     ├── Scenes/
     ├── Scripts/
-    │   ├── Core/         SimulationEvent, SimulationEventLog, SimulationIds
+    │   ├── Core/         이벤트 로그, ID
     │   ├── Simulation/   SimulationClock, SimulationManager
-    │   ├── Jobs/         Job, JobManager, JobStatus, JobType
-    │   ├── Society/      Tribe, TribeManager, TribeRelationState,
-    │   │                 Settlement, SettlementManager, Federation, FederationManager
-    │   ├── Unit/         Human, HumanManager, HumanState
-    │   ├── World/        TileData, TileType, WorldGenerator
-    │   └── UI/           SimulationHud
+    │   ├── Jobs/         Job, JobManager, JobAssignmentSystem, WorkPriorityManager
+    │   ├── Society/      Tribe, Settlement, Building 계열 (+ 휴면 중인 Federation)
+    │   ├── Unit/         Human, HumanManager, HumanMovementSystem, HumanViewManager
+    │   ├── World/        WorldGenerator, TileData, ResourceOverlayManager,
+    │   │                 CameraController, UnitSelector, UnitCommandController,
+    │   │                 WanderAreaDesignator, BuildingPlacementController
+    │   └── UI/           WorkPriorityUI, UnitInfoUI, BuildMenuUI, MapModeToggleUI, SimulationHud
     ├── Sprites/
     ├── Palletes/         (타일 팔레트 및 타일 에셋)
     ├── Settings/         (URP 설정 — Unity 템플릿 생성물, 건드리지 않음)

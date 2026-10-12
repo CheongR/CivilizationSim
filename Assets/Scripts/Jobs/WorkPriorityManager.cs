@@ -38,6 +38,7 @@ public class WorkPriorityManager : MonoBehaviour
         new PriorityEntry { Type = JobType.Build, Priority = 2 },
         new PriorityEntry { Type = JobType.MineStone, Priority = 2 },
         new PriorityEntry { Type = JobType.MineOre, Priority = 2 },
+        new PriorityEntry { Type = JobType.Farm, Priority = 1 },
     };
 
     public int GetPriority(JobType type)

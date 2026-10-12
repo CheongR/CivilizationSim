@@ -33,11 +33,11 @@ public class WorldGenerator : MonoBehaviour
     [Tooltip("언덕 중 이 노이즈 값 이상인 영역에만 돌 광맥이 생긴다. 낮을수록 돌이 흔해진다.")]
     [SerializeField, Range(0f, 1f)] private float stoneDepositLevel = 0.55f;
     [Tooltip("돌보다 더 높은(= 더 좁은) 영역에서만 광석이 생긴다 — 돌 광맥 중 '노다지'인 곳에만 광석도 섞여 있는 느낌.")]
-    [SerializeField, Range(0f, 1f)] private float oreDepositLevel = 0.72f;
+    [SerializeField, Range(0f, 1f)] private float oreDepositLevel = 0.63f;
     [Tooltip("돌 광맥 영역 안에서도 실제로 돌(StoneAmount>0)이 남는 타일 비율 — 광맥이 꽉 찬 덩어리가 아니라 듬성듬성해 보이게 한다.")]
     [SerializeField, Range(0f, 1f)] private float stonePatchDensity = 0.5f;
     [Tooltip("광석 광맥 영역 안에서도 실제로 광석(OreAmount>0)이 남는 타일 비율.")]
-    [SerializeField, Range(0f, 1f)] private float orePatchDensity = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float orePatchDensity = 0.35f;
 
     [Header("Tile Assets")]
     [SerializeField] private TileBase plainTile = null;
@@ -216,6 +216,7 @@ public class WorldGenerator : MonoBehaviour
                 if (tileData[index].FoodAmount > 0 && HashToUnit(x, y, seed ^ 0x2545f491) >= foodPatchDensity)
                 {
                     tileData[index].FoodAmount = 0;
+                    tileData[index].MaxFoodAmount = 0; // 애초에 식량이 없는 칸이라 재생 대상도 아니다
                 }
 
                 // 돌/광석은 지금 언덕에만 있다(TileData.GetDefaultStone/GetDefaultOre). 처음엔 나무·식량과

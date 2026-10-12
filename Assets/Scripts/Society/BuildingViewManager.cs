@@ -33,6 +33,7 @@ namespace CivilizationSim.Society
                 { BuildingType.Residence, CreateResidenceSprite() },
                 { BuildingType.Warehouse, CreateWarehouseSprite() },
                 { BuildingType.Workshop, CreateWorkshopSprite() },
+                { BuildingType.Farm, CreateFarmSprite() },
             };
         }
 
@@ -157,6 +158,31 @@ namespace CivilizationSim.Society
                 }
 
                 return y >= 12 && y <= 13 && x >= 7 && x <= 8 ? fire : Color.clear; // 불꽃
+            });
+        }
+
+        /// <summary>밭 모양 — 갈아놓은 고랑(가로줄) 위에 작물(작은 녹색 점) 3줄.</summary>
+        private static Sprite CreateFarmSprite()
+        {
+            Color soil = new Color(0.45f, 0.33f, 0.2f);
+            Color furrow = new Color(0.33f, 0.23f, 0.13f);
+            Color crop = new Color(0.4f, 0.68f, 0.26f);
+
+            return CreateIconSprite(16, (x, y) =>
+            {
+                if (x < 1 || x > 14 || y < 1 || y > 14)
+                {
+                    return Color.clear;
+                }
+
+                bool cropRow = y == 3 || y == 7 || y == 11;
+
+                if (cropRow)
+                {
+                    return x % 3 != 0 ? crop : furrow;
+                }
+
+                return (y % 4 == 0) ? furrow : soil;
             });
         }
 

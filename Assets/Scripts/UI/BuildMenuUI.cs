@@ -12,11 +12,13 @@ namespace CivilizationSim.UI
     /// </summary>
     public class BuildMenuUI : MonoBehaviour
     {
-        private static readonly BuildingType[] Types = { BuildingType.Residence, BuildingType.Warehouse, BuildingType.Workshop };
+        private static readonly BuildingType[] Types = { BuildingType.Residence, BuildingType.Warehouse, BuildingType.Workshop, BuildingType.Farm };
 
         [SerializeField] private BuildingPlacementController placementController;
-        [SerializeField] private Color selectedColor = new Color(0.30f, 0.65f, 0.95f);
-        [SerializeField] private Color normalColor = new Color(0.82f, 0.82f, 0.82f);
+        [SerializeField] private TribeManager tribeManager;
+        [SerializeField] private Color selectedColor = UITheme.ButtonSelected;
+        [SerializeField] private Color normalColor = UITheme.ButtonNormal;
+        [SerializeField] private Color lockedColor = UITheme.ButtonLocked;
 
         private readonly Button[] buttons = new Button[Types.Length];
         private Font uiFont;
@@ -28,7 +30,12 @@ namespace CivilizationSim.UI
                 placementController = FindAnyObjectByType<BuildingPlacementController>();
             }
 
-            uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (tribeManager == null)
+            {
+                tribeManager = FindAnyObjectByType<TribeManager>();
+            }
+
+            uiFont = UITheme.Font;
             BuildUi();
         }
 
@@ -39,7 +46,7 @@ namespace CivilizationSim.UI
 
         private void OnButtonClicked(BuildingType type)
         {
-            if (placementController == null)
+            if (placementController == null || IsLocked(type))
             {
                 return;
             }
@@ -63,14 +70,37 @@ namespace CivilizationSim.UI
 
             for (int i = 0; i < Types.Length; i++)
             {
-                bool isSelected = placementController.IsPlacing && placementController.PendingType == Types[i];
+                bool locked = IsLocked(Types[i]);
+                bool isSelected = !locked && placementController.IsPlacing && placementController.PendingType == Types[i];
                 Image image = buttons[i].targetGraphic as Image;
 
                 if (image != null)
                 {
-                    image.color = isSelected ? selectedColor : normalColor;
+                    UITheme.ApplyButtonStyle(image, locked ? lockedColor : (isSelected ? selectedColor : normalColor));
+                }
+
+                Text label = buttons[i].GetComponentInChildren<Text>();
+
+                if (label != null)
+                {
+                    label.color = locked ? UITheme.ButtonTextLocked : UITheme.ButtonText;
                 }
             }
+        }
+
+        /// <summary>
+        /// 밭(Farm)은 "야생 곡물 발견"으로 해금되기 전까지 지을 수 없다(필수 20).
+        /// 플레이어 부족을 못 찾으면 안전하게 잠긴 것으로 취급한다.
+        /// </summary>
+        private bool IsLocked(BuildingType type)
+        {
+            if (type != BuildingType.Farm)
+            {
+                return false;
+            }
+
+            Tribe playerTribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            return playerTribe == null || !playerTribe.FarmingUnlocked;
         }
 
         private void BuildUi()
@@ -111,14 +141,14 @@ namespace CivilizationSim.UI
             go.transform.SetParent(parent, false);
 
             Image image = go.AddComponent<Image>();
-            image.color = normalColor;
+            UITheme.ApplyButtonStyle(image, normalColor);
 
             Button button = go.AddComponent<Button>();
             button.targetGraphic = image;
 
             LayoutElement layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredWidth = 90f;
-            layoutElement.preferredHeight = 28f;
+            layoutElement.preferredHeight = 30f;
 
             GameObject textGo = new GameObject("Text", typeof(RectTransform));
             textGo.transform.SetParent(go.transform, false);
@@ -126,7 +156,7 @@ namespace CivilizationSim.UI
             text.text = label;
             text.font = uiFont;
             text.fontSize = 13;
-            text.color = Color.black;
+            text.color = UITheme.ButtonText;
             text.alignment = TextAnchor.MiddleCenter;
 
             RectTransform textRect = text.rectTransform;
@@ -145,6 +175,7 @@ namespace CivilizationSim.UI
                 case BuildingType.Residence: return "거주지";
                 case BuildingType.Warehouse: return "창고";
                 case BuildingType.Workshop: return "작업장";
+                case BuildingType.Farm: return "밭";
                 default: return type.ToString();
             }
         }

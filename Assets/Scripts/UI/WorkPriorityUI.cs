@@ -18,8 +18,8 @@ public class WorkPriorityUI : MonoBehaviour
     private static readonly string[] PriorityLabels = { "끔", "최우선", "보통", "나중" };
 
     [SerializeField] private WorkPriorityManager workPriorityManager;
-    [SerializeField] private Color selectedColor = new Color(0.30f, 0.65f, 0.95f);
-    [SerializeField] private Color normalColor = new Color(0.82f, 0.82f, 0.82f);
+    [SerializeField] private Color selectedColor = UITheme.ButtonSelected;
+    [SerializeField] private Color normalColor = UITheme.ButtonNormal;
 
     private readonly List<Button[]> rowButtons = new List<Button[]>();
     private List<JobType> trackedTypes;
@@ -46,11 +46,12 @@ public class WorkPriorityUI : MonoBehaviour
             return;
         }
 
-        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        uiFont = UITheme.Font;
+        UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
 
         VerticalLayoutGroup layout = GetOrAddComponent<VerticalLayoutGroup>();
-        layout.spacing = 4f;
-        layout.padding = new RectOffset(10, 10, 10, 10);
+        layout.spacing = 6f;
+        layout.padding = new RectOffset(12, 12, 10, 10);
         layout.childForceExpandWidth = false;
         layout.childForceExpandHeight = false;
         layout.childAlignment = TextAnchor.UpperLeft;
@@ -115,7 +116,7 @@ public class WorkPriorityUI : MonoBehaviour
 
                 if (image != null)
                 {
-                    image.color = priority == currentPriority ? selectedColor : normalColor;
+                    UITheme.ApplyButtonStyle(image, priority == currentPriority ? selectedColor : normalColor);
                 }
             }
         }
@@ -137,6 +138,8 @@ public class WorkPriorityUI : MonoBehaviour
                 return "돌 채굴";
             case JobType.MineOre:
                 return "광석 채굴";
+            case JobType.Farm:
+                return "농경";
             default:
                 return type.ToString();
         }
@@ -150,13 +153,13 @@ public class WorkPriorityUI : MonoBehaviour
         Text text = go.AddComponent<Text>();
         text.text = content;
         text.font = uiFont;
-        text.fontSize = 16;
-        text.color = Color.white;
+        text.fontSize = 15;
+        text.color = UITheme.TextPrimary;
         text.alignment = alignment;
 
         LayoutElement layoutElement = go.AddComponent<LayoutElement>();
         layoutElement.preferredWidth = preferredWidth;
-        layoutElement.preferredHeight = 24f;
+        layoutElement.preferredHeight = 26f;
 
         return text;
     }
@@ -167,14 +170,14 @@ public class WorkPriorityUI : MonoBehaviour
         go.transform.SetParent(parent, false);
 
         Image image = go.AddComponent<Image>();
-        image.color = normalColor;
+        UITheme.ApplyButtonStyle(image, normalColor);
 
         Button button = go.AddComponent<Button>();
         button.targetGraphic = image;
 
         LayoutElement layoutElement = go.AddComponent<LayoutElement>();
         layoutElement.preferredWidth = preferredWidth;
-        layoutElement.preferredHeight = 24f;
+        layoutElement.preferredHeight = 26f;
 
         // 버튼 글자는 버튼 전체를 꽉 채우도록 앵커를 늘린다 (LayoutElement는 필요 없음 — 부모가 레이아웃 그룹이 아니라 버튼 자신).
         GameObject textGo = new GameObject("Text", typeof(RectTransform));
@@ -183,7 +186,7 @@ public class WorkPriorityUI : MonoBehaviour
         text.text = label;
         text.font = uiFont;
         text.fontSize = 13;
-        text.color = Color.black;
+        text.color = UITheme.ButtonText;
         text.alignment = TextAnchor.MiddleCenter;
 
         RectTransform textRect = text.rectTransform;

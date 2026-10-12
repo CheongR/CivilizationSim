@@ -5,6 +5,7 @@ namespace CivilizationSim.Society
     {
         Residence,
         Warehouse,
-        Workshop
+        Workshop,
+        Farm
     }
 }

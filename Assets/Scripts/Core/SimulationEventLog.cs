@@ -9,14 +9,27 @@ namespace CivilizationSim.Core
         public IReadOnlyList<SimulationEvent> Events => events;
         public int MaxEntries { get; set; } = 100;
 
-        public void Add(int day, string message)
+        public void Add(SimulationEvent simulationEvent)
         {
-            events.Add(new SimulationEvent(day, message));
+            events.Add(simulationEvent);
 
             while (events.Count > MaxEntries)
             {
                 events.RemoveAt(0);
             }
+        }
+
+        public void Add(
+            int day,
+            SimulationEventType type,
+            string message,
+            int tribeId = SimulationIds.None,
+            int clanId = SimulationIds.None,
+            int humanId = SimulationIds.None,
+            string choice = null,
+            SimulationEventChange[] changes = null)
+        {
+            Add(new SimulationEvent(day, type, message, tribeId, clanId, humanId, choice, changes));
         }
 
         public void Clear()

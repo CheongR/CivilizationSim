@@ -184,6 +184,10 @@ public class UnitCommandController : MonoBehaviour
         {
             type = JobType.MineOre;
         }
+        else if (tile.HasGrain)
+        {
+            type = JobType.Farm;
+        }
         else
         {
             return false;

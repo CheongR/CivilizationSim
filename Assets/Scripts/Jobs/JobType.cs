@@ -9,6 +9,7 @@ namespace CivilizationSim.Jobs
         Move,
         FoundSettlement,
         MineStone,
-        MineOre
+        MineOre,
+        Farm
     }
 }

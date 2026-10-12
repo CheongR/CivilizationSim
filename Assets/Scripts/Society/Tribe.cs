@@ -18,9 +18,34 @@ namespace CivilizationSim.Society
         public int StoredWood;
         public int StoredStone;
         public int StoredOre;
+        public int StoredGrain;
+
+        // 필수 9 "도구 3단계" — 직선 구조. 해금 판정은 ToolProgressionSystem이 맡는다.
+        public ToolTier ToolTier;
+
+        // 필수 20 "생계 구분" — 농경(밭)은 처음부터 열려있지 않고 "야생 곡물 발견"으로 해금된다.
+        // 해금 조건은 TribeManager.TickTribeNeeds가 판정한다(지금은 식량 부족을 임시 트리거로
+        // 쓴다 — 진짜 이벤트 선택지는 이벤트 발생기(필수 16)가 생기면 그쪽으로 옮길 ⚠ 임시).
+        public bool FarmingUnlocked;
+
+        /// <summary>"야생 곡물 발견" 이벤트를 이미 한 번 띄웠는지 — 수락/거절과 무관하게 다시 안 띄운다.</summary>
+        public bool FarmingDiscoveryOffered;
         public int Satisfaction;
         public int Control;
         public int FederationId;
+
+        // 5번 "성향 시스템" — 각 0~100. 자동으로 움직이지 않는다(인구/만족도처럼 Tick마다
+        // 변하는 수치가 아니라 "플레이어의 선택"으로만 바뀐다 — 아직 정복/회유/이벤트 선택지
+        // 시스템이 없어서 지금은 Change* 메서드를 부르는 곳이 없다. 사회 체제 선택 화면(M1
+        // 종료 지점)이 이 세 값을 조건으로 체제를 해금한다.
+        public int Militancy;  // 무력
+        public int Cohesion;   // 결속
+        public int Tradition;  // 전통
+
+        // 5번 "권위(Authority)" — 0 이상 누적되는 자원. StoredFood/StoredWood와 같은 방식으로
+        // 다루되 상한은 두지 않는다(얼마나 쌓일지 미확정, 6번). Tick마다의 자동 획득은
+        // TribeManager.TickTribeNeeds가 TraitsAuthorityConfig를 참고해 처리한다.
+        public int Authority;
 
         // Dictionary는 Unity가 Inspector/씬에 직렬화할 수 없는 타입이다(UAC1009 경고).
         // Tribe는 어디서도 [SerializeField]로 안 쓰고 항상 런타임에 코드로만 다루므로
@@ -50,9 +75,17 @@ namespace CivilizationSim.Society
             StoredWood = 0;
             StoredStone = 0;
             StoredOre = 0;
+            StoredGrain = 0;
+            FarmingUnlocked = false;
+            FarmingDiscoveryOffered = false;
+            ToolTier = ToolTier.Stone;
             Satisfaction = 50;
             Control = 60;
             FederationId = SimulationIds.None;
+            Militancy = 0;
+            Cohesion = 0;
+            Tradition = 0;
+            Authority = 0;
             Relations = new Dictionary<int, int>();
         }
 
@@ -133,6 +166,44 @@ namespace CivilizationSim.Society
         public void AddOre(int amount)
         {
             StoredOre = Mathf.Max(0, StoredOre + amount);
+        }
+
+        public void AddGrain(int amount)
+        {
+            StoredGrain = Mathf.Max(0, StoredGrain + amount);
+        }
+
+        /// <summary>식량 수요 계산에 쓰는 전체 식량 — 수렵채집(StoredFood)과 농경(StoredGrain)을
+        /// 합산한다. "둘 다 끝까지 유효한 길"이어야 하므로(5번) 소비·잉여 판정 모두 이 합계를 쓴다.</summary>
+        public int TotalFood => StoredFood + StoredGrain;
+
+        /// <summary>다음 단계로 한 칸 올린다. 이미 철기면 아무 일도 안 한다(직선 구조, 끝에서 멈춤).</summary>
+        public void AdvanceToolTier()
+        {
+            if (ToolTier < ToolTier.Iron)
+            {
+                ToolTier = (ToolTier)((int)ToolTier + 1);
+            }
+        }
+
+        public void AddAuthority(int amount)
+        {
+            Authority = Mathf.Max(0, Authority + amount);
+        }
+
+        public void ChangeMilitancy(int delta)
+        {
+            Militancy = Mathf.Clamp(Militancy + delta, 0, 100);
+        }
+
+        public void ChangeCohesion(int delta)
+        {
+            Cohesion = Mathf.Clamp(Cohesion + delta, 0, 100);
+        }
+
+        public void ChangeTradition(int delta)
+        {
+            Tradition = Mathf.Clamp(Tradition + delta, 0, 100);
         }
 
         /// <summary>정착지 위치가 바뀔 때마다 호출된다. 플레이어가 직접 구역을 지정했으면 건드리지 않는다.</summary>
