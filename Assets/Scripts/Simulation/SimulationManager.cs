@@ -16,6 +16,7 @@ namespace CivilizationSim.Simulation
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private FederationManager federationManager;
         [SerializeField] private SimulationClock clock;
+        [SerializeField] private ToolProgressionSystem toolProgressionSystem;
 
         [Header("Prototype Start")]
         [SerializeField, Min(0)] private int startingHumans = 5;
@@ -58,6 +59,11 @@ namespace CivilizationSim.Simulation
             {
                 tribeManager.FarmingDiscovered += HandleFarmingDiscovered;
             }
+
+            if (toolProgressionSystem != null)
+            {
+                toolProgressionSystem.ToolTierAdvanced += HandleToolTierAdvanced;
+            }
         }
 
         private void OnDisable()
@@ -71,11 +77,22 @@ namespace CivilizationSim.Simulation
             {
                 tribeManager.FarmingDiscovered -= HandleFarmingDiscovered;
             }
+
+            if (toolProgressionSystem != null)
+            {
+                toolProgressionSystem.ToolTierAdvanced -= HandleToolTierAdvanced;
+            }
         }
 
         private void HandleFarmingDiscovered(Tribe tribe)
         {
             eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} discovered grain farming.",
+                tribeId: tribe.Id);
+        }
+
+        private void HandleToolTierAdvanced(Tribe tribe, ToolTier newTier)
+        {
+            eventLog.Add(CurrentDay, SimulationEventType.ToolTierAdvanced, $"{tribe.Name} advanced to {newTier} tools.",
                 tribeId: tribe.Id);
         }
 
@@ -112,6 +129,11 @@ namespace CivilizationSim.Simulation
             if (federationManager == null)
             {
                 federationManager = UnityEngine.Object.FindAnyObjectByType<FederationManager>();
+            }
+
+            if (toolProgressionSystem == null)
+            {
+                toolProgressionSystem = UnityEngine.Object.FindAnyObjectByType<ToolProgressionSystem>();
             }
 
             if (clock == null)

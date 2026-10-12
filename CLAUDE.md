@@ -494,6 +494,16 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 > 신규: `Assets/Scripts/Society/FoodDecayConfig.cs`, `Assets/Scripts/Society/FoodDecaySystem.cs`, `Assets/Config/FoodDecayConfig.asset`.
 > 수정: `Assets/Scripts/UI/SimulationHud.cs`(Grain/DecayNext 표시 추가).
 > 씬 연결: `FoodDecaySystem`→`SocietySystem`, Config 에셋 연결 완료.
+>
+> ✅ 4번 스펙 9·23항 "도구 3단계(석기→청동기→철기) + 청동기 해금 조건(작업장+식량 잉여)", Play(MCP) 확인 (2026-10-13, 같은 세션 이어서, M1 진행 순서 5번):
+> `Tribe.ToolTier`(신규 `ToolTier` enum, 직선 구조) 추가. `ToolProgressionSystem`(신규, `SocietySystem`에 연결)이 하루마다 부족별로 "완공된 작업장 보유 + 식량 잉여(야생+곡물 합산이 인구×배수 이상)"를 둘 다 만족하면 다음 단계로 올린다. 작업장 없이는 식량이 아무리 많아도 절대 안 올라가는 것, 조건 만족 시 하루에 한 단계씩(여러 날 지나면 순차적으로 석기→청동기→철기) 오르는 것까지 Play로 확인했다. 철기 조건도 같은 메커니즘(더 큰 잉여 배수)을 재사용했다 — 설계안이 청동기 조건만 명시하고 철기는 "트랙 유지"라고만 돼 있어서 내린 판단.
+> 효과는 지금 "작업 속도"(Tick당 진척도, `JobAssignmentSystem.ProcessWorkingHuman`이 `job.AddWork(1)` 고정값 대신 `ToolProgressionConfig.GetWorkPerTick(tribe.ToolTier)`를 쓰도록 수정 — 석기 1, 청동기 2, 철기 3) 하나만 구현했다. 설계안 3.4가 언급한 "정복 비용 요인으로서의 도구 수준"은 정복 시스템(필수 13/27) 자체가 아직 없어서 미구현 — `Tribe.ToolTier` 필드는 이미 있으니 정복 시스템을 만들 때 참조만 하면 된다.
+> `SimulationEventType.ToolTierAdvanced` 추가, `ToolProgressionSystem.ToolTierAdvanced` C#이벤트를 `SimulationManager`가 구독해 이벤트 로그에 남긴다(`FarmingDiscovered`와 같은 패턴).
+> ⚠ 보류: 식량 부패(바로 위 항목)의 "저장 기술로 감소"를 이 도구 단계에 연결할지는 결정 안 함 — `Docs/Progress.md` "결정이 필요한 것" 참고.
+>
+> 신규: `Assets/Scripts/Society/ToolTier.cs`, `Assets/Scripts/Society/ToolProgressionConfig.cs`, `Assets/Scripts/Society/ToolProgressionSystem.cs`, `Assets/Config/ToolProgressionConfig.asset`.
+> 수정: `Tribe.cs`(ToolTier 필드+AdvanceToolTier), `SimulationEventType.cs`, `SimulationManager.cs`(구독+로그), `JobAssignmentSystem.cs`(작업 속도 보정), `SimulationHud.cs`(Tool 표시).
+> 씬 연결: `ToolProgressionSystem`→`SocietySystem`, `JobAssignmentSystem.toolProgressionConfig` 연결 완료.
 
 ---
 

@@ -26,6 +26,7 @@ namespace CivilizationSim.Jobs
         [SerializeField] private ResourceOverlayManager resourceOverlayManager;
         [SerializeField] private WorkPriorityManager workPriorityManager;
         [SerializeField] private BuildingManager buildingManager;
+        [SerializeField] private ToolProgressionConfig toolProgressionConfig;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -132,6 +133,18 @@ namespace CivilizationSim.Jobs
             jobManager.RemoveFinishedJobs();
         }
 
+        /// <summary>필수 9 "도구 3단계" 효과 — 도구가 좋을수록 Tick당 진척도가 더 붙는다(노동 효율).</summary>
+        private int GetWorkPerTick(Human human)
+        {
+            if (toolProgressionConfig == null || tribeManager == null || !human.HasTribe)
+            {
+                return 1;
+            }
+
+            Tribe tribe = tribeManager.GetTribe(human.TribeId);
+            return tribe != null ? toolProgressionConfig.GetWorkPerTick(tribe.ToolTier) : 1;
+        }
+
         private void ProcessWorkingHuman(Human human)
         {
             Job job = jobManager.GetJob(human.CurrentJobId);
@@ -161,7 +174,7 @@ namespace CivilizationSim.Jobs
 
             human.State = job.Type == JobType.Build ? HumanState.WorkingJob : HumanState.Gathering;
             job.StartWork();
-            bool finished = job.AddWork(1);
+            bool finished = job.AddWork(GetWorkPerTick(human));
 
             if (finished)
             {

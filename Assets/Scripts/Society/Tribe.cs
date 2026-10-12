@@ -20,6 +20,9 @@ namespace CivilizationSim.Society
         public int StoredOre;
         public int StoredGrain;
 
+        // 필수 9 "도구 3단계" — 직선 구조. 해금 판정은 ToolProgressionSystem이 맡는다.
+        public ToolTier ToolTier;
+
         // 필수 20 "생계 구분" — 농경(밭)은 처음부터 열려있지 않고 "야생 곡물 발견"으로 해금된다.
         // 해금 조건은 TribeManager.TickTribeNeeds가 판정한다(지금은 식량 부족을 임시 트리거로
         // 쓴다 — 진짜 이벤트 선택지는 이벤트 발생기(필수 16)가 생기면 그쪽으로 옮길 ⚠ 임시).
@@ -71,6 +74,7 @@ namespace CivilizationSim.Society
             StoredOre = 0;
             StoredGrain = 0;
             FarmingUnlocked = false;
+            ToolTier = ToolTier.Stone;
             Satisfaction = 50;
             Control = 60;
             FederationId = SimulationIds.None;
@@ -168,6 +172,15 @@ namespace CivilizationSim.Society
         /// <summary>식량 수요 계산에 쓰는 전체 식량 — 수렵채집(StoredFood)과 농경(StoredGrain)을
         /// 합산한다. "둘 다 끝까지 유효한 길"이어야 하므로(5번) 소비·잉여 판정 모두 이 합계를 쓴다.</summary>
         public int TotalFood => StoredFood + StoredGrain;
+
+        /// <summary>다음 단계로 한 칸 올린다. 이미 철기면 아무 일도 안 한다(직선 구조, 끝에서 멈춤).</summary>
+        public void AdvanceToolTier()
+        {
+            if (ToolTier < ToolTier.Iron)
+            {
+                ToolTier = (ToolTier)((int)ToolTier + 1);
+            }
+        }
 
         public void AddAuthority(int amount)
         {

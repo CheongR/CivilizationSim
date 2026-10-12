@@ -536,6 +536,7 @@ GameObject:
   - component: {fileID: 419929616}
   - component: {fileID: 419929617}
   - component: {fileID: 419929618}
+  - component: {fileID: 419929619}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -634,6 +635,22 @@ MonoBehaviour:
   buildingManager: {fileID: 0}
   clock: {fileID: 0}
   config: {fileID: 11400000, guid: 82e3e9430d471454daabf8c9feadbbc4, type: 2}
+--- !u!114 &419929619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fe61023ea367fa44a40d6c4f8a50600, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.ToolProgressionSystem
+  tribeManager: {fileID: 0}
+  buildingManager: {fileID: 0}
+  clock: {fileID: 0}
+  config: {fileID: 11400000, guid: 6edca2b71de61024fb1ddcc1e5323067, type: 2}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -669,6 +686,7 @@ MonoBehaviour:
   tribeManager: {fileID: 0}
   federationManager: {fileID: 0}
   clock: {fileID: 0}
+  toolProgressionSystem: {fileID: 0}
   startingHumans: 5
   startingHumanSeed: 9911
   eventLogConfig: {fileID: 11400000, guid: 68cc0071fa5735144b522f24202550b7, type: 2}
@@ -804,6 +822,7 @@ MonoBehaviour:
   resourceOverlayManager: {fileID: 0}
   workPriorityManager: {fileID: 600716271}
   buildingManager: {fileID: 419929616}
+  toolProgressionConfig: {fileID: 11400000, guid: 6edca2b71de61024fb1ddcc1e5323067, type: 2}
   tickInterval: 0.5
   jobSearchRadius: 8
   jobWorkRequired: 3

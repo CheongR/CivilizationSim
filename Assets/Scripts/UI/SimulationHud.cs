@@ -99,7 +99,8 @@ public class SimulationHud : MonoBehaviour
                 .Append(" | Mil ").Append(tribe.Militancy)
                 .Append(" | Coh ").Append(tribe.Cohesion)
                 .Append(" | Trad ").Append(tribe.Tradition)
-                .Append(" | Auth ").Append(tribe.Authority);
+                .Append(" | Auth ").Append(tribe.Authority)
+                .Append(" | Tool ").Append(tribe.ToolTier);
 
             if (foodDecaySystem != null)
             {

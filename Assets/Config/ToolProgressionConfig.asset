@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39c3fdf18382f6f48a797031840acd3d, type: 3}
+  m_Name: ToolProgressionConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.ToolProgressionConfig
+  bronzeFoodSurplusMultiplier: 3
+  ironFoodSurplusMultiplier: 5
+  stoneWorkPerTick: 1
+  bronzeWorkPerTick: 2
+  ironWorkPerTick: 3
