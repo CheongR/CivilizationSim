@@ -528,6 +528,15 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 >
 > 신규: `Assets/Scripts/UI/UITheme.cs`, `Assets/Scripts/World/AStarPathfinder.cs`.
 > 수정: `SimulationHud.cs`, `WorkPriorityUI.cs`, `UnitInfoUI.cs`, `BuildMenuUI.cs`, `MapModeToggleUI.cs`, `EventModalUI.cs`(테마 적용), `HumanMovementSystem.cs`(경로 추적으로 전면 수정).
+>
+> ✅ Play(MCP)로 전체 플레이 확인 + 환경/UI 버그 2건 수정 (2026-10-13, 사용자 요청 "Play로 직접 플레이해서 확인하고 커밋"):
+> **환경 설정 수정**: 포커스 없이 MCP로만 구동되는 이 세션에서 바로 앞 항목에 적은 "Update 틱이 불규칙하다"는 현상의 원인을 찾았다 — `PlayerSettings.runInBackground`가 꺼져 있어서 에디터 창이 포커스를 잃으면 Play 모드 프레임 갱신이 거의 멈췄다. `UnityEditor.PlayerSettings.runInBackground = true`로 프로젝트 설정에 영구 반영 — 이후로는 실시간 대기(`sleep`) 기반 검증이 정상적으로 작동한다(실제로 Day가 5초에 1일씩 실시간으로 올라가는 것, 20여 초 동안 식량이 자연스럽게 쌓이는 것, 유닛 5명이 전부 자율적으로 일하는 것을 Play로 직접 확인함). **다음 세션부터는 이 문제가 재발하지 않아야 한다.**
+> **EventModalUI 레이어 순서 버그 수정**: 실제 식량 부족 상황을 만들어 이벤트 모달을 띄워보니(강제 트리거 없이 자연 상황 재현), `BuildMenuUI`/`MapModeToggleUI`가 각자 독립된 Canvas를 만드는데 `EventModalUI`는 부모 Canvas(`sortingOrder=0`)를 그대로 쓰고 있어서 같은 순서의 다른 독립 Canvas에 가려 안 보일 수 있는 구조였다(Unity의 Screen Space Overlay는 같은 sortingOrder일 때 어느 게 위로 그려질지 보장이 약함). `EventModalUI` 자신에게 `overrideSorting=true, sortingOrder=1000`인 전용 Canvas를 붙여서 항상 최상단에 뜨도록 고쳤다 — 모달이 "게임이 정지된 상태"(4번 "이벤트 자동 일시정지" 확정 사항)로 기능하려면 다른 UI에 가려지면 안 되므로 중요한 수정이다.
+> ⚠ **디버깅 중 주의**: `UnityEditor.EditorApplication.QueuePlayerLoopUpdate()`를 Play 모드에서 직접 호출해봤다가 "PlayerLoop internal function has been called recursively" 엔진 레벨 에러가 발생했다 — Play를 재시작해서 해결(코드 문제 아님, 디버깅 시도의 부작용). **이 API를 Play 모드 중 수동 호출하지 말 것.**
+> 이번 검증에서 스크린샷 도구가 또 한 번 Overlay 캔버스를 못 잡는 현상이 있었다(이 문서 앞쪽에 이미 기록된 것과 같은 현상) — `GetComponentsInChildren<Text>`로 직접 상태를 읽어 실제로는 정상임을 재확인했다. **스크린샷에 UI가 안 보여도 바로 버그로 단정하지 말고, 먼저 컴포넌트 상태를 코드로 직접 확인할 것.**
+>
+> 수정: `Assets/Scripts/UI/EventModalUI.cs`(전용 Canvas+sortingOrder 추가).
+> 프로젝트 설정 변경: `ProjectSettings/ProjectSettings.asset`의 `runInBackground` → true.
 
 ---
 

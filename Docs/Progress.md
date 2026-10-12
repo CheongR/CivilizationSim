@@ -1,6 +1,6 @@
 # 진행사항 체크리스트
 
-> 마지막 갱신: 2026-10-13 (M1 진행 순서 0~6번 완료 + UI 테마 적용 + A* 경로 탐색 — 광맥 버그 수정, SimulationHud 확인, 이벤트 로그, 성향+권위, 생계 구분+잉여→권위, 식량 부패, 도구 3단계, 이벤트 발생기, placeholder 스프라이트 교체. **SimulationClock 컴포넌트 누락 버그 발견·수정**)
+> 마지막 갱신: 2026-10-13 (M1 진행 순서 0~6번 완료 + UI 테마 적용 + A* 경로 탐색 + Play 직접 확인 — 광맥 버그 수정, SimulationHud 확인, 이벤트 로그, 성향+권위, 생계 구분+잉여→권위, 식량 부패, 도구 3단계, 이벤트 발생기, placeholder 스프라이트 교체. **SimulationClock 컴포넌트 누락·`runInBackground` 꺼짐·EventModalUI 레이어 순서, 3건 버그 발견·수정**)
 > 기준: `CLAUDE.md` 4번 "구현 범위"(필수 1~28) + 9번 마일스톤. 시스템 상세는 `Docs/Design/StateTransitionPlan.md`.
 > 상세 경위는 `CLAUDE.md` 8번 "현재 진행 상황"과 `Docs/DevLog.md` 참고.
 

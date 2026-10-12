@@ -113,6 +113,16 @@ namespace CivilizationSim.UI
 
         private void BuildUi()
         {
+            // 선택형 이벤트 모달은 다른 모든 UI(건설 메뉴 등 자체 Canvas를 따로 만드는 패널 포함)보다
+            // 항상 위에 떠야 한다 — sortingOrder를 높게 주는 전용 Canvas를 이 오브젝트에 직접 붙인다.
+            // (2026-10-13: 처음엔 부모 Canvas를 그대로 썼는데, 같은 sortingOrder를 쓰는 다른 패널의
+            // 독립 Canvas에 가려 안 보이는 문제를 Play로 확인해서 고침.)
+            Canvas modalCanvas = GetOrAddComponent<Canvas>();
+            modalCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            modalCanvas.overrideSorting = true;
+            modalCanvas.sortingOrder = 1000;
+            GetOrAddComponent<GraphicRaycaster>();
+
             panelRoot = new GameObject("Panel", typeof(RectTransform));
             panelRoot.transform.SetParent(transform, false);
 
@@ -163,6 +173,12 @@ namespace CivilizationSim.UI
             layoutElement.preferredWidth = 388f;
 
             return text;
+        }
+
+        private T GetOrAddComponent<T>() where T : Component
+        {
+            T component = GetComponent<T>();
+            return component != null ? component : gameObject.AddComponent<T>();
         }
     }
 }
