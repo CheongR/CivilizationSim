@@ -27,6 +27,9 @@ namespace CivilizationSim.Society
         // 해금 조건은 TribeManager.TickTribeNeeds가 판정한다(지금은 식량 부족을 임시 트리거로
         // 쓴다 — 진짜 이벤트 선택지는 이벤트 발생기(필수 16)가 생기면 그쪽으로 옮길 ⚠ 임시).
         public bool FarmingUnlocked;
+
+        /// <summary>"야생 곡물 발견" 이벤트를 이미 한 번 띄웠는지 — 수락/거절과 무관하게 다시 안 띄운다.</summary>
+        public bool FarmingDiscoveryOffered;
         public int Satisfaction;
         public int Control;
         public int FederationId;
@@ -74,6 +77,7 @@ namespace CivilizationSim.Society
             StoredOre = 0;
             StoredGrain = 0;
             FarmingUnlocked = false;
+            FarmingDiscoveryOffered = false;
             ToolTier = ToolTier.Stone;
             Satisfaction = 50;
             Control = 60;

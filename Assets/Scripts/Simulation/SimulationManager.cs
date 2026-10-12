@@ -17,6 +17,7 @@ namespace CivilizationSim.Simulation
         [SerializeField] private FederationManager federationManager;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private ToolProgressionSystem toolProgressionSystem;
+        [SerializeField] private EventQueueManager eventQueueManager;
 
         [Header("Prototype Start")]
         [SerializeField, Min(0)] private int startingHumans = 5;
@@ -57,7 +58,7 @@ namespace CivilizationSim.Simulation
 
             if (tribeManager != null)
             {
-                tribeManager.FarmingDiscovered += HandleFarmingDiscovered;
+                tribeManager.FoodShortageDetected += HandleFoodShortageDetected;
             }
 
             if (toolProgressionSystem != null)
@@ -75,7 +76,7 @@ namespace CivilizationSim.Simulation
 
             if (tribeManager != null)
             {
-                tribeManager.FarmingDiscovered -= HandleFarmingDiscovered;
+                tribeManager.FoodShortageDetected -= HandleFoodShortageDetected;
             }
 
             if (toolProgressionSystem != null)
@@ -84,10 +85,36 @@ namespace CivilizationSim.Simulation
             }
         }
 
-        private void HandleFarmingDiscovered(Tribe tribe)
+        /// <summary>
+        /// 필수 16 "이벤트 발생기"의 첫 실제 사례 — "야생 곡물 발견". 선택지 둘 다 결과를
+        /// 이벤트 로그에 Choice 필드로 남긴다(수락/거절 모두 "발견"은 했으므로 GrainDiscovered).
+        /// </summary>
+        private void HandleFoodShortageDetected(Tribe tribe)
         {
-            eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} discovered grain farming.",
-                tribeId: tribe.Id);
+            if (eventQueueManager == null)
+            {
+                return;
+            }
+
+            var choices = new List<CivilizationSim.Core.PendingEventChoice>
+            {
+                new CivilizationSim.Core.PendingEventChoice("농경을 시작한다", () =>
+                {
+                    tribe.FarmingUnlocked = true;
+                    eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} began farming grain.",
+                        tribeId: tribe.Id, choice: "accept");
+                }),
+                new CivilizationSim.Core.PendingEventChoice("수렵채집을 유지한다", () =>
+                {
+                    eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} chose to keep foraging instead of farming.",
+                        tribeId: tribe.Id, choice: "reject");
+                }),
+            };
+
+            eventQueueManager.Enqueue(new CivilizationSim.Core.PendingEvent(
+                "야생 곡물 발견",
+                $"{tribe.Name}의 식량 창고가 바닥났다. 사냥터 근처에서 야생 곡물이 자라는 것을 발견했다 — 땅을 갈아 곡물을 기르기 시작할 것인가?",
+                choices));
         }
 
         private void HandleToolTierAdvanced(Tribe tribe, ToolTier newTier)
@@ -134,6 +161,11 @@ namespace CivilizationSim.Simulation
             if (toolProgressionSystem == null)
             {
                 toolProgressionSystem = UnityEngine.Object.FindAnyObjectByType<ToolProgressionSystem>();
+            }
+
+            if (eventQueueManager == null)
+            {
+                eventQueueManager = UnityEngine.Object.FindAnyObjectByType<EventQueueManager>();
             }
 
             if (clock == null)

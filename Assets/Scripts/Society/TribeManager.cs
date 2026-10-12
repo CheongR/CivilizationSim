@@ -35,8 +35,9 @@ namespace CivilizationSim.Society
 
         public IReadOnlyList<Tribe> Tribes => tribes;
 
-        /// <summary>필수 20 "야생 곡물 발견"으로 농경이 해금된 순간 알림. SimulationManager가 구독해 이벤트 로그에 남긴다.</summary>
-        public event Action<Tribe> FarmingDiscovered;
+        /// <summary>필수 20 "야생 곡물 발견" 이벤트를 띄울 조건(식량 부족 최초 발생)을 만족한 순간 알림.
+        /// SimulationManager가 구독해 실제 선택형 이벤트를 큐에 넣는다.</summary>
+        public event Action<Tribe> FoodShortageDetected;
 
         /// <summary>
         /// 정착지 없이 부족만 먼저 만든다 (5번 "확정된 설계 결정": 부족 → 유닛 소속 → 정착지 건설).
@@ -162,14 +163,14 @@ namespace CivilizationSim.Society
                     tribe.Satisfaction = Mathf.Clamp(tribe.Satisfaction - 2, 0, 100);
                 }
 
-                // ⚠ 임시: "야생 곡물 발견" 이벤트의 진짜 트리거는 이벤트 발생기(필수 16)가 생기면
-                // 선택지가 있는 이벤트로 바뀔 것이다. 그 전까지는 식량 부족을 겪는 순간 자동으로
-                // 농경이 해금되는 것으로 대신한다 — "압박이 새로운 생계 수단을 찾게 만든다"는
-                // 설계 의도(5번)는 유지하되, 플레이어 선택은 아직 없다.
-                if (!tribe.FarmingUnlocked && hadShortage)
+                // "압박이 새로운 생계 수단을 찾게 만든다"(5번) — 식량 부족을 처음 겪으면
+                // "야생 곡물 발견" 선택형 이벤트를 띄울 자격이 생긴다. 실제로 큐에 넣고
+                // 선택지(수락/거절) 결과를 반영하는 건 SimulationManager가 한다 — TribeManager는
+                // "조건을 만족했다"는 사실만 한 번 알리고, 다시 안 알리게 플래그를 바로 세운다.
+                if (!tribe.FarmingUnlocked && !tribe.FarmingDiscoveryOffered && hadShortage)
                 {
-                    tribe.FarmingUnlocked = true;
-                    FarmingDiscovered?.Invoke(tribe);
+                    tribe.FarmingDiscoveryOffered = true;
+                    FoodShortageDetected?.Invoke(tribe);
                 }
 
                 if (tribe.Population > 8)

@@ -504,6 +504,18 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 > 신규: `Assets/Scripts/Society/ToolTier.cs`, `Assets/Scripts/Society/ToolProgressionConfig.cs`, `Assets/Scripts/Society/ToolProgressionSystem.cs`, `Assets/Config/ToolProgressionConfig.asset`.
 > 수정: `Tribe.cs`(ToolTier 필드+AdvanceToolTier), `SimulationEventType.cs`, `SimulationManager.cs`(구독+로그), `JobAssignmentSystem.cs`(작업 속도 보정), `SimulationHud.cs`(Tool 표시).
 > 씬 연결: `ToolProgressionSystem`→`SocietySystem`, `JobAssignmentSystem.toolProgressionConfig` 연결 완료.
+>
+> ✅ 4번 스펙 16항 "이벤트 발생기(선택지+모달+자동 일시정지)", Play(MCP) 확인 (2026-10-13, 같은 세션 이어서, M1 진행 순서 6번):
+> `EventQueueManager`(신규, `SimulationManager` GameObject에 연결)가 큐+자동 일시정지를 맡고, `EventModalUI`(신규, `Canvas/EventModalPanel`)가 `CurrentEvent`를 읽어 제목/설명/선택지 버튼을 코드로 그린다(WorkPriorityUI/UnitInfoUI와 같은 패턴). `Docs/Design/UIControls.md` 4번 확정 사항(자동 일시정지, 선택 후 직전 상태 복귀, 동시 발생 시 큐잉)을 그대로 구현했다.
+> **범위를 의도적으로 좁혔다**: `UIControls.md`가 요구하는 F1~F4 패널, Esc 스택 매니저, Input Action Asset(Global/Camera/World/Build/Modal) 마이그레이션은 하지 않았다 — 이 프로젝트에는 아직 Space/1~3 같은 시간 제어 키 자체가 구현돼 있지 않아서(검색 결과 전무) "모달 중 키 충돌"이 생길 상황 자체가 없다. 문서가 제시한 두 방법("가장 단순한 방법" vs "확장성 있는 목표 구조") 중 전자를 택했다 — 사용자가 자리를 비운 사이 진행하면서 큰 아키텍처 결정(Input System 전면 마이그레이션)은 보류하고 돌아오면 확인받기로 함.
+> 첫 실제 이벤트로 "야생 곡물 발견"을 연결했다 — `TribeManager`가 "조건 감지"(`FoodShortageDetected`, `Tribe.FarmingDiscoveryOffered`로 한 번만 발동)만 알리고, `SimulationManager`가 실제 선택지(수락/거절) 두 개짜리 `PendingEvent`를 만들어 큐에 넣는다. 수락하면 `Tribe.FarmingUnlocked=true`, 거절하면 아무 효과 없음 — 결과와 무관하게 둘 다 `SimulationEventType.GrainDiscovered`로 기록하되 `Choice` 필드("accept"/"reject")로 구분했다(이번 세션 1번 항목에서 만든 구조화 이벤트 로그의 `Choice` 필드 첫 실사용).
+> Unity MCP `execute_code`로: 식량 고갈 → 모달 큐잉+자동 정지 확인 → 같은 조건 재발생해도 중복 큐잉 안 됨(가드) 확인 → 선택 시 효과 반영+클록 자동 재개+이벤트 로그 Choice 필드 확인 → `EventModalUI`의 실제 Text/Button 컴포넌트를 리플렉션으로 읽어 제목·선택지 라벨이 올바르게 렌더링됨을 확인.
+>
+> ⚠️ **중요한 버그 발견 및 수정 (같은 세션)**: 이 작업을 Play로 검증하다가 `SimulationClock` GameObject에 **실제 `SimulationClock` 컴포넌트가 붙어있지 않다**는 것을 발견했다 — `FindAnyObjectByType<SimulationClock>()`이 null을 반환했다. 이 때문에 `SimulationClock.DayAdvanced` 이벤트가 전혀 발생하지 않아서, 이번 세션에 만든 Tick 기반 시스템 전부(`TribeManager.TickTribeNeeds`, `FoodDecaySystem`, `FarmProductionSystem`, `WildFoodRegenSystem`, `ToolProgressionSystem`)가 **실제 플레이에서는 게임 시작 이후 단 한 번도 자동으로 동작한 적이 없었다** — 지금까지의 모든 Play 검증이 `execute_code`로 해당 시스템의 private 메서드를 리플렉션으로 직접 호출하는 방식이었기 때문에 이 문제를 가리고 있었다. 컴포넌트를 다시 붙여서 수정했고, Play 후 실시간으로 5초 만에 Day가 1→2로(이후 지켜보니 계속 정상 진행) 넘어가는 것으로 확인했다. **원인(언제·어떻게 컴포넌트가 빠졌는지)은 못 찾았다** — 이번 세션 중 `SimulationClock` GameObject를 직접 건드린 적이 없어서, 이전 세션에서 생긴 문제로 추정된다. 다음 세션 시작 시 Play로 HUD의 Day 숫자가 실제로 올라가는지 한 번 더 눈으로 확인할 것.
+>
+> 신규: `Assets/Scripts/Core/PendingEvent.cs`, `Assets/Scripts/Simulation/EventQueueManager.cs`, `Assets/Scripts/UI/EventModalUI.cs`.
+> 수정: `Assets/Scripts/Society/TribeManager.cs`(`FarmingDiscovered`→`FoodShortageDetected`로 역할 축소, `Tribe.FarmingDiscoveryOffered` 가드), `Assets/Scripts/Society/Tribe.cs`(가드 필드), `Assets/Scripts/Simulation/SimulationManager.cs`(이벤트 구독+큐잉).
+> 씬 연결: `EventQueueManager`→`SimulationManager`, `EventModalUI`→`Canvas/EventModalPanel`(신규), **`SimulationClock` 컴포넌트 복구**→`SimulationClock` GameObject.
 
 ---
 
