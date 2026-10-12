@@ -89,6 +89,10 @@ public class SimulationHud : MonoBehaviour
                 .Append(" | Wood ").Append(tribe.StoredWood)
                 .Append(" | Sat ").Append(tribe.Satisfaction)
                 .Append(" | Ctrl ").Append(tribe.Control)
+                .Append(" | Mil ").Append(tribe.Militancy)
+                .Append(" | Coh ").Append(tribe.Cohesion)
+                .Append(" | Trad ").Append(tribe.Tradition)
+                .Append(" | Auth ").Append(tribe.Authority)
                 .AppendLine();
         }
 

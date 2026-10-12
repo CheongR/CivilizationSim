@@ -22,6 +22,19 @@ namespace CivilizationSim.Society
         public int Control;
         public int FederationId;
 
+        // 5번 "성향 시스템" — 각 0~100. 자동으로 움직이지 않는다(인구/만족도처럼 Tick마다
+        // 변하는 수치가 아니라 "플레이어의 선택"으로만 바뀐다 — 아직 정복/회유/이벤트 선택지
+        // 시스템이 없어서 지금은 Change* 메서드를 부르는 곳이 없다. 사회 체제 선택 화면(M1
+        // 종료 지점)이 이 세 값을 조건으로 체제를 해금한다.
+        public int Militancy;  // 무력
+        public int Cohesion;   // 결속
+        public int Tradition;  // 전통
+
+        // 5번 "권위(Authority)" — 0 이상 누적되는 자원. StoredFood/StoredWood와 같은 방식으로
+        // 다루되 상한은 두지 않는다(얼마나 쌓일지 미확정, 6번). Tick마다의 자동 획득은
+        // TribeManager.TickTribeNeeds가 TraitsAuthorityConfig를 참고해 처리한다.
+        public int Authority;
+
         // Dictionary는 Unity가 Inspector/씬에 직렬화할 수 없는 타입이다(UAC1009 경고).
         // Tribe는 어디서도 [SerializeField]로 안 쓰고 항상 런타임에 코드로만 다루므로
         // 실제로는 문제 없지만, [NonSerialized]로 "이 필드는 Unity 직렬화 대상이 아니다"를
@@ -53,6 +66,10 @@ namespace CivilizationSim.Society
             Satisfaction = 50;
             Control = 60;
             FederationId = SimulationIds.None;
+            Militancy = 0;
+            Cohesion = 0;
+            Tradition = 0;
+            Authority = 0;
             Relations = new Dictionary<int, int>();
         }
 
@@ -133,6 +150,26 @@ namespace CivilizationSim.Society
         public void AddOre(int amount)
         {
             StoredOre = Mathf.Max(0, StoredOre + amount);
+        }
+
+        public void AddAuthority(int amount)
+        {
+            Authority = Mathf.Max(0, Authority + amount);
+        }
+
+        public void ChangeMilitancy(int delta)
+        {
+            Militancy = Mathf.Clamp(Militancy + delta, 0, 100);
+        }
+
+        public void ChangeCohesion(int delta)
+        {
+            Cohesion = Mathf.Clamp(Cohesion + delta, 0, 100);
+        }
+
+        public void ChangeTradition(int delta)
+        {
+            Tradition = Mathf.Clamp(Tradition + delta, 0, 100);
         }
 
         /// <summary>정착지 위치가 바뀔 때마다 호출된다. 플레이어가 직접 구역을 지정했으면 건드리지 않는다.</summary>

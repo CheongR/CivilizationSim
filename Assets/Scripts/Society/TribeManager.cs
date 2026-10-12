@@ -8,6 +8,12 @@ namespace CivilizationSim.Society
     public class TribeManager : MonoBehaviour
     {
         private readonly List<Tribe> tribes = new List<Tribe>();
+
+        // 권위 획득량은 Tick마다 소수점 단위로 쌓인다(예: 인구 5, 만족도 50%면 하루 0.25).
+        // Tribe.Authority는 int라 매번 버려지는 소수점을 여기서 부족별로 들고 있다가
+        // 1 이상이 되면 그만큼만 Tribe에 반영한다. Tribe 데이터 자체에는 이 bookkeeping을
+        // 넣지 않는다 — Tribe는 "현재 값"만 가지고, 쌓는 방식은 틱을 도는 이 매니저의 책임이다.
+        private readonly Dictionary<int, float> authorityAccumulators = new Dictionary<int, float>();
         private readonly string[] defaultNames =
         {
             "Blue Forest",
@@ -22,6 +28,9 @@ namespace CivilizationSim.Society
         [Header("배회 구역 (미확정 값 — 여기서 바꾸면 됨)")]
         [Tooltip("정착지가 생기거나 옮겨질 때 자동으로 잡히는 배회 구역의 반지름(타일). 플레이어가 직접 구역을 지정하면 이 값은 더 이상 쓰이지 않는다.")]
         [SerializeField, Min(1)] private int defaultWanderRadius = 10;
+
+        [Header("Config")]
+        [SerializeField] private TraitsAuthorityConfig traitsAuthorityConfig;
 
         public IReadOnlyList<Tribe> Tribes => tribes;
 
@@ -145,7 +154,31 @@ namespace CivilizationSim.Society
                 {
                     tribe.Control = Mathf.Clamp(tribe.Control - 1, 0, 100);
                 }
+
+                ApplyAuthorityGain(tribe);
             }
+        }
+
+        /// <summary>5번 "권위" 획득 경로 중 "인구와 만족도에 비례한 자동 축적" 부분만 처리한다.
+        /// 식량 잉여 경로는 3번(생계 구분) 작업에서 추가된다.</summary>
+        private void ApplyAuthorityGain(Tribe tribe)
+        {
+            if (traitsAuthorityConfig == null)
+            {
+                return;
+            }
+
+            float gain = traitsAuthorityConfig.AuthorityGainPerPopulationPerDay * tribe.Population * (tribe.Satisfaction / 100f);
+            float accumulated = authorityAccumulators.TryGetValue(tribe.Id, out float existing) ? existing + gain : gain;
+            int wholeGain = Mathf.FloorToInt(accumulated);
+
+            if (wholeGain > 0)
+            {
+                tribe.AddAuthority(wholeGain);
+                accumulated -= wholeGain;
+            }
+
+            authorityAccumulators[tribe.Id] = accumulated;
         }
 
         private void InitializeRelationsForNewTribe(Tribe newTribe)

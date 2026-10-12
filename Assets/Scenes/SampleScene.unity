@@ -569,6 +569,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.TribeManager
   defaultWanderRadius: 10
+  traitsAuthorityConfig: {fileID: 11400000, guid: 2f0c3ed833a1fc6489f58d41b0a141cb, type: 2}
 --- !u!4 &419929615
 Transform:
   m_ObjectHideFlags: 0

@@ -300,3 +300,21 @@ Unity MCP `execute_code`(에디터 내 임시 C# 실행)로 `WorldGenerator`의 
 
 **배운 점:**
 Unity MCP가 연결된 뒤로는 "Play로 확인"이 사용자의 육안 확인에만 의존하지 않아도 된다 — `execute_code`로 시뮬레이션 상태를 직접 질의해 숫자로 검증하는 게 가능해졌다. `CLAUDE.md` 0번의 "Editor GUI는 조작할 수 없다"는 전제가 더 이상 유효하지 않으므로, 다음 세션에서 이 문서의 관련 서술(0번, 7번 "씬 배선 규칙")을 갱신할 필요가 있다.
+
+## 2026-10-13 — 성향 3축 + 권위 데이터 + HUD 상시 표시 (M1 진행 순서 2번)
+
+**한 일:**
+`Tribe`에 성향 3축(`Militancy`/`Cohesion`/`Tradition`, 각 0~100, `Change*` 메서드로 클램프 변경)과 권위(`Authority`, 0 이상 누적, `AddAuthority`)를 추가했다. 권위는 `TribeManager.TickTribeNeeds`가 하루마다 `TraitsAuthorityConfig.AuthorityGainPerPopulationPerDay × 인구 × (만족도/100)`만큼 자동 축적한다(5번 "획득" 경로 중 인구·만족도 비례분만 — 식량 잉여 경로는 다음 작업인 생계 구분에서 추가). `SimulationHud`의 부족별 줄에 네 수치를 추가해 상시 표시했다.
+
+**왜 이렇게 했는가:**
+성향 3축은 CLAUDE.md 9번이 "절대 자르지 않는다"고 못박은 핵심이라 M1 진행 순서에서 이벤트 로그 바로 다음으로 배치돼 있었다. 신앙 1종(필수 14의 나머지 절반)은 이번에 같이 하지 않았다 — "특정 사건이나 지형을 계기로 탄생"한다는 설계(5번)가 이벤트 발생기(필수 16)에 의존하는데 그 시스템이 아직 없어서, 데이터만 미리 만들어봤자 탄생 조건을 검증할 방법이 없다. `Progress.md`에 `[~]` 부분 완료로 표시했다.
+
+성향 변경 메서드(`ChangeMilitancy` 등)를 부르는 호출부가 지금 하나도 없다는 점이 10번 규칙("범위를 넘는 선반영 금지")에 걸릴지 고민했다. 하지만 필드 자체(무력/결속/전통 수치)는 명시적으로 요구된 기능이고, 값을 안전하게 바꾸는 clamp 메서드는 `AddFood`/`AddWood`와 같은 기존 패턴을 그대로 따른 것뿐이라 "미리 만든 인프라"가 아니라 "데이터 모델의 일부"로 판단했다 — 실제로 호출하는 정복/회유/이벤트 선택지 시스템은 여전히 범위 밖(M1 뒷부분)으로 남겨뒀다.
+
+권위의 소수점 누적분을 `Tribe` 데이터 자체에 두지 않고 `TribeManager`가 부족 ID별로 `Dictionary<int,float>`에 따로 들고 있게 한 것도 비슷한 판단이다 — `Tribe`는 "현재 값"만 가지는 순수 데이터로 남기고, "어떻게 쌓이는가"라는 틱 처리 방식의 디테일은 그걸 담당하는 매니저(시스템)의 책임으로 분리했다.
+
+**구현 방식 / 사용 기술:**
+7번 "Config ScriptableObject" 패턴을 두 번째로 적용 — `TraitsAuthorityConfig`(필드: `authorityGainPerPopulationPerDay`). 검증은 Unity MCP `execute_code`로 Play 모드에서 `TribeManager.TickTribeNeeds()`를 20회 직접 호출해 권위가 0→4로 쌓이는 것, `Tribe.ChangeMilitancy`/`ChangeCohesion`을 극단값으로 호출해 0/100 경계에서 클램프되는 것을 확인했다. HUD 표시는 `FindAnyObjectByType<SimulationHud>` + `GetComponentsInChildren<Text>(true)`로 실제 렌더링된 텍스트를 직접 읽어 확인했다(스크린샷 도구가 이 세션에서 Screen Space Overlay 캔버스를 포함하지 않아 육안 대신 이 방법으로 대체).
+
+**막힌 점 / 해결:**
+`manage_camera(screenshot)`로 HUD를 육안으로 보려 했으나 이번 세션에서는 어떤 파라미터 조합으로도 Overlay 캔버스가 스크린샷에 나오지 않았다(이전 세션에서는 같은 호출로 정상적으로 나왔었다 — 원인 미확인). `GetComponentsInChildren<Text>`로 실제 UI 오브젝트의 `.text` 값을 직접 읽는 방식으로 우회해 검증을 완료했다 — 스크린샷보다 오히려 더 확실한 증거(렌더링 여부가 아니라 데이터 바인딩 자체를 확인)였다.

@@ -461,6 +461,16 @@ M1 안에서의 실제 진행 순서는 `Docs/Progress.md` "M1 진행 순서"를
 > 신규: `Assets/Scripts/Core/SimulationEventType.cs`, `Assets/Scripts/Core/SimulationEventLogConfig.cs`, `Assets/Config/SimulationEventLogConfig.asset`.
 > 수정: `Assets/Scripts/Core/SimulationEvent.cs`, `Assets/Scripts/Core/SimulationEventLog.cs`, `Assets/Scripts/Simulation/SimulationManager.cs`, `Assets/Scripts/World/WorldGenerator.cs`(오어 기본값 2곳).
 > 자세한 판단 근거는 `Docs/DevLog.md` 2026-10-13 항목 참고.
+>
+> ✅ 4번 스펙 14·15항 "성향 3축 + 권위" 데이터 + HUD 상시 표시, Play(MCP) 확인 (2026-10-13, 같은 세션 이어서):
+> `Tribe`에 `Militancy`/`Cohesion`/`Tradition`(각 0~100, `Change*` 메서드로 클램프 변경)과 `Authority`(0 이상 누적, `AddAuthority`)를 추가했다. 아직 정복/회유/이벤트 선택지 시스템이 없어서 `Change*`를 부르는 곳이 없고, 플레이 중에는 항상 0으로 시작해 그대로다 — `execute_code`로 직접 호출해 클램프(0/100 경계) 동작만 검증했다(Mil 0→30→1000호출 결과 100, Coh 0→-50 결과 0).
+> 권위는 `TribeManager.TickTribeNeeds`가 하루마다 `TraitsAuthorityConfig.AuthorityGainPerPopulationPerDay × 인구 × (만족도/100)`만큼 축적한다(5번 "획득" 경로 중 인구·만족도 비례분만 — 식량 잉여 경로는 3번 생계 구분 작업에서 추가 예정). 값이 매 틱 1 미만(소수점)이라 `Tribe` 데이터 자체에는 안 두고 `TribeManager`가 부족별로 들고 있는 `Dictionary<int,float>` 누적기에서 1 이상 모이면 정수로 반영한다. `execute_code`로 `TickTribeNeeds()`를 20회 직접 호출해 권위가 0→4로 쌓이는 것을 확인했다.
+> `SimulationHud`의 부족별 줄에 `Mil/Coh/Trad/Auth`를 추가했다 — Play 중 `FindAnyObjectByType`+`GetComponentsInChildren<Text>`로 실제 렌더링된 텍스트(`"Mil 100 | Coh 0 | Trad 0 | Auth 4"`)를 직접 읽어 확인했다(스크린샷 도구가 이 세션에서는 Screen Space Overlay 캔버스를 못 잡아서 육안 대신 이 방법으로 검증).
+> 첫 Config SO 패턴을 두 번째로 적용 — `TraitsAuthorityConfig`(필드: `authorityGainPerPopulationPerDay`), 인스턴스 `Assets/Config/TraitsAuthorityConfig.asset`, `TribeManager.traitsAuthorityConfig`에 연결.
+> 신앙 1종(필수 14의 나머지 절반)은 "특정 사건이나 지형을 계기로 탄생"하는데 그 계기가 이벤트 발생기(필수 16)이므로 범위에서 뺐다 — `Progress.md`에 `[~]` 부분 완료로 표시.
+>
+> 신규: `Assets/Scripts/Society/TraitsAuthorityConfig.cs`, `Assets/Config/TraitsAuthorityConfig.asset`.
+> 수정: `Assets/Scripts/Society/Tribe.cs`(필드+메서드 추가), `Assets/Scripts/Society/TribeManager.cs`(Config 필드, 권위 누적 로직), `Assets/Scripts/UI/SimulationHud.cs`(부족별 줄에 4개 수치 추가).
 
 ---
 
