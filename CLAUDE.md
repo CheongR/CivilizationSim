@@ -665,6 +665,10 @@ M1 내부 권장 순서(v2 11장): 신탁·해석 → 생계 구분·잉여→�
 > **Play로 고친 밸런스**(코드 기본값과 에셋 값 둘 다 수정 — 에셋 저장값 함정): 채집 기준점을 사람 위치→정착지(사람들이 20칸까지 퍼져 굶주림이 성립하지 않았음), 성소 시야 6→9, 배회 반경 10→7, 굶주림 반경 12, 사냥 기본 점수 2→3.5(사슴이 눈앞에 있어도 나무 베기에 밀림), 꿈 지속 1→3일(5초는 너무 짧음), 믿는 자당 신력 2→5. ⚠ 시련 기한은 결정한 "5일"이 아니라 **40일**(하루=5초라 5일=25초 — 플레이 불가, 사용자 확인 필요).
 > ⚠ **중요 교훈**: Unity 컴파일 에러(`Duplicate 'Tooltip' attribute`)가 **MCP `read_console`에 전혀 안 나왔다** — Play 진입이 조용히 실패해서 `Logs/Editor.log`를 grep해서야 찾았다. 컴파일 후 새 코드가 안 보이거나 Play가 안 들어가면 `Logs/Editor.log`에서 `error CS`부터 확인할 것. 또 Bash 히어독 안의 한글이 깨지는 경우가 있어 한글이 든 파일 편집은 Edit 도구나 스크래치 파일 스크립트로 할 것.
 > ⚠ 남은 일(다음 세션): `Docs/Progress.md` "임시 저장 시점 남은 일" 참고 — 사슴 거리 19~25, 이끈 사냥 로그의 Intervention 필드, 사람이 직접 Play로 입력·UI 확인, DevLog/TechNotes 상세.
+>
+> ✅ **M0 임시 저장분 마무리 (2026-10-20, ⚠ Unity MCP 미연결 세션 — Play 미확인, `dotnet build`로 컴파일만 확인)**:
+> 사슴 무리 거리 16~22 → 19~25(`M0ScenarioConfig.cs` 기본값 + `Assets/Config/M0ScenarioConfig.asset`). `AwarenessSystem.HandleHuntSucceeded`가 `Hunt` 이벤트에 `Intervention`(빙의로 이끈 사냥 = `Possession`+잡힌 동물 id, 용기의 꿈 사냥꾼 = `Dream`+사냥꾼 id)을 기록. 문서: `TechNotes.md` 2.8~2.11, `UIControls.md` 4.5 "M0 임시 UI", `DevLog.md` 2026-10-20.
+> ⚠ 남은 일: **사람이 직접 Play**(실제 마우스·키보드로 빙의·꿈, 화면 UI 배치, 사슴 거리 변경 후 자연 사냥이 사라졌는지) → M0 검증 플레이.
 
 ---
 

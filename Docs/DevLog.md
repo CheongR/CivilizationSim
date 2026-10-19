@@ -543,3 +543,17 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 
 **배운 점:**
 컴파일 후 새 코드가 안 보이거나 Play가 안 들어가면 `Logs/Editor.log`부터 본다. Bash 히어독 안의 한글은 깨질 수 있다 — 한글 편집은 Edit 도구나 스크래치 파일 스크립트로.
+
+## 2026-10-20 — M0 임시 저장 후 마무리 (사슴 거리, 사냥 로그 개입 필드, 문서)
+
+**한 일:**
+- 사슴 무리 거리 16~22 → 19~25 (`M0ScenarioConfig` 코드 기본값 + `Assets/Config/M0ScenarioConfig.asset` 둘 다).
+- `AwarenessSystem.HandleHuntSucceeded`: 사냥(`Hunt`) 이벤트 로그에 `Intervention`/`InterventionTargetId`를 기록 — 빙의로 이끈 사냥이면 `Possession`(잡힌 동물 id), 용기의 꿈을 꾼 사냥꾼이면 `Dream`(사냥꾼 id), 둘 다면 빙의 우선.
+- `TechNotes.md` 2.8~2.11(행동 점수, 믿음 기반 시야, 빙의, 알아차림·시련), `UIControls.md` 4.5 "M0 임시 UI".
+
+**왜 이렇게 했는가:**
+- 사슴 거리: 2026-10-19 Play에서 신의 개입 없이 3일차에 자연 사냥이 한 번 나왔다. 그러면 "신이 이끌어야 사냥할 수 있다"는 M0 굶주림 구조가 약해진다. 사냥꾼 감지 반경(7) + 배회 반경(7)보다 확실히 멀게.
+- 개입 필드: 지금까지는 "이끈 사냥"이 `StrangeExperience` 이벤트에만 남아 사냥 사건 자체에는 신의 흔적이 없었다. 연대기(M4)는 사건 단위로 읽으므로 사건에 개입을 붙여야 "신이 사슴을 보내 굶주림을 끝냈다"를 쓸 수 있다.
+
+**막힌 점 / 해결:**
+- 이번 세션은 Unity MCP가 연결되지 않아 Play 확인을 못 했다. 컴파일은 `dotnet build Assembly-CSharp.csproj`로 확인(오류 0) — Unity 없이 컴파일만 검증하는 대안.

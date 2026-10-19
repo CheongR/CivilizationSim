@@ -20,8 +20,8 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0)] private int deerHerdCount = 2;
         [SerializeField, Min(1)] private int deerPerHerd = 4;
         [Tooltip("시작 지점에서 사슴 무리까지의 거리 범위. 사냥꾼 감지 반경(BehaviorConfig, 기본 7)보다 멀어야 '신이 이끌어야' 한다.")]
-        [SerializeField, Min(1)] private int deerMinDistance = 16;
-        [SerializeField, Min(1)] private int deerMaxDistance = 22;
+        [SerializeField, Min(1)] private int deerMinDistance = 19;
+        [SerializeField, Min(1)] private int deerMaxDistance = 25;
 
         [Header("늑대")]
         [SerializeField, Min(0)] private int wolfCount = 2;

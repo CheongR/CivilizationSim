@@ -16,8 +16,8 @@ MonoBehaviour:
   foodKeepRatio: 0.12
   deerHerdCount: 2
   deerPerHerd: 4
-  deerMinDistance: 16
-  deerMaxDistance: 22
+  deerMinDistance: 19
+  deerMaxDistance: 25
   wolfCount: 2
   wolfMinDistance: 22
   wolfMaxDistance: 30

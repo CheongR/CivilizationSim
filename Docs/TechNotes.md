@@ -90,6 +90,37 @@
 - **관련 파일**: `Simulation/GodManager.cs`, `Simulation/GodConfig.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Core/DivineInterventionType.cs`, `Core/SimulationEvent.cs`
 - **DevLog**: 2026-10-19
 
+### 2.8 행동 점수 + 신의 가중치 (가벼운 Utility)
+- **설계 의도**: 신은 사람에게 명령하지 못한다(원칙 3). 개입은 "무엇을 할지"를 정하지 않고 각 선택지의 매력을 기울일 뿐이다 — 용기의 꿈을 꿔도 사냥감이 없으면 사냥하지 않는다.
+- **구현 방식**: `JobAssignmentSystem`이 유휴인 사람마다 작업 종류별 점수 = 기본 점수(`WorkPriorityManager` 우선순위 1→3, 2→2, 3→1, 사냥은 `HuntBaseScore`) + 굶주림 보정 + 꿈 가중치(`GetScoreModifier`)를 매기고 높은 순으로 시도한다. 꿈은 점수뿐 아니라 탐색 반경도 바꾼다(용기 +, 두려움 −). 채집 기준점은 정착지라서 사람들이 마을 밖으로 흘러가지 않는다 — 멀리 나가는 건 꿈이 할 일.
+- **사용 기술**: 점수 정렬(안정 정렬로 동점은 원래 순서 유지), ScriptableObject `BehaviorConfig`
+- **트레이드오프**: 행동 트리·GOAP 대신 점수 합산만 쓴다. 작업 종류가 적은 M0~M1에는 충분하고, 신의 가중치를 "점수 하나 더하기"로 표현할 수 있어 해석 계층을 붙이기 쉽다. 작업이 늘면 고려 요소별 곡선(Response Curve)으로 확장.
+- **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Jobs/WorkPriorityManager.cs`, `Simulation/DreamSystem.cs`
+- **DevLog**: 2026-10-19, 2026-10-20
+
+### 2.9 믿음 기반 시야 (3단계 안개)
+- **설계 의도**: 신은 믿는 자를 통해서만 본다(원칙 4). 초반에 신의 눈은 신이 깃든 땅과 빙의한 동물뿐이고, 누군가 믿기 시작하면 세상이 넓어진다 — 시야 자체가 믿음의 보상이다.
+- **구현 방식**: 맵 크기 텍스처 한 장(픽셀 1 = 타일 1)을 `SpriteRenderer`로 덮고, `refreshInterval`마다 "지금 보임"을 "본 적 있음"으로 내린 뒤 시야 근원(성소·빙의 동물·믿는 자) 주변만 다시 찍어 `SetPixels32` 한 번으로 반영한다. 유닛·동물 뷰는 안개 위에 그려지지 않고 각 뷰 매니저가 `FogOfWar.IsVisible`로 숨긴다. `UnitSelector`도 안 보이는 사람은 고르지 못한다.
+- **사용 기술**: `Texture2D` + `Color32[]` 버퍼, Point 필터
+- **트레이드오프**: Tilemap 4만 칸 대신 텍스처 한 장이라 싸다. 지금은 모든 근원을 주기마다 다시 계산한다 — 7번 원칙("이동한 근원만 갱신")은 믿는 자가 늘어 비용이 보일 때 적용.
+- **관련 파일**: `World/FogOfWar.cs`, `Simulation/GodConfig.cs`(시야 반경), `Unit/HumanViewManager.cs`, `Unit/AnimalViewManager.cs`
+- **DevLog**: 2026-10-19
+
+### 2.10 빙의 — 동물 AI를 플레이어 입력으로 갈아끼우기
+- **설계 의도**: 유일한 직접 조작이자 즉시 결과가 보이는 개입. 사람에게는 이런 입력 경로를 만들지 않는다.
+- **구현 방식**: `Animal`은 `Human`과 같은 데이터/뷰 분리. `AnimalManager`가 배회·무리·도주 AI를 돌리다가 빙의 중인 동물만 AI 대신 WASD 입력으로 움직이고, 같은 무리는 빙의된 동물을 따라온다(사슴 무리를 사냥꾼 쪽으로 유도). `PossessionSystem`이 시작 비용·시간당 소모·종료 조건(시간·신력·우클릭/Esc·사냥당함)을 맡는다. "이 사냥이 신 덕분인가"는 빙의 기록(`WasPossessedWithin`)을 `AwarenessSystem`이 읽어 판단한다.
+- **사용 기술**: 직선 이동(동물은 A* 없음 — 막히면 다음 판단에 다른 목적지), `MapInteractionMode.Possess`, `CameraController` 추적
+- **관련 파일**: `Unit/Animal.cs`, `Unit/AnimalManager.cs`, `Unit/AnimalSpeciesConfig.cs`, `Simulation/PossessionSystem.cs`
+- **DevLog**: 2026-10-19
+
+### 2.11 결과 기반 알아차림 + 첫 시련
+- **설계 의도**: 믿음은 개입 횟수가 아니라 결과로 얻는다(원칙 13). 시련의 조건은 사람들이 스스로 하는 일이다(원칙 14).
+- **구현 방식**: `AwarenessSystem`이 작업 AI의 이벤트(`HuntSucceeded`, `ResourceHarvested`)와 꿈 이벤트를 구독해, 개입 직후 좋은 결과가 나오면 목격자·당사자의 `StrangeExperience`를 올린다. 임계값을 넘으면 첫 신도(믿음 부여 + 연출). 사냥 기록 자체에도 `Intervention`(빙의/꿈)을 남겨 연대기가 "신이 이끈 사냥"을 바로 읽을 수 있다. `TrialSystem`은 알아차림 사건으로 시련을 판정하고, 실패하면 형태를 바꿔 다시 제시한다.
+- **사용 기술**: C# 이벤트로 작업 AI와 해석 계층 분리, 구조화 이벤트 로그(`SimulationEvent.Intervention/InterventionTargetId`)
+- **트레이드오프**: "신 덕분" 판정은 지금 시간 창(`PossessionAttributionSeconds`) 기반의 단순 규칙이다. M1의 해석 테이블이 생기면 같은 결과도 사람·문화에 따라 다르게 해석되도록 확장한다.
+- **관련 파일**: `Simulation/AwarenessSystem.cs`, `Simulation/TrialSystem.cs`, `Simulation/GodConfig.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-10-19, 2026-10-20
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)
@@ -105,9 +136,7 @@
 
 v2(신의 시점, M0~) 추가 예정 주제:
 
-- 행동 점수 + 신의 가중치 — 직접 명령 없이 개입이 행동을 바꾸는 방법
-- 믿음 기반 시야 — 시야 근원(믿는 자·빙의 동물·성소)만 갱신하는 안개 계산
-- 빙의 — 동물 AI를 플레이어 입력으로 갈아끼우는 구조
+- ~~행동 점수 / 믿음 기반 시야 / 빙의~~ → 2.8~2.10에 기록 (2026-10-20)
 - 해석 테이블 — 상징 조합 → 의도 후보 → 가중치 선택 (어긋남을 "설명 가능하게")
 - 부족의 숙고 — 기본 결정 + 숙고 시간 + 개입에 의한 기울기, 지도자 권위로 관철 여부 판정
 - 시련 판정 — 구조화 이벤트 로그 위의 조건 검사

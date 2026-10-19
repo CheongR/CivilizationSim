@@ -91,18 +91,27 @@ namespace CivilizationSim.Simulation
             AnimalSpecies species = animalManager != null ? animalManager.GetSpecies(animal) : null;
             string animalName = species != null ? species.DisplayName : "짐승";
 
+            bool ledByGod = Config != null
+                && (animal.WasPossessedWithin(Config.PossessionAttributionSeconds)
+                    || (animalManager != null && animalManager.WasHerdPossessedWithin(animal.HerdId, Config.PossessionAttributionSeconds)));
+            bool courageDream = hunter.ActiveDream == DreamEmotion.Courage;
+
+            // 사냥 기록 자체에도 신의 개입을 남긴다 — 연대기가 "신이 이끈 사냥"을 사냥 사건에서 바로 읽을 수 있게.
+            DivineInterventionType intervention = ledByGod ? DivineInterventionType.Possession
+                : courageDream ? DivineInterventionType.Dream
+                : DivineInterventionType.None;
+            int interventionTargetId = ledByGod ? animal.Id : courageDream ? hunter.Id : SimulationIds.None;
+
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.Hunt,
                 $"{KoreanText.IGa(hunter.Name)} {KoreanText.EulReul(animalName)} 잡았다. 식량 +{meat}.",
                 tribeId: hunter.TribeId, humanId: hunter.Id,
+                intervention: intervention, interventionTargetId: interventionTargetId,
                 changes: new[] { new SimulationEventChange("Food", meat) }));
 
             if (Config == null)
             {
                 return;
             }
-
-            bool ledByGod = animal.WasPossessedWithin(Config.PossessionAttributionSeconds)
-                || (animalManager != null && animalManager.WasHerdPossessedWithin(animal.HerdId, Config.PossessionAttributionSeconds));
 
             if (ledByGod)
             {
@@ -111,7 +120,7 @@ namespace CivilizationSim.Simulation
                     AddExperience(witness, Config.ExperienceLedHunt, reason, DivineInterventionType.Possession, animal.Id));
             }
 
-            if (hunter.ActiveDream == DreamEmotion.Courage)
+            if (courageDream)
             {
                 AddExperience(hunter, Config.ExperienceDreamHunt, "꿈에서 본 그대로, 멀리 달려가 사냥에 성공했다",
                     DivineInterventionType.Dream, hunter.Id);
