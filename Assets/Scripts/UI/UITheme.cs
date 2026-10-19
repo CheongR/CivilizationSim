@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace CivilizationSim.UI
 {
     /// <summary>
-    /// 코드로 만드는 UI들(SimulationHud/WorkPriorityUI/UnitInfoUI/BuildMenuUI/MapModeToggleUI/
+    /// 코드로 만드는 UI들(SimulationHud/UnitInfoUI/
     /// EventModalUI)이 공유하는 색상 팔레트와 둥근 모서리 패널 스프라이트. 각 패널이 따로 노는
     /// 디버그 느낌(플랫 사각형, 제각각인 회색/검정) 대신 "청동기 부족 문명" 톤 하나로 통일해서
     /// 게임처럼 보이게 한다.

@@ -1,0 +1,49 @@
+using UnityEngine;
+
+namespace CivilizationSim.Simulation
+{
+    /// <summary>
+    /// M0 신 PoC 시작 상황 튜닝 수치 — 초반 위기 "굶주림"(M0 확정 사항 5번)과 동물 배치. 전부 임시값.
+    /// 목표: 시작 지점 주변엔 먹을 것이 적고, 사슴 무리는 사냥꾼이 스스로는 못 찾을 만큼 멀리 있다 —
+    /// 신이 새로 정찰하고 사슴에 깃들어 무리를 이끌어야 굶주림을 넘길 수 있게.
+    /// </summary>
+    [CreateAssetMenu(fileName = "M0ScenarioConfig", menuName = "CivilizationSim/Config/M0 Scenario")]
+    public class M0ScenarioConfig : ScriptableObject
+    {
+        [Header("굶주림")]
+        [Tooltip("시작 지점에서 이 반경 안의 야생 식량을 줄인다. 채집 탐색 반경(JobAssignmentSystem, 기본 8)보다 크고, 용기의 꿈을 받은 반경(8+6)보다는 작게 — 꿈을 꾼 사람만 굶주림 지대 밖 식량에 닿는다.")]
+        [SerializeField, Min(0)] private int foodDepletionRadius = 12;
+        [Tooltip("그 반경 안에서 식량이 남는 칸의 비율(나머지는 식량이 없고 재생도 안 된다).")]
+        [SerializeField, Range(0f, 1f)] private float foodKeepRatio = 0.12f;
+
+        [Header("사슴 무리 (사냥감)")]
+        [SerializeField, Min(0)] private int deerHerdCount = 2;
+        [SerializeField, Min(1)] private int deerPerHerd = 4;
+        [Tooltip("시작 지점에서 사슴 무리까지의 거리 범위. 사냥꾼 감지 반경(BehaviorConfig, 기본 7)보다 멀어야 '신이 이끌어야' 한다.")]
+        [SerializeField, Min(1)] private int deerMinDistance = 16;
+        [SerializeField, Min(1)] private int deerMaxDistance = 22;
+
+        [Header("늑대")]
+        [SerializeField, Min(0)] private int wolfCount = 2;
+        [SerializeField, Min(1)] private int wolfMinDistance = 22;
+        [SerializeField, Min(1)] private int wolfMaxDistance = 30;
+
+        [Header("새 (정찰용 — 시작 지점 가까이)")]
+        [SerializeField, Min(0)] private int birdCount = 2;
+        [SerializeField, Min(1)] private int birdMinDistance = 3;
+        [SerializeField, Min(1)] private int birdMaxDistance = 5;
+
+        public int FoodDepletionRadius => foodDepletionRadius;
+        public float FoodKeepRatio => foodKeepRatio;
+        public int DeerHerdCount => deerHerdCount;
+        public int DeerPerHerd => deerPerHerd;
+        public int DeerMinDistance => deerMinDistance;
+        public int DeerMaxDistance => deerMaxDistance;
+        public int WolfCount => wolfCount;
+        public int WolfMinDistance => wolfMinDistance;
+        public int WolfMaxDistance => wolfMaxDistance;
+        public int BirdCount => birdCount;
+        public int BirdMinDistance => birdMinDistance;
+        public int BirdMaxDistance => birdMaxDistance;
+    }
+}

@@ -17,10 +17,43 @@ namespace CivilizationSim.Unit
         public bool HasMoveTarget;
         public HumanState State;
 
+        /// <summary>연출 문장("다온은 이상한 꿈을 꾸었다")과 연대기에 쓰는 이름. HumanManager가 생성 시 붙인다.</summary>
+        public string Name;
+
+        /// <summary>
+        /// 신에 대한 믿음의 깊이(0~100). 0이면 믿지 않는 자. 믿음은 개입의 횟수가 아니라 결과로 오르내린다
+        /// (GameConcept.md 4.6). 사회적 속성은 부족 레벨에 두는 게 원칙(CLAUDE.md 7번)이지만, 시야·마음의 해상도·
+        /// 알아차림이 사람 단위로 결정되므로 믿음은 예외적으로 개인에 둔다.
+        /// </summary>
+        public int Belief;
+
+        /// <summary>
+        /// 아직 믿기 전의 "이상한 경험" 누적치. 개입 뒤 좋은 결과가 생길 때만 오르고(결과 기반 알아차림),
+        /// 임계값을 넘으면 첫 믿음이 생긴다. 판정 로직은 M0 "알아차림" 단계에서 붙는다.
+        /// </summary>
+        public int StrangeExperience;
+
+        /// <summary>오늘 밤 꿀 꿈(신이 보낸 직후). 다음날 아침 <see cref="ActiveDream"/>이 된다 — 꿈은 "다음날" 효과(4.3).</summary>
+        public DreamEmotion PendingDream;
+        /// <summary>지금 효과가 있는 꿈. <see cref="DreamDaysLeft"/>가 0이 되면 사라진다.</summary>
+        public DreamEmotion ActiveDream;
+        public int DreamDaysLeft;
+
         public bool IsAlive => Health > 0;
         public bool IsHungry => Hunger >= 60;
         public bool HasTribe => SimulationIds.IsAssigned(TribeId);
         public bool HasJob => SimulationIds.IsAssigned(CurrentJobId);
+        public bool IsBeliever => Belief > 0;
+
+        public void ChangeBelief(int delta)
+        {
+            Belief = Mathf.Clamp(Belief + delta, 0, 100);
+        }
+
+        public void AddStrangeExperience(int amount)
+        {
+            StrangeExperience = Mathf.Max(0, StrangeExperience + amount);
+        }
 
         public Human(int id, Vector2Int spawnPosition)
         {

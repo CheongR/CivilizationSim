@@ -40,11 +40,11 @@
 
 ### 2.1 Tick 기반 자율 작업 AI
 - **설계 의도**: 모든 유닛이 매 프레임 판단하지 않는다. 유닛이 100명으로 늘어나도 판단 비용이 프레임에 묶이지 않게 한다.
-- **구현 방식**: `JobAssignmentSystem`이 `tickInterval`마다 할 일 없는 유닛에게 Job을 배정. `JobManager`가 Job을 생성·예약(같은 자원에 두 명이 몰리지 않게)하고, 작업 우선순위 순서대로 작업 종류를 하나씩 시도해 가장 가까운 대상을 고른다. 우선순위가 꺼진 작업 종류는 Job 자체를 만들지 않는다. 플레이어 직접 명령은 이 규칙에 대한 예외 오버라이드(기존 Job 취소 → 명령 수행 → 자율 복귀).
+- **구현 방식**: `JobAssignmentSystem`이 `tickInterval`마다 할 일 없는 유닛에게 Job을 배정. `JobManager`가 Job을 생성·예약(같은 자원에 두 명이 몰리지 않게)하고, 작업 우선순위 순서대로 작업 종류를 하나씩 시도해 가장 가까운 대상을 고른다. 우선순위가 꺼진 작업 종류는 Job 자체를 만들지 않는다. (v1의 플레이어 직접 명령 오버라이드와 우선순위 편집 UI는 2026-10-19 v2로 삭제 — 지금 우선순위는 씬에 저장된 부족 기본값)
 - **사용 기술**: Tick 루프(MonoBehaviour `Update` + 누적 시간), 상태 머신(`HumanState`), Job 예약 방식
 - **트레이드오프**: Tick 주기는 미확정 — 값이 `tickInterval` 한 곳에만 있어 나중에 바꾸는 비용이 작게 만들어 뒀다.
-- **▶ v2 (2026-10-19, 미구현)**: 플레이어 직접 명령 오버라이드와 우선순위 편집은 제거 대상. v2는 "행동 점수(Utility) + 신의 일시적 가중치" 구조를 요구한다 — 기존 우선순위 순회에 가중치를 얹을지, Utility 점수로 바꿀지는 미결정 (`Docs/Progress.md` "결정이 필요한 것").
-- **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `Jobs/JobManager.cs`, `Jobs/WorkPriorityManager.cs`, `World/UnitCommandController.cs`
+- **▶ v2**: 다음 단계에서 "기본 점수 + 신의 가중치" 합산 후 정렬하는 가벼운 Utility로 바꾼다(2026-10-19 결정).
+- **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `Jobs/JobManager.cs`, `Jobs/WorkPriorityManager.cs`
 - **DevLog**: 2026-09-08, 2026-09-09("안 움직인다" = 버그가 아니라 밸런스 문제), 2026-09-11
 
 ### 2.2 데이터와 뷰 분리 (Human / HumanViewManager)
@@ -78,9 +78,17 @@
 
 ### 2.6 코드로 만드는 UI·아이콘
 - **설계 의도**: Editor에서 손으로 만든 UI 오브젝트를 드래그로 연결하는 방식이 실제 버그 두 건(패널 크기 오입력, 토글 중복 생성)을 낳았다. 연결 지점을 줄인다.
-- **구현 방식**: 빈 Panel 하나만 씬에 두고 버튼·텍스트는 코드가 생성(`WorkPriorityUI`, `UnitInfoUI`, `BuildMenuUI`). 자원·건물 아이콘도 이미지 파일 없이 16×16 텍스처를 코드로 그린다(아트는 로직 완성 후 교체).
+- **구현 방식**: 빈 Panel 하나만 씬에 두고 버튼·텍스트는 코드가 생성(`SimulationHud`, `UnitInfoUI`, `EventModalUI`). 자원·건물 아이콘도 이미지 파일 없이 16×16 텍스처를 코드로 그린다(아트는 로직 완성 후 교체).
 - **사용 기술**: uGUI 런타임 생성, `Texture2D` 픽셀 생성, 별도 Tilemap 레이어 오버레이
 - **관련 파일**: `UI/*.cs`, `World/ResourceOverlayManager.cs`, `Society/BuildingViewManager.cs`
+
+### 2.7 신력과 믿음 (v2 신의 시스템 기반)
+- **설계 의도**: 신은 부족을 조종하는 존재가 아니라 부족이 "섬기는 대상"이다. 신의 자원(신력)은 믿는 자에게서 나오고, 믿음은 개입의 횟수가 아니라 결과로 얻는다(`GameConcept.md` 4.2, 4.6).
+- **구현 방식**: `GodManager`가 플레이어 신의 신력을 들고 있다. 하루마다 믿는 자마다 `GodConfig.DivinePowerPerBelieverPerDay x 믿음/100`을 소수점 누적기에 모았다가 정수로 반영하고(상한 있음), 개입은 `TrySpend`로 비용을 낸다(모자라면 아무것도 깎지 않음). 부족은 `Tribe.WorshipTargetId`로 신을 가리킨다. 믿음(`Human.Belief` 0~100)과 알아차림 전 단계(`StrangeExperience`)는 개인 값이다.
+- **사용 기술**: ScriptableObject Config, `SimulationClock.DayAdvanced` 구독, 소수점 누적기(`TribeManager` 권위와 같은 방식)
+- **트레이드오프**: 믿음을 개인에 둔 것은 "사회적 속성은 부족 레벨" 원칙의 예외다. 알아차림·시야·마음의 해상도가 사람 단위라서 그렇게 했고, LOD 이후에는 정착지 신앙률로 내려간다. 신을 `Tribe`로 만들지 않아서 다른 신이 생겨도 id만 늘리면 된다.
+- **관련 파일**: `Simulation/GodManager.cs`, `Simulation/GodConfig.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Core/DivineInterventionType.cs`, `Core/SimulationEvent.cs`
+- **DevLog**: 2026-10-19
 
 ---
 

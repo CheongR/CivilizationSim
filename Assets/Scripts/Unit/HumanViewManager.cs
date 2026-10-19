@@ -11,12 +11,16 @@ namespace CivilizationSim.Unit
     /// (Human 데이터 자체는 건드리지 않는다 — 뷰 전용)
     ///
     /// UnitSelector가 들고 있는 선택 상태를 읽어서 선택된 유닛의 색을 바꿔 강조한다.
+    /// v2: 안개(FogOfWar)로 지금 보이지 않는 사람은 그리지 않는다 — 신은 믿는 자를 통해서만 본다.
+    /// 믿는 자는 머리 위에 작은 빛을 띄워 구분한다(임시 연출).
     /// </summary>
     public class HumanViewManager : MonoBehaviour
     {
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private HumanMovementSystem movementSystem;
         [SerializeField] private UnitSelector unitSelector;
+        [SerializeField] private FogOfWar fogOfWar;
+        [SerializeField] private Color believerColor = new Color(1f, 0.95f, 0.7f);
         [SerializeField] private Sprite humanSprite;
         [SerializeField] private string sortingLayerName = "Default";
         [SerializeField] private int sortingOrder = 1;
@@ -41,6 +45,11 @@ namespace CivilizationSim.Unit
             {
                 unitSelector = FindAnyObjectByType<UnitSelector>();
             }
+
+            if (fogOfWar == null)
+            {
+                fogOfWar = FindAnyObjectByType<FogOfWar>();
+            }
         }
 
         private void LateUpdate()
@@ -60,15 +69,18 @@ namespace CivilizationSim.Unit
             for (int i = 0; i < humans.Count; i++)
             {
                 Human human = humans[i];
+                SpriteRenderer view = GetOrCreateView(human.Id);
+                bool visible = human.IsAlive && (fogOfWar == null || fogOfWar.IsVisible(human.Position));
+                view.enabled = visible;
 
-                if (!human.IsAlive)
+                if (!visible)
                 {
                     continue;
                 }
 
-                SpriteRenderer view = GetOrCreateView(human.Id);
                 view.transform.position = ResolveWorldPosition(human);
-                view.color = unitSelector != null && unitSelector.IsSelected(human.Id) ? selectedColor : normalColor;
+                bool selected = unitSelector != null && unitSelector.IsSelected(human.Id);
+                view.color = selected ? selectedColor : human.IsBeliever ? believerColor : normalColor;
             }
         }
 

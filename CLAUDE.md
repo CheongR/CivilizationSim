@@ -637,14 +637,34 @@ M1 내부 권장 순서(v2 11장): 신탁·해석 → 생계 구분·잉여→�
 > 사용자가 수정한 컨셉 문서 v2를 `Docs/Design/GameConcept.md`로 저장하고 **최상위 설계 기준**으로 삼았다. 플레이어는 사람에게 직접 명령하지 못하는 신이며,
 > 빙의(동물)·꿈(개인)·신탁(샤먼)으로만 개입한다. 이 문서 2·3·4·5·6·7·9·10·13번, `Docs/` 전체(`StateTransitionPlan.md`/`CivilizationVision.md`/`UIControls.md`에 `▶ v2:` 주석, `Progress.md` M0 섹션 신설, `TechNotes.md` 설계 철학, `DevLog.md`)를 v2 기준으로 고쳤다. **현재 마일스톤: M0 신 PoC.**
 > 위 항목들의 "Play 확인됨" 기록은 그대로 참이다 — 바뀐 것은 그 위의 플레이어 상호작용 층이다. **v2로 재작업·제거가 필요한 기존 구현**(아직 손대지 않음):
-> - ⚠ `UnitCommandController`(직접 이동·채집 명령) — 제거 대상(3번 원칙 3). `UnitSelector`는 정보 보기·꿈 대상 지정용으로 재사용 가능
-> - ⚠ `WorkPriorityUI`(우선순위 편집) — 제거 또는 읽기 전용. `WorkPriorityManager` 데이터는 행동 점수 구조 결정에 따라 유지/대체
+> - ✅ `UnitCommandController`(직접 이동·채집 명령) — 삭제됨(2026-10-19, 아래 항목). `UnitSelector`는 정보 보기·꿈 대상 지정용으로 유지
+> - ✅ `WorkPriorityUI`(우선순위 편집) — 삭제됨. ⚠ `WorkPriorityManager` 데이터는 행동 점수(가벼운 Utility) 단계에서 대체 예정
 > - ⚠ `EventModalUI`의 플레이어 선택지 + 자동 일시정지 — **부족의 숙고**로 재설계. `EventQueueManager` 큐는 재사용 가능
-> - ⚠ "야생 곡물 발견" 수락/거절 — 꿈·빙의로 유도하는 사건(선택 시련 후보)으로 교체
+> - ⚠ "야생 곡물 발견" 수락/거절 — M0 동안 꺼둠(`enableGrainDiscoveryModal=false`), M1에서 꿈·빙의로 유도하는 사건(선택 시련 후보)으로 교체
 > - ⚠ `Tribe.Authority` — v2에서 지도자의 자원. 지도자 시스템 전까지 부족에 둠
-> - ⚠ `BuildingPlacementController`/`BuildMenuUI`(플레이어 건물 배치), `WanderAreaDesignator`/`MapModeToggleUI`(배회 구역 지정) — **제거 확정**(2026-10-19, 6번 "M0 확정 사항")
+> - ✅ `BuildingPlacementController`/`BuildMenuUI`(플레이어 건물 배치), `WanderAreaDesignator`/`MapModeToggleUI`(배회 구역 지정) — 삭제됨(2026-10-19). ⚠ 부족 자율 건설 AI 전까지 새 건물이 안 생김(M1 첫 항목)
 > - ⚠ `SimulationHud`의 성향 상시 표시 — v2 "마음의 해상도"에 따라 바뀔 예정(디버그 HUD로는 유지 가능)
 > 자세한 차이표와 판단 근거는 `Docs/DevLog.md` 2026-10-19 항목.
+>
+> ✅ **M0 v2 순서 2·3번 — 신력·믿음 데이터 + v1 직접 조작 제거, Play(MCP) 확인 (2026-10-19)**:
+> **제거**: 씬의 `MapInteractionTool`에서 `UnitCommandController`/`WanderAreaDesignator`/`MapModeToggleUI`/`BuildingPlacementController`/`BuildMenuUI` 컴포넌트를 먼저 떼고 `Canvas/WorkPriorityPanel` 오브젝트를 삭제·씬 저장한 **뒤에** 스크립트 6개(`.cs`+`.meta`)를 삭제했다 — 순서를 거꾸로 하면 씬에 Missing Script가 남는다. 삭제 후 씬 전체 Missing Script 0 확인. `MapInteractionMode`는 `Select`만 남김(빙의 모드가 다음에 추가될 자리), `Tribe`의 직접 지정 배회 구역 API(`SetCustomWanderArea`/`ClearCustomWanderArea`/`HasCustomWanderArea`)와 `TribeManager.ResetWanderAreaToAuto` 삭제 — 정착지 기준 자동 배회(`SetAutoWanderArea`)는 유지. "야생 곡물 발견" 모달은 `SimulationManager.enableGrainDiscoveryModal`(기본 false)로 꺼둠.
+> **추가**: `GodManager`(신력: 시작 30, 상한 200, 하루마다 믿는 자 x 믿음/100 x 2 획득, `TrySpend`/`CanAfford`/`AddDivinePower`) + `GodConfig` SO(`Assets/Config/GodConfig.asset`) → `SimulationManager` GameObject에 연결. `Human.Name`/`Belief`(0~100)/`StrangeExperience` + `HumanNames`(이름 20개, 넘으면 숫자). `Tribe.WorshipTargetId`(플레이어 부족 = `GodManager.PlayerGodId`=1). `SimulationEvent`에 `Intervention`(`DivineInterventionType`: None/Possession/Dream/Oracle)/`InterventionTargetId`/`Interpretation`/`Decision`(기존 `Choice` 대체). HUD 맨 위에 신력·믿는 자 수, `UnitInfoUI`에 이름·믿음.
+> **Play(MCP) 확인**: Day 실시간 진행, 신력 30 표시, 5명 이름(다온/아라/누리/한결/미르), 섬기는 대상=1, 유닛 자율 작업 정상. 테스트로 2명에게 믿음 50을 주고 하루 처리 3회 → 신력 +6(기대값과 일치), 신력보다 큰 비용 사용 거부, 믿음 0~100 고정, 유닛 선택 시 정보 패널에 이름·믿음 표시. Console 에러·경고 0건. 테스트로 바꾼 값은 되돌림.
+> ⚠ 임시: 아직 믿음을 올리는 경로(알아차림)가 없어 실제 플레이에서는 믿는 자 0명, 신력 30 고정. 정보 패널의 믿음은 "마음의 해상도" 전까지 숫자 그대로(디버그).
+>
+> 신규: `Assets/Scripts/Simulation/GodManager.cs`, `GodConfig.cs`, `Assets/Scripts/Core/DivineInterventionType.cs`, `Assets/Scripts/Unit/HumanNames.cs`, `Assets/Config/GodConfig.asset`.
+> 삭제: `World/UnitCommandController.cs`, `World/WanderAreaDesignator.cs`, `World/BuildingPlacementController.cs`, `UI/WorkPriorityUI.cs`, `UI/BuildMenuUI.cs`, `UI/MapModeToggleUI.cs`.
+> 수정: `Human.cs`, `HumanManager.cs`, `Tribe.cs`, `TribeManager.cs`, `SimulationEvent.cs`, `SimulationEventLog.cs`, `SimulationManager.cs`, `SimulationHud.cs`, `UnitInfoUI.cs`, `MapInteractionMode.cs`, `MapInteractionModeController.cs`, 주석만: `WorkPriorityManager.cs`/`CameraController.cs`/`UITheme.cs`/`EventModalUI.cs`. 씬: `SampleScene.unity`.
+
+>
+> ✅ **M0 신 PoC 루프 구현 + Play(MCP) 전체 확인 — 임시 저장 (2026-10-19, 토큰 부족으로 세션 중단)**:
+> 굶주림 → 새 빙의로 정찰 → 사슴 빙의로 무리를 마을로 유도 → 사냥 성공 → "사슴이 우리를 이끄는 것 같았다"(이상한 경험) → 임계값 → 첫 신도("아라는 하늘을 올려다보았다") → 시련 달성(신력 +20)까지 **실제 Play에서 동작 확인**. 꿈(용기)도 신력 소모·다음날 아침 발동·기록·알림까지 확인. 확인 방법은 MCP `execute_code`로 빙의 시작·무리 이동을 코드로 재현한 뒤 실시간 진행을 관찰한 것 — **실제 마우스/키보드 입력과 화면 UI 배치는 아직 사람이 확인하지 않았다**.
+> **신규**: `Unit/Animal.cs`, `AnimalManager.cs`(배회·무리·도주 AI, 빙의 이동), `AnimalViewManager.cs`(코드 픽셀아트), `AnimalSpeciesConfig.cs`(사슴/늑대/새), `DreamEmotion.cs`; `Simulation/DreamSystem.cs`, `PossessionSystem.cs`, `AwarenessSystem.cs`(결과 기반 알아차림), `TrialSystem.cs`, `M0ScenarioSetup.cs`+`M0ScenarioConfig.cs`(신이 깃든 땅·식량 고갈·동물 배치); `World/FogOfWar.cs`(3단계, 텍스처 1장); `Jobs/BehaviorConfig.cs`; `UI/GodUI.cs`(개입 바·꿈 선택·시련 패널·알림 배너); `Core/KoreanText.cs`(조사 은/는·이/가). Config 에셋 `Assets/Config/`에 `AnimalSpeciesConfig`/`BehaviorConfig`/`M0ScenarioConfig` 추가.
+> **수정**: `JobAssignmentSystem`(가벼운 Utility 점수, `Hunt` 작업, 채집 기준점 = 정착지, `HuntSucceeded`/`ResourceHarvested` 이벤트), `JobType`(+Hunt), `Job`(+TargetAnimalId/ChaseTicks), `TribeManager`(굶주림 배고픔), `GodConfig`/`GodManager`(성소·기본 회복·비용·시야·알아차림·시련 수치), `CameraController`(빙의 추적·FocusOn), `MapInteractionMode`(+Possess), `UnitSelector`/`HumanViewManager`(안개로 안 보이면 선택·표시 안 함, 믿는 자 색), `UnitInfoUI`(꿈·사냥 표시), `SimulationManager`(`RecordEvent`), `Human`(꿈 필드), `SimulationEventType`(+7종).
+> **씬 연결**: `SimulationManager` GO에 Dream/Possession/Awareness/Trial/M0ScenarioSetup, 신규 GO `Animals`(AnimalManager+View), `FogOfWar`, `Canvas/GodPanel`(GodUI). `JobAssignmentSystem`/`TribeManager`/`AwarenessSystem`에 `BehaviorConfig` 연결.
+> **Play로 고친 밸런스**(코드 기본값과 에셋 값 둘 다 수정 — 에셋 저장값 함정): 채집 기준점을 사람 위치→정착지(사람들이 20칸까지 퍼져 굶주림이 성립하지 않았음), 성소 시야 6→9, 배회 반경 10→7, 굶주림 반경 12, 사냥 기본 점수 2→3.5(사슴이 눈앞에 있어도 나무 베기에 밀림), 꿈 지속 1→3일(5초는 너무 짧음), 믿는 자당 신력 2→5. ⚠ 시련 기한은 결정한 "5일"이 아니라 **40일**(하루=5초라 5일=25초 — 플레이 불가, 사용자 확인 필요).
+> ⚠ **중요 교훈**: Unity 컴파일 에러(`Duplicate 'Tooltip' attribute`)가 **MCP `read_console`에 전혀 안 나왔다** — Play 진입이 조용히 실패해서 `Logs/Editor.log`를 grep해서야 찾았다. 컴파일 후 새 코드가 안 보이거나 Play가 안 들어가면 `Logs/Editor.log`에서 `error CS`부터 확인할 것. 또 Bash 히어독 안의 한글이 깨지는 경우가 있어 한글이 든 파일 편집은 Edit 도구나 스크래치 파일 스크립트로 할 것.
+> ⚠ 남은 일(다음 세션): `Docs/Progress.md` "임시 저장 시점 남은 일" 참고 — 사슴 거리 19~25, 이끈 사냥 로그의 Intervention 필드, 사람이 직접 Play로 입력·UI 확인, DevLog/TechNotes 상세.
 
 ---
 

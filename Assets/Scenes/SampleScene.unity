@@ -168,97 +168,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.EventModalUI
   eventQueueManager: {fileID: 0}
---- !u!1 &219246212
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 219246213}
-  - component: {fileID: 219246216}
-  - component: {fileID: 219246215}
-  - component: {fileID: 219246214}
-  m_Layer: 5
-  m_Name: WorkPriorityPanel
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &219246213
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 219246212}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2095388377}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 2560, y: 1440}
-  m_Pivot: {x: 0, y: 1}
---- !u!114 &219246214
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 219246212}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30a2a73f0589c4649960c61f08726c19, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.WorkPriorityUI
-  workPriorityManager: {fileID: 600716271}
-  selectedColor: {r: 0.72, g: 0.55, b: 0.26, a: 1}
-  normalColor: {r: 0.26, g: 0.22, b: 0.17, a: 1}
---- !u!114 &219246215
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 219246212}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
---- !u!222 &219246216
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 219246212}
-  m_CullTransparentMesh: 1
 --- !u!1 &237941974
 GameObject:
   m_ObjectHideFlags: 0
@@ -429,11 +338,6 @@ GameObject:
   - component: {fileID: 333964669}
   - component: {fileID: 333964668}
   - component: {fileID: 333964667}
-  - component: {fileID: 333964666}
-  - component: {fileID: 333964671}
-  - component: {fileID: 333964670}
-  - component: {fileID: 333964673}
-  - component: {fileID: 333964672}
   m_Layer: 0
   m_Name: MapInteractionTool
   m_TagString: Untagged
@@ -441,23 +345,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &333964666
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 333964665}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e5f12a14a8c733748a97fbfe8cc4adc7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.WanderAreaDesignator
-  tribeManager: {fileID: 0}
-  modeController: {fileID: 0}
-  minDragTiles: 2
-  previewColor: {r: 0.3, g: 0.9, b: 0.4, a: 0.25}
-  currentAreaColor: {r: 0.95, g: 0.6, b: 0.15, a: 0.25}
 --- !u!114 &333964667
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -472,6 +359,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.UnitSelector
   humanManager: {fileID: 0}
   modeController: {fileID: 0}
+  fogOfWar: {fileID: 0}
   minDragTiles: 1
   clickSelectRadius: 0.6
   previewColor: {r: 0.4, g: 0.75, b: 1, a: 0.2}
@@ -503,74 +391,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &333964670
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 333964665}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c1630391a8a711148bbfdcc2bd203341, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.UnitCommandController
-  unitSelector: {fileID: 0}
-  humanManager: {fileID: 0}
-  jobManager: {fileID: 0}
-  worldGenerator: {fileID: 0}
-  modeController: {fileID: 0}
-  forcedJobWorkRequired: 3
---- !u!114 &333964671
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 333964665}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b8cbd4913fef927429e14d15fc597a47, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.MapModeToggleUI
-  modeController: {fileID: 0}
-  selectModeColor: {r: 0.26, g: 0.22, b: 0.17, a: 1}
-  designateModeColor: {r: 0.72, g: 0.55, b: 0.26, a: 1}
---- !u!114 &333964672
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 333964665}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 656dc1326f5567545b018ac82dd47c6d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.BuildMenuUI
-  placementController: {fileID: 0}
-  tribeManager: {fileID: 0}
-  selectedColor: {r: 0.72, g: 0.55, b: 0.26, a: 1}
-  normalColor: {r: 0.26, g: 0.22, b: 0.17, a: 1}
-  lockedColor: {r: 0.17, g: 0.16, b: 0.15, a: 0.8}
---- !u!114 &333964673
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 333964665}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b2e55e4385710dd4082731f13d37012f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.BuildingPlacementController
-  buildingManager: {fileID: 0}
-  tribeManager: {fileID: 0}
-  worldGenerator: {fileID: 0}
-  modeController: {fileID: 0}
-  validColor: {r: 0.3, g: 0.9, b: 0.4, a: 0.5}
-  invalidColor: {r: 0.9, g: 0.25, b: 0.25, a: 0.5}
 --- !u!1 &419929612
 GameObject:
   m_ObjectHideFlags: 0
@@ -622,8 +442,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1133a1a834427a44eb9fcaa00ac1f5d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.TribeManager
-  defaultWanderRadius: 10
+  defaultWanderRadius: 7
   traitsAuthorityConfig: {fileID: 11400000, guid: 2f0c3ed833a1fc6489f58d41b0a141cb, type: 2}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  humanManager: {fileID: 0}
 --- !u!4 &419929615
 Transform:
   m_ObjectHideFlags: 0
@@ -711,6 +533,12 @@ GameObject:
   - component: {fileID: 536374604}
   - component: {fileID: 536374603}
   - component: {fileID: 536374605}
+  - component: {fileID: 536374606}
+  - component: {fileID: 536374611}
+  - component: {fileID: 536374610}
+  - component: {fileID: 536374609}
+  - component: {fileID: 536374608}
+  - component: {fileID: 536374607}
   m_Layer: 0
   m_Name: SimulationManager
   m_TagString: Untagged
@@ -738,6 +566,7 @@ MonoBehaviour:
   clock: {fileID: 0}
   toolProgressionSystem: {fileID: 0}
   eventQueueManager: {fileID: 0}
+  enableGrainDiscoveryModal: 0
   startingHumans: 5
   startingHumanSeed: 9911
   eventLogConfig: {fileID: 11400000, guid: 68cc0071fa5735144b522f24202550b7, type: 2}
@@ -769,6 +598,112 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.EventQueueManager
   clock: {fileID: 0}
+--- !u!114 &536374606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: afb3d38e018ff7649bb4287fc646cfff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.GodManager
+  humanManager: {fileID: 0}
+  clock: {fileID: 0}
+  config: {fileID: 11400000, guid: 7da867b4e137bdc4aa49df94f875c923, type: 2}
+--- !u!114 &536374607
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 881487128e5ca534e89e7ecaf4e4bac7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.M0ScenarioSetup
+  config: {fileID: 11400000, guid: 18630f76b26d90f4da8e431955dbd4ff, type: 2}
+  worldGenerator: {fileID: 0}
+  humanManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  godManager: {fileID: 0}
+  resourceOverlayManager: {fileID: 0}
+  cameraController: {fileID: 0}
+  randomSeed: 2026
+--- !u!114 &536374608
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ce356558f7b10040935d078c1f5a8ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.TrialSystem
+  godManager: {fileID: 0}
+  awarenessSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+--- !u!114 &536374609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a2d582cab9fa07418e643edae6518df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.AwarenessSystem
+  godManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  tribeManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
+  dreamSystem: {fileID: 0}
+  simulationManager: {fileID: 0}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+--- !u!114 &536374610
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9de0a7d442977fb4bb0263fcc4d7db42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.PossessionSystem
+  godManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  fogOfWar: {fileID: 0}
+  cameraController: {fileID: 0}
+  modeController: {fileID: 0}
+  simulationManager: {fileID: 0}
+  clickRadius: 0.9
+--- !u!114 &536374611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4876f3a7e2d01064eadd1991342b26d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.DreamSystem
+  godManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
 --- !u!1 &592972868
 GameObject:
   m_ObjectHideFlags: 0
@@ -887,6 +822,8 @@ MonoBehaviour:
   workPriorityManager: {fileID: 600716271}
   buildingManager: {fileID: 419929616}
   toolProgressionConfig: {fileID: 11400000, guid: 6edca2b71de61024fb1ddcc1e5323067, type: 2}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  animalManager: {fileID: 0}
   tickInterval: 0.5
   jobSearchRadius: 8
   jobWorkRequired: 3
@@ -1092,6 +1029,8 @@ MonoBehaviour:
   humanManager: {fileID: 1760872501}
   movementSystem: {fileID: 1399009837}
   unitSelector: {fileID: 333964667}
+  fogOfWar: {fileID: 0}
+  believerColor: {r: 1, g: 0.95, b: 0.7, a: 1}
   humanSprite: {fileID: -803138403708184043, guid: 4e1d3cf04e496e04c908eaa2000492cb, type: 3}
   sortingLayerName: Default
   sortingOrder: 2
@@ -1107,6 +1046,58 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 94.13671, y: 78.12891, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &878279100
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 878279102}
+  - component: {fileID: 878279101}
+  m_Layer: 0
+  m_Name: FogOfWar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &878279101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878279100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a12e121016ca4cb4aa52a9c3998acde1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.FogOfWar
+  worldGenerator: {fileID: 0}
+  godManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  revealAll: 0
+  refreshInterval: 0.2
+  sortingOrder: 50
+  exploredAlpha: 150
+--- !u!4 &878279102
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878279100}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1338,6 +1329,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.SimulationHud
   simulationManager: {fileID: 0}
   foodDecaySystem: {fileID: 0}
+  godManager: {fileID: 0}
   refreshInterval: 0.25
   maxEventLines: 8
 --- !u!1 &1150441799
@@ -1732,6 +1724,72 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1314106175}
   m_CullTransparentMesh: 1
+--- !u!1 &1398746416
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1398746419}
+  - component: {fileID: 1398746418}
+  - component: {fileID: 1398746417}
+  m_Layer: 0
+  m_Name: Animals
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1398746417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1398746416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6202ea2305f27624d9ea88b466e51343, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.AnimalViewManager
+  animalManager: {fileID: 0}
+  fogOfWar: {fileID: 0}
+  sortingOrder: 2
+  possessedTint: {r: 1, g: 0.85, b: 0.35, a: 1}
+--- !u!114 &1398746418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1398746416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1442d4c11a8bf3a4b9fafb92adf75c86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.AnimalManager
+  worldGenerator: {fileID: 0}
+  humanManager: {fileID: 0}
+  speciesConfig: {fileID: 11400000, guid: d5b3ac02c7e91fa4b9b9a4b239c6ada0, type: 2}
+  aiInterval: 0.4
+  randomSeed: 4242
+--- !u!4 &1398746419
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1398746416}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1399009836
 GameObject:
   m_ObjectHideFlags: 0
@@ -1911,6 +1969,63 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
+--- !u!1 &1600700012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1600700013}
+  - component: {fileID: 1600700014}
+  m_Layer: 0
+  m_Name: GodPanel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1600700013
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1600700012}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1600700014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1600700012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de3e02b8c412d6d4fab42614bb1b57ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.GodUI
+  godManager: {fileID: 0}
+  possessionSystem: {fileID: 0}
+  dreamSystem: {fileID: 0}
+  trialSystem: {fileID: 0}
+  awarenessSystem: {fileID: 0}
+  unitSelector: {fileID: 0}
+  humanManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  bannerSeconds: 5
 --- !u!1 &1641457759
 GameObject:
   m_ObjectHideFlags: 0
@@ -2238,10 +2353,10 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 219246213}
   - {fileID: 1314106176}
   - {fileID: 1106363414}
   - {fileID: 9502001}
+  - {fileID: 1600700013}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2267,3 +2382,5 @@ SceneRoots:
   - {fileID: 2095388377}
   - {fileID: 592972871}
   - {fileID: 333964669}
+  - {fileID: 1398746419}
+  - {fileID: 878279102}

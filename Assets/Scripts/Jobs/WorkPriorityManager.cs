@@ -5,15 +5,17 @@ namespace CivilizationSim.Jobs
 {
 /// <summary>
 /// 작업 종류별 우선순위를 들고 있는 곳. 4번 스펙의 "작업 우선순위 시스템"
-/// — 플레이어가 이 값을 바꾸면 JobAssignmentSystem이 유휴 인원에게 일을 줄 때 이 순서를 따른다.
+/// — JobAssignmentSystem이 유휴 인원에게 일을 줄 때 이 순서를 따른다.
+///
+/// ⚠ v2 (2026-10-19): 플레이어 편집 UI(WorkPriorityUI)는 제거했다 — 이제 값은 씬에 저장된 부족 기본값일 뿐이다.
+/// M0 "행동 점수" 단계에서 "기본 점수 + 신의 가중치" 합산 방식(가벼운 Utility)으로 대체될 예정.
 ///
 /// 우선순위는 0~3 사이 값이다: 0 = 이 작업 안 함(끔), 1 = 최우선, 2 = 보통, 3 = 나중에.
 /// 숫자가 작을수록 먼저 처리된다.
 ///
 /// 지금은 실제로 Job을 만드는 작업 종류(GatherFood, ChopWood)만 들어있다.
 /// Build/Haul(채광은 JobType 자체가 아직 없음) 잡 생성 로직이 생기면
-/// 아래 priorities 목록에 한 줄만 추가하면 되고, WorkPriorityUI는 이 목록을 그대로 읽어서
-/// 버튼 줄을 자동으로 하나 더 그린다 (Editor에서 UI를 다시 배치할 필요 없음).
+/// 아래 priorities 목록에 한 줄만 추가하면 된다.
 /// </summary>
 public class WorkPriorityManager : MonoBehaviour
 {

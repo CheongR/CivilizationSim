@@ -1,6 +1,7 @@
 # 진행사항 체크리스트
 
-> 마지막 갱신: 2026-10-19 (**v2 컨셉 반영 — 플레이어 = 직접 명령하지 못하는 신.** M0 신 PoC 추가, 기존 완료 항목 중 v2로 재작업·제거가 필요한 것 표시. 코드 변경 없음)
+> 마지막 갱신: 2026-10-19 (**v2 순서 2·3번 완료** — 신력·믿음·이름·섬기는 대상·로그 v2 필드 추가, v1 직접 조작 UI 6종 제거 + 곡물 모달 비활성화, Play(MCP) 확인)
+> 같은 날 앞서: v2 컨셉 반영(문서), M0 설계 결정(문서)
 > 이전 갱신: 2026-10-13 (M1 진행 순서 0~6번 완료 + UI 테마 + A* + Play 직접 확인, 버그 3건 수정)
 > 기준: **`Docs/Design/GameConcept.md`(v2, 최우선)** → `CLAUDE.md` 4번 "구현 범위"(필수 1~28) → `Docs/Design/StateTransitionPlan.md`(시스템 상세).
 > 상세 경위는 `CLAUDE.md` 8번 "현재 진행 상황"과 `Docs/DevLog.md` 참고.
@@ -24,14 +25,15 @@
 - [ ] 야생 동물 2~3종(임시: 사슴/늑대/새) — 자율 AI(배회 / 무리 / 도주), 사냥 대상. 종별 데이터는 Config
 - [ ] 빙의 — 맵의 아무 동물이나 클릭해 실시간 조작, 시간당 신력 소모, 빙의 중 그 동물의 시야
 - [ ] 감정의 꿈 — 한 사람에게 용기/두려움/분노/평온, **다음날 아침 행동 변화**로 연출, 꾼 사람 성격대로 해석
-- [ ] 신력 — 시작 시 아주 적음, 믿는 자 수·깊이에 비례 획득, 개입마다 소모
-- [ ] 믿음 — `Human`에 믿음 깊이, 개입 **결과**로 증감(횟수가 아님), 무응답 시 서서히 감소
+- [x] 신력 — `GodManager`(+`GodConfig`, 시작 30/상한 200), 하루마다 믿는 자 x 믿음/100 x 2 획득, `TrySpend`로 소모(모자라면 거부). Play(MCP) 확인 (2026-10-19). 개입별 비용은 각 개입 구현 시 Config에 추가
+- [~] 믿음 — `Human.Belief`(0~100)·`StrangeExperience`·`ChangeBelief` 데이터 완료 (2026-10-19). 개입 **결과**로 증감하는 규칙, 무응답 시 감소는 미구현
 - [ ] 알아차림 판정 + 첫 신도 — "다온은 이상한 꿈을 꾸었다" 같은 기록 문장
 - [ ] 믿음 기반 시야(안개) — 시야 근원 = 신이 깃든 땅 + 빙의 동물 + 믿는 자 *(필수 2 "안개"를 대체)*
 - [ ] 첫 알아차림 연출 — 하늘을 올려다보는 연출, 기록 문장, 화면 효과
 - [ ] 첫 시련 1개 — 예: "5일 안에 누군가 당신을 알아차리게 하라"(관문). 판정은 구조화 이벤트 로그로
-- [ ] v1 직접 조작 제거 — 직접 명령, 우선순위 편집 UI, 배회 구역 지정, 건물 배치 UI, "야생 곡물 발견" 모달 비활성화 (2026-10-19 결정)
-- [ ] 이벤트 로그에 v2 필드 추가 — 신의 개입 종류와 대상, 해석 결과, 부족의 결정
+- [x] v1 직접 조작 제거 — `UnitCommandController`/`WorkPriorityUI`/`WanderAreaDesignator`/`MapModeToggleUI`/`BuildingPlacementController`/`BuildMenuUI` 삭제(씬에서 먼저 떼고 `Canvas/WorkPriorityPanel` 삭제), `MapInteractionMode`는 Select만 남김, 곡물 모달은 `SimulationManager.enableGrainDiscoveryModal=false`. Play(MCP) 확인, Missing Script 0 (2026-10-19)
+- [x] 이벤트 로그에 v2 필드 추가 — `SimulationEvent.Intervention`(`DivineInterventionType`)/`InterventionTargetId`/`Interpretation`/`Decision`(기존 `Choice` 대체) (2026-10-19)
+- [x] 부족민 이름 — `Human.Name`, `HumanNames`(20개 목록), 생성 시 부여. `UnitInfoUI`에 이름·믿음 표시 (2026-10-19)
 - [ ] M0 검증 플레이 (위 위험 신호 3가지 확인)
 
 ---
@@ -54,7 +56,7 @@
   - [x] 돌/광석 광맥 뭉침 분포 Play 재확인 (2026-10-13, 광석 0개 버그 발견·수정)
 - [~] 자원 운반 및 창고 *(필수 7)* — 채집 즉시 부족 창고(`Tribe.Stored*`)에 적립되는 단순화 버전
 - [x] Tribe 데이터 / 부족 우선 구조 — `TribeManager.CreateTribe`, `AttachSettlement`
-  - **▶ v2**: `Tribe`에 "섬기는 대상" 필드 추가 필요 (`GameConcept.md` 5장)
+  - [x] **v2**: `Tribe.WorshipTargetId`(섬기는 대상) 추가, 플레이어 부족 = `GodManager.PlayerGodId` (2026-10-19)
 - [~] 건물 3종 설치 (거주지 / 창고 / 작업장) *(필수 8)* — 밭(Farm)이 4번째로 추가됨(3.1/필수 20)
   - [x] 배치 · 공사 · 완공, 부품별 재료 구조 — `BuildingManager`, `BuildingPlacementController`, `BuildMenuUI`
   - [~] 건물별 실제 효과 — 창고(식량 부패 감소), 작업장(도구 발전 조건) 연결됨. 거주지는 아직 효과 없음
@@ -170,9 +172,8 @@
 ## 스펙 외 부가 기능 (구현됨)
 
 - [x] 카메라 엣지 스크롤 / WASD·방향키 / 줌 — `CameraController`
-- [x] 유닛 선택 + 직접 명령 (이동 / 채집 지정) — `UnitSelector`, `UnitCommandController`
-  - **▶ v2: 직접 명령은 제거 대상** (`GameConcept.md` 원칙 11). `UnitSelector`의 선택 자체는 정보 보기·꿈 대상 지정용으로 재사용 가능, `UnitCommandController`는 삭제 또는 빙의 중 동물 조작으로 전용
-- [x] 배회 구역 지정 / 초기화 — `WanderAreaDesignator` (**▶ v2**: 플레이어가 사람의 활동 범위를 정하는 것도 직접 통제에 가까움 — 재검토)
+- [x] 유닛 선택 — `UnitSelector` (정보 보기·꿈 대상 지정용으로 유지)
+- ~~유닛 직접 명령(`UnitCommandController`), 배회 구역 지정(`WanderAreaDesignator`)~~ — v2로 **삭제됨** (2026-10-19)
 - [x] 정착지 마커 — `SettlementViewManager`
 - [x] UI 공통 테마(둥근 모서리 패널 + 청동기 톤 색상) — `UITheme`, 기존 UI 6종에 적용 (2026-10-13, 사용자 요청)
 
@@ -194,16 +195,17 @@
 
 **M0 신 PoC** — 의존 관계 순:
 1. ~~**M0 설계 결정**~~ (2026-10-19 확정, 아래 "M0 확정 사항")
-2. 신력 + `Human` 믿음·이름 데이터 + 이벤트 로그 v2 필드 ← **다음**
-3. v1 직접 조작 제거 — 직접 명령(`UnitCommandController`), 우선순위 편집 UI(`WorkPriorityUI`), 배회 구역 지정(`WanderAreaDesignator`/`MapModeToggleUI`/`DesignateWanderArea` 모드), 건물 배치 UI(`BuildingPlacementController`/`BuildMenuUI`), "야생 곡물 발견" 모달 비활성화
-4. 행동 점수(가벼운 Utility: 기본 점수 + 신의 가중치 합산 후 정렬) — `WorkPriorityManager` 순서 방식 대체
-5. 야생 동물 2~3종 (자율 AI, 종별 Config)
-6. 빙의
-7. 감정의 꿈
-8. 알아차림 판정 + 첫 신도 + 연출
-9. 믿음 기반 시야 (안개)
-10. 첫 시련 1개
-11. M0 검증 플레이
+2. ~~신력 + `Human` 믿음·이름 데이터 + 이벤트 로그 v2 필드~~ (완료, 2026-10-19)
+3. ~~v1 직접 조작 제거~~ (완료, 2026-10-19) — 직접 명령(`UnitCommandController`), 우선순위 편집 UI(`WorkPriorityUI`), 배회 구역 지정(`WanderAreaDesignator`/`MapModeToggleUI`/`DesignateWanderArea` 모드), 건물 배치 UI(`BuildingPlacementController`/`BuildMenuUI`), "야생 곡물 발견" 모달 비활성화
+4~10. ~~행동 점수(Utility) / 동물 3종 / 빙의 / 감정의 꿈 / 알아차림·첫 신도 / 믿음 기반 안개 / 첫 시련~~ — **구현 완료, Play(MCP)로 전체 루프 확인 (2026-10-19, 임시 저장 시점)**. 상세는 `CLAUDE.md` 8번 마지막 항목
+11. **M0 검증 플레이(사람이 직접)** ← **다음**. 그 전에 남은 일: 아래 "임시 저장 시점 남은 일"
+
+### 임시 저장 시점 남은 일 (2026-10-19, 토큰 부족으로 세션 중단)
+- [ ] 사슴 거리 16~22 → **19~25로 늘리기**(`M0ScenarioConfig` 코드 기본값 + `Assets/Config/M0ScenarioConfig.asset` 둘 다) — Play에서 신의 개입 없는 자연 사냥이 3일차에 한 번 나왔다
+- [ ] 이끈 사냥의 `Hunt` 이벤트 로그에 `Intervention=Possession` 기록(지금은 None, StrangeExperience 쪽에만 기록됨) — `AwarenessSystem.HandleHuntSucceeded`
+- [ ] 사람이 직접 Play: 실제 마우스·키보드로 [빙의]→동물 클릭→WASD 조작, 부족민 클릭→[꿈]→감정 선택이 되는지(지금까지 검증은 MCP 코드 호출로만 함), 화면 UI 배치 확인(MCP 스크린샷은 Overlay UI를 못 잡음)
+- [ ] 문서 마무리: `DevLog.md`/`TechNotes.md` 상세 항목, `UIControls.md`에 M0 임시 UI 반영
+- [ ] 커밋 정리(이번 임시 저장 커밋 이후 작업분)
 
 **M1** (`GameConcept.md` 11장 권장 순서에 남은 항목을 맞춤): **부족 자율 건설 AI** → 샤먼·신탁·해석 → ~~생계 구분·잉여→권위~~ → ~~식량 부패~~ → **이벤트 → 숙고 전환** → 인구 성장 방식 결정 → 씨족 → 질병 → 지도자(권위 이동) → 타 부족·관계도·회유/정복·정복 비용·결과 → 분열 → 시련 확장·신격·신의 이름 → 사회 체제 갈림길 → M1 빌드
 
@@ -251,7 +253,8 @@
 
 - [ ] "가장 먼저 생성된 부족 = 플레이어 부족" 판정 — 타 부족 도입 시 재검토
 - [ ] 타일 7종 + 유닛 스프라이트 placeholder — 로직 완성 후 아트 교체
-- [ ] `UnitCommandController`가 자원 Job을 선택 인원 중 첫 번째에게만 줌 — **▶ v2: 직접 명령 자체가 제거 대상이라 해소 예정**
+- [x] `UnitCommandController`가 자원 Job을 선택 인원 중 첫 번째에게만 줌 — 파일 삭제로 해소 (2026-10-19)
+- [ ] 곡물 모달 비활성화로 M0 동안 농경이 해금되지 않음, 건물 배치 UI 제거로 자율 건설 AI 전까지 새 건물이 안 생김 — M1에서 해소
 - [ ] 기존 Inspector 튜닝 필드 → Config 이전 (해당 파일 수정 시)
 - [x] "야생 곡물 발견" 농경 해금 트리거 — 선택형 이벤트로 교체 완료 (2026-10-13) — **▶ v2: 숙고/유도 방식으로 다시 교체 필요**
 - [ ] 밭 생산 방식 — "완공되면 자동 생산"으로 단순화(유닛 상시 배치 아님). 필요해지면 더 엄격하게

@@ -16,9 +16,9 @@ namespace CivilizationSim.UI
 /// - 선택 인원 2명 이상: "N명 선택됨"만 보여준다 — 여러 명을 한꺼번에 자세히 보여주는 건
 ///   지금 범위 밖(4번 스펙에 없음). 필요해지면 나중에 목록 형태로 확장한다.
 ///
-/// WorkPriorityUI와 같은 방식으로, 이 오브젝트에는 빈 RectTransform(Panel)만 있으면 되고
+/// SimulationHud와 같은 방식으로, 이 오브젝트에는 빈 RectTransform(Panel)만 있으면 되고
 /// 실제 글자는 여기서 코드로 만든다. 패널의 화면 위치/크기는 Inspector에서 이 오브젝트의
-/// RectTransform으로 직접 잡는다(WorkPriorityPanel과 동일한 방식).
+/// RectTransform으로 직접 잡는다.
 /// </summary>
 public class UnitInfoUI : MonoBehaviour
 {
@@ -124,12 +124,28 @@ public class UnitInfoUI : MonoBehaviour
             }
         }
 
-        return $"유닛 #{human.Id}\n"
+        // v2: 믿음은 지금은 그대로 숫자로 보여준다(디버그). "마음의 해상도"(믿음에 따라 행동/감정/생각만 보이기)는
+        // 알아차림·시야 단계에서 이 표시를 바꾼다.
+        return $"{human.Name} (#{human.Id})\n"
+            + $"믿음: {human.Belief} / 100  (이상한 경험 {human.StrangeExperience})\n"
+            + $"꿈: {GetDreamText(human)}\n"
             + $"상태: {GetStateDisplayName(human.State)}\n"
             + $"체력: {human.Health} / 100\n"
             + $"배고픔: {human.Hunger} / 100\n"
             + $"소속 부족: {tribeName}\n"
             + $"현재 작업: {jobText}";
+    }
+
+    private static string GetDreamText(Human human)
+    {
+        if (human.PendingDream != DreamEmotion.None)
+        {
+            return $"{DreamEmotionText.DisplayName(human.PendingDream)} (오늘 밤)";
+        }
+
+        return human.ActiveDream != DreamEmotion.None
+            ? $"{DreamEmotionText.DisplayName(human.ActiveDream)} ({human.DreamDaysLeft}일 남음)"
+            : "없음";
     }
 
     private static string GetStateDisplayName(HumanState state)
@@ -161,6 +177,7 @@ public class UnitInfoUI : MonoBehaviour
             case JobType.MineStone: return "돌 채굴";
             case JobType.MineOre: return "광석 채굴";
             case JobType.Farm: return "농경";
+            case JobType.Hunt: return "사냥";
             default: return type.ToString();
         }
     }

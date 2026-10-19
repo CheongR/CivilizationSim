@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using CivilizationSim.Core;
+using CivilizationSim.Jobs;
+using CivilizationSim.Society;
+using CivilizationSim.Unit;
+using UnityEngine;
+
+namespace CivilizationSim.Simulation
+{
+    /// <summary>
+    /// 알아차림 — 사람들이 신을 느끼기 시작하는 순간 (GameConcept.md 4.6~4.7, M0 확정 사항 8번 "결과 기반").
+    ///
+    /// **개입의 횟수는 세지 않는다.** 개입 뒤에 좋은 결과가 생겼을 때만 그 사람에게 "이상한 경험"이 쌓인다:
+    /// - 신이 깃들었던(빙의) 무리를 사냥함 → 사냥한 사람 + 목격자: "사슴이 우리를 이끄는 것 같았다"
+    /// - 용기의 꿈을 꾼 사람이 사냥에 성공함 → "꿈에서 본 그대로였다"
+    /// - 꿈을 꾼 사람이 굶주린 부족을 위해 먹을 것을 구함(꿈 하나당 한 번)
+    /// 이상한 경험이 임계값을 넘으면 그 사람은 신을 알아차린다 = 첫 믿음(<see cref="HumanNoticedGod"/>).
+    /// 이미 믿는 사람이 같은 일을 겪으면 믿음이 깊어진다.
+    ///
+    /// 해석은 지금은 고정 문장이다 — 신탁의 상징 해석 테이블(M1)이 생기면 그쪽으로 옮긴다.
+    /// </summary>
+    public class AwarenessSystem : MonoBehaviour
+    {
+        [SerializeField] private GodManager godManager;
+        [SerializeField] private HumanManager humanManager;
+        [SerializeField] private TribeManager tribeManager;
+        [SerializeField] private AnimalManager animalManager;
+        [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
+        [SerializeField] private DreamSystem dreamSystem;
+        [SerializeField] private SimulationManager simulationManager;
+        [SerializeField] private BehaviorConfig behaviorConfig;
+
+        // 꿈 하나당 "먹을 것을 구했다" 보상은 한 번만 — 새 꿈을 꾸면 다시 받을 수 있다.
+        private readonly HashSet<int> dreamFoodRewarded = new HashSet<int>();
+
+        /// <summary>누군가 처음으로 신을 알아차림(사람, 계기 문장). UI 연출·시련 판정이 쓴다.</summary>
+        public event Action<Human, string> HumanNoticedGod;
+        /// <summary>이상한 경험이 쌓임(사람, 계기 문장). UI 알림용.</summary>
+        public event Action<Human, string> StrangeExperienceGained;
+
+        private void Awake()
+        {
+            godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
+            humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
+            tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
+            animalManager = animalManager != null ? animalManager : FindAnyObjectByType<AnimalManager>();
+            jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
+            dreamSystem = dreamSystem != null ? dreamSystem : FindAnyObjectByType<DreamSystem>();
+            simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
+        }
+
+        private void OnEnable()
+        {
+            if (jobAssignmentSystem != null)
+            {
+                jobAssignmentSystem.HuntSucceeded += HandleHuntSucceeded;
+                jobAssignmentSystem.ResourceHarvested += HandleResourceHarvested;
+            }
+
+            if (dreamSystem != null)
+            {
+                dreamSystem.DreamReceived += HandleDreamReceived;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (jobAssignmentSystem != null)
+            {
+                jobAssignmentSystem.HuntSucceeded -= HandleHuntSucceeded;
+                jobAssignmentSystem.ResourceHarvested -= HandleResourceHarvested;
+            }
+
+            if (dreamSystem != null)
+            {
+                dreamSystem.DreamReceived -= HandleDreamReceived;
+            }
+        }
+
+        private GodConfig Config => godManager != null ? godManager.Config : null;
+        private int Day => simulationManager != null ? simulationManager.CurrentDay : 0;
+
+        private void HandleDreamReceived(Human human)
+        {
+            dreamFoodRewarded.Remove(human.Id);
+        }
+
+        private void HandleHuntSucceeded(Human hunter, Animal animal, int meat)
+        {
+            AnimalSpecies species = animalManager != null ? animalManager.GetSpecies(animal) : null;
+            string animalName = species != null ? species.DisplayName : "짐승";
+
+            simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.Hunt,
+                $"{KoreanText.IGa(hunter.Name)} {KoreanText.EulReul(animalName)} 잡았다. 식량 +{meat}.",
+                tribeId: hunter.TribeId, humanId: hunter.Id,
+                changes: new[] { new SimulationEventChange("Food", meat) }));
+
+            if (Config == null)
+            {
+                return;
+            }
+
+            bool ledByGod = animal.WasPossessedWithin(Config.PossessionAttributionSeconds)
+                || (animalManager != null && animalManager.WasHerdPossessedWithin(animal.HerdId, Config.PossessionAttributionSeconds));
+
+            if (ledByGod)
+            {
+                string reason = $"{KoreanText.IGa(animalName)} 우리를 이끄는 것 같았다";
+                ForEachWitness(animal.Tile, hunter, witness =>
+                    AddExperience(witness, Config.ExperienceLedHunt, reason, DivineInterventionType.Possession, animal.Id));
+            }
+
+            if (hunter.ActiveDream == DreamEmotion.Courage)
+            {
+                AddExperience(hunter, Config.ExperienceDreamHunt, "꿈에서 본 그대로, 멀리 달려가 사냥에 성공했다",
+                    DivineInterventionType.Dream, hunter.Id);
+            }
+        }
+
+        private void HandleResourceHarvested(Human human, JobType type, int amount)
+        {
+            if (Config == null || amount <= 0 || human.ActiveDream == DreamEmotion.None || dreamFoodRewarded.Contains(human.Id))
+            {
+                return;
+            }
+
+            if ((type != JobType.GatherFood && type != JobType.Farm) || !IsTribeStarving(human))
+            {
+                return;
+            }
+
+            dreamFoodRewarded.Add(human.Id);
+            AddExperience(human, Config.ExperienceDreamFood, "꿈을 꾼 뒤 굶주린 사람들을 위해 먹을 것을 찾았다",
+                DivineInterventionType.Dream, human.Id);
+        }
+
+        /// <summary>사냥한 사람 + 그 근처(WitnessRadius)에 있던 같은 부족 사람 모두.</summary>
+        private void ForEachWitness(Vector2Int place, Human hunter, Action<Human> action)
+        {
+            action(hunter);
+
+            if (humanManager == null)
+            {
+                return;
+            }
+
+            int radius = Config.WitnessRadius;
+            IReadOnlyList<Human> humans = humanManager.Humans;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human human = humans[i];
+
+                if (human == hunter || !human.IsAlive || human.TribeId != hunter.TribeId)
+                {
+                    continue;
+                }
+
+                if (Mathf.Abs(human.Position.x - place.x) + Mathf.Abs(human.Position.y - place.y) <= radius)
+                {
+                    action(human);
+                }
+            }
+        }
+
+        private void AddExperience(Human human, int amount, string reason, DivineInterventionType intervention, int targetId)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            if (human.IsBeliever)
+            {
+                // 이미 믿는 사람: 믿음이 깊어진다(결과로 얻는 믿음, 4.6)
+                human.ChangeBelief(Mathf.Max(1, amount / 2));
+                simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.StrangeExperience,
+                    $"{KoreanText.EunNeun(human.Name)} 다시 느꼈다 — {reason}. 믿음 {human.Belief}.",
+                    tribeId: human.TribeId, humanId: human.Id, intervention: intervention, interventionTargetId: targetId,
+                    interpretation: reason));
+                StrangeExperienceGained?.Invoke(human, reason);
+                return;
+            }
+
+            human.AddStrangeExperience(amount);
+            simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.StrangeExperience,
+                $"{KoreanText.EunNeun(human.Name)} 이상한 일을 겪었다 — {reason}.",
+                tribeId: human.TribeId, humanId: human.Id, intervention: intervention, interventionTargetId: targetId,
+                interpretation: reason));
+
+            if (human.StrangeExperience < Config.AwarenessThreshold)
+            {
+                StrangeExperienceGained?.Invoke(human, reason);
+                return;
+            }
+
+            human.ChangeBelief(Config.InitialBelief);
+            simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.Noticed,
+                $"{KoreanText.EunNeun(human.Name)} 하늘을 올려다보았다. 무언가가 있다.",
+                tribeId: human.TribeId, humanId: human.Id, intervention: intervention, interventionTargetId: targetId,
+                interpretation: reason,
+                changes: new[] { new SimulationEventChange("Belief", human.Belief) }));
+            HumanNoticedGod?.Invoke(human, reason);
+        }
+
+        private bool IsTribeStarving(Human human)
+        {
+            if (behaviorConfig == null || tribeManager == null || !human.HasTribe)
+            {
+                return false;
+            }
+
+            Tribe tribe = tribeManager.GetTribe(human.TribeId);
+            return tribe != null && tribe.TotalFood < tribe.Population * behaviorConfig.StarvingFoodPerPerson;
+        }
+    }
+}

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using CivilizationSim.Core;
 using CivilizationSim.Society;
 using CivilizationSim.Unit;
 using CivilizationSim.World;
@@ -16,6 +18,11 @@ namespace CivilizationSim.Jobs
     /// ("창고 운반" — 5번 "확정된 설계 결정"대로 자원은 정착지가 아니라 부족 레벨에 쌓인다).
     /// 아직 부족이 없는 사람(예: 게임 시작 직후 한 틱)의 경우를 대비해
     /// TotalFoodGathered/TotalWoodGathered에도 별도로 항상 누적해 전체 채집량을 디버그용으로 보여준다.
+    ///
+    /// v2 M0 (2026-10-19): 일을 고르는 방식을 "우선순위 순서대로"에서 **가벼운 Utility**로 바꿨다 —
+    /// 작업 종류마다 점수(기본 + 굶주림 보정 + 꿈 가중치)를 매겨 높은 순으로 시도한다(<see cref="BehaviorConfig"/>).
+    /// 사냥(Hunt)은 움직이는 동물을 쫓는 Job이라 매 틱 목표 칸을 갱신하고, 잡으면 <see cref="HuntSucceeded"/>를 알린다.
+    /// "이 사냥이 신의 개입 덕분이었나"(해석·알아차림)는 여기서 판단하지 않는다 — AwarenessSystem이 이벤트를 받아 판단한다.
     /// </summary>
     public class JobAssignmentSystem : MonoBehaviour
     {
@@ -27,6 +34,8 @@ namespace CivilizationSim.Jobs
         [SerializeField] private WorkPriorityManager workPriorityManager;
         [SerializeField] private BuildingManager buildingManager;
         [SerializeField] private ToolProgressionConfig toolProgressionConfig;
+        [SerializeField] private BehaviorConfig behaviorConfig;
+        [SerializeField] private AnimalManager animalManager;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -49,6 +58,13 @@ namespace CivilizationSim.Jobs
         private float noJobWarningTimer;
 
         public int TotalFoodGathered { get; private set; }
+
+        /// <summary>사냥 성공: (사냥한 사람, 잡힌 동물, 얻은 고기).</summary>
+        public event Action<Human, Animal, int> HuntSucceeded;
+        /// <summary>자원 채집 완료: (사람, 작업 종류, 얻은 양). 식량 채집·농경 결과를 알아차림 판정에 쓴다.</summary>
+        public event Action<Human, JobType, int> ResourceHarvested;
+
+        private readonly List<KeyValuePair<JobType, float>> scoredTypes = new List<KeyValuePair<JobType, float>>();
         public int TotalWoodGathered { get; private set; }
 
         private void Awake()
@@ -86,6 +102,11 @@ namespace CivilizationSim.Jobs
             if (buildingManager == null)
             {
                 buildingManager = FindAnyObjectByType<BuildingManager>();
+            }
+
+            if (animalManager == null)
+            {
+                animalManager = FindAnyObjectByType<AnimalManager>();
             }
         }
 
@@ -142,7 +163,15 @@ namespace CivilizationSim.Jobs
             }
 
             Tribe tribe = tribeManager.GetTribe(human.TribeId);
-            return tribe != null ? toolProgressionConfig.GetWorkPerTick(tribe.ToolTier) : 1;
+            int work = tribe != null ? toolProgressionConfig.GetWorkPerTick(tribe.ToolTier) : 1;
+
+            // 분노의 꿈: 일을 거칠게, 빠르게 한다
+            if (human.ActiveDream == DreamEmotion.Anger && behaviorConfig != null)
+            {
+                work += behaviorConfig.AngerWorkBonus;
+            }
+
+            return work;
         }
 
         private void ProcessWorkingHuman(Human human)
@@ -152,6 +181,12 @@ namespace CivilizationSim.Jobs
             if (job == null || job.Status == JobStatus.Cancelled)
             {
                 human.ClearJob();
+                return;
+            }
+
+            if (job.Type == JobType.Hunt)
+            {
+                ProcessHunt(human, job);
                 return;
             }
 
@@ -184,30 +219,141 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>
-        /// WorkPriorityManager가 정한 순서(우선순위 숫자가 작은 것부터)대로 작업 종류를 하나씩 시도한다.
-        /// 예: 식량 채집이 최우선(1)이고 나무 채집이 보통(2)이면, 근처에 채집할 식량이 남아있는 한
-        /// 나무 채집 Job은 아예 만들지 않는다 — 플레이어가 우선순위를 낮추거나 끄면(0) 그 즉시 반영된다.
+        /// 가벼운 Utility(M0 확정 사항 1번): 작업 종류마다 점수를 매겨 높은 것부터 시도한다.
+        /// 기본 점수는 WorkPriorityManager 우선순위(1→3점, 2→2점, 3→1점, 0=안 함)를 그대로 쓰고,
+        /// 굶주림과 꿈(신의 가중치)이 그 위에 더해진다 — 자세한 수치는 BehaviorConfig.
+        /// 점수가 같으면 원래 목록 순서를 유지한다.
         /// </summary>
         private void TryAssignJob(Human human)
         {
-            List<JobType> orderedTypes = workPriorityManager.GetEnabledTypesOrderedByPriority();
+            scoredTypes.Clear();
+            bool starving = IsTribeStarving(human);
+            List<JobType> trackedTypes = workPriorityManager.GetTrackedTypes();
 
-            for (int i = 0; i < orderedTypes.Count; i++)
+            for (int i = 0; i < trackedTypes.Count; i++)
             {
-                if (TryAssignJobOfType(human, orderedTypes[i]))
+                JobType type = trackedTypes[i];
+                int priority = workPriorityManager.GetPriority(type);
+
+                if (priority <= WorkPriorityManager.PriorityOff)
+                {
+                    continue;
+                }
+
+                float baseScore = WorkPriorityManager.PriorityMax + 1 - priority;
+                scoredTypes.Add(new KeyValuePair<JobType, float>(type, baseScore + GetScoreModifier(human, type, starving)));
+            }
+
+            if (behaviorConfig != null && animalManager != null)
+            {
+                scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.Hunt,
+                    behaviorConfig.HuntBaseScore + GetScoreModifier(human, JobType.Hunt, starving)));
+            }
+
+            // 안정 정렬(점수가 같으면 원래 순서 유지) — List.Sort는 안정 정렬이 아니라 삽입 정렬로 직접 한다(항목 7개뿐).
+            for (int i = 1; i < scoredTypes.Count; i++)
+            {
+                KeyValuePair<JobType, float> current = scoredTypes[i];
+                int j = i - 1;
+
+                while (j >= 0 && scoredTypes[j].Value < current.Value)
+                {
+                    scoredTypes[j + 1] = scoredTypes[j];
+                    j--;
+                }
+
+                scoredTypes[j + 1] = current;
+            }
+
+            for (int i = 0; i < scoredTypes.Count; i++)
+            {
+                bool assigned = scoredTypes[i].Key == JobType.Hunt
+                    ? TryAssignHuntJob(human)
+                    : TryAssignJobOfType(human, scoredTypes[i].Key);
+
+                if (assigned)
                 {
                     return;
                 }
             }
 
-            WarnNoJobFound(human); // 켜진 작업 종류 전부 둘러봐도 반경 안에 할 일이 없다
+            WarnNoJobFound(human); // 전부 둘러봐도 반경 안에 할 일이 없다
+        }
+
+        private float GetScoreModifier(Human human, JobType type, bool starving)
+        {
+            if (behaviorConfig == null)
+            {
+                return 0f;
+            }
+
+            float modifier = 0f;
+            bool isFoodWork = type == JobType.GatherFood || type == JobType.Hunt || type == JobType.Farm;
+
+            if (starving && isFoodWork)
+            {
+                modifier += behaviorConfig.HungerFoodBonus;
+            }
+
+            if (type == JobType.Hunt)
+            {
+                if (human.ActiveDream == DreamEmotion.Courage)
+                {
+                    modifier += behaviorConfig.CourageHuntBonus;
+                }
+                else if (human.ActiveDream == DreamEmotion.Fear)
+                {
+                    modifier -= behaviorConfig.FearHuntPenalty;
+                }
+            }
+
+            return modifier;
+        }
+
+        /// <summary>
+        /// 채집할 곳을 찾는 기준점. 정착지가 있으면 정착지(마을에서 나갔다 돌아오는 채집), 없으면 지금 위치.
+        /// 2026-10-19 Play 확인: 예전처럼 "지금 위치" 기준이면 채집할 때마다 조금씩 밖으로 밀려나
+        /// 15초 만에 마을에서 20칸 가까이 퍼졌다 — 굶주림(마을 주변 식량 부족)이 성립하지 않고,
+        /// 사람들이 신의 시야(신이 깃든 땅) 밖으로 사라졌다. 먼 곳으로 나서는 건 용기의 꿈(반경 +)이 할 일이다.
+        /// </summary>
+        private Vector2Int GetForageOrigin(Human human)
+        {
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null && SimulationIds.IsAssigned(tribe.SettlementId) ? tribe.SettlementPosition : human.Position;
+        }
+
+        /// <summary>꿈에 따라 넓어지거나(용기) 좁아지는(두려움) 탐색 반경.</summary>
+        private int GetRadiusBonus(Human human)
+        {
+            if (behaviorConfig == null)
+            {
+                return 0;
+            }
+
+            switch (human.ActiveDream)
+            {
+                case DreamEmotion.Courage: return behaviorConfig.CourageRadiusBonus;
+                case DreamEmotion.Fear: return -behaviorConfig.FearRadiusPenalty;
+                default: return 0;
+            }
+        }
+
+        private bool IsTribeStarving(Human human)
+        {
+            if (behaviorConfig == null || tribeManager == null || !human.HasTribe)
+            {
+                return false;
+            }
+
+            Tribe tribe = tribeManager.GetTribe(human.TribeId);
+            return tribe != null && tribe.TotalFood < tribe.Population * behaviorConfig.StarvingFoodPerPerson;
         }
 
         private bool TryAssignJobOfType(Human human, JobType type)
         {
             if (!jobManager.TryReserveNearestJobOfType(human.Position, human.Id, type, out Job job))
             {
-                job = TryCreateNearbyResourceJob(human.Position, type);
+                job = TryCreateNearbyResourceJob(GetForageOrigin(human), type, Mathf.Max(2, jobSearchRadius + GetRadiusBonus(human)));
 
                 if (job == null)
                 {
@@ -251,14 +397,14 @@ namespace CivilizationSim.Jobs
         /// 예전에는 식량/나무를 한 번에 스캔해서 더 가까운 쪽을 무조건 골랐지만,
         /// 그러면 우선순위를 반영할 수 없어서 타입 하나로 한정해 찾도록 바꿨다.
         /// </summary>
-        private Job TryCreateNearbyResourceJob(Vector2Int origin, JobType type)
+        private Job TryCreateNearbyResourceJob(Vector2Int origin, JobType type, int searchRadius)
         {
             Vector2Int bestPosition = new Vector2Int(int.MinValue, int.MinValue);
             int bestDistance = int.MaxValue;
 
-            for (int y = origin.y - jobSearchRadius; y <= origin.y + jobSearchRadius; y++)
+            for (int y = origin.y - searchRadius; y <= origin.y + searchRadius; y++)
             {
-                for (int x = origin.x - jobSearchRadius; x <= origin.x + jobSearchRadius; x++)
+                for (int x = origin.x - searchRadius; x <= origin.x + searchRadius; x++)
                 {
                     Vector2Int candidate = new Vector2Int(x, y);
 
@@ -337,6 +483,7 @@ namespace CivilizationSim.Jobs
 
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 food: {tribe.StoredFood}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} gathered {harvested} food at {job.TargetTile} (total food: {TotalFoodGathered}{tribeInfo}).");
+                ResourceHarvested?.Invoke(human, job.Type, harvested);
             }
             else if (job.Type == JobType.ChopWood)
             {
@@ -389,6 +536,7 @@ namespace CivilizationSim.Jobs
 
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 grain: {tribe.StoredGrain}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} harvested {harvested} grain at {job.TargetTile}{tribeInfo}.");
+                ResourceHarvested?.Invoke(human, job.Type, harvested);
             }
             else if (job.Type == JobType.Build)
             {
@@ -397,6 +545,105 @@ namespace CivilizationSim.Jobs
                     Debug.Log($"[JobAssignmentSystem] Human {human.Id} completed building {building.Id} ({building.Type}) at {job.TargetTile}.");
                 }
             }
+        }
+
+        /// <summary>
+        /// 감지 반경 안의 가장 가까운 사냥감을 쫓는 Job을 만든다. 같은 동물을 여러 명이 쫓을 수 있다(무리 사냥).
+        /// 사냥꾼은 신과 달리 자기 눈으로 본다 — 안개(신의 시야)와 무관하게 반경 안이면 알아챈다.
+        /// </summary>
+        private bool TryAssignHuntJob(Human human)
+        {
+            if (animalManager == null || behaviorConfig == null)
+            {
+                return false;
+            }
+
+            int radius = Mathf.Max(2, behaviorConfig.HuntDetectRadius + GetRadiusBonus(human));
+            Animal best = null;
+            int bestDistance = int.MaxValue;
+            IReadOnlyList<Animal> animals = animalManager.Animals;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal animal = animals[i];
+                AnimalSpecies species = animalManager.GetSpecies(animal);
+
+                if (!animal.IsAlive || species == null || !species.Huntable)
+                {
+                    continue;
+                }
+
+                Vector2Int tile = animal.Tile;
+                int distance = Mathf.Abs(tile.x - human.Position.x) + Mathf.Abs(tile.y - human.Position.y);
+
+                if (distance <= radius && distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = animal;
+                }
+            }
+
+            if (best == null)
+            {
+                return false;
+            }
+
+            Job job = jobManager.CreateJob(JobType.Hunt, best.Tile, 1);
+            job.TargetAnimalId = best.Id;
+            job.TryReserve(human.Id);
+            human.AssignJob(job.Id);
+            human.SetMoveTarget(best.Tile, HumanState.Moving);
+            Debug.Log($"[JobAssignmentSystem] Human {human.Id} starts hunting animal {best.Id} at {best.Tile} (distance {bestDistance}).");
+            return true;
+        }
+
+        /// <summary>사냥감은 움직이므로 매 틱 목표 칸을 갱신하고, 바로 옆 칸까지 따라붙으면 잡는다.</summary>
+        private void ProcessHunt(Human human, Job job)
+        {
+            Animal animal = animalManager != null ? animalManager.GetAnimal(job.TargetAnimalId) : null;
+            job.ChaseTicks++;
+
+            if (animal == null || !animal.IsAlive || (behaviorConfig != null && job.ChaseTicks > behaviorConfig.HuntChaseTimeoutTicks))
+            {
+                job.Cancel();
+                human.ClearJob();
+                human.ClearMoveTarget();
+                return;
+            }
+
+            Vector2Int animalTile = animal.Tile;
+            int distance = Mathf.Abs(animalTile.x - human.Position.x) + Mathf.Abs(animalTile.y - human.Position.y);
+
+            if (distance <= 1)
+            {
+                CompleteHunt(human, job, animal);
+                return;
+            }
+
+            job.TargetTile = animalTile;
+
+            if (!human.HasMoveTarget || human.MoveTarget != animalTile)
+            {
+                human.SetMoveTarget(animalTile, HumanState.Moving);
+            }
+        }
+
+        private void CompleteHunt(Human human, Job job, Animal animal)
+        {
+            AnimalSpecies species = animalManager.GetSpecies(animal);
+            int meat = species != null ? species.Meat : 0;
+            animalManager.Kill(animal);
+
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            tribe?.AddFood(meat);
+            TotalFoodGathered += meat;
+            job.ProducedFood = meat;
+            job.AddWork(job.WorkRequired);
+
+            human.ClearJob();
+            human.ClearMoveTarget();
+            Debug.Log($"[JobAssignmentSystem] Human {human.Id} hunted animal {animal.Id} (+{meat} food).");
+            HuntSucceeded?.Invoke(human, animal, meat);
         }
     }
 }

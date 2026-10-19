@@ -19,6 +19,10 @@ namespace CivilizationSim.Simulation
         [SerializeField] private ToolProgressionSystem toolProgressionSystem;
         [SerializeField] private EventQueueManager eventQueueManager;
 
+        [Header("v2 M0")]
+        [Tooltip("M0 동안 꺼둔다(M0 확정 사항 4번). v1의 '플레이어가 수락/거절하는 모달'이라 v2 원칙(사람에게 직접 명령 금지)과 충돌한다 — M1에서 부족의 숙고 방식으로 다시 만든다.")]
+        [SerializeField] private bool enableGrainDiscoveryModal = false;
+
         [Header("Prototype Start")]
         [SerializeField, Min(0)] private int startingHumans = 5;
         [SerializeField] private int startingHumanSeed = 9911;
@@ -38,6 +42,12 @@ namespace CivilizationSim.Simulation
         public IReadOnlyList<SimulationEvent> Events => eventLog.Events;
         public int CurrentDay => clock != null ? clock.CurrentDay : 1;
         public int TotalPopulation => humanManager != null ? humanManager.TotalPopulation : 0;
+
+        /// <summary>다른 시스템(꿈·빙의·알아차림·시련)이 구조화 이벤트 로그에 기록할 때 쓴다. 로그는 여기 하나뿐이다.</summary>
+        public void RecordEvent(SimulationEvent simulationEvent)
+        {
+            eventLog.Add(simulationEvent);
+        }
 
         private void Awake()
         {
@@ -87,11 +97,12 @@ namespace CivilizationSim.Simulation
 
         /// <summary>
         /// 필수 16 "이벤트 발생기"의 첫 실제 사례 — "야생 곡물 발견". 선택지 둘 다 결과를
-        /// 이벤트 로그에 Choice 필드로 남긴다(수락/거절 모두 "발견"은 했으므로 GrainDiscovered).
+        /// 이벤트 로그에 Decision 필드로 남긴다(수락/거절 모두 "발견"은 했으므로 GrainDiscovered).
+        /// ⚠ v2: <see cref="enableGrainDiscoveryModal"/>로 M0 동안 꺼져 있다 — 그동안 농경은 해금되지 않는다.
         /// </summary>
         private void HandleFoodShortageDetected(Tribe tribe)
         {
-            if (eventQueueManager == null)
+            if (!enableGrainDiscoveryModal || eventQueueManager == null)
             {
                 return;
             }
@@ -102,12 +113,12 @@ namespace CivilizationSim.Simulation
                 {
                     tribe.FarmingUnlocked = true;
                     eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} began farming grain.",
-                        tribeId: tribe.Id, choice: "accept");
+                        tribeId: tribe.Id, decision: "accept");
                 }),
                 new CivilizationSim.Core.PendingEventChoice("수렵채집을 유지한다", () =>
                 {
                     eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} chose to keep foraging instead of farming.",
-                        tribeId: tribe.Id, choice: "reject");
+                        tribeId: tribe.Id, decision: "reject");
                 }),
             };
 
@@ -229,6 +240,9 @@ namespace CivilizationSim.Simulation
             }
 
             Tribe playerTribe = tribeManager.CreateTribe(isPlayerControlled: true);
+            // 플레이어 부족은 플레이어 신을 섬긴다(5번 "섬기는 대상"). 섬긴다고 믿는 건 아니다 —
+            // 개인의 믿음(Human.Belief)은 0에서 시작하고, 사람들은 아직 신을 모른다.
+            playerTribe.WorshipTargetId = GodManager.PlayerGodId;
 
             for (int i = 0; i < humans.Count; i++)
             {

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 532115891dad79f4298372baa9c72530, type: 3}
+  m_Name: GodConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.GodConfig
+  startingDivinePower: 30
+  divinePowerPerBelieverPerDay: 5
+  baseDivinePowerPerDay: 1
+  maxDivinePower: 200
+  possessionStartCost: 5
+  possessionSecondsPerPower: 3
+  possessionMaxSeconds: 30
+  possessedDeathPowerLoss: 10
+  dreamCost: 8
+  dreamDurationDays: 3
+  sanctumSightRadius: 9
+  believerSightBase: 3
+  believerSightPerBelief: 0.05
+  awarenessThreshold: 60
+  initialBelief: 30
+  experienceLedHunt: 40
+  experienceDreamHunt: 40
+  experienceDreamFood: 25
+  witnessRadius: 6
+  possessionAttributionSeconds: 25
+  trialDurationDays: 40
+  trialRewardPower: 20
+  trialFailurePowerLoss: 5

@@ -11,13 +11,15 @@ namespace CivilizationSim.World
 /// 유닛(Human)을 한꺼번에 선택한다. 살짝만 움직인 클릭이면 그 자리에서 가장 가까운 유닛
 /// 한 명만 선택하고, 아무도 없으면 선택을 해제한다.
 ///
-/// 지금은 선택 상태를 들고 있고(HumanViewManager가 읽어서 색으로 강조) Console에 로그를
-/// 남기는 것까지만 한다 — 선택한 유닛에게 뭔가를 지시하는 기능은 아직 없다(추후 확장).
+/// 선택 상태를 들고 있고(HumanViewManager가 읽어서 색으로 강조), UnitInfoUI가 정보를 보여주며,
+/// GodUI가 꿈을 보낼 대상으로 쓴다. 선택한 사람에게 명령하는 기능은 없다(v2: 사람에게 직접 명령 금지).
 /// </summary>
 public class UnitSelector : MonoBehaviour
 {
     [SerializeField] private HumanManager humanManager;
     [SerializeField] private MapInteractionModeController modeController;
+    [Tooltip("v2: 신은 믿는 자를 통해서만 본다 — 안개로 지금 보이지 않는 사람은 고를 수 없다.")]
+    [SerializeField] private FogOfWar fogOfWar;
     [Tooltip("이보다 작게 드래그하면 '클릭'으로 취급해 그 위치에서 가장 가까운 유닛 한 명만 선택한다(없으면 선택 해제).")]
     [SerializeField, Min(0.1f)] private float minDragTiles = 1f;
     [SerializeField, Min(0.1f)] private float clickSelectRadius = 0.6f;
@@ -46,6 +48,11 @@ public class UnitSelector : MonoBehaviour
         if (modeController == null)
         {
             modeController = FindAnyObjectByType<MapInteractionModeController>();
+        }
+
+        if (fogOfWar == null)
+        {
+            fogOfWar = FindAnyObjectByType<FogOfWar>();
         }
 
         BuildPreviewUi();
@@ -127,7 +134,7 @@ public class UnitSelector : MonoBehaviour
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive)
+                if (!human.IsAlive || (fogOfWar != null && !fogOfWar.IsVisible(human.Position)))
                 {
                     continue;
                 }
@@ -149,7 +156,7 @@ public class UnitSelector : MonoBehaviour
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive)
+                if (!human.IsAlive || (fogOfWar != null && !fogOfWar.IsVisible(human.Position)))
                 {
                     continue;
                 }

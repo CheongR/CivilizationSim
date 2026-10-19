@@ -26,10 +26,14 @@ namespace CivilizationSim.Core
             int tribeId = SimulationIds.None,
             int clanId = SimulationIds.None,
             int humanId = SimulationIds.None,
-            string choice = null,
+            DivineInterventionType intervention = DivineInterventionType.None,
+            int interventionTargetId = SimulationIds.None,
+            string interpretation = null,
+            string decision = null,
             SimulationEventChange[] changes = null)
         {
-            Add(new SimulationEvent(day, type, message, tribeId, clanId, humanId, choice, changes));
+            Add(new SimulationEvent(day, type, message, tribeId, clanId, humanId,
+                intervention, interventionTargetId, interpretation, decision, changes));
         }
 
         public void Clear()

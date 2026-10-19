@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CivilizationSim.Core;
+using CivilizationSim.Jobs;
 using CivilizationSim.Unit;
 using UnityEngine;
 
@@ -27,11 +28,14 @@ namespace CivilizationSim.Society
         private int nextTribeId;
 
         [Header("배회 구역 (미확정 값 — 여기서 바꾸면 됨)")]
-        [Tooltip("정착지가 생기거나 옮겨질 때 자동으로 잡히는 배회 구역의 반지름(타일). 플레이어가 직접 구역을 지정하면 이 값은 더 이상 쓰이지 않는다.")]
+        [Tooltip("정착지가 생기거나 옮겨질 때 자동으로 잡히는 배회 구역의 반지름(타일).")]
         [SerializeField, Min(1)] private int defaultWanderRadius = 10;
 
         [Header("Config")]
         [SerializeField] private TraitsAuthorityConfig traitsAuthorityConfig;
+        [Tooltip("굶주림(배고픔 증가/회복)과 평온의 꿈 효과 수치.")]
+        [SerializeField] private BehaviorConfig behaviorConfig;
+        [SerializeField] private HumanManager humanManager;
 
         public IReadOnlyList<Tribe> Tribes => tribes;
 
@@ -79,30 +83,6 @@ namespace CivilizationSim.Society
             tribe.RecalculateFromSettlement(settlement);
             tribe.SetAutoWanderArea(settlement.Position, defaultWanderRadius);
             return true;
-        }
-
-        /// <summary>
-        /// 플레이어가 직접 지정했던 배회 구역을 지우고 정착지 중심 자동 구역으로 되돌린다.
-        /// 아직 정착지가 없으면(드문 경우 — 정착 전에 구역을 지정했던 경우) 구역 자체를 없애서
-        /// 맵 전체에서 배회하도록 둔다.
-        /// </summary>
-        public void ResetWanderAreaToAuto(Tribe tribe)
-        {
-            if (tribe == null)
-            {
-                return;
-            }
-
-            tribe.ClearCustomWanderArea();
-
-            if (SimulationIds.IsAssigned(tribe.SettlementId))
-            {
-                tribe.SetAutoWanderArea(tribe.SettlementPosition, defaultWanderRadius);
-            }
-            else
-            {
-                tribe.WanderArea = default;
-            }
         }
 
         /// <summary>씬에 플레이어 부족은 하나뿐이라고 가정한다 (5번 설계: IsPlayerControlled 플래그로만 구분).</summary>
@@ -153,6 +133,7 @@ namespace CivilizationSim.Society
                 tribe.StoredGrain -= fromGrain;
 
                 bool hadShortage = (fromWild + fromGrain) < foodNeed;
+                ApplyHunger(tribe, fromWild + fromGrain);
 
                 if (!hadShortage && tribe.TotalFood >= tribe.Population * 2)
                 {
@@ -179,6 +160,51 @@ namespace CivilizationSim.Society
                 }
 
                 ApplyAuthorityGain(tribe);
+            }
+        }
+
+        /// <summary>
+        /// v2 M0 초반 위기 "굶주림"(M0 확정 사항 5번): 오늘 식량 fedCount명분만 먹고, 나머지는 배고픔이 오른다.
+        /// 배고픔이 100이면 Human.TickNeeds가 체력을 깎는다. 평온의 꿈을 꾼 사람은 배고픔이 덜 오른다.
+        /// 누가 먼저 먹는지는 목록 순서(단순화) — 씨족·지도자가 생기면 분배 규칙을 다시 본다.
+        /// </summary>
+        private void ApplyHunger(Tribe tribe, int fedCount)
+        {
+            if (behaviorConfig == null)
+            {
+                return;
+            }
+
+            if (humanManager == null)
+            {
+                humanManager = FindAnyObjectByType<HumanManager>();
+            }
+
+            if (humanManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Human> humans = humanManager.Humans;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human human = humans[i];
+
+                if (!human.IsAlive || human.TribeId != tribe.Id)
+                {
+                    continue;
+                }
+
+                if (fedCount > 0)
+                {
+                    fedCount--;
+                    human.Hunger = Mathf.Max(0, human.Hunger - behaviorConfig.FedHungerRecovery);
+                    continue;
+                }
+
+                float multiplier = human.ActiveDream == DreamEmotion.Calm ? behaviorConfig.CalmHungerMultiplier : 1f;
+                human.TickNeeds(Mathf.RoundToInt(behaviorConfig.StarvingHungerIncrease * multiplier));
             }
         }
 
