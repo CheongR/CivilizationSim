@@ -25,8 +25,7 @@ MonoBehaviour:
   sanctumSightRadius: 9
   believerSightBase: 3
   believerSightPerBelief: 0.05
-  earlyNonBelieverSightRadius: 2
-  earlyNonBelieverSightLastDay: 20
+  settlementSightRadius: 30
   awarenessThreshold: 60
   initialBelief: 30
   experienceLedHunt: 40

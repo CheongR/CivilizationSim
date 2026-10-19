@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CivilizationSim.Simulation
 {
@@ -42,11 +43,10 @@ namespace CivilizationSim.Simulation
         [Tooltip("믿는 자 주변 시야 = 이 값 + 믿음 x BelieverSightPerBelief.")]
         [SerializeField, Min(0)] private int believerSightBase = 3;
         [SerializeField, Min(0f)] private float believerSightPerBelief = 0.05f;
-        [Tooltip("게임 초반에만 믿지 않는 정착민 주변도 이 반경만큼 보인다. 0이면 안 보임. " +
-                 "2026-10-20 사용자 결정: 첫 신도 전에는 성소 밖으로 나간 사람이 화면에서 사라져 관찰할 수가 없었다.")]
-        [SerializeField, Min(0)] private int earlyNonBelieverSightRadius = 2;
-        [Tooltip("이 날(포함)까지가 '게임 초반'. 이 날이 지나면 믿는 자만 시야를 준다.")]
-        [SerializeField, Min(0)] private int earlyNonBelieverSightLastDay = 20;
+        [Tooltip("플레이어 부족 정착지 중심으로 늘 보이는 반경. 0이면 끔. " +
+                 "2026-10-20 사용자 결정: 시간에 따른 변화 없이 정착지 기준으로 넓게(30칸) 본다. 믿지 않는 정착민 개인 시야는 없음.")]
+        [FormerlySerializedAs("earlySettlementSightRadius")]
+        [SerializeField, Min(0)] private int settlementSightRadius = 30;
 
         [Header("알아차림 (결과 기반, M0 확정 사항 8번)")]
         [Tooltip("이상한 경험이 이 값 이상이면 그 사람이 신을 알아차린다 = 첫 믿음.")]
@@ -86,8 +86,7 @@ namespace CivilizationSim.Simulation
         public int SanctumSightRadius => sanctumSightRadius;
         public int BelieverSightBase => believerSightBase;
         public float BelieverSightPerBelief => believerSightPerBelief;
-        public int EarlyNonBelieverSightRadius => earlyNonBelieverSightRadius;
-        public int EarlyNonBelieverSightLastDay => earlyNonBelieverSightLastDay;
+        public int SettlementSightRadius => settlementSightRadius;
 
         public int AwarenessThreshold => awarenessThreshold;
         public int InitialBelief => initialBelief;
