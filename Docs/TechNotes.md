@@ -92,19 +92,19 @@
 
 ### 2.8 행동 점수 + 신의 가중치 (가벼운 Utility)
 - **설계 의도**: 신은 사람에게 명령하지 못한다(원칙 3). 개입은 "무엇을 할지"를 정하지 않고 각 선택지의 매력을 기울일 뿐이다 — 용기의 꿈을 꿔도 사냥감이 없으면 사냥하지 않는다.
-- **구현 방식**: `JobAssignmentSystem`이 유휴인 사람마다 작업 종류별 점수 = 기본 점수(`WorkPriorityManager` 우선순위 1→3, 2→2, 3→1, 사냥은 `HuntBaseScore`) + 굶주림 보정 + 꿈 가중치(`GetScoreModifier`)를 매기고 높은 순으로 시도한다. 꿈은 점수뿐 아니라 탐색 반경도 바꾼다(용기 +, 두려움 −). 채집 기준점은 정착지라서 사람들이 마을 밖으로 흘러가지 않는다 — 멀리 나가는 건 꿈이 할 일.
+- **구현 방식**: `JobAssignmentSystem`이 유휴인 사람마다 작업 종류별 점수 = 기본 점수(`WorkPriorityManager` 우선순위 1→3, 2→2, 3→1, 사냥은 `HuntBaseScore`) + 굶주림 보정 + 꿈 가중치(`GetScoreModifier`)를 매기고 높은 순으로 시도한다. 꿈은 점수뿐 아니라 탐색 반경도 바꾼다(용기 +, 두려움 −). 채집 기준점은 정착지라서 사람들이 마을 밖으로 흘러가지 않는다 — 멀리 나가는 건 꿈이 할 일. 사냥감 감지도 같은 기준점(정착지)에서 직선 거리로 잰다(`HuntDetectRadius` 12, 용기의 꿈 +`CourageHuntRadiusBonus` 10). 사람 위치 기준이면 나무하러 나간 사람이 그 자리에서 반경만큼 더 봐서, 신이 이끌지 않아도 먼 사슴 무리에 닿는다. 조건: `HuntDetectRadius` < 사슴 최소 거리(19) − 사슴 배회 반경(4).
 - **사용 기술**: 점수 정렬(안정 정렬로 동점은 원래 순서 유지), ScriptableObject `BehaviorConfig`
 - **트레이드오프**: 행동 트리·GOAP 대신 점수 합산만 쓴다. 작업 종류가 적은 M0~M1에는 충분하고, 신의 가중치를 "점수 하나 더하기"로 표현할 수 있어 해석 계층을 붙이기 쉽다. 작업이 늘면 고려 요소별 곡선(Response Curve)으로 확장.
 - **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Jobs/WorkPriorityManager.cs`, `Simulation/DreamSystem.cs`
 - **DevLog**: 2026-10-19, 2026-10-20
 
 ### 2.9 믿음 기반 시야 (3단계 안개)
-- **설계 의도**: 신은 믿는 자를 통해서만 본다(원칙 4). 초반에 신의 눈은 신이 깃든 땅과 빙의한 동물뿐이고, 누군가 믿기 시작하면 세상이 넓어진다 — 시야 자체가 믿음의 보상이다.
+- **설계 의도**: 신은 믿는 자를 통해서만 본다(원칙 4). 누군가 믿기 시작하면 세상이 넓어진다 — 시야 자체가 믿음의 보상이다. 단 **게임 초반(Day 20까지, 임시)에는 믿지 않는 정착민 주변도 2칸 보인다**(2026-10-20 사용자 결정) — 첫 신도 전에는 성소 밖으로 나간 사람이 화면에서 사라져, 누구에게 꿈을 보낼지 관찰조차 할 수 없었다. 초반이 지나면 원래 규칙(성소·빙의 동물·믿는 자)으로 돌아간다.
 - **구현 방식**: 맵 크기 텍스처 한 장(픽셀 1 = 타일 1)을 `SpriteRenderer`로 덮고, `refreshInterval`마다 "지금 보임"을 "본 적 있음"으로 내린 뒤 시야 근원(성소·빙의 동물·믿는 자) 주변만 다시 찍어 `SetPixels32` 한 번으로 반영한다. 유닛·동물 뷰는 안개 위에 그려지지 않고 각 뷰 매니저가 `FogOfWar.IsVisible`로 숨긴다. `UnitSelector`도 안 보이는 사람은 고르지 못한다.
 - **사용 기술**: `Texture2D` + `Color32[]` 버퍼, Point 필터
 - **트레이드오프**: Tilemap 4만 칸 대신 텍스처 한 장이라 싸다. 지금은 모든 근원을 주기마다 다시 계산한다 — 7번 원칙("이동한 근원만 갱신")은 믿는 자가 늘어 비용이 보일 때 적용.
-- **관련 파일**: `World/FogOfWar.cs`, `Simulation/GodConfig.cs`(시야 반경), `Unit/HumanViewManager.cs`, `Unit/AnimalViewManager.cs`
-- **DevLog**: 2026-10-19
+- **관련 파일**: `World/FogOfWar.cs`, `Simulation/GodConfig.cs`(시야 반경, `EarlyNonBelieverSightRadius`/`EarlyNonBelieverSightLastDay`), `Unit/HumanViewManager.cs`, `Unit/AnimalViewManager.cs`
+- **DevLog**: 2026-10-19, 2026-10-20
 
 ### 2.10 빙의 — 동물 AI를 플레이어 입력으로 갈아끼우기
 - **설계 의도**: 유일한 직접 조작이자 즉시 결과가 보이는 개입. 사람에게는 이런 입력 경로를 만들지 않는다.

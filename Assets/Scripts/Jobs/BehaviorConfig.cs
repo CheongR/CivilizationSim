@@ -23,15 +23,19 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(0f)] private float starvingFoodPerPerson = 2f;
 
         [Header("탐색 반경")]
-        [Tooltip("이 반경 안의 동물만 사냥감으로 알아챈다. 사슴 무리가 이보다 멀면 사냥꾼은 모른다 — 신이 이끌어야 한다.")]
-        [SerializeField, Min(1)] private int huntDetectRadius = 7;
+        [Tooltip("정착지에서 이 거리(직선) 안의 동물만 사냥감으로 알아챈다. 사슴 무리가 이보다 멀면 사냥꾼은 모른다 — 신이 이끌어야 한다. " +
+                 "M0ScenarioConfig의 사슴 거리(최소) - 사슴 배회 반경보다 작아야 개입 없는 사냥이 안 생긴다. " +
+                 "2026-10-20 Play 확인: 사람 위치 기준 7칸이었을 때는 나무하러 나간 사람이 그 자리에서 7칸을 더 봐서 Day 16에 개입 없이 사슴을 잡았다.")]
+        [SerializeField, Min(1)] private int huntDetectRadius = 12;
         [Tooltip("이만큼(틱) 쫓아도 못 잡으면 포기한다. 틱 = JobAssignmentSystem.tickInterval(0.5초).")]
         [SerializeField, Min(1)] private int huntChaseTimeoutTicks = 40;
 
         [Header("꿈 — 용기")]
         [SerializeField] private float courageHuntBonus = 3f;
-        [Tooltip("채집 탐색 반경과 사냥감 감지 반경에 더한다(먼 곳으로 나선다).")]
+        [Tooltip("채집 탐색 반경에 더한다(먼 곳으로 나선다).")]
         [SerializeField] private int courageRadiusBonus = 6;
+        [Tooltip("사냥감 감지 반경에 더한다. 사슴 무리(정착지에서 19~25칸)에 닿을 만큼 커야 용기의 꿈이 사냥으로 이어진다.")]
+        [SerializeField] private int courageHuntRadiusBonus = 10;
 
         [Header("꿈 — 두려움")]
         [SerializeField] private float fearHuntPenalty = 3f;
@@ -56,6 +60,7 @@ namespace CivilizationSim.Jobs
         public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;
         public float CourageHuntBonus => courageHuntBonus;
         public int CourageRadiusBonus => courageRadiusBonus;
+        public int CourageHuntRadiusBonus => courageHuntRadiusBonus;
         public float FearHuntPenalty => fearHuntPenalty;
         public int FearRadiusPenalty => fearRadiusPenalty;
         public int AngerWorkBonus => angerWorkBonus;

@@ -404,7 +404,7 @@ M1 내부 권장 순서(v2 11장): 신탁·해석 → 생계 구분·잉여→�
 | 빙의 동물 | **맵의 여러 종(임시: 사슴/늑대/새) 중 플레이어가 그때그때 클릭해 빙의.** 신격별 크기 제한은 M1. 빙의 시간 30초 임시, 사냥당하면 해제 + 신력 손실 + 징조 사건 |
 | 감정의 꿈 | 용기(먼·위험한 일 ↑) / 두려움(정착지 근처) / 분노(작업 속도 ↑ + 다툼 연출) / 평온(배고픔 증가 ↓), 1일 지속(임시) |
 | 알아차림 | **결과 기반** — 개입 후 좋은 결과가 "이상한 경험" 점수로 쌓여 임계값 → 첫 신도. 횟수는 세지 않음 |
-| 안개 | **3단계**(미탐색/본 적 있음/지금 보임), 시작 반경 6(임시). 믿지 않는 자 주변은 안 보임 |
+| 안개 | **3단계**(미탐색/본 적 있음/지금 보임), 시작 반경 6(임시, 이후 9). 믿지 않는 자 주변은 안 보임 — ✏️ 2026-10-20: **게임 초반(Day 20까지, 임시)에는 믿지 않는 정착민 주변도 2칸 보임** |
 | 첫 시련·M0 종료 | "5일 안에 누군가 당신을 알아차리게 하라", 실패 시 다른 형태로 재제시. M0 종료 = 첫 신도 1명 |
 | 문구 | 담담한 연대기체, `Human`에 이름 필드 추가 |
 | 수치 | 신력·믿음·시야 반경은 임시값 Config |
@@ -669,6 +669,13 @@ M1 내부 권장 순서(v2 11장): 신탁·해석 → 생계 구분·잉여→�
 > ✅ **M0 임시 저장분 마무리 (2026-10-20, ⚠ Unity MCP 미연결 세션 — Play 미확인, `dotnet build`로 컴파일만 확인)**:
 > 사슴 무리 거리 16~22 → 19~25(`M0ScenarioConfig.cs` 기본값 + `Assets/Config/M0ScenarioConfig.asset`). `AwarenessSystem.HandleHuntSucceeded`가 `Hunt` 이벤트에 `Intervention`(빙의로 이끈 사냥 = `Possession`+잡힌 동물 id, 용기의 꿈 사냥꾼 = `Dream`+사냥꾼 id)을 기록. 문서: `TechNotes.md` 2.8~2.11, `UIControls.md` 4.5 "M0 임시 UI", `DevLog.md` 2026-10-20.
 > ⚠ 남은 일: **사람이 직접 Play**(실제 마우스·키보드로 빙의·꿈, 화면 UI 배치, 사슴 거리 변경 후 자연 사냥이 사라졌는지) → M0 검증 플레이.
+>
+> ✅ **Play(MCP) 재확인 + 사냥 감지 기준점 수정 + 게임 초반 정착민 시야 (2026-10-20, MCP 재연결)**:
+> 사슴 거리 19~25만으로는 부족했다 — 개입 없이 Day 16·17에 자연 사냥 2회. 원인: 사냥감 감지가 **사람 위치** 기준(맨해튼 7)이라 나무하러 나간 사람이 거기서 7칸을 더 봐서 실질 16~18칸까지 닿았다. `JobAssignmentSystem.TryAssignHuntJob`의 감지를 **정착지 기준 직선 거리**(`GetForageOrigin`, 채집과 같은 기준점)로 바꾸고 `BehaviorConfig.huntDetectRadius` 7→12, 용기의 꿈 사냥 보너스를 채집 보너스와 분리해 `courageHuntRadiusBonus`(10) 신설. 코드 기본값 + `Assets/Config/BehaviorConfig.asset` 둘 다 수정.
+> 게임 초반 정착민 시야(사용자 결정 — M0 확정 사항 "안개" 수정): `FogOfWar`가 `SimulationClock.CurrentDay`를 읽어 Day `GodConfig.earlyNonBelieverSightLastDay`(20, 임시)까지 믿지 않는 정착민 주변 `earlyNonBelieverSightRadius`(2, 임시)칸을 보여준다. 이후 원래 규칙(성소·빙의 동물·믿는 자). `GodConfig.asset`에도 값 추가.
+> **Play(MCP) 확인**: 수정 후 개입 없이 Day 32까지 사냥 0회(사슴 19.7~23.9칸 생존) / 빙의 → 무리를 정착지 9칸 앞으로 옮기고 해제 → 사냥 `Hunt [Possession]` → 이상한 경험 → 첫 신도 → 시련 달성 / 용기의 꿈 → Day 4 사냥 `Hunt [Dream]` / 초반 시야: Day 5에 성소 20칸 밖 사람 주변 2칸 보임, Day 21이면 "본 적 있음"으로. Console 에러 0. 빙의 조작·무리 이동·꿈 보내기는 코드 호출로 재현 — **실제 입력은 여전히 사람이 확인해야 함**.
+> ⚠ 임시: 초반 시야 끝이 Day 20(약 1분 40초)이라 첫 시련(40일) 도중 시야가 줄어든다 — 사람 Play로 체감 확인 후 조정. ⚠ 관찰: 부족 식량이 굶주림 기준 미만인데 배고픔 0 — 굶주림 압박이 약한지 사람 Play로 판단.
+> 수정: `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Simulation/GodConfig.cs`, `World/FogOfWar.cs`, `Assets/Config/BehaviorConfig.asset`, `Assets/Config/GodConfig.asset`.
 
 ---
 

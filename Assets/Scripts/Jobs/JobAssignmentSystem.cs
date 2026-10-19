@@ -323,7 +323,7 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>꿈에 따라 넓어지거나(용기) 좁아지는(두려움) 탐색 반경.</summary>
-        private int GetRadiusBonus(Human human)
+        private int GetRadiusBonus(Human human, bool forHunt = false)
         {
             if (behaviorConfig == null)
             {
@@ -332,7 +332,7 @@ namespace CivilizationSim.Jobs
 
             switch (human.ActiveDream)
             {
-                case DreamEmotion.Courage: return behaviorConfig.CourageRadiusBonus;
+                case DreamEmotion.Courage: return forHunt ? behaviorConfig.CourageHuntRadiusBonus : behaviorConfig.CourageRadiusBonus;
                 case DreamEmotion.Fear: return -behaviorConfig.FearRadiusPenalty;
                 default: return 0;
             }
@@ -558,7 +558,10 @@ namespace CivilizationSim.Jobs
                 return false;
             }
 
-            int radius = Mathf.Max(2, behaviorConfig.HuntDetectRadius + GetRadiusBonus(human));
+            // 채집과 같은 기준점(정착지)에서 직선 거리로 잰다 — 사람 위치 기준이면 나무하러 멀리 나간 사람이
+            // 거기서 또 반경만큼 더 봐서, 신이 이끌지 않아도 먼 사슴 무리에 닿았다(2026-10-20 Play 확인).
+            Vector2Int origin = GetForageOrigin(human);
+            int radius = Mathf.Max(2, behaviorConfig.HuntDetectRadius + GetRadiusBonus(human, forHunt: true));
             Animal best = null;
             int bestDistance = int.MaxValue;
             IReadOnlyList<Animal> animals = animalManager.Animals;
@@ -574,9 +577,16 @@ namespace CivilizationSim.Jobs
                 }
 
                 Vector2Int tile = animal.Tile;
+
+                if ((tile - origin).sqrMagnitude > radius * radius)
+                {
+                    continue;
+                }
+
+                // 감지 범위 안이면 그중 사냥꾼에게 가장 가까운 것을 쫓는다.
                 int distance = Mathf.Abs(tile.x - human.Position.x) + Mathf.Abs(tile.y - human.Position.y);
 
-                if (distance <= radius && distance < bestDistance)
+                if (distance < bestDistance)
                 {
                     bestDistance = distance;
                     best = animal;

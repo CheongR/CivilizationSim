@@ -10,7 +10,8 @@ namespace CivilizationSim.World
     ///
     /// 칸마다 3단계: 미탐색(검정) / 본 적 있음(어둡게) / 지금 보임(투명).
     /// 시야 근원: 신이 깃든 땅(GodManager.SanctumPosition) + 빙의 중인 동물(종별 시야) + 믿는 자(믿음이 깊을수록 넓게).
-    /// **믿지 않는 부족민 주변은 보이지 않는다** — 초반에는 성소 주변과 빙의 동물이 세상을 보는 거의 유일한 창이다.
+    /// **믿지 않는 부족민 주변은 보이지 않는다** — 단, 게임 초반(GodConfig.EarlyNonBelieverSightLastDay까지)에는
+    /// 믿지 않는 정착민 주변도 좁게(EarlyNonBelieverSightRadius) 보여 마을 사람을 관찰할 수 있다(2026-10-20 사용자 결정).
     ///
     /// 구현: 맵 크기(200x200) 텍스처 한 장을 SpriteRenderer로 맵 위에 덮고(픽셀 1개 = 타일 1칸),
     /// refreshInterval마다 "지금 보임"을 지우고 시야 근원 주변만 다시 찍는다. Tilemap 4만 칸을 고치는 것보다 훨씬 싸다.
@@ -26,6 +27,7 @@ namespace CivilizationSim.World
         [SerializeField] private GodManager godManager;
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private AnimalManager animalManager;
+        [SerializeField] private SimulationClock clock;
         [Tooltip("디버그용: 켜면 안개 없이 전부 보인다.")]
         [SerializeField] private bool revealAll;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.2f;
@@ -63,6 +65,11 @@ namespace CivilizationSim.World
             if (animalManager == null)
             {
                 animalManager = FindAnyObjectByType<AnimalManager>();
+            }
+
+            if (clock == null)
+            {
+                clock = FindAnyObjectByType<SimulationClock>();
             }
         }
 
@@ -193,14 +200,24 @@ namespace CivilizationSim.World
             if (humanManager != null)
             {
                 IReadOnlyList<Human> humans = humanManager.Humans;
+                bool earlyGame = clock != null && clock.CurrentDay <= config.EarlyNonBelieverSightLastDay;
 
                 for (int i = 0; i < humans.Count; i++)
                 {
                     Human human = humans[i];
 
-                    if (human.IsAlive && human.IsBeliever)
+                    if (!human.IsAlive)
                     {
-                        int radius = config.BelieverSightBase + Mathf.FloorToInt(human.Belief * config.BelieverSightPerBelief);
+                        continue;
+                    }
+
+                    // 믿지 않는 정착민은 게임 초반에만 좁게 보인다. 개별 유닛은 지금 플레이어 부족 정착민뿐이다(타 부족은 수치만).
+                    int radius = human.IsBeliever
+                        ? config.BelieverSightBase + Mathf.FloorToInt(human.Belief * config.BelieverSightPerBelief)
+                        : earlyGame ? config.EarlyNonBelieverSightRadius : 0;
+
+                    if (radius > 0)
+                    {
                         Stamp(human.Position, radius);
                     }
                 }
