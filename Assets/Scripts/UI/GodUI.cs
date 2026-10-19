@@ -388,12 +388,13 @@ namespace CivilizationSim.UI
             dreamPopup.SetActive(false);
 
             // 오른쪽 위: 시련
-            RectTransform trial = CreatePanel(root, "TrialPanel", new Vector2(1f, 1f), new Vector2(-16f, -16f), new Vector2(330f, 120f));
+            // 맨 위 자원 바(ResourceBarUI) 아래로 내린다.
+            RectTransform trial = CreatePanel(root, "TrialPanel", new Vector2(1f, 1f), new Vector2(-16f, -16f - ResourceBarUI.Height), new Vector2(330f, 120f));
             trialTitleText = CreateText(trial, "TrialTitle", new Vector2(0f, 36f), new Vector2(306f, 30f), 15, UITheme.TextAccent, TextAnchor.MiddleLeft);
             trialBodyText = CreateText(trial, "TrialBody", new Vector2(0f, -14f), new Vector2(306f, 70f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
 
             // 위 가운데: 큰 알림
-            RectTransform banner = CreatePanel(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(640f, 84f));
+            RectTransform banner = CreatePanel(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -90f - ResourceBarUI.Height), new Vector2(640f, 84f));
             bannerPanel = banner.gameObject;
             bannerText = CreateText(banner, "BannerText", Vector2.zero, new Vector2(610f, 74f), 20, UITheme.TextPrimary, TextAnchor.MiddleCenter);
             bannerPanel.SetActive(false);

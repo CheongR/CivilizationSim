@@ -676,6 +676,12 @@ M1 내부 권장 순서(v2 11장): 신탁·해석 → 생계 구분·잉여→�
 > **Play(MCP) 확인**: 수정 후 개입 없이 Day 32까지 사냥 0회(사슴 19.7~23.9칸 생존) / 빙의 → 무리를 정착지 9칸 앞으로 옮기고 해제 → 사냥 `Hunt [Possession]` → 이상한 경험 → 첫 신도 → 시련 달성 / 용기의 꿈 → Day 4 사냥 `Hunt [Dream]` / 초반 시야: Day 5에 성소 20칸 밖 사람 주변 2칸 보임, Day 21이면 "본 적 있음"으로. Console 에러 0. 빙의 조작·무리 이동·꿈 보내기는 코드 호출로 재현 — **실제 입력은 여전히 사람이 확인해야 함**.
 > ⚠ 임시: 초반 시야 끝이 Day 20(약 1분 40초)이라 첫 시련(40일) 도중 시야가 줄어든다 — 사람 Play로 체감 확인 후 조정. ⚠ 관찰: 부족 식량이 굶주림 기준 미만인데 배고픔 0 — 굶주림 압박이 약한지 사람 Play로 판단.
 > 수정: `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Simulation/GodConfig.cs`, `World/FogOfWar.cs`, `Assets/Config/BehaviorConfig.asset`, `Assets/Config/GodConfig.asset`.
+>
+> ✅ **자원 UI를 화면 상단으로 이동, Play(MCP) 확인 (2026-10-20, 사용자 요청)**:
+> 신규 `Assets/Scripts/UI/ResourceBarUI.cs` — 화면 맨 위 전체 너비 띠(높이 `ResourceBarUI.Height`=36)에 신력·믿는 자·날·인구·플레이어 부족 창고(식량·곡물·나무·돌·광석)를 한 줄로 표시. 씬에 `Canvas/ResourceBar` 오브젝트를 만들어 연결·저장. `SimulationHud`에서 같은 항목(신력·믿는 자·일수·인구, Pop/Food/Grain/Wood)을 빼서 디버그 정보만 남김. `GodUI`의 시련 패널·알림 배너를 띠 높이만큼 아래로.
+> **함께 고친 버그**: `Canvas/SimulationHudPanel`의 RectTransform이 아래 가운데 anchor(pivot 중앙)라 실제로는 화면 아래 가운데에서 반쯤 화면 밖으로 나가 개입 바와 겹쳐 있었다(문서상 "왼쪽 위 HUD"). 왼쪽 위 anchor/pivot, 위치 (16, -52)로 씬에서 수정.
+> Play(MCP)로 각 패널의 화면 좌표를 읽어 겹침 없음 확인(2560x1440 기준: 띠 y 1404~1440, HUD 왼쪽 위 띠 아래, 시련 오른쪽 위 띠 아래, 알림 가운데). 띠 텍스트에 값이 실시간 반영됨 확인. ⚠ 육안(스크린샷) 확인은 안 함 — MCP 스크린샷이 Overlay UI를 못 잡는다. ⚠ 임시: 창고 수치는 정확한 값을 그대로 보여준다 — "마음의 해상도" 적용 시 바꿀 대상.
+> 수정: `UI/SimulationHud.cs`, `UI/GodUI.cs`, `Docs/Design/UIControls.md` 4.5, 씬 `SampleScene.unity`.
 
 ---
 

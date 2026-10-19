@@ -20,7 +20,6 @@ public class SimulationHud : MonoBehaviour
 {
     [SerializeField] private SimulationManager simulationManager;
     [SerializeField] private CivilizationSim.Society.FoodDecaySystem foodDecaySystem;
-    [SerializeField] private GodManager godManager;
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
     [Tooltip("이벤트 로그 패널에 최근 몇 줄까지 보여줄지. 전체 로그는 SimulationManager.Events에 계속 쌓인다.")]
     [SerializeField, Min(1)] private int maxEventLines = 8;
@@ -42,11 +41,6 @@ public class SimulationHud : MonoBehaviour
         if (foodDecaySystem == null)
         {
             foodDecaySystem = FindAnyObjectByType<CivilizationSim.Society.FoodDecaySystem>();
-        }
-
-        if (godManager == null)
-        {
-            godManager = FindAnyObjectByType<GodManager>();
         }
 
         uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -82,33 +76,10 @@ public class SimulationHud : MonoBehaviour
     {
         builder.Clear();
 
-        // v2: 신의 자원(신력)과 믿는 자 수가 플레이어에게 가장 중요한 정보라 맨 위에 둔다.
-        if (godManager != null)
-        {
-            builder.Append("신력: ").Append(godManager.DivinePower).Append(" / ").Append(godManager.MaxDivinePower).AppendLine();
-        }
-
-        builder.Append("믿는 자: ").Append(CountBelievers()).AppendLine();
-        builder.Append("일수: ").Append(simulationManager.CurrentDay).AppendLine();
-        builder.Append("인구: ").Append(simulationManager.TotalPopulation).AppendLine();
+        // 신력·믿는 자·날짜·인구·창고 자원은 화면 맨 위 ResourceBarUI로 옮겼다(2026-10-20). 여기는 디버그 정보만.
         builder.Append("부족 수: ").Append(simulationManager.Tribes.Count).AppendLine();
         builder.Append("연맹 수: ").Append(simulationManager.Federations.Count);
         summaryText.text = builder.ToString();
-    }
-
-    private int CountBelievers()
-    {
-        int count = 0;
-
-        for (int i = 0; i < simulationManager.Humans.Count; i++)
-        {
-            if (simulationManager.Humans[i].IsAlive && simulationManager.Humans[i].IsBeliever)
-            {
-                count++;
-            }
-        }
-
-        return count;
     }
 
     private void RefreshTribes()
@@ -119,10 +90,6 @@ public class SimulationHud : MonoBehaviour
         {
             Tribe tribe = simulationManager.Tribes[i];
             builder.Append(tribe.Name)
-                .Append(" | Pop ").Append(tribe.Population)
-                .Append(" | Food ").Append(tribe.StoredFood)
-                .Append(" | Grain ").Append(tribe.StoredGrain)
-                .Append(" | Wood ").Append(tribe.StoredWood)
                 .Append(" | Sat ").Append(tribe.Satisfaction)
                 .Append(" | Ctrl ").Append(tribe.Control)
                 .Append(" | Mil ").Append(tribe.Militancy)
