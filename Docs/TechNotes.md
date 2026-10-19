@@ -121,6 +121,14 @@
 - **관련 파일**: `Simulation/AwarenessSystem.cs`, `Simulation/TrialSystem.cs`, `Simulation/GodConfig.cs`, `UI/GodUI.cs`
 - **DevLog**: 2026-10-19, 2026-10-20
 
+### 2.12 미니맵
+- **설계 의도**: 넓은 맵(200x200)에서 정착지·동물·시야 경계를 한눈에 보고 카메라를 빨리 옮긴다. 메인 화면과 같은 안개 규칙을 따라 신이 볼 수 없는 것은 미니맵에도 없다(원칙 4).
+- **구현 방식**: 맵 크기 텍스처 한 장(픽셀 1 = 타일 1)을 `RawImage`로 보여준다. 지형 색은 시작 때 한 번 계산해 두고, 주기마다 안개 상태로 어둡게/검게 만든 뒤 정착지·사람·동물 점과 카메라 범위 테두리를 덮어 `SetPixels32` 한 번으로 반영. 클릭은 `IPointerDownHandler`/`IDragHandler` → 이미지 안 위치(0~1) → 월드 좌표 → `CameraController.FocusOn`.
+- **사용 기술**: `Texture2D` + `Color32[]` 버퍼, Point 필터, `RectTransformUtility.ScreenPointToLocalPointInRectangle`
+- **트레이드오프**: 안개(2.9)와 같은 "텍스처 한 장" 방식이라 싸다. 4만 칸을 0.25초마다 다시 칠하지만 정수 연산뿐이라 부담이 작다 — 무거워지면 안개가 바뀐 칸만 갱신.
+- **관련 파일**: `UI/MinimapUI.cs`, `World/FogOfWar.cs`, `World/CameraController.cs`
+- **DevLog**: 2026-10-20
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)
