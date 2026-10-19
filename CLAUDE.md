@@ -783,6 +783,7 @@ M1 내부 권장 순서(v2 11장): 신탁·해석 → 생계 구분·잉여→�
 
 - `.cs` 파일을 새로 만들면 Unity가 포커스를 받을 때 `.meta` 파일을 자동 생성한다. `.meta` 파일은 직접 만들거나 지우지 말 것.
 - `Library/`, `Temp/`, `Obj/`, `Build/`, `Logs/`는 Git에 커밋하지 않는다. (Unity용 `.gitignore` 확인)
+- **확인용 스크린샷은 `Assets/` 밖, 프로젝트 루트 `Captures/`에 저장한다** (MCP `manage_camera screenshot`에 `output_folder: "Captures"`). `Assets/` 안에 두면 Unity가 `.meta`를 계속 만든다. `Captures/`와 예전 위치 `Assets/Screenshots/`는 `.gitignore`에 들어 있다. (2026-10-20)
 - 여러 PC에서 작업하므로 커밋 단위를 기능 단위로 작게 유지한다.
 - 커밋할 때마다 "왜 이 구조를 택했는가", "무엇이 안 돼서 바꿨는가"를 한두 줄씩 개발 로그에 기록한다. (나중에 구조를 다시 손댈 때 가장 먼저 필요한 정보)
 

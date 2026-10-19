@@ -79,3 +79,9 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# 디버그 확인용 스크린샷 (2026-10-20) — MCP 스크린샷은 프로젝트 루트 Captures/에 저장한다.
+# Assets/ 안에 두면 Unity가 .meta를 계속 만들어서 Assets 밖으로 옮겼다.
+/[Cc]aptures/
+/[Aa]ssets/[Ss]creenshots/
+/[Aa]ssets/[Ss]creenshots.meta
