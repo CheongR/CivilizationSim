@@ -1,29 +1,32 @@
 using System;
 using CivilizationSim.Core;
+using CivilizationSim.Society;
 using UnityEngine;
 
 namespace CivilizationSim.Simulation
 {
     /// <summary>
     /// 시련 — 신에게 주어지는 기한 있는 과제 (GameConcept.md 4.11). M0는 관문 시련 하나뿐:
-    /// "누군가 당신을 알아차리게 하라". 조건은 사람들이 스스로 하는 일(원칙 14)이고, 판정은 알아차림 사건으로 한다.
+    /// "사람들이 처음으로 무언가를 함께 믿게 하라"(2026-10-21 v2.3 — 이전 "누군가 당신을 알아차리게 하라").
+    /// 조건은 사람들이 스스로 하는 일(원칙 15)이고, 판정은 믿음 내용의 탄생(BeliefSystem.BeliefBorn)으로 한다.
+    /// 신의 개입에서 생긴 믿음만 센다(BeliefContentDefinition.BornFromIntervention) — 굶주림을 넘겨 저절로 생긴 믿음으로는 끝나지 않는다.
     ///
-    /// - 성공: 신력 보상, 기록. M0의 종료 조건(첫 신도)이기도 하다(M0 확정 사항 10번).
-    /// - 실패(기한 초과): 신력을 조금 잃고, 같은 시련이 다른 형태로 다시 주어진다 — 실패해도 게임은 끝나지 않는다.
+    /// - 성공: 믿음 보상, 기록. M0의 종료 조건(첫 믿음)이기도 하다(M0 확정 사항 10번).
+    /// - 실패(기한 초과): 믿음을 조금 잃고, 같은 시련이 다른 형태로 다시 주어진다 — 실패해도 게임은 끝나지 않는다.
     /// 시련의 출처(누가 신을 시험하는가)는 미확정이라 "세계가 묻는다"로만 표현한다.
     /// </summary>
     public class TrialSystem : MonoBehaviour
     {
         [SerializeField] private GodManager godManager;
-        [SerializeField] private AwarenessSystem awarenessSystem;
+        [SerializeField] private BeliefSystem beliefSystem;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
 
         private static readonly string[] Titles =
         {
-            "누군가 당신을 알아차리게 하라",
-            "다시, 누군가 당신을 알아차리게 하라",
-            "세 번째로 묻는다 — 누가 당신을 아는가",
+            "사람들이 처음으로 무언가를 함께 믿게 하라",
+            "다시, 사람들이 무언가를 함께 믿게 하라",
+            "세 번째로 묻는다 — 이 사람들은 무엇을 믿는가",
         };
 
         public bool HasTrial { get; private set; }
@@ -31,7 +34,7 @@ namespace CivilizationSim.Simulation
         public int Attempt { get; private set; }
         public int DeadlineDay { get; private set; }
         public string Title => Titles[Mathf.Clamp(Attempt - 1, 0, Titles.Length - 1)];
-        public string Description => "부족민 한 사람이 당신의 존재를 느끼게 하라. 명령할 수는 없다 — 빙의와 꿈으로 기울일 뿐이다.";
+        public string Description => "당신이 이끈 일이 사람들 사이에서 함께 믿는 이야기가 되게 하라. 명령할 수는 없다 — 빙의와 꿈으로 기울일 뿐이다.";
         public int DaysLeft => HasTrial && clock != null ? Mathf.Max(0, DeadlineDay - clock.CurrentDay) : 0;
 
         /// <summary>새 시련 시작(첫 제시 또는 실패 후 재제시).</summary>
@@ -42,7 +45,7 @@ namespace CivilizationSim.Simulation
         private void Awake()
         {
             godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
-            awarenessSystem = awarenessSystem != null ? awarenessSystem : FindAnyObjectByType<AwarenessSystem>();
+            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
         }
@@ -54,9 +57,9 @@ namespace CivilizationSim.Simulation
                 clock.DayAdvanced += HandleDayAdvanced;
             }
 
-            if (awarenessSystem != null)
+            if (beliefSystem != null)
             {
-                awarenessSystem.HumanNoticedGod += HandleNoticed;
+                beliefSystem.BeliefBorn += HandleBeliefBorn;
             }
         }
 
@@ -67,9 +70,9 @@ namespace CivilizationSim.Simulation
                 clock.DayAdvanced -= HandleDayAdvanced;
             }
 
-            if (awarenessSystem != null)
+            if (beliefSystem != null)
             {
-                awarenessSystem.HumanNoticedGod -= HandleNoticed;
+                beliefSystem.BeliefBorn -= HandleBeliefBorn;
             }
         }
 
@@ -96,29 +99,30 @@ namespace CivilizationSim.Simulation
                 return;
             }
 
-            int loss = godManager != null && godManager.Config != null ? Mathf.Min(godManager.DivinePower, godManager.Config.TrialFailurePowerLoss) : 0;
+            int loss = godManager != null && godManager.Config != null ? Mathf.Min(godManager.Belief, godManager.Config.TrialFailureBeliefLoss) : 0;
             godManager?.TrySpend(loss);
             simulationManager?.RecordEvent(new SimulationEvent(day, SimulationEventType.TrialFailed,
-                $"시련 실패: {Title}. 아무도 신을 알아차리지 못했다. 신력 -{loss}.",
-                changes: new[] { new SimulationEventChange("DivinePower", -loss) }));
+                $"시련 실패: {Title}. 사람들은 아직 아무것도 함께 믿지 않는다. 믿음 -{loss}.",
+                changes: new[] { new SimulationEventChange("Belief", -loss) }));
             TrialFailed?.Invoke();
             StartTrial();
         }
 
-        private void HandleNoticed(Unit.Human human, string reason)
+        private void HandleBeliefBorn(Tribe tribe, BeliefContent content, Unit.Human by)
         {
-            if (!HasTrial || IsCompleted)
+            if (!HasTrial || IsCompleted || !tribe.IsPlayerControlled || !content.Definition.BornFromIntervention)
             {
                 return;
             }
 
             IsCompleted = true;
-            int reward = godManager != null && godManager.Config != null ? godManager.Config.TrialRewardPower : 0;
-            godManager?.AddDivinePower(reward);
+            int reward = godManager != null && godManager.Config != null ? godManager.Config.TrialRewardBelief : 0;
+            godManager?.AddBelief(reward);
             simulationManager?.RecordEvent(new SimulationEvent(Today, SimulationEventType.TrialSucceeded,
-                $"시련 달성: {Title}. {KoreanText.EunNeun(human.Name)} 첫 신도가 되었다. 신력 +{reward}.",
-                tribeId: human.TribeId, humanId: human.Id,
-                changes: new[] { new SimulationEventChange("DivinePower", reward) }));
+                $"시련 달성: {Title}. 사람들은 처음으로 \"{content.Name}\"고 함께 믿게 되었다. 믿음 +{reward}.",
+                tribeId: tribe.Id, humanId: by != null ? by.Id : SimulationIds.None,
+                interpretation: content.Name,
+                changes: new[] { new SimulationEventChange("Belief", reward) }));
             TrialSucceeded?.Invoke();
         }
     }

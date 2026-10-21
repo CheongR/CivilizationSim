@@ -17,8 +17,17 @@ namespace CivilizationSim.Core
         Dream,              // 누군가 신이 보낸 꿈을 꿈
         Hunt,               // 사냥 성공
         StrangeExperience,  // 개입의 결과로 누군가 "이상한 일"을 겪음 (알아차림 전 단계)
-        Noticed,            // 누군가 신을 알아차림 = 첫 믿음
+        Noticed,            // 누군가 신을 알아차림("무언가 있다"). 2026-10-21부터 첫 믿음 내용은 BeliefBorn
         TrialSucceeded,
         TrialFailed,
+        // 지도자 (2026-10-21)
+        Deed,               // 행적 — 집단 내 신뢰도가 오르거나 내려간 일(사냥 성공·실패)
+        LeaderChosen,       // 부족의 첫 지도자
+        LeaderReplaced,     // 지도자가 바뀜(죽음·신뢰 역전). ⚠ M1에서 계승 사건으로 바뀜
+        // 공통된 믿음 (2026-10-21)
+        BeliefBorn,         // 믿음 내용이 생겨남 — 첫 믿음은 M0의 종료 조건
+        BeliefConfirmed,    // 같은 일이 다시 일어나 믿음이 확인됨
+        BeliefForgotten,    // 오래 확인되지 않아 잊힘
+        CrisisOvercome,     // 며칠의 굶주림을 함께 넘김
     }
 }

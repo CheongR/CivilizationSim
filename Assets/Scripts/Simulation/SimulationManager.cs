@@ -18,6 +18,8 @@ namespace CivilizationSim.Simulation
         [SerializeField] private SimulationClock clock;
         [SerializeField] private ToolProgressionSystem toolProgressionSystem;
         [SerializeField] private EventQueueManager eventQueueManager;
+        [SerializeField] private LeadershipSystem leadershipSystem;
+        [SerializeField] private BeliefSystem beliefSystem;
 
         [Header("v2 M0")]
         [Tooltip("M0 동안 꺼둔다(M0 확정 사항 4번). v1의 '플레이어가 수락/거절하는 모달'이라 v2 원칙(사람에게 직접 명령 금지)과 충돌한다 — M1에서 부족의 숙고 방식으로 다시 만든다.")]
@@ -139,6 +141,17 @@ namespace CivilizationSim.Simulation
             EnsureWorldGenerated();
             EnsureStartingHumans();
             EnsurePlayerTribe();
+            // 시작 부족에 시작 믿음(작은 부족이 공유하는 몇 가지 생각 정도)을 준다 — 신은 이걸 빌려 개입한다.
+            if (beliefSystem != null)
+            {
+                for (int i = 0; i < Tribes.Count; i++)
+                {
+                    beliefSystem.InitializeTribe(Tribes[i]);
+                }
+            }
+
+            // 첫날부터 지도자가 있게 — 사람과 부족이 생긴 직후 재능·신뢰를 정하고 지도자를 세운다.
+            leadershipSystem?.EvaluateNow();
             TryFoundSettlements(CurrentDay);
         }
 
@@ -182,6 +195,16 @@ namespace CivilizationSim.Simulation
             if (clock == null)
             {
                 clock = UnityEngine.Object.FindAnyObjectByType<SimulationClock>();
+            }
+
+            if (leadershipSystem == null)
+            {
+                leadershipSystem = UnityEngine.Object.FindAnyObjectByType<LeadershipSystem>();
+            }
+
+            if (beliefSystem == null)
+            {
+                beliefSystem = UnityEngine.Object.FindAnyObjectByType<BeliefSystem>();
             }
         }
 

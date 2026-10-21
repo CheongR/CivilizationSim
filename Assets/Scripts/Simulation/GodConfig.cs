@@ -4,33 +4,24 @@ using UnityEngine.Serialization;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// 신의 시스템(M0) 튜닝 수치 한곳 — 신력, 개입 비용, 시야, 알아차림, 시련 (GameConcept.md 4장).
+    /// 신의 시스템(M0) 튜닝 수치 한곳 — 개입 비용, 시야, 알아차림, 시련 (GameConcept.md 4장).
+    /// 2026-10-21: 신의 자원 "신력"(시작·상한·하루 획득)은 문명의 믿음으로 바뀌어 Society/BeliefConfig로 옮겼다.
+    /// 아래 비용·손실은 모두 그 믿음에서 나간다.
     /// 7번 원칙대로 코드에 상수로 박지 않는다. **전부 임시값**(13장 미확정) — Play로 감을 보며 이 에셋만 고치면 된다.
     /// 꿈이 행동에 주는 가중치는 사람 행동 쪽 수치라 Jobs/BehaviorConfig에 있다.
     /// </summary>
     [CreateAssetMenu(fileName = "GodConfig", menuName = "CivilizationSim/Config/God")]
     public class GodConfig : ScriptableObject
     {
-        [Header("신력")]
-        [Tooltip("게임 시작 시 신력. '땅에 깃든 기운 정도로, 작은 개입 몇 번이 가능한 수준'(4.2).")]
-        [SerializeField, Min(0)] private int startingDivinePower = 30;
-
-        [Tooltip("하루마다 믿는 자 한 명당 얻는 신력 = 이 값 x (그 사람의 믿음/100). 믿는 자가 많고 깊을수록 빨리 쌓인다.")]
-        [SerializeField, Min(0f)] private float divinePowerPerBelieverPerDay = 5f;
-
-        [Tooltip("믿는 자가 없어도 하루마다 들어오는 신력('신이 깃든 땅'의 기운). ⚠ v2 원문에는 없는 값 — 초반에 신력이 바닥나 아무것도 못 하는 막힌 상태를 막으려는 임시 안전장치. 0이면 끈다.")]
-        [SerializeField, Min(0f)] private float baseDivinePowerPerDay = 1f;
-
-        [Tooltip("신력 상한. 쌓아두기만 하는 플레이를 막는다.")]
-        [SerializeField, Min(1)] private int maxDivinePower = 200;
-
-        [Header("빙의")]
+        [Header("빙의 (비용은 믿음 — 그 문명의 믿음 내용과 맞으면 싸진다)")]
         [SerializeField, Min(0)] private int possessionStartCost = 5;
-        [Tooltip("빙의 중 이 초마다 신력 1씩 든다(시간당 소모, 4.2).")]
-        [SerializeField, Min(0.1f)] private float possessionSecondsPerPower = 3f;
+        [Tooltip("빙의 중 이 초마다 믿음 1씩 든다(시간당 소모, 4.2).")]
+        [FormerlySerializedAs("possessionSecondsPerPower")]
+        [SerializeField, Min(0.1f)] private float possessionSecondsPerBelief = 3f;
         [SerializeField, Min(1f)] private float possessionMaxSeconds = 30f;
-        [Tooltip("빙의한 동물이 사냥당했을 때 잃는 신력.")]
-        [SerializeField, Min(0)] private int possessedDeathPowerLoss = 10;
+        [Tooltip("빙의한 동물이 사냥당했을 때 잃는 믿음.")]
+        [FormerlySerializedAs("possessedDeathPowerLoss")]
+        [SerializeField, Min(0)] private int possessedDeathBeliefLoss = 10;
 
         [Header("꿈")]
         [SerializeField, Min(0)] private int dreamCost = 8;
@@ -47,11 +38,13 @@ namespace CivilizationSim.Simulation
                  "2026-10-20 사용자 결정: 시간에 따른 변화 없이 정착지 기준으로 넓게(30칸) 본다. 믿지 않는 정착민 개인 시야는 없음.")]
         [FormerlySerializedAs("earlySettlementSightRadius")]
         [SerializeField, Min(0)] private int settlementSightRadius = 30;
+        [Tooltip("지도자 주변 시야 반경. 지도자는 믿든 안 믿든 항상 시야의 근원이다(GameConcept.md 4.8, 4.13). 0이면 끔. ⚠ 임시값")]
+        [SerializeField, Min(0)] private int leaderSightRadius = 8;
 
         [Header("알아차림 (결과 기반, M0 확정 사항 8번)")]
-        [Tooltip("이상한 경험이 이 값 이상이면 그 사람이 신을 알아차린다 = 첫 믿음.")]
+        [Tooltip("이상한 경험이 이 값 이상이면 그 사람이 신을 알아차린다 — 그 일이 첫 믿음 내용이 된다(BeliefSystem).")]
         [SerializeField, Min(1)] private int awarenessThreshold = 60;
-        [Tooltip("알아차린 순간의 믿음.")]
+        [Tooltip("알아차린 순간 그 사람의 믿음 공유 깊이(Human.Belief).")]
         [SerializeField, Range(1, 100)] private int initialBelief = 30;
         [Tooltip("신이 이끈(빙의한) 무리를 사냥한 사람·목격자가 얻는 이상한 경험.")]
         [SerializeField, Min(0)] private int experienceLedHunt = 40;
@@ -67,18 +60,15 @@ namespace CivilizationSim.Simulation
         [Header("첫 시련")]
         [Tooltip("⚠ 결정은 '5일 안에'였지만 하루 = 실제 5초라 5일은 25초다 — 플레이가 불가능해서 기한만 늘렸다(v2 '첫 알아차림은 5분 안에'에 맞춤).")]
         [SerializeField, Min(1)] private int trialDurationDays = 40;
-        [SerializeField, Min(0)] private int trialRewardPower = 20;
-        [SerializeField, Min(0)] private int trialFailurePowerLoss = 5;
-
-        public int StartingDivinePower => startingDivinePower;
-        public float DivinePowerPerBelieverPerDay => divinePowerPerBelieverPerDay;
-        public float BaseDivinePowerPerDay => baseDivinePowerPerDay;
-        public int MaxDivinePower => maxDivinePower;
+        [FormerlySerializedAs("trialRewardPower")]
+        [SerializeField, Min(0)] private int trialRewardBelief = 20;
+        [FormerlySerializedAs("trialFailurePowerLoss")]
+        [SerializeField, Min(0)] private int trialFailureBeliefLoss = 5;
 
         public int PossessionStartCost => possessionStartCost;
-        public float PossessionSecondsPerPower => possessionSecondsPerPower;
+        public float PossessionSecondsPerBelief => possessionSecondsPerBelief;
         public float PossessionMaxSeconds => possessionMaxSeconds;
-        public int PossessedDeathPowerLoss => possessedDeathPowerLoss;
+        public int PossessedDeathBeliefLoss => possessedDeathBeliefLoss;
 
         public int DreamCost => dreamCost;
         public int DreamDurationDays => dreamDurationDays;
@@ -87,6 +77,7 @@ namespace CivilizationSim.Simulation
         public int BelieverSightBase => believerSightBase;
         public float BelieverSightPerBelief => believerSightPerBelief;
         public int SettlementSightRadius => settlementSightRadius;
+        public int LeaderSightRadius => leaderSightRadius;
 
         public int AwarenessThreshold => awarenessThreshold;
         public int InitialBelief => initialBelief;
@@ -97,7 +88,7 @@ namespace CivilizationSim.Simulation
         public float PossessionAttributionSeconds => possessionAttributionSeconds;
 
         public int TrialDurationDays => trialDurationDays;
-        public int TrialRewardPower => trialRewardPower;
-        public int TrialFailurePowerLoss => trialFailurePowerLoss;
+        public int TrialRewardBelief => trialRewardBelief;
+        public int TrialFailureBeliefLoss => trialFailureBeliefLoss;
     }
 }

@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace CivilizationSim.UI
 {
     /// <summary>
-    /// 화면 맨 위 가로 띠 — 신력·믿는 자·날짜·인구와 플레이어 부족의 창고 자원을 한 줄로 보여준다.
+    /// 화면 맨 위 가로 띠 — 믿음(신이 빌려 쓰는 문명의 자원)·믿음 내용 수·믿음을 나눈 사람·날짜·인구와
+    /// 플레이어 부족의 창고 자원을 한 줄로 보여준다. (2026-10-21: "신력 · 믿는 자" → "믿음 · 믿음 내용 · 믿음을 나눈 사람")
     /// (2026-10-20 사용자 요청: 자원 UI를 상단으로. 그 전에는 왼쪽 위 SimulationHud에 섞여 있었다.)
     ///
     /// 다른 UI처럼 빈 오브젝트 하나에 붙이면 스스로 위쪽 전체 너비로 늘어나고 텍스트를 코드로 만든다.
@@ -65,16 +66,17 @@ namespace CivilizationSim.UI
 
             builder.Clear();
 
+            Tribe tribe = FindPlayerTribe();
+
             if (godManager != null)
             {
-                AppendItem("신력", $"{godManager.DivinePower} / {godManager.MaxDivinePower}");
+                AppendItem("믿음", $"{godManager.Belief} / {godManager.MaxBelief}");
             }
 
-            AppendItem("믿는 자", CountBelievers().ToString());
+            AppendItem("믿음 내용", tribe != null ? tribe.BeliefContents.Count.ToString() : "0");
+            AppendItem("믿음을 나눈 사람", CountBelievers().ToString());
             AppendItem("날", $"{simulationManager.CurrentDay}일차");
             AppendItem("인구", simulationManager.TotalPopulation.ToString());
-
-            Tribe tribe = FindPlayerTribe();
 
             if (tribe != null)
             {

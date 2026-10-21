@@ -9,7 +9,7 @@ namespace CivilizationSim.Simulation
     /// <summary>
     /// 꿈 — 한 사람에게 감정을 심는다 (GameConcept.md 4.3, M0 확정 사항 7번. M0는 감정 4종만, 기억·착상은 M1).
     ///
-    /// 흐름: 신이 꿈을 보낸다(신력 소모) → 그날 밤 <see cref="Human.PendingDream"/> → 다음날 아침
+    /// 흐름: 신이 꿈을 보낸다(믿음 소모 — "꿈은 뜻이 있다"를 믿는 부족이면 싸다) → 그날 밤 <see cref="Human.PendingDream"/> → 다음날 아침
     /// <see cref="Human.ActiveDream"/>이 되어 DreamDurationDays 동안 행동 점수에 가중치를 얹는다(JobAssignmentSystem).
     /// "꿈은 다음날 결과가 보인다"(4.3) — 하루가 실제 5초라 개입 후 30초 안에 변화가 보인다(M0 위험 신호 기준).
     ///
@@ -65,7 +65,8 @@ namespace CivilizationSim.Simulation
             }
         }
 
-        public int Cost => godManager != null && godManager.Config != null ? godManager.Config.DreamCost : 0;
+        /// <summary>지금 꿈 한 번의 비용 — 기본 비용에 "꿈" 태그 믿음 내용의 할인이 붙는다(GameConcept.md 4.2).</summary>
+        public int Cost => godManager != null && godManager.Config != null ? godManager.GetCost(godManager.Config.DreamCost, BeliefTag.Dream) : 0;
 
         /// <summary>보낼 수 없는 이유. 보낼 수 있으면 null.</summary>
         public string GetBlockReason(Human human, DreamEmotion emotion)
@@ -87,7 +88,7 @@ namespace CivilizationSim.Simulation
 
             if (godManager == null || !godManager.CanAfford(Cost))
             {
-                return "신력이 모자란다";
+                return "믿음이 모자란다";
             }
 
             return null;

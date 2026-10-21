@@ -99,6 +99,33 @@ namespace CivilizationSim.Society
             return null;
         }
 
+        /// <summary>
+        /// 이 사람이 꾼 꿈의 효과 세기 — 지도자면 더 세고(4.13), 부족이 "꿈" 태그 믿음 내용("꿈은 뜻이 있다")을 믿으면 더 세다(4.2).
+        /// </summary>
+        public float GetDreamStrength(Human human, BehaviorConfig config)
+        {
+            if (config == null || human == null)
+            {
+                return 1f;
+            }
+
+            Tribe tribe = human.HasTribe ? GetTribe(human.TribeId) : null;
+            float beliefMultiplier = tribe != null ? tribe.GetEffectMultiplier(BeliefTag.Dream) : 1f;
+            return config.GetDreamStrength(IsLeader(human)) * beliefMultiplier;
+        }
+
+        /// <summary>이 사람이 자기 부족의 지도자인가(Tribe.LeaderId). 선정은 LeadershipSystem이 한다.</summary>
+        public bool IsLeader(Human human)
+        {
+            if (human == null || !human.HasTribe)
+            {
+                return false;
+            }
+
+            Tribe tribe = GetTribe(human.TribeId);
+            return tribe != null && tribe.LeaderId == human.Id;
+        }
+
         public Tribe GetTribe(int tribeId)
         {
             for (int i = 0; i < tribes.Count; i++)
@@ -203,7 +230,7 @@ namespace CivilizationSim.Society
                     continue;
                 }
 
-                float multiplier = human.ActiveDream == DreamEmotion.Calm ? behaviorConfig.CalmHungerMultiplier : 1f;
+                float multiplier = human.ActiveDream == DreamEmotion.Calm ? behaviorConfig.GetCalmHungerMultiplier(GetDreamStrength(human, behaviorConfig)) : 1f;
                 human.TickNeeds(Mathf.RoundToInt(behaviorConfig.StarvingHungerIncrease * multiplier));
             }
         }

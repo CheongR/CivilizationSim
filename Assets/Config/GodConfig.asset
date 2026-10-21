@@ -12,20 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 532115891dad79f4298372baa9c72530, type: 3}
   m_Name: GodConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.GodConfig
-  startingDivinePower: 30
-  divinePowerPerBelieverPerDay: 5
-  baseDivinePowerPerDay: 1
-  maxDivinePower: 200
   possessionStartCost: 5
-  possessionSecondsPerPower: 3
+  possessionSecondsPerBelief: 3
   possessionMaxSeconds: 30
-  possessedDeathPowerLoss: 10
+  possessedDeathBeliefLoss: 10
   dreamCost: 8
   dreamDurationDays: 3
   sanctumSightRadius: 9
   believerSightBase: 3
   believerSightPerBelief: 0.05
   settlementSightRadius: 30
+  leaderSightRadius: 8
   awarenessThreshold: 60
   initialBelief: 30
   experienceLedHunt: 40
@@ -34,5 +31,5 @@ MonoBehaviour:
   witnessRadius: 6
   possessionAttributionSeconds: 25
   trialDurationDays: 40
-  trialRewardPower: 20
-  trialFailurePowerLoss: 5
+  trialRewardBelief: 20
+  trialFailureBeliefLoss: 5

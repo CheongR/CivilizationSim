@@ -68,6 +68,70 @@ namespace CivilizationSim.Society
         /// </summary>
         public int WorshipTargetId = SimulationIds.None;
 
+        /// <summary>
+        /// 지도자(특수 유닛)의 Human id (GameConcept.md 4.13). 부족당 한 자리라 부족에 둔다.
+        /// 집단 내 신뢰도(<c>Human.Trust</c>)가 가장 높은 사람이 맡고, 선정·교체는 LeadershipSystem이 한다.
+        /// 지도자도 직접 조종할 수 없다 — 이 값은 "누구의 의견이 가장 무거운가"일 뿐이다.
+        /// </summary>
+        public int LeaderId = SimulationIds.None;
+
+        public bool HasLeader => SimulationIds.IsAssigned(LeaderId);
+
+        /// <summary>
+        /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 신의 행동 자원이지만 **신의 것이 아니라
+        /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어 신은 GodManager를 통해 빌려 쓴다.
+        /// 하루 몇 분의 1씩 움직여서 float. 증감 규칙은 BeliefSystem.
+        /// </summary>
+        public float BeliefPool;
+
+        /// <summary>이 부족이 믿는 내용 목록(6.3). 분류는 없다 — 역사에서 생긴 문장들이 쌓인다.</summary>
+        [NonSerialized] public List<BeliefContent> BeliefContents = new List<BeliefContent>();
+
+        public BeliefContent FindBelief(BeliefContentDefinition definition)
+        {
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition == definition)
+                {
+                    return BeliefContents[i];
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>이 태그의 개입 비용 배율 — 맞는 믿음 내용 중 가장 싼 것. 맞는 게 없으면 1.</summary>
+        public float GetCostMultiplier(BeliefTag interventionTags)
+        {
+            float multiplier = 1f;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition.Matches(interventionTags))
+                {
+                    multiplier = Mathf.Min(multiplier, BeliefContents[i].CostMultiplier);
+                }
+            }
+
+            return multiplier;
+        }
+
+        /// <summary>이 태그의 개입 효과 배율 — 맞는 믿음 내용 중 가장 센 것. 맞는 게 없으면 1.</summary>
+        public float GetEffectMultiplier(BeliefTag interventionTags)
+        {
+            float multiplier = 1f;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition.Matches(interventionTags))
+                {
+                    multiplier = Mathf.Max(multiplier, BeliefContents[i].EffectMultiplier);
+                }
+            }
+
+            return multiplier;
+        }
+
         public Tribe(int id, string name, int settlementId, Vector2Int settlementPosition, bool isPlayerControlled = false)
         {
             Id = id;
