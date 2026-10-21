@@ -12,7 +12,7 @@ namespace CivilizationSim.World
     ///
     /// 칸마다 3단계: 미탐색(검정) / 본 적 있음(어둡게) / 지금 보임(투명).
     /// 시야 근원: 신이 깃든 땅(GodManager.SanctumPosition) + 플레이어 부족 정착지(GodConfig.SettlementSightRadius, 늘 넓게)
-    /// + 빙의 중인 동물(종별 시야) + 믿는 자(믿음이 깊을수록 넓게).
+    /// + 빙의 중인 동물(종별 시야) + 믿는 자(믿음이 깊을수록 넓게) + 지도자(믿든 안 믿든 항상, GodConfig.LeaderSightRadius — 2026-10-21).
     /// **믿지 않는 부족민 개인은 시야를 주지 않는다** — 정착지 밖으로 멀리 나가면 보이지 않는다(2026-10-20 사용자 결정).
     ///
     /// 구현: 맵 크기(200x200) 텍스처 한 장을 SpriteRenderer로 맵 위에 덮고(픽셀 1개 = 타일 1칸),
@@ -221,13 +221,47 @@ namespace CivilizationSim.World
                 {
                     Human human = humans[i];
 
-                    if (human.IsAlive && human.IsBeliever)
+                    if (!human.IsAlive)
                     {
-                        int radius = config.BelieverSightBase + Mathf.FloorToInt(human.Belief * config.BelieverSightPerBelief);
+                        continue;
+                    }
+
+                    int radius = human.IsBeliever
+                        ? config.BelieverSightBase + Mathf.FloorToInt(human.Belief * config.BelieverSightPerBelief)
+                        : 0;
+
+                    // 플레이어 부족의 지도자는 믿든 안 믿든 항상 시야의 근원(4.8). 믿는 자이기도 하면 더 넓은 쪽.
+                    if (config.LeaderSightRadius > 0 && IsPlayerLeader(human))
+                    {
+                        radius = Mathf.Max(radius, config.LeaderSightRadius);
+                    }
+
+                    if (radius > 0)
+                    {
                         Stamp(human.Position, radius);
                     }
                 }
             }
+        }
+
+        private bool IsPlayerLeader(Human human)
+        {
+            if (simulationManager == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < simulationManager.Tribes.Count; i++)
+            {
+                Tribe tribe = simulationManager.Tribes[i];
+
+                if (tribe.IsPlayerControlled && tribe.LeaderId == human.Id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void Stamp(Vector2Int center, int radius)

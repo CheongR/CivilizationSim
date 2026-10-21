@@ -82,6 +82,24 @@ public class SimulationHud : MonoBehaviour
         summaryText.text = builder.ToString();
     }
 
+    private string GetLeaderName(Tribe tribe)
+    {
+        if (!tribe.HasLeader)
+        {
+            return "없음";
+        }
+
+        for (int i = 0; i < simulationManager.Humans.Count; i++)
+        {
+            if (simulationManager.Humans[i].Id == tribe.LeaderId)
+            {
+                return simulationManager.Humans[i].Name;
+            }
+        }
+
+        return "없음";
+    }
+
     private void RefreshTribes()
     {
         builder.Clear();
@@ -96,7 +114,8 @@ public class SimulationHud : MonoBehaviour
                 .Append(" | Coh ").Append(tribe.Cohesion)
                 .Append(" | Trad ").Append(tribe.Tradition)
                 .Append(" | Auth ").Append(tribe.Authority)
-                .Append(" | Tool ").Append(tribe.ToolTier);
+                .Append(" | Tool ").Append(tribe.ToolTier)
+                .Append(" | 지도자 ").Append(GetLeaderName(tribe));
 
             if (foodDecaySystem != null)
             {
