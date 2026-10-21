@@ -17,6 +17,16 @@ MonoBehaviour:
   starvingFoodPerPerson: 2
   huntDetectRadius: 12
   huntChaseTimeoutTicks: 40
+  signNoticeRadius: 5
+  followSignBaseScore: 3.5
+  courageFollowBonus: 2
+  fearFollowPenalty: 3
+  followKeepDistance: 2
+  followPreyDetectRadius: 7
+  followLingerSeconds: 6
+  signSparedSeconds: 20
+  followMaxTicks: 80
+  signReconsiderSeconds: 4
   courageHuntBonus: 3
   courageRadiusBonus: 6
   courageHuntRadiusBonus: 10
@@ -26,3 +36,4 @@ MonoBehaviour:
   starvingHungerIncrease: 25
   fedHungerRecovery: 30
   calmHungerMultiplier: 0.5
+  leaderDreamMultiplier: 1.5

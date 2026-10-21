@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using CivilizationSim.Core;
+using CivilizationSim.Jobs;
 using CivilizationSim.Simulation;
+using CivilizationSim.Society;
 using CivilizationSim.Unit;
 using CivilizationSim.World;
 using UnityEngine;
@@ -9,10 +11,10 @@ using UnityEngine.UI;
 namespace CivilizationSim.UI
 {
     /// <summary>
-    /// M0 신의 UI 한 묶음 (GameConcept.md 11장 "UI": 신력·개입 바·시련 목록·연출).
+    /// M0 신의 UI 한 묶음 (GameConcept.md 11장 "UI": 개입 바·시련 목록·공통된 믿음 창·연출).
     /// - 아래 가운데: 개입 바 [빙의] [꿈] + 상태 안내 한 줄
     /// - 개입 바 위: 꿈 고르기 창(감정 4종) — 부족민 한 명을 선택한 상태에서 [꿈]을 누르면 열린다
-    /// - 오른쪽 위: 지금 시련(제목, 남은 날)
+    /// - 오른쪽 위: 지금 시련(제목, 남은 날), 그 아래 공통된 믿음 창(믿음 내용·강도·생긴 날과 이유 — "믿음은 출처를 보여야 한다")
     /// - 위 가운데: 큰 순간 알림(꿈을 꾸었다, 이상한 일, 알아차림, 시련 결과) — 몇 초 뒤 사라진다
     ///
     /// SimulationHud/UnitInfoUI와 같은 방식으로 화면 전체를 덮는 빈 RectTransform 하나만 있으면 되고,
@@ -29,6 +31,10 @@ namespace CivilizationSim.UI
         [SerializeField] private UnitSelector unitSelector;
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private AnimalManager animalManager;
+        [SerializeField] private LeadershipSystem leadershipSystem;
+        [SerializeField] private BeliefSystem beliefSystem;
+        [SerializeField] private JobManager jobManager;
+        [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
         [SerializeField, Min(1f)] private float bannerSeconds = 5f;
 
         private Font font;
@@ -39,12 +45,18 @@ namespace CivilizationSim.UI
         private Text dreamPopupTitle;
         private Text trialTitleText;
         private Text trialBodyText;
+        private Text beliefTitleText;
+        private Text beliefBodyText;
         private GameObject bannerPanel;
         private Text bannerText;
         private readonly Queue<string> bannerQueue = new Queue<string>();
+        private readonly System.Text.StringBuilder beliefBuilder = new System.Text.StringBuilder();
         private float bannerTimer;
         private string transientStatus;
         private float transientStatusTimer;
+        // 한 번의 빙의 동안 "따라가기 시작했다"/"사냥감을 보았다" 알림은 처음 한 번씩만 — 알림이 쌓이지 않게
+        private bool followBannerShown;
+        private bool preyBannerShown;
 
         private void Awake()
         {
@@ -56,6 +68,10 @@ namespace CivilizationSim.UI
             unitSelector = unitSelector != null ? unitSelector : FindAnyObjectByType<UnitSelector>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
             animalManager = animalManager != null ? animalManager : FindAnyObjectByType<AnimalManager>();
+            leadershipSystem = leadershipSystem != null ? leadershipSystem : FindAnyObjectByType<LeadershipSystem>();
+            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
+            jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
+            jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
             font = UITheme.Font;
             BuildUi();
         }
@@ -86,6 +102,23 @@ namespace CivilizationSim.UI
                 trialSystem.TrialSucceeded += HandleTrialSucceeded;
                 trialSystem.TrialFailed += HandleTrialFailed;
             }
+
+            if (leadershipSystem != null)
+            {
+                leadershipSystem.LeaderChanged += HandleLeaderChanged;
+            }
+
+            if (beliefSystem != null)
+            {
+                beliefSystem.BeliefBorn += HandleBeliefBorn;
+                beliefSystem.BeliefForgotten += HandleBeliefForgotten;
+            }
+
+            if (jobAssignmentSystem != null)
+            {
+                jobAssignmentSystem.FollowStarted += HandleFollowStarted;
+                jobAssignmentSystem.SignLedToPrey += HandleSignLedToPrey;
+            }
         }
 
         private void OnDisable()
@@ -114,6 +147,23 @@ namespace CivilizationSim.UI
                 trialSystem.TrialSucceeded -= HandleTrialSucceeded;
                 trialSystem.TrialFailed -= HandleTrialFailed;
             }
+
+            if (leadershipSystem != null)
+            {
+                leadershipSystem.LeaderChanged -= HandleLeaderChanged;
+            }
+
+            if (beliefSystem != null)
+            {
+                beliefSystem.BeliefBorn -= HandleBeliefBorn;
+                beliefSystem.BeliefForgotten -= HandleBeliefForgotten;
+            }
+
+            if (jobAssignmentSystem != null)
+            {
+                jobAssignmentSystem.FollowStarted -= HandleFollowStarted;
+                jobAssignmentSystem.SignLedToPrey -= HandleSignLedToPrey;
+            }
         }
 
         private void Update()
@@ -121,6 +171,7 @@ namespace CivilizationSim.UI
             RefreshButtons();
             RefreshStatus();
             RefreshTrial();
+            RefreshBeliefs();
             UpdateBanner();
         }
 
@@ -166,7 +217,7 @@ namespace CivilizationSim.UI
                 return;
             }
 
-            dreamPopupTitle.text = $"{target.Name}에게 보낼 꿈 (신력 {dreamSystem?.Cost})";
+            dreamPopupTitle.text = $"{target.Name}에게 보낼 꿈 (믿음 {dreamSystem?.Cost})";
             dreamPopup.SetActive(true);
         }
 
@@ -212,6 +263,8 @@ namespace CivilizationSim.UI
 
         private void HandlePossessionStarted(Animal animal)
         {
+            followBannerShown = false;
+            preyBannerShown = false;
             AnimalSpecies species = animalManager?.GetSpecies(animal);
             Banner($"당신은 {species?.DisplayName}에게 깃들었다.");
         }
@@ -221,7 +274,7 @@ namespace CivilizationSim.UI
             if (killed)
             {
                 AnimalSpecies species = animalManager?.GetSpecies(animal);
-                Banner($"깃들어 있던 {KoreanText.IGa(species != null ? species.DisplayName : "동물")} 쓰러졌다. 신력을 잃었다.");
+                Banner($"깃들어 있던 {KoreanText.IGa(species != null ? species.DisplayName : "동물")} 쓰러졌다. 믿음을 잃었다.");
             }
         }
 
@@ -250,12 +303,84 @@ namespace CivilizationSim.UI
 
         private void HandleTrialSucceeded()
         {
-            Banner("시련 달성 — 첫 신도가 생겼다.\n(M0 완료: 이름 없는 존재 → 첫 신도)");
+            Banner("시련 달성 — 사람들이 처음으로 무언가를 함께 믿게 되었다.\n(M0 완료: 이름 없는 존재 → 첫 믿음)");
         }
 
         private void HandleTrialFailed()
         {
-            Banner("시련 실패 — 아무도 당신을 알아차리지 못했다.");
+            Banner("시련 실패 — 사람들은 아직 아무것도 함께 믿지 않는다.");
+        }
+
+        /// <summary>지도자 교체만 알린다 — 첫 지도자는 게임 시작 순간이라 시련 안내 배너와 겹치지 않게 기록·정보 패널로만 보여준다.</summary>
+        private void HandleLeaderChanged(Tribe tribe, Human newLeader, Human previous)
+        {
+            if (previous != null && tribe.IsPlayerControlled)
+            {
+                Banner($"사람들은 이제 {KoreanText.EulReul(newLeader.Name)} 따른다.");
+            }
+        }
+
+        private void HandleFollowStarted(Human human, Animal sign)
+        {
+            if (followBannerShown)
+            {
+                return;
+            }
+
+            followBannerShown = true;
+            AnimalSpecies species = animalManager?.GetSpecies(sign);
+            Banner($"{KoreanText.EunNeun(human.Name)} {KoreanText.EulReul(species != null ? species.DisplayName : "짐승")} 따라가기 시작했다.");
+        }
+
+        private void HandleSignLedToPrey(Human human, Animal sign, Animal prey)
+        {
+            if (preyBannerShown)
+            {
+                return;
+            }
+
+            preyBannerShown = true;
+            AnimalSpecies species = animalManager?.GetSpecies(sign);
+            Banner($"{KoreanText.IGa(species != null ? species.DisplayName : "짐승")} 이끈 곳에서\n{KoreanText.EunNeun(human.Name)} 사냥감을 보았다.");
+        }
+
+        /// <summary>지금 신이 깃든 짐승을 따라가는 사람 수.</summary>
+        private int CountFollowers(Animal sign)
+        {
+            if (jobManager == null || sign == null)
+            {
+                return 0;
+            }
+
+            int count = 0;
+
+            for (int i = 0; i < jobManager.Jobs.Count; i++)
+            {
+                Job job = jobManager.Jobs[i];
+
+                if (job.Type == JobType.FollowSign && job.TargetAnimalId == sign.Id && job.Status != JobStatus.Cancelled)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private void HandleBeliefBorn(Tribe tribe, BeliefContent content, Human by)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"그 뒤로 사람들은 믿었다 —\n\"{content.Name}\"");
+            }
+        }
+
+        private void HandleBeliefForgotten(Tribe tribe, BeliefContent content)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"사람들은 더 이상 \"{content.Name}\"고 말하지 않는다.");
+            }
         }
 
         private void ShowTransientStatus(string message)
@@ -272,12 +397,12 @@ namespace CivilizationSim.UI
             {
                 possessButtonText.text = possessionSystem.IsPossessing ? "빙의 해제"
                     : possessionSystem.IsTargeting ? "빙의 취소"
-                    : $"빙의 (신력 {possessionSystem.StartCost}+)";
+                    : $"빙의 (믿음 {possessionSystem.StartCost}+)";
             }
 
             if (dreamSystem != null)
             {
-                dreamButtonText.text = $"꿈 (신력 {dreamSystem.Cost})";
+                dreamButtonText.text = $"꿈 (믿음 {dreamSystem.Cost})";
             }
         }
 
@@ -293,7 +418,12 @@ namespace CivilizationSim.UI
             if (possessionSystem != null && possessionSystem.IsPossessing)
             {
                 AnimalSpecies species = animalManager?.GetSpecies(possessionSystem.Possessed);
-                statusText.text = $"{species?.DisplayName}에게 깃듦 — 남은 {Mathf.CeilToInt(possessionSystem.TimeLeft)}초 · WASD/방향키 이동 · 우클릭/Esc 해제";
+                int followers = CountFollowers(possessionSystem.Possessed);
+                // 개입 바 폭(540px)에 한 줄로 들어가게 짧게
+                // 새(길잡이)만 사람이 따라온다 — 사슴·늑대에 깃들면 같은 무리만 뒤따른다(2026-10-21 사용자 결정)
+                string followText = species != null && !species.LeadsPeople ? "무리가 뒤따른다"
+                    : followers > 0 ? $"따르는 사람 {followers}명 → 사냥감으로" : "사람 곁으로 가 보라";
+                statusText.text = $"{species?.DisplayName}에게 깃듦 · {Mathf.CeilToInt(possessionSystem.TimeLeft)}초 · {followText} · 우클릭/Esc 해제";
             }
             else if (possessionSystem != null && possessionSystem.IsTargeting)
             {
@@ -321,6 +451,33 @@ namespace CivilizationSim.UI
             trialBodyText.text = trialSystem.IsCompleted
                 ? "달성했다."
                 : $"{trialSystem.Description}\n남은 날: {trialSystem.DaysLeft}일";
+        }
+
+        /// <summary>
+        /// 공통된 믿음 창 — 플레이어 부족이 믿는 내용과 각 믿음이 언제·왜 생겼는지(12장 "믿음은 출처를 보여야 한다").
+        /// ⚠ 임시: 지금은 마음의 해상도와 무관하게 정확한 강도를 보여준다(디버그 겸용).
+        /// </summary>
+        private void RefreshBeliefs()
+        {
+            Tribe tribe = godManager != null ? godManager.PlayerTribe : null;
+            beliefTitleText.text = "공통된 믿음";
+
+            if (tribe == null || tribe.BeliefContents.Count == 0)
+            {
+                beliefBodyText.text = "아직 사람들이 함께 믿는 것이 없다.";
+                return;
+            }
+
+            beliefBuilder.Clear();
+
+            for (int i = 0; i < tribe.BeliefContents.Count; i++)
+            {
+                BeliefContent content = tribe.BeliefContents[i];
+                beliefBuilder.Append("· \"").Append(content.Name).Append("\"  (강도 ").Append(Mathf.RoundToInt(content.Strength)).Append(")\n")
+                    .Append("   ").Append(content.BornDay).Append("일차 — ").Append(content.BornReason).Append('\n');
+            }
+
+            beliefBodyText.text = beliefBuilder.ToString();
         }
 
         private void Banner(string message)
@@ -392,6 +549,11 @@ namespace CivilizationSim.UI
             RectTransform trial = CreatePanel(root, "TrialPanel", new Vector2(1f, 1f), new Vector2(-16f, -16f - ResourceBarUI.Height), new Vector2(330f, 120f));
             trialTitleText = CreateText(trial, "TrialTitle", new Vector2(0f, 36f), new Vector2(306f, 30f), 15, UITheme.TextAccent, TextAnchor.MiddleLeft);
             trialBodyText = CreateText(trial, "TrialBody", new Vector2(0f, -14f), new Vector2(306f, 70f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
+
+            // 시련 아래: 공통된 믿음
+            RectTransform beliefs = CreatePanel(root, "BeliefPanel", new Vector2(1f, 1f), new Vector2(-16f, -146f - ResourceBarUI.Height), new Vector2(330f, 190f));
+            beliefTitleText = CreateText(beliefs, "BeliefTitle", new Vector2(0f, 71f), new Vector2(306f, 30f), 15, UITheme.TextAccent, TextAnchor.MiddleLeft);
+            beliefBodyText = CreateText(beliefs, "BeliefBody", new Vector2(0f, -16f), new Vector2(306f, 140f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
 
             // 위 가운데: 큰 알림
             RectTransform banner = CreatePanel(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -90f - ResourceBarUI.Height), new Vector2(640f, 84f));

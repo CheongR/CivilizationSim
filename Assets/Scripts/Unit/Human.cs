@@ -39,6 +39,28 @@ namespace CivilizationSim.Unit
         public DreamEmotion ActiveDream;
         public int DreamDaysLeft;
 
+        /// <summary>
+        /// 집단 내 신뢰도(0~100) — 같은 부족 사람들이 이 사람을 따를 만하다고 여기는 정도. 부족에서 가장 높은 사람이
+        /// 지도자가 된다(LeadershipSystem). 행적(굶주림 속 사냥 성공 등)으로 오르고 실패로 내려간다.
+        /// 신은 이 값을 직접 정하지 못한다 — 꿈·빙의가 만든 **결과**로만 오른다(CLAUDE.md 3번 원칙 5).
+        /// 하루에 소수점 단위로 움직여서 float로 둔다. 사회적 속성이지만 "그 사람이 집단 안에서 갖는 위치"라
+        /// 믿음처럼 개인에 둔다. ⚠ 컨셉 7.9의 "명성"과 합칠지 따로 둘지는 M1 인물 시스템에서 정한다.
+        /// </summary>
+        public float Trust;
+
+        /// <summary>숨은 재능(7.9). 마음의 해상도가 깊을 때만 플레이어에게 보인다. LeadershipSystem이 처음 볼 때 정한다.</summary>
+        public HumanTalent Talent;
+        public TalentGrade TalentGrade;
+        /// <summary>재능·초기 신뢰도를 이미 정했는지. 나중에 태어나거나 흡수된 사람도 같은 경로로 정해진다.</summary>
+        public bool TalentAssigned;
+
+        /// <summary>
+        /// 마지막으로 신이 깃든 짐승을 따라간 시각(Time.time)과 그 짐승. 따라가다 찾은 사냥감을 잡으면
+        /// "신이 이끈 사냥"으로 본다(AwarenessSystem.ClassifyHunt). 행동 기억이라 저장하지 않는다.
+        /// </summary>
+        [NonSerialized] public float LastFollowedSignTime = float.NegativeInfinity;
+        [NonSerialized] public int LastSignAnimalId = SimulationIds.None;
+
         public bool IsAlive => Health > 0;
         public bool IsHungry => Hunger >= 60;
         public bool HasTribe => SimulationIds.IsAssigned(TribeId);
@@ -48,6 +70,11 @@ namespace CivilizationSim.Unit
         public void ChangeBelief(int delta)
         {
             Belief = Mathf.Clamp(Belief + delta, 0, 100);
+        }
+
+        public void ChangeTrust(float delta)
+        {
+            Trust = Mathf.Clamp(Trust + delta, 0f, 100f);
         }
 
         public void AddStrangeExperience(int amount)

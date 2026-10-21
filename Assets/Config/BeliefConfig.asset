@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b09d921b5909b3479caf90928150f66, type: 3}
+  m_Name: BeliefConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.BeliefConfig
+  startingBelief: 30
+  maxBelief: 200
+  baseBeliefPerDay: 1
+  crisisMinStarvingDays: 3
+  crisisOvercomeBelief: 10
+  definitions:
+  - {fileID: 11400000, guid: fdd6b3b9fc2fd044db66eb1d1aee5040, type: 2}
+  - {fileID: 11400000, guid: cd85c5e4eebaaf54881cd96fb1389aa3, type: 2}
+  - {fileID: 11400000, guid: 7505b0e5e3ab1434799c4c18f5b86243, type: 2}
+  - {fileID: 11400000, guid: 14a20ea900a83f441be212c54a291f3b, type: 2}

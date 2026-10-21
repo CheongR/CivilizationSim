@@ -406,6 +406,8 @@ GameObject:
   - component: {fileID: 419929617}
   - component: {fileID: 419929618}
   - component: {fileID: 419929619}
+  - component: {fileID: 419929620}
+  - component: {fileID: 419929621}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -522,6 +524,44 @@ MonoBehaviour:
   buildingManager: {fileID: 0}
   clock: {fileID: 0}
   config: {fileID: 11400000, guid: 6edca2b71de61024fb1ddcc1e5323067, type: 2}
+--- !u!114 &419929620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40c1cbdb8e7f76b489ff346cf4c05aaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.LeadershipSystem
+  config: {fileID: 11400000, guid: ad1f90054878c794e93318c055e26de8, type: 2}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  humanManager: {fileID: 0}
+  tribeManager: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
+  awarenessSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+--- !u!114 &419929621
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d396d3e8ce38bf64b8388692113bf8f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.BeliefSystem
+  config: {fileID: 11400000, guid: 6b9362014ec39fb49a4597aa20c9a758, type: 2}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  tribeManager: {fileID: 0}
+  awarenessSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -566,6 +606,8 @@ MonoBehaviour:
   clock: {fileID: 0}
   toolProgressionSystem: {fileID: 0}
   eventQueueManager: {fileID: 0}
+  leadershipSystem: {fileID: 0}
+  beliefSystem: {fileID: 0}
   enableGrainDiscoveryModal: 0
   startingHumans: 5
   startingHumanSeed: 9911
@@ -610,8 +652,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: afb3d38e018ff7649bb4287fc646cfff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.GodManager
-  humanManager: {fileID: 0}
-  clock: {fileID: 0}
+  tribeManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
   config: {fileID: 11400000, guid: 7da867b4e137bdc4aa49df94f875c923, type: 2}
 --- !u!114 &536374607
 MonoBehaviour:
@@ -646,7 +688,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.TrialSystem
   godManager: {fileID: 0}
-  awarenessSystem: {fileID: 0}
+  beliefSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
 --- !u!114 &536374609
@@ -1737,6 +1779,7 @@ GameObject:
   - component: {fileID: 1398746419}
   - component: {fileID: 1398746418}
   - component: {fileID: 1398746417}
+  - component: {fileID: 1398746420}
   m_Layer: 0
   m_Name: Animals
   m_TagString: Untagged
@@ -1792,6 +1835,34 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1398746420
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1398746416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e4ab004b9d4d9a45b1fb84d4cda2e1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.HuntSignViewManager
+  humanManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  jobManager: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
+  movementSystem: {fileID: 0}
+  fogOfWar: {fileID: 0}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  signColor: {r: 1, g: 0.85, b: 0.35, a: 1}
+  huntColor: {r: 0.95, g: 0.3, b: 0.22, a: 1}
+  successColor: {r: 0.55, g: 0.95, b: 0.45, a: 1}
+  failColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+  lineWidth: 0.08
+  iconOffset: {x: 0.42, y: 0.62}
+  floatSeconds: 1.8
+  sortingOrder: 6
+  textSortingOrder: 60
 --- !u!1 &1399009836
 GameObject:
   m_ObjectHideFlags: 0
@@ -2027,6 +2098,10 @@ MonoBehaviour:
   unitSelector: {fileID: 0}
   humanManager: {fileID: 0}
   animalManager: {fileID: 0}
+  leadershipSystem: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  jobManager: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
   bannerSeconds: 5
 --- !u!1 &1616924854
 GameObject:

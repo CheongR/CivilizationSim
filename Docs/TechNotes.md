@@ -11,15 +11,18 @@
 ## 1. 개발 철학
 
 ### 1.1 게임 설계 철학
-> 2026-10-19 v2(신의 시점)로 갱신. 원문 `Docs/Design/GameConcept.md`.
+> 2026-10-19 v2(신의 시점)로 갱신, 2026-10-21 v2 2·3차 개정(믿음·지도자 / 인물·체제·국가 이후)으로 다시 갱신. 원문 `Docs/Design/GameConcept.md`.
 
-- **"내가 이런 신이었더니, 이 사람들은 이런 문명이 되었다."** 플레이어는 사람에게 직접 명령하지 못하는 신이다. 신호(빙의·꿈·신탁)를 보내면 사람들이 **해석**해 스스로 결정하고, 그 결정이 성향과 신앙으로 쌓여 이후 결정의 기본 방향과 기울이기 비용을 바꾸는 순환 구조. (`GameConcept.md` 2, 3, 6.1)
-- **신도 문명을 결정하지 않는다.** 신은 결정을 기울일 뿐이고, 부족의 성향과 지도자의 권위가 신조차 쉽게 거스를 수 없는 "고집"이 된다. (4.4)
-- **믿음은 개입의 횟수가 아니라 결과로 얻는다.** 예언이 맞아야 믿음이 오른다. 믿음은 신력뿐 아니라 시야와 정보 해상도도 준다 — 신은 믿는 자를 통해서만 세상을 본다. (4.6, 4.8)
+- **"이 사람들이 믿는 것을 이렇게 써왔더니, 이런 문명이 되었다."** 플레이어는 사람에게 직접 명령하지 못하는 신이다. 그 문명이 함께 믿는 것을 빌려 신호(빙의·꿈·가호·신탁)를 보내면 사람들이 **해석**해 스스로 결정하고, 그 해석이 **믿음 내용**으로 쌓여 이후 결정의 방향과 개입 비용을 바꾸는 순환 구조. (`GameConcept.md` 2, 3, 4.5, 6.3)
+- **믿음은 문명의 것이다.** 신의 자원(믿음)은 신을 믿는 힘이 아니라 구성원들이 함께 믿는 것의 힘이다. 사람들이 신을 끝내 몰라도 신은 움직일 수 있고, 그 문명이 이미 믿는 것과 **맞게 쓰면 싸고 강하고 쓴 것보다 많이 돌아오며**, 어긋나게 쓰면 비싸고 믿음을 갉아먹는다. 신의 실력은 "그 문명의 믿음의 언어로 말하는 것"이다. (4.2, 4.6, 원칙 13)
+- **믿음에는 분류가 없다.** 토테미즘 같은 카테고리 대신 역사에서 생긴 구체적인 믿음 내용("흰 사슴은 굶주림에서 사람을 구한다")이 출처와 함께 쌓인다. 믿음은 출처를 보여야 한다. (6.3, 원칙 14)
+- **신도 문명을 결정하지 않는다.** 신은 결정을 기울일 뿐이고, 결정의 무게가 가장 큰 사람은 **지도자**다. 지도자도 직접 조종할 수 없다(꿈·가호로만). 지도자의 권위가 모자라면 부족은 따르지 않는다. (4.4, 4.13)
+- **인물은 신이 만들지 않는다.** 평민 가운데서 재능·기회·명성으로 인물이 나타나고, 신은 발견하고 키울 뿐이다. 신이 아무것도 안 해도 인물은 나와야 한다. (7.9, 원칙 16)
+- **믿음은 묶는 힘이다.** 공통된 믿음이 클수록 더 큰 집단을 묶는다 — 씨족을 넘어 공유되는 믿음이 추장사회의, 정착지를 넘어 공유되는 믿음이 국가의 조건이다. 믿음은 시야와 정보 해상도이기도 하다. (6.3, 4.8, 9.1)
 - **환경은 결과를 강제하지 않고 가능성과 제약만 준다.** 같은 지형에서도 개입과 결정에 따라 다른 문명이 나와야 한다.
 - **정답 문명은 없다.** 수렵채집/농경, 정복/회유가 모두 끝까지 유효한 길이어야 한다. 시련 실패도 게임을 끝내지 않는다.
-- **해석의 어긋남은 이해할 수 있어야 한다.** 신탁이 잘못 해석됐을 때 왜 그렇게 됐는지(샤먼 성격, 신앙, 상황)가 보여야 하고, 무작위처럼 느껴지면 안 된다. (12장 게임적 허용 기준)
-- **새 시스템의 판단 기준**: "단순 수치 보너스인가, 아니면 다른 시스템과 인과관계를 만드는가?" (`Docs/Design/CivilizationVision.md` 11번) + "신의 개입이 해석을 거쳐 결과로 이어지는가, 사람에게 직접 명령하는 경로를 만들고 있지 않은가?" (`GameConcept.md` 12장 원칙 11~14)
+- **해석의 어긋남은 이해할 수 있어야 한다.** 신호가 잘못 읽혔을 때 왜 그렇게 읽혔는지(해석자의 성격, 이미 믿는 것, 상황)가 보여야 하고, 무작위처럼 느껴지면 안 된다. (12장 게임적 허용 기준)
+- **새 시스템의 판단 기준**: "단순 수치 보너스인가, 아니면 다른 시스템과 인과관계를 만드는가?" (`Docs/Design/CivilizationVision.md` 11번) + "신의 개입이 해석을 거쳐 결과로 이어지는가, 사람에게 직접 명령하는 경로를 만들고 있지 않은가?" + "그 문명의 믿음 내용과 연결되는가, 신이 인물이나 믿음을 직접 정하는 경로를 만들고 있지 않은가?" (`GameConcept.md` 12장 원칙 11~16)
 
 ### 1.2 아키텍처 원칙
 - **좌표계 불변** — 200×200 타일 좌표가 세계의 유일한 기준. 도시·영토·국가는 이 위에 레이어를 얹는다. 단계가 바뀌어도 맵은 하나다.
@@ -82,13 +85,13 @@
 - **사용 기술**: uGUI 런타임 생성, `Texture2D` 픽셀 생성, 별도 Tilemap 레이어 오버레이
 - **관련 파일**: `UI/*.cs`, `World/ResourceOverlayManager.cs`, `Society/BuildingViewManager.cs`
 
-### 2.7 신력과 믿음 (v2 신의 시스템 기반)
-- **설계 의도**: 신은 부족을 조종하는 존재가 아니라 부족이 "섬기는 대상"이다. 신의 자원(신력)은 믿는 자에게서 나오고, 믿음은 개입의 횟수가 아니라 결과로 얻는다(`GameConcept.md` 4.2, 4.6).
-- **구현 방식**: `GodManager`가 플레이어 신의 신력을 들고 있다. 하루마다 믿는 자마다 `GodConfig.DivinePowerPerBelieverPerDay x 믿음/100`을 소수점 누적기에 모았다가 정수로 반영하고(상한 있음), 개입은 `TrySpend`로 비용을 낸다(모자라면 아무것도 깎지 않음). 부족은 `Tribe.WorshipTargetId`로 신을 가리킨다. 믿음(`Human.Belief` 0~100)과 알아차림 전 단계(`StrangeExperience`)는 개인 값이다.
-- **사용 기술**: ScriptableObject Config, `SimulationClock.DayAdvanced` 구독, 소수점 누적기(`TribeManager` 권위와 같은 방식)
-- **트레이드오프**: 믿음을 개인에 둔 것은 "사회적 속성은 부족 레벨" 원칙의 예외다. 알아차림·시야·마음의 해상도가 사람 단위라서 그렇게 했고, LOD 이후에는 정착지 신앙률로 내려간다. 신을 `Tribe`로 만들지 않아서 다른 신이 생겨도 id만 늘리면 된다.
-- **관련 파일**: `Simulation/GodManager.cs`, `Simulation/GodConfig.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Core/DivineInterventionType.cs`, `Core/SimulationEvent.cs`
-- **DevLog**: 2026-10-19
+### 2.7 믿음 — 문명의 자원과 믿음 내용 (2026-10-21 v2.3로 다시 씀)
+- **설계 의도**: 믿음은 신의 것이 아니라 문명의 것이다(원칙 13). 사람들이 무언가를 함께 믿는 힘이 신의 유일한 행동 자원이고, 신은 그것을 빌려 쓴다 — 사람들이 신을 몰라도 쓸 수 있다. 믿음에는 분류가 없고(원칙 14) 역사에서 생긴 문장(믿음 내용)이 출처와 함께 쌓인다. 그 문명이 이미 믿는 것과 맞게 쓰면 싸고 강하다(4.2).
+- **구현 방식**: 크기는 `Tribe.BeliefPool`(float), 내용은 `Tribe.BeliefContents`(`BeliefContent` = SO 정의 + 강도·생긴 날·이유·마지막 확인 날). `GodManager`는 플레이어 부족의 믿음을 빌려 쓰는 창구 — `GetCost(기본 비용, BeliefTag)`가 태그가 맞는 믿음 중 가장 싼 배율(강도 비례 보간)을 곱한다. 어떤 믿음이 생길지는 계기 + 개입 태그로 고른다(`BeliefConfig.FindByOrigin(계기, 태그)` — 새가 이끈 사냥이면 새의 믿음, 신이 몰고 온 사슴 무리면 사슴의 믿음). `BeliefSystem`이 증감을 맡는다: 하루마다 땅의 기운 + 믿음 내용별 전승(강도 비례) + 위기 극복 판정 + 망각(오래 확인 안 되면 약해지다 사라짐), `AwarenessSystem.ExperienceGained`를 받아 알아차린 순간 믿음 내용 탄생, 이미 있으면 확인(강도·믿음 ↑, 하루 한 번). 첫 시련은 `BeliefBorn`(신의 개입에서 생긴 믿음만)으로 판정.
+- **사용 기술**: ScriptableObject(정의 1개 = 에셋 1개, `BeliefConfig`가 목록), [Flags] enum 태그 교집합, C# 이벤트 체인, 구조화 로그(`BeliefBorn`/`BeliefConfirmed`/`BeliefForgotten`/`CrisisOvercome`)
+- **트레이드오프**: 무엇이 생길지는 지금 개입 종류 → 믿음 내용 1:1이다 — 해석 테이블(M1)이 생기면 해석자·문화·상황 가중치로 바꾼다. 확산·충돌·변형과 공유 범위(씨족·정착지)는 아직 없다. 개인의 `Human.Belief`는 "공통된 믿음을 공유하는 깊이"로 의미가 바뀌어 시야·마음의 해상도·알아차림의 기준으로만 쓴다. 다른 신 대비용 `Tribe.WorshipTargetId`는 유지 여부 미정.
+- **관련 파일**: `Society/BeliefSystem.cs`, `Society/BeliefConfig.cs`, `Society/BeliefContentDefinition.cs`, `Society/BeliefContent.cs`, `Core/BeliefTag.cs`, `Society/Tribe.cs`, `Simulation/GodManager.cs`, `Simulation/AwarenessSystem.cs`, `Simulation/TrialSystem.cs`, `Assets/Config/Beliefs/`
+- **DevLog**: 2026-10-19, 2026-10-21
 
 ### 2.8 행동 점수 + 신의 가중치 (가벼운 Utility)
 - **설계 의도**: 신은 사람에게 명령하지 못한다(원칙 3). 개입은 "무엇을 할지"를 정하지 않고 각 선택지의 매력을 기울일 뿐이다 — 용기의 꿈을 꿔도 사냥감이 없으면 사냥하지 않는다.
@@ -104,13 +107,15 @@
 - **사용 기술**: `Texture2D` + `Color32[]` 버퍼, Point 필터
 - **트레이드오프**: Tilemap 4만 칸 대신 텍스처 한 장이라 싸다. 지금은 모든 근원을 주기마다 다시 계산한다 — 7번 원칙("이동한 근원만 갱신")은 믿는 자가 늘어 비용이 보일 때 적용.
 - **관련 파일**: `World/FogOfWar.cs`, `Simulation/GodConfig.cs`(시야 반경, `SettlementSightRadius`), `Unit/HumanViewManager.cs`, `Unit/AnimalViewManager.cs`
+- **지도자 (2026-10-21)**: 플레이어 부족의 지도자는 믿든 안 믿든 항상 시야의 근원(`GodConfig.LeaderSightRadius` 8, 믿는 자이기도 하면 넓은 쪽). "믿는 자"는 이제 "공통된 믿음을 깊이 공유하는 사람"(`Human.Belief`)으로 읽는다.
 - **DevLog**: 2026-10-19, 2026-10-20
 
 ### 2.10 빙의 — 동물 AI를 플레이어 입력으로 갈아끼우기
 - **설계 의도**: 유일한 직접 조작이자 즉시 결과가 보이는 개입. 사람에게는 이런 입력 경로를 만들지 않는다.
 - **구현 방식**: `Animal`은 `Human`과 같은 데이터/뷰 분리. `AnimalManager`가 배회·무리·도주 AI를 돌리다가 빙의 중인 동물만 AI 대신 WASD 입력으로 움직이고, 같은 무리는 빙의된 동물을 따라온다(사슴 무리를 사냥꾼 쪽으로 유도). `PossessionSystem`이 시작 비용·시간당 소모·종료 조건(시간·신력·우클릭/Esc·사냥당함)을 맡는다. "이 사냥이 신 덕분인가"는 빙의 기록(`WasPossessedWithin`)을 `AwarenessSystem`이 읽어 판단한다.
-- **사용 기술**: 직선 이동(동물은 A* 없음 — 막히면 다음 판단에 다른 목적지), `MapInteractionMode.Possess`, `CameraController` 추적
-- **관련 파일**: `Unit/Animal.cs`, `Unit/AnimalManager.cs`, `Unit/AnimalSpeciesConfig.cs`, `Simulation/PossessionSystem.cs`
+- **징조 따라가기 (2026-10-21)**: 신이 깃든(·떠난 지 20초 안 된) 짐승은 사냥하지 않는다. 길잡이는 **새**(`AnimalSpecies.LeadsPeople`) — 사슴·늑대에 깃들면 사람은 따라오지 않고 무리만 뒤따른다. 새가 5칸 안에 오면 사람이 알아채 자기 Utility 점수(`FollowSign`: 기본 + 굶주림 + 꿈, 짐승 믿음 배율)로 따라갈지 정하고, 따라가다 7칸 안 사냥감을 보면 스스로 사냥한다. 이 사냥은 사람 쪽 기억(`Human.LastFollowedSignTime`)으로 "신이 이끈 사냥"이 된다. 뷰 `HuntSignViewManager`가 고리·점선·머리 위 표시·떠오르는 말로 "알아챔 → 따라감 → 발견 → 사냥 → 결과"를 단계마다 보여준다.
+- **사용 기술**: 직선 이동(동물은 A* 없음 — 막히면 다음 판단에 다른 목적지), `MapInteractionMode.Possess`, `CameraController` 추적, `LineRenderer`(흐르는 점선), `TextMesh`(떠오르는 말)
+- **관련 파일**: `Unit/Animal.cs`, `Unit/AnimalManager.cs`, `Unit/AnimalSpeciesConfig.cs`, `Simulation/PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`(FollowSign), `Unit/HuntSignViewManager.cs`
 - **DevLog**: 2026-10-19
 
 ### 2.11 결과 기반 알아차림 + 첫 시련
@@ -119,6 +124,7 @@
 - **사용 기술**: C# 이벤트로 작업 AI와 해석 계층 분리, 구조화 이벤트 로그(`SimulationEvent.Intervention/InterventionTargetId`)
 - **트레이드오프**: "신 덕분" 판정은 지금 시간 창(`PossessionAttributionSeconds`) 기반의 단순 규칙이다. M1의 해석 테이블이 생기면 같은 결과도 사람·문화에 따라 다르게 해석되도록 확장한다.
 - **관련 파일**: `Simulation/AwarenessSystem.cs`, `Simulation/TrialSystem.cs`, `Simulation/GodConfig.cs`, `UI/GodUI.cs`
+- **v2.3 (2026-10-21 반영)**: 알아차림의 끝이 "첫 신도"에서 **첫 믿음 내용의 탄생**으로 바뀌었다 — 누적·임계값 구조는 그대로, 임계값을 넘는 순간 `ExperienceGained(…, noticed: true)`를 받은 `BeliefSystem`이 그 개입에 맞는 믿음 내용을 만든다(2.7). 시련 판정도 `BeliefBorn`으로.
 - **DevLog**: 2026-10-19, 2026-10-20
 
 ### 2.12 미니맵
@@ -128,6 +134,14 @@
 - **트레이드오프**: 안개(2.9)와 같은 "텍스처 한 장" 방식이라 싸다. 4만 칸을 0.25초마다 다시 칠하지만 정수 연산뿐이라 부담이 작다 — 무거워지면 안개가 바뀐 칸만 갱신.
 - **관련 파일**: `UI/MinimapUI.cs`, `World/FogOfWar.cs`, `World/CameraController.cs`
 - **DevLog**: 2026-10-20
+
+### 2.13 지도자 선정 — 집단 내 신뢰도
+- **설계 의도**: 지도자는 신이 정하지 않는다(원칙 16). 부족은 가장 믿을 만한 사람을 따르고, 그 믿음은 위기 속 행적에서 생긴다. 신이 할 수 있는 것은 누군가 공을 세우게 돕는 것뿐이고, 사람들이 그 공을 어떻게 보는지(빙의 유도 사냥 = "짐승이 그를 이끌었다")가 신뢰 보너스가 된다. 재능은 출발점과 속도를 바꿀 뿐 결과를 정하지 않는다.
+- **구현 방식**: `LeadershipSystem`이 사냥 성공·실패·채집 이벤트를 받아 `Human.Trust`를 움직이고(재능 배율, 굶주림 여부, `AwarenessSystem.ClassifyHunt`로 신의 개입 판정), 하루마다 감소·지도자 책임(굶주림)·사망 계승·도전(차이 x 연속 일수) 순서로 `Tribe.LeaderId`를 갱신한다. 첫 지도자는 `SimulationManager.Start`가 `EvaluateNow()`를 불러 첫날부터 세운다.
+- **사용 기술**: C# 이벤트 구독, `System.Random` 시드 고정 재능 배정, ScriptableObject `TrustConfig`, 구조화 로그(`Deed`/`LeaderChosen`/`LeaderReplaced`, 개입 종류 포함)
+- **트레이드오프**: 교체를 지금은 자동 규칙으로 했다 — 숙고 시스템이 없어서. M1에서 계승 사건(믿음 내용이 계승 방식을 정함)으로 바꾼다. 신뢰와 컨셉의 "명성"(7.9)은 아직 하나로 합치지 않았다.
+- **관련 파일**: `Society/LeadershipSystem.cs`, `Society/TrustConfig.cs`, `Unit/HumanTalent.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Simulation/AwarenessSystem.cs`(`ClassifyHunt`)
+- **DevLog**: 2026-10-21
 
 ---
 
@@ -148,3 +162,9 @@ v2(신의 시점, M0~) 추가 예정 주제:
 - 해석 테이블 — 상징 조합 → 의도 후보 → 가중치 선택 (어긋남을 "설명 가능하게")
 - 부족의 숙고 — 기본 결정 + 숙고 시간 + 개입에 의한 기울기, 지도자 권위로 관철 여부 판정
 - 시련 판정 — 구조화 이벤트 로그 위의 조건 검사
+
+v2 2·3차 개정(2026-10-21) 추가 예정 주제:
+
+- 특수 유닛 = 역할 — 해석자·씨족장 등 여러 명일 수 있는 역할을 `Human` 값으로 (지도자는 2.13, `Tribe.LeaderId`)
+- 가호 — 기간 한정 능력 보정, "무엇을 할지는 그 사람이 정한다"
+- 인물의 출현 — 숨은 재능·명성, 이벤트 로그에서 행적 판정, 주요 인물 수 상한

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CivilizationSim.Core;
 using UnityEngine;
 
 namespace CivilizationSim.Unit
@@ -39,6 +40,25 @@ namespace CivilizationSim.Unit
         public int Meat = 25;
         [Tooltip("물·산 위로도 움직일 수 있다(새).")]
         public bool CanFly;
+        [Tooltip("신이 깃들면 사람이 알아채고 따라가는 길잡이(징조)인가. 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 새만 켠다.")]
+        public bool LeadsPeople;
+
+        /// <summary>
+        /// 이 짐승에 깃드는 개입의 태그 — 모든 동물은 "동물", 사슴은 "사슴"·"사냥"도. 부족의 믿음 내용과 맞으면 싸고 강하다(4.2).
+        /// ⚠ 종별 태그를 Config 칸 대신 모양(Shape)으로 정한다 — 종이 늘면 칸을 둔다.
+        /// </summary>
+        public BeliefTag BeliefTags
+        {
+            get
+            {
+                switch (Shape)
+                {
+                    case AnimalShape.Deer: return BeliefTag.Animal | BeliefTag.Deer | BeliefTag.Hunt;
+                    case AnimalShape.Bird: return BeliefTag.Animal | BeliefTag.Bird;
+                    default: return BeliefTag.Animal;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -66,7 +86,7 @@ namespace CivilizationSim.Unit
             {
                 DisplayName = "새", Shape = AnimalShape.Bird, Color = new Color(0.92f, 0.92f, 0.88f),
                 TilesPerSecond = 1.6f, FleeSpeedMultiplier = 1.5f, PossessedTilesPerSecond = 4f,
-                SightRadius = 9, FleeRadius = 2, WanderRadius = 6, Huntable = false, Meat = 0, CanFly = true,
+                SightRadius = 9, FleeRadius = 2, WanderRadius = 6, Huntable = false, Meat = 0, CanFly = true, LeadsPeople = true,
             },
         };
 

@@ -105,12 +105,20 @@ public class UnitInfoUI : MonoBehaviour
     private string BuildSingleUnitText(Human human)
     {
         string tribeName = "없음";
+        bool isLeader = false;
 
         if (tribeManager != null && human.HasTribe)
         {
             Tribe tribe = tribeManager.GetTribe(human.TribeId);
             tribeName = tribe != null ? tribe.Name : "없음";
+            isLeader = tribe != null && tribe.LeaderId == human.Id;
         }
+
+        // 숨은 재능은 마음의 해상도가 깊을 때만 보인다(GameConcept.md 7.9). ⚠ 임시: 지금은 "믿는 자이거나 지도자"면 보인다 —
+        // 마음의 해상도 단계 기준이 정해지면 그 규칙으로 바꾼다. 신뢰도는 디버그용 숫자 그대로.
+        string talentText = human.IsBeliever || isLeader
+            ? HumanTalentText.DisplayName(human.Talent, human.TalentGrade)
+            : "알 수 없음";
 
         string jobText = "없음";
 
@@ -126,8 +134,9 @@ public class UnitInfoUI : MonoBehaviour
 
         // v2: 믿음은 지금은 그대로 숫자로 보여준다(디버그). "마음의 해상도"(믿음에 따라 행동/감정/생각만 보이기)는
         // 알아차림·시야 단계에서 이 표시를 바꾼다.
-        return $"{human.Name} (#{human.Id})\n"
-            + $"믿음: {human.Belief} / 100  (이상한 경험 {human.StrangeExperience})\n"
+        return $"{human.Name} (#{human.Id}){(isLeader ? "  — 지도자" : "")}\n"
+            + $"믿음 공유: {human.Belief} / 100  (이상한 경험 {human.StrangeExperience})\n"
+            + $"신뢰: {human.Trust:0} / 100  재능: {talentText}\n"
             + $"꿈: {GetDreamText(human)}\n"
             + $"상태: {GetStateDisplayName(human.State)}\n"
             + $"체력: {human.Health} / 100\n"
@@ -178,6 +187,7 @@ public class UnitInfoUI : MonoBehaviour
             case JobType.MineOre: return "광석 채굴";
             case JobType.Farm: return "농경";
             case JobType.Hunt: return "사냥";
+            case JobType.FollowSign: return "신기한 짐승을 따라가는 중";
             default: return type.ToString();
         }
     }

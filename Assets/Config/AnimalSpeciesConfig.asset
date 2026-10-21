@@ -25,6 +25,7 @@ MonoBehaviour:
     Huntable: 1
     Meat: 25
     CanFly: 0
+    LeadsPeople: 0
   - DisplayName: "\uB291\uB300"
     Shape: 1
     Color: {r: 0.55, g: 0.57, b: 0.6, a: 1}
@@ -37,6 +38,7 @@ MonoBehaviour:
     Huntable: 0
     Meat: 0
     CanFly: 0
+    LeadsPeople: 0
   - DisplayName: "\uC0C8"
     Shape: 2
     Color: {r: 0.92, g: 0.92, b: 0.88, a: 1}
@@ -49,3 +51,4 @@ MonoBehaviour:
     Huntable: 0
     Meat: 0
     CanFly: 1
+    LeadsPeople: 1

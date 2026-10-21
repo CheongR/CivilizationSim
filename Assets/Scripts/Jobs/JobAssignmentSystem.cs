@@ -61,6 +61,17 @@ namespace CivilizationSim.Jobs
 
         /// <summary>사냥 성공: (사냥한 사람, 잡힌 동물, 얻은 고기).</summary>
         public event Action<Human, Animal, int> HuntSucceeded;
+        /// <summary>사냥 실패: 쫓던 사냥감을 추격 시간 안에 못 잡음 (사냥한 사람, 놓친 동물). 다른 이유로 사냥감이 사라진 경우는 아니다.</summary>
+        public event Action<Human, Animal> HuntFailed;
+        /// <summary>누군가 신이 깃든 짐승(징조)을 알아채고 따라가기 시작함 (사람, 그 짐승).</summary>
+        public event Action<Human, Animal> FollowStarted;
+        /// <summary>스스로 사냥감을 보고 사냥에 나섬 (사람, 사냥감). 징조를 따라가다 찾은 경우는 <see cref="SignLedToPrey"/>.</summary>
+        public event Action<Human, Animal> HuntStarted;
+        /// <summary>징조를 따라가던 사람이 사냥감을 보고 사냥에 나섬 (사람, 이끈 짐승, 사냥감).</summary>
+        public event Action<Human, Animal, Animal> SignLedToPrey;
+
+        // 다른 일을 하던 사람이 징조를 다시 고민할 수 있는 시각(사람 id → Time.time)
+        private readonly Dictionary<int, float> nextSignConsiderTime = new Dictionary<int, float>();
         /// <summary>자원 채집 완료: (사람, 작업 종류, 얻은 양). 식량 채집·농경 결과를 알아차림 판정에 쓴다.</summary>
         public event Action<Human, JobType, int> ResourceHarvested;
 
@@ -143,7 +154,10 @@ namespace CivilizationSim.Jobs
 
                 if (human.HasJob)
                 {
-                    ProcessWorkingHuman(human);
+                    if (!TryInterruptForSign(human))
+                    {
+                        ProcessWorkingHuman(human);
+                    }
                 }
                 else if (human.State == HumanState.Idle && !human.HasMoveTarget)
                 {
@@ -168,7 +182,7 @@ namespace CivilizationSim.Jobs
             // 분노의 꿈: 일을 거칠게, 빠르게 한다
             if (human.ActiveDream == DreamEmotion.Anger && behaviorConfig != null)
             {
-                work += behaviorConfig.AngerWorkBonus;
+                work += Mathf.RoundToInt(behaviorConfig.AngerWorkBonus * GetDreamStrength(human));
             }
 
             return work;
@@ -187,6 +201,12 @@ namespace CivilizationSim.Jobs
             if (job.Type == JobType.Hunt)
             {
                 ProcessHunt(human, job);
+                return;
+            }
+
+            if (job.Type == JobType.FollowSign)
+            {
+                ProcessFollowSign(human, job);
                 return;
             }
 
@@ -248,6 +268,13 @@ namespace CivilizationSim.Jobs
             {
                 scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.Hunt,
                     behaviorConfig.HuntBaseScore + GetScoreModifier(human, JobType.Hunt, starving)));
+
+                Animal sign = FindNoticedSign(human);
+
+                if (sign != null)
+                {
+                    scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.FollowSign, GetFollowSignScore(human, sign, starving)));
+                }
             }
 
             // 안정 정렬(점수가 같으면 원래 순서 유지) — List.Sort는 안정 정렬이 아니라 삽입 정렬로 직접 한다(항목 7개뿐).
@@ -267,8 +294,8 @@ namespace CivilizationSim.Jobs
 
             for (int i = 0; i < scoredTypes.Count; i++)
             {
-                bool assigned = scoredTypes[i].Key == JobType.Hunt
-                    ? TryAssignHuntJob(human)
+                bool assigned = scoredTypes[i].Key == JobType.Hunt ? TryAssignHuntJob(human)
+                    : scoredTypes[i].Key == JobType.FollowSign ? TryAssignFollowSign(human, FindNoticedSign(human))
                     : TryAssignJobOfType(human, scoredTypes[i].Key);
 
                 if (assigned)
@@ -288,7 +315,7 @@ namespace CivilizationSim.Jobs
             }
 
             float modifier = 0f;
-            bool isFoodWork = type == JobType.GatherFood || type == JobType.Hunt || type == JobType.Farm;
+            bool isFoodWork = type == JobType.GatherFood || type == JobType.Hunt || type == JobType.Farm || type == JobType.FollowSign;
 
             if (starving && isFoodWork)
             {
@@ -299,11 +326,22 @@ namespace CivilizationSim.Jobs
             {
                 if (human.ActiveDream == DreamEmotion.Courage)
                 {
-                    modifier += behaviorConfig.CourageHuntBonus;
+                    modifier += behaviorConfig.CourageHuntBonus * GetDreamStrength(human);
                 }
                 else if (human.ActiveDream == DreamEmotion.Fear)
                 {
-                    modifier -= behaviorConfig.FearHuntPenalty;
+                    modifier -= behaviorConfig.FearHuntPenalty * GetDreamStrength(human);
+                }
+            }
+            else if (type == JobType.FollowSign)
+            {
+                if (human.ActiveDream == DreamEmotion.Courage)
+                {
+                    modifier += behaviorConfig.CourageFollowBonus * GetDreamStrength(human);
+                }
+                else if (human.ActiveDream == DreamEmotion.Fear)
+                {
+                    modifier -= behaviorConfig.FearFollowPenalty * GetDreamStrength(human);
                 }
             }
 
@@ -330,12 +368,25 @@ namespace CivilizationSim.Jobs
                 return 0;
             }
 
+            float strength = GetDreamStrength(human);
+
             switch (human.ActiveDream)
             {
-                case DreamEmotion.Courage: return forHunt ? behaviorConfig.CourageHuntRadiusBonus : behaviorConfig.CourageRadiusBonus;
-                case DreamEmotion.Fear: return -behaviorConfig.FearRadiusPenalty;
+                case DreamEmotion.Courage: return Mathf.RoundToInt((forHunt ? behaviorConfig.CourageHuntRadiusBonus : behaviorConfig.CourageRadiusBonus) * strength);
+                case DreamEmotion.Fear: return -Mathf.RoundToInt(behaviorConfig.FearRadiusPenalty * strength);
                 default: return 0;
             }
+        }
+
+        /// <summary>꿈 효과 세기 — 지도자의 꿈, "꿈은 뜻이 있다"를 믿는 부족의 꿈은 더 세다(TribeManager.GetDreamStrength).</summary>
+        private float GetDreamStrength(Human human)
+        {
+            if (behaviorConfig == null)
+            {
+                return 1f;
+            }
+
+            return tribeManager != null ? tribeManager.GetDreamStrength(human, behaviorConfig) : behaviorConfig.GetDreamStrength(false);
         }
 
         private bool IsTribeStarving(Human human)
@@ -571,7 +622,8 @@ namespace CivilizationSim.Jobs
                 Animal animal = animals[i];
                 AnimalSpecies species = animalManager.GetSpecies(animal);
 
-                if (!animal.IsAlive || species == null || !species.Huntable)
+                // 신이 깃든(또는 방금 떠난) 짐승은 사냥하지 않는다 — 사람들에게 그것은 사냥감이 아니라 징조다(2026-10-21 사용자 피드백).
+                if (!animal.IsAlive || species == null || !species.Huntable || IsSign(animal))
                 {
                     continue;
                 }
@@ -604,6 +656,7 @@ namespace CivilizationSim.Jobs
             human.AssignJob(job.Id);
             human.SetMoveTarget(best.Tile, HumanState.Moving);
             Debug.Log($"[JobAssignmentSystem] Human {human.Id} starts hunting animal {best.Id} at {best.Tile} (distance {bestDistance}).");
+            HuntStarted?.Invoke(human, best);
             return true;
         }
 
@@ -613,11 +666,20 @@ namespace CivilizationSim.Jobs
             Animal animal = animalManager != null ? animalManager.GetAnimal(job.TargetAnimalId) : null;
             job.ChaseTicks++;
 
-            if (animal == null || !animal.IsAlive || (behaviorConfig != null && job.ChaseTicks > behaviorConfig.HuntChaseTimeoutTicks))
+            bool timedOut = behaviorConfig != null && job.ChaseTicks > behaviorConfig.HuntChaseTimeoutTicks;
+
+            // 쫓던 짐승에 신이 깃들면 사냥을 멈춘다 — 징조를 해치지 않는다.
+            if (animal == null || !animal.IsAlive || timedOut || IsSign(animal))
             {
                 job.Cancel();
                 human.ClearJob();
                 human.ClearMoveTarget();
+
+                if (timedOut && animal != null && animal.IsAlive)
+                {
+                    HuntFailed?.Invoke(human, animal);
+                }
+
                 return;
             }
 
@@ -636,6 +698,234 @@ namespace CivilizationSim.Jobs
             {
                 human.SetMoveTarget(animalTile, HumanState.Moving);
             }
+        }
+
+        // ---------- 징조 따라가기 (2026-10-21) ----------
+        // 신은 사람을 움직이지 못한다. 신이 깃든 짐승이 가까이 오면 사람이 그것을 "알아채고", 따라갈지는 자기 점수로 정한다
+        // (배고픔·꿈·부족의 믿음). 따라가다 사냥감을 보면 스스로 사냥에 나선다 — 그게 "신이 이끈 사냥"이다(GameConcept.md 4.3).
+
+        /// <summary>징조인 짐승 — 신이 지금 깃들어 있거나 떠난 지 SignSparedSeconds가 안 됐다. 사냥하지 않는다.</summary>
+        private bool IsSign(Animal animal)
+        {
+            return animal.IsPossessed
+                || (behaviorConfig != null && Time.time - animal.LastPossessedTime < behaviorConfig.SignSparedSeconds);
+        }
+
+        /// <summary>
+        /// 이 사람 주변(SignNoticeRadius)에 있는, 신이 지금 깃든 길잡이 짐승(AnimalSpecies.LeadsPeople — 지금은 새). 없으면 null.
+        /// 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 신이 깃든 사슴은 따라가지 않는다(무리만 뒤따른다).
+        /// </summary>
+        private Animal FindNoticedSign(Human human)
+        {
+            if (animalManager == null || behaviorConfig == null)
+            {
+                return null;
+            }
+
+            int radius = behaviorConfig.SignNoticeRadius;
+            IReadOnlyList<Animal> animals = animalManager.Animals;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal animal = animals[i];
+
+                if (!animal.IsAlive || !animal.IsPossessed || (animal.Tile - human.Position).sqrMagnitude > radius * radius)
+                {
+                    continue;
+                }
+
+                AnimalSpecies species = animalManager.GetSpecies(animal);
+
+                if (species != null && species.LeadsPeople)
+                {
+                    return animal;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>징조를 따라갈 점수 = 기본 + 굶주림·꿈 보정, 그 짐승에 맞는 믿음 내용("사슴이 굶주린 사람을 이끈다")이 있으면 배율.</summary>
+        private float GetFollowSignScore(Human human, Animal sign, bool starving)
+        {
+            float score = behaviorConfig.FollowSignBaseScore + GetScoreModifier(human, JobType.FollowSign, starving);
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            AnimalSpecies species = animalManager.GetSpecies(sign);
+
+            if (tribe != null && species != null && score > 0f)
+            {
+                score *= tribe.GetEffectMultiplier(species.BeliefTags);
+            }
+
+            return score;
+        }
+
+        private bool TryAssignFollowSign(Human human, Animal sign)
+        {
+            if (sign == null)
+            {
+                return false;
+            }
+
+            Job job = jobManager.CreateJob(JobType.FollowSign, sign.Tile, 1);
+            job.TargetAnimalId = sign.Id;
+            job.TryReserve(human.Id);
+            human.AssignJob(job.Id);
+            human.SetMoveTarget(sign.Tile, HumanState.Moving);
+            human.LastFollowedSignTime = Time.time;
+            human.LastSignAnimalId = sign.Id;
+            Debug.Log($"[JobAssignmentSystem] Human {human.Id} noticed the possessed animal {sign.Id} and follows it.");
+            FollowStarted?.Invoke(human, sign);
+            return true;
+        }
+
+        /// <summary>
+        /// 다른 일을 하던 사람도 징조를 보면 고민한다 — 지금 하는 일의 점수보다 따라가는 점수가 높으면 일을 내려놓는다.
+        /// 사냥·따라가기 중에는 고민하지 않고, 한 번 고민하면 SignReconsiderSeconds 동안은 다시 묻지 않는다.
+        /// </summary>
+        private bool TryInterruptForSign(Human human)
+        {
+            Job job = jobManager.GetJob(human.CurrentJobId);
+
+            if (job == null || job.Type == JobType.Hunt || job.Type == JobType.FollowSign || behaviorConfig == null)
+            {
+                return false;
+            }
+
+            if (nextSignConsiderTime.TryGetValue(human.Id, out float next) && Time.time < next)
+            {
+                return false;
+            }
+
+            Animal sign = FindNoticedSign(human);
+
+            if (sign == null)
+            {
+                return false;
+            }
+
+            nextSignConsiderTime[human.Id] = Time.time + behaviorConfig.SignReconsiderSeconds;
+            bool starving = IsTribeStarving(human);
+            int priority = workPriorityManager.GetPriority(job.Type);
+            float currentScore = priority > WorkPriorityManager.PriorityOff
+                ? WorkPriorityManager.PriorityMax + 1 - priority + GetScoreModifier(human, job.Type, starving)
+                : 0f;
+
+            if (GetFollowSignScore(human, sign, starving) <= currentScore)
+            {
+                return false; // 알아챘지만 하던 일을 계속한다
+            }
+
+            CancelJob(human, job);
+            return TryAssignFollowSign(human, sign);
+        }
+
+        /// <summary>하던 일을 내려놓는다 — 자원 칸의 예약도 풀어서 다른 사람이 쓸 수 있게.</summary>
+        private void CancelJob(Human human, Job job)
+        {
+            if (worldGenerator != null && worldGenerator.TryGetTileData(job.TargetTile, out TileData tile))
+            {
+                tile.ClearReservation(job.Id);
+            }
+
+            job.Cancel();
+            human.ClearJob();
+            human.ClearMoveTarget();
+        }
+
+        /// <summary>
+        /// 징조를 따라간다: 짐승 쪽으로 걷되 FollowKeepDistance까지만 다가가고, 주변에 다른 사냥감이 보이면 그쪽을 사냥한다.
+        /// 신이 짐승을 떠나면 FollowLingerSeconds 동안 그 자리를 둘러보다 돌아간다.
+        /// </summary>
+        private void ProcessFollowSign(Human human, Job job)
+        {
+            Animal sign = animalManager != null ? animalManager.GetAnimal(job.TargetAnimalId) : null;
+            job.ChaseTicks++;
+
+            bool lingerOver = sign == null || !sign.IsAlive
+                || (!sign.IsPossessed && Time.time - sign.LastPossessedTime > behaviorConfig.FollowLingerSeconds);
+
+            if (lingerOver || job.ChaseTicks > behaviorConfig.FollowMaxTicks)
+            {
+                CancelJob(human, job);
+                return;
+            }
+
+            if (sign.IsPossessed)
+            {
+                human.LastFollowedSignTime = Time.time;
+            }
+
+            Animal prey = FindPreyNear(human.Position, behaviorConfig.FollowPreyDetectRadius, human);
+
+            if (prey != null)
+            {
+                CancelJob(human, job);
+                Job hunt = jobManager.CreateJob(JobType.Hunt, prey.Tile, 1);
+                hunt.TargetAnimalId = prey.Id;
+                hunt.TryReserve(human.Id);
+                human.AssignJob(hunt.Id);
+                human.SetMoveTarget(prey.Tile, HumanState.Moving);
+                Debug.Log($"[JobAssignmentSystem] Human {human.Id} followed the sign {sign.Id} and spotted prey {prey.Id}.");
+                SignLedToPrey?.Invoke(human, sign, prey);
+                return;
+            }
+
+            Vector2Int signTile = sign.Tile;
+            int distance = Mathf.Abs(signTile.x - human.Position.x) + Mathf.Abs(signTile.y - human.Position.y);
+
+            if (distance <= behaviorConfig.FollowKeepDistance)
+            {
+                if (human.HasMoveTarget)
+                {
+                    human.ClearMoveTarget();
+                }
+
+                return;
+            }
+
+            job.TargetTile = signTile;
+
+            if (!human.HasMoveTarget || human.MoveTarget != signTile)
+            {
+                human.SetMoveTarget(signTile, HumanState.Moving);
+            }
+        }
+
+        /// <summary>이 위치 주변 반경 안에서 가장 가까운 사냥감(신이 깃든 짐승 제외).</summary>
+        private Animal FindPreyNear(Vector2Int center, int radius, Human human)
+        {
+            Animal best = null;
+            int bestDistance = int.MaxValue;
+            IReadOnlyList<Animal> animals = animalManager.Animals;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal animal = animals[i];
+                AnimalSpecies species = animalManager.GetSpecies(animal);
+
+                if (!animal.IsAlive || IsSign(animal) || species == null || !species.Huntable)
+                {
+                    continue;
+                }
+
+                Vector2Int tile = animal.Tile;
+
+                if ((tile - center).sqrMagnitude > radius * radius)
+                {
+                    continue;
+                }
+
+                int distance = Mathf.Abs(tile.x - human.Position.x) + Mathf.Abs(tile.y - human.Position.y);
+
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = animal;
+                }
+            }
+
+            return best;
         }
 
         private void CompleteHunt(Human human, Job job, Animal animal)
