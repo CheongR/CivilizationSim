@@ -38,6 +38,7 @@ namespace CivilizationSim.UI
         [SerializeField] private DeliberationSystem deliberationSystem;
         [SerializeField] private OracleSystem oracleSystem;
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
+        [SerializeField] private FigureSystem figureSystem;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
@@ -90,6 +91,7 @@ namespace CivilizationSim.UI
             deliberationSystem = deliberationSystem != null ? deliberationSystem : FindAnyObjectByType<DeliberationSystem>();
             oracleSystem = oracleSystem != null ? oracleSystem : FindAnyObjectByType<OracleSystem>();
             populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
+            figureSystem = figureSystem != null ? figureSystem : FindAnyObjectByType<FigureSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
@@ -172,6 +174,11 @@ namespace CivilizationSim.UI
             {
                 populationGrowthSystem.Born += HandleBorn;
             }
+
+            if (figureSystem != null)
+            {
+                figureSystem.FigureRecognized += HandleFigureRecognized;
+            }
         }
 
         private void OnDisable()
@@ -248,6 +255,11 @@ namespace CivilizationSim.UI
             if (populationGrowthSystem != null)
             {
                 populationGrowthSystem.Born -= HandleBorn;
+            }
+
+            if (figureSystem != null)
+            {
+                figureSystem.FigureRecognized -= HandleFigureRecognized;
             }
         }
 
@@ -467,6 +479,14 @@ namespace CivilizationSim.UI
             if (tribe.IsPlayerControlled)
             {
                 ShowTransientStatus($"{mother.Name}에게서 아이가 태어났다 — {child.Name}");
+            }
+        }
+
+        private void HandleFigureRecognized(Tribe tribe, Human human)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"사람들은 이제 {KoreanText.EulReul(human.Name)} '{human.Epithet}'{KoreanText.IRa(human.Epithet).Substring(human.Epithet.Length)} 부른다.\n평민 가운데서 인물이 났다.");
             }
         }
 

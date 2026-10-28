@@ -197,6 +197,13 @@
 - **관련 파일**: `Society/ClanSystem.cs`, `Society/Clan.cs`, `Society/DiseaseSystem.cs`, `Society/DiseasePolicy.cs`, `Society/SuccessionSystem.cs`, `Society/ClanConfig.cs`, `Society/LeadershipSystem.cs`, `Society/DeliberationSystem.cs`
 - **DevLog**: 2026-10-28
 
+### 2.21 인물의 출현
+- **설계 의도**: 인물은 신이 만들지 않는다. 행적 → 명성 → 사회의 인정. 출세의 문은 그 문명이 믿는 것(공적/혈통)이 연다.
+- **구현 방식**: `FigureSystem`이 사냥·채집·가호 성공·예언 이벤트로 `Human.Fame`을 올리고(행적 종류별 합도 기록), 하루마다 잊힘·인정 판정. 인정 시 `IsMajorFigure`·별칭, 믿음 계기 `MeritRecognized`, 인물의 아이 출생 시 `BirthRight`.
+- **트레이드오프**: 재능 1개(설계 1~2개), 출생의 징조 없음, 신뢰와 명성 분리.
+- **관련 파일**: `Society/FigureSystem.cs`, `Society/FigureConfig.cs`, `Unit/Human.cs`, `Simulation/BlessingSystem.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

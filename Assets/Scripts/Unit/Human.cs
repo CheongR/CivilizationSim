@@ -89,6 +89,13 @@ namespace CivilizationSim.Unit
         public bool Sick;
         public int SickDaysLeft;
 
+        /// <summary>명성(0~100, 7.9) — 행적으로 쌓이고 잊힌다. 기준을 넘으면 사회가 주요 인물로 인정한다(FigureSystem). 신뢰(지도자 선정)와는 따로.</summary>
+        public float Fame;
+        /// <summary>사회가 인정한 주요 인물(특수 유닛, 역할). 신이 정하지 않는다.</summary>
+        public bool IsMajorFigure;
+        /// <summary>사회가 붙인 이름("사냥꾼 미르").</summary>
+        public string Epithet;
+
         /// <summary>숨은 재능(7.9). 마음의 해상도가 깊을 때만 플레이어에게 보인다. LeadershipSystem이 처음 볼 때 정한다.</summary>
         public HumanTalent Talent;
         public TalentGrade TalentGrade;

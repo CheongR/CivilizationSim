@@ -52,5 +52,7 @@ namespace CivilizationSim.Core
         FellSick,           // 병에 걸림
         DiedOfSickness,     // 병으로 죽음
         LeaderDied,         // 지도자가 죽어 계승 숙고가 시작됨
+        // 인물 (2026-10-28)
+        FigureRecognized,   // 사회가 누군가를 주요 인물로 인정함
     }
 }

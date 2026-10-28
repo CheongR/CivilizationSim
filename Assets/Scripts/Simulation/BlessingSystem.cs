@@ -116,9 +116,10 @@ namespace CivilizationSim.Simulation
             // 계승 숙고 중에는 후보에게도 내릴 수 있다 — 신은 계승자를 정하지 못하고 기울일 뿐이다(4.13, 7.7)
             bool candidate = deliberationSystem != null && deliberationSystem.IsCandidate(human);
 
-            if (config.LeaderOnly && !candidate && (tribeManager == null || !tribeManager.IsLeader(human)))
+            // 주요 인물(사회가 인정한 사람)에게도 내릴 수 있다(4.3 "이후 주요 인물로 넓힌다", 7.9)
+            if (config.LeaderOnly && !candidate && !human.IsMajorFigure && (tribeManager == null || !tribeManager.IsLeader(human)))
             {
-                return "가호는 사람들이 따르는 지도자(계승 중이면 후보)에게만 내릴 수 있다";
+                return "가호는 지도자·주요 인물(계승 중이면 후보)에게만 내릴 수 있다";
             }
 
             if (kind == BlessingKind.None)
