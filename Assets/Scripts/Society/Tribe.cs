@@ -42,10 +42,8 @@ namespace CivilizationSim.Society
         public int Cohesion;   // 결속
         public int Tradition;  // 전통
 
-        // 5번 "권위(Authority)" — 0 이상 누적되는 자원. StoredFood/StoredWood와 같은 방식으로
-        // 다루되 상한은 두지 않는다(얼마나 쌓일지 미확정, 6번). Tick마다의 자동 획득은
-        // TribeManager.TickTribeNeeds가 TraitsAuthorityConfig를 참고해 처리한다.
-        public int Authority;
+        // 5번 "권위(Authority)" — 2026-10-28 지도자 개인 수치(Human.Authority)로 옮겼다(GameConcept.md 6.2).
+        // 부족의 권위를 보고 싶으면 지도자의 권위를 본다(TribeManager.GetLeader).
 
         // Dictionary는 Unity가 Inspector/씬에 직렬화할 수 없는 타입이다(UAC1009 경고).
         // Tribe는 어디서도 [SerializeField]로 안 쓰고 항상 런타임에 코드로만 다루므로
@@ -160,7 +158,6 @@ namespace CivilizationSim.Society
             Militancy = 0;
             Cohesion = 0;
             Tradition = 0;
-            Authority = 0;
             Relations = new Dictionary<int, int>();
         }
 
@@ -259,11 +256,6 @@ namespace CivilizationSim.Society
             {
                 ToolTier = (ToolTier)((int)ToolTier + 1);
             }
-        }
-
-        public void AddAuthority(int amount)
-        {
-            Authority = Mathf.Max(0, Authority + amount);
         }
 
         public void ChangeMilitancy(int delta)

@@ -2,6 +2,7 @@ using System.Text;
 using CivilizationSim.Core;
 using CivilizationSim.Simulation;
 using CivilizationSim.Society;
+using CivilizationSim.Unit;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -82,22 +83,22 @@ public class SimulationHud : MonoBehaviour
         summaryText.text = builder.ToString();
     }
 
-    private string GetLeaderName(Tribe tribe)
+    private Human GetLeader(Tribe tribe)
     {
         if (!tribe.HasLeader)
         {
-            return "없음";
+            return null;
         }
 
         for (int i = 0; i < simulationManager.Humans.Count; i++)
         {
             if (simulationManager.Humans[i].Id == tribe.LeaderId)
             {
-                return simulationManager.Humans[i].Name;
+                return simulationManager.Humans[i];
             }
         }
 
-        return "없음";
+        return null;
     }
 
     private void RefreshTribes()
@@ -113,9 +114,22 @@ public class SimulationHud : MonoBehaviour
                 .Append(" | Mil ").Append(tribe.Militancy)
                 .Append(" | Coh ").Append(tribe.Cohesion)
                 .Append(" | Trad ").Append(tribe.Tradition)
-                .Append(" | Auth ").Append(tribe.Authority)
-                .Append(" | Tool ").Append(tribe.ToolTier)
-                .Append(" | 지도자 ").Append(GetLeaderName(tribe));
+                .Append(" | Tool ").Append(tribe.ToolTier);
+
+            // 권위는 지도자 개인의 수치(2026-10-28)
+            Human leader = GetLeader(tribe);
+            builder.Append(" | 지도자 ").Append(leader != null ? leader.Name : "없음");
+
+            if (leader != null)
+            {
+                builder.Append(" (권위 ").Append(leader.Authority.ToString("0.0")).Append(')');
+
+                if (leader.HasBlessing)
+                {
+                    builder.Append(" | 가호 ").Append(BlessingKindText.DisplayName(leader.ActiveBlessing))
+                        .Append(' ').Append(leader.BlessingDaysLeft).Append("일");
+                }
+            }
 
             if (foodDecaySystem != null)
             {

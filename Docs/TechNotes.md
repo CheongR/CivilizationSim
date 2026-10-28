@@ -151,6 +151,14 @@
 - **관련 파일**: `Society/BuildingPlannerSystem.cs`, `Society/BuildingPlannerConfig.cs`, `Society/BuildingManager.cs`, `Society/BuildingType.cs`, `Society/Tribe.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`
 - **DevLog**: 2026-10-28
 
+### 2.15 가호와 믿음의 배신
+- **설계 의도**: 가호는 한 사람을 더 잘하게 할 뿐 무엇을 할지는 그 사람이 정한다(4.3). 그래서 결과가 보장되지 않고, 결과가 믿음으로 돌아온다 — 성공하면 "하늘이 지도자를 택한다"가 생겨 다음 가호가 싸지고, 실패하면 그 믿음이 깎이고 믿음(자원)을 잃는다. 한 고리가 양쪽으로 돈다(효율 규칙 + 잠금 방지 탈출구 4).
+- **구현 방식**: `BlessingSystem`이 비용(태그 할인)·조건(해금·지도자·중복)을 보고 `Human.ActiveBlessing`/`BlessingStrength`를 세운다. 효과는 `JobAssignmentSystem`·`TribeManager`가 `BlessingConfig.Get*`로 읽는다(꿈과 같은 모양). 가호 중 가져온 식량을 이벤트로 세다가 기준을 넘으면 성공(신뢰·권위, `BeliefSystem.BirthOrConfirm`), 만료 시 성공이 없거나 죽었으면 `BeliefSystem.Betray`(태그로 범위 한정). 권위는 `Human.Authority`(지도자 개인).
+- **사용 기술**: C# 이벤트 구독, ScriptableObject `BlessingConfig`, [Flags] 태그 매칭, 코드 생성 빛무리 스프라이트
+- **트레이드오프**: 성공 기준이 식량 하나뿐(전쟁·숙고 전). 해금은 첫 시련(신격 대용). 지도자에게만. 공은 늘 "하늘"로(해석 테이블 전). 권위를 쓰는 결정이 아직 없다.
+- **관련 파일**: `Simulation/BlessingSystem.cs`, `Simulation/BlessingConfig.cs`, `Unit/BlessingKind.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`(`BirthOrConfirm`/`Betray`), `Society/TribeManager.cs`(`GetLeader`, 권위), `Jobs/JobAssignmentSystem.cs`, `Unit/HumanViewManager.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

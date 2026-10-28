@@ -14,6 +14,7 @@ namespace CivilizationSim.Unit
     /// v2: 안개(FogOfWar)로 지금 보이지 않는 사람은 그리지 않는다 — 신은 믿는 자를 통해서만 본다.
     /// 믿는 자는 몸 색을 바꿔 구분한다(임시 연출).
     /// 꿈의 효과를 받고 있는 사람(ActiveDream)은 머리 위에 감정 색의 빛이 깜빡이며 떠 있다(2026-10-20 사용자 요청).
+    /// 가호를 받고 있는 사람(ActiveBlessing)은 몸 뒤로 가호 색의 빛무리가 천천히 숨 쉬듯 퍼진다(2026-10-28).
     /// </summary>
     public class HumanViewManager : MonoBehaviour
     {
@@ -36,6 +37,8 @@ namespace CivilizationSim.Unit
         private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
         private readonly Dictionary<int, SpriteRenderer> dreamMarkers = new Dictionary<int, SpriteRenderer>();
         private Sprite dreamMarkerSprite;
+        private readonly Dictionary<int, SpriteRenderer> blessingAuras = new Dictionary<int, SpriteRenderer>();
+        private Sprite blessingAuraSprite;
 
         private void Awake()
         {
@@ -82,6 +85,8 @@ namespace CivilizationSim.Unit
                 view.enabled = visible;
                 SpriteRenderer marker = GetOrCreateDreamMarker(human.Id, view);
                 marker.enabled = visible && human.ActiveDream != DreamEmotion.None;
+                SpriteRenderer aura = GetOrCreateBlessingAura(human.Id, view);
+                aura.enabled = visible && human.HasBlessing;
 
                 if (!visible)
                 {
@@ -101,6 +106,17 @@ namespace CivilizationSim.Unit
                     marker.color = color;
                     marker.transform.localPosition = new Vector3(dreamMarkerOffset.x, dreamMarkerOffset.y + pulse * 0.06f, 0f);
                 }
+
+                if (aura.enabled)
+                {
+                    // 꿈 표시보다 느리게 — 머무는 힘처럼 보이게.
+                    float breath = 0.5f + 0.5f * Mathf.Sin(Time.time * 1.6f + human.Id);
+                    Color color = GetBlessingColor(human.ActiveBlessing);
+                    color.a = Mathf.Lerp(0.45f, 0.85f, breath);
+                    aura.color = color;
+                    float scale = Mathf.Lerp(0.95f, 1.15f, breath);
+                    aura.transform.localScale = new Vector3(scale, scale, 1f);
+                }
             }
         }
 
@@ -115,6 +131,78 @@ namespace CivilizationSim.Unit
                 case DreamEmotion.Calm: return new Color(0.45f, 0.85f, 1f);
                 default: return Color.clear;
             }
+        }
+
+        /// <summary>가호별 색. 용맹=붉은 주황, 사냥 솜씨=풀빛, 건강=흰 금빛.</summary>
+        private static Color GetBlessingColor(BlessingKind kind)
+        {
+            switch (kind)
+            {
+                case BlessingKind.Valor: return new Color(1f, 0.45f, 0.2f);
+                case BlessingKind.Hunting: return new Color(0.45f, 0.95f, 0.4f);
+                case BlessingKind.Vitality: return new Color(1f, 0.95f, 0.7f);
+                default: return Color.clear;
+            }
+        }
+
+        private SpriteRenderer GetOrCreateBlessingAura(int humanId, SpriteRenderer view)
+        {
+            if (blessingAuras.TryGetValue(humanId, out SpriteRenderer existing) && existing != null)
+            {
+                return existing;
+            }
+
+            GameObject auraObject = new GameObject("BlessingAura");
+            auraObject.transform.SetParent(view.transform, false);
+
+            SpriteRenderer renderer = auraObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = GetBlessingAuraSprite();
+            renderer.sortingLayerName = sortingLayerName;
+            renderer.sortingOrder = sortingOrder - 1; // 몸 뒤
+            renderer.enabled = false;
+
+            blessingAuras[humanId] = renderer;
+            return renderer;
+        }
+
+        /// <summary>
+        /// 사람을 감싸는 빛무리(32x32, 코드 생성) — 가장자리 쪽이 밝은 고리이고 안쪽으로 옅어진다. 색은 SpriteRenderer.color로 입힌다.
+        /// 고리 바깥에 어두운 선을 둬서 밝은 평원 위에서도 윤곽이 보이게 했다.
+        /// </summary>
+        private Sprite GetBlessingAuraSprite()
+        {
+            if (blessingAuraSprite != null)
+            {
+                return blessingAuraSprite;
+            }
+
+            const int size = 32;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+            float radius = size * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float t = Vector2.Distance(new Vector2(x, y), center) / radius;
+                    Color pixel = t <= 0.55f ? new Color(1f, 1f, 1f, 0.25f * t / 0.55f)
+                        : t <= 0.85f ? new Color(1f, 1f, 1f, 0.9f)
+                        : t <= 0.97f ? new Color(0.15f, 0.12f, 0.08f, 0.7f)
+                        : Color.clear;
+                    texture.SetPixel(x, y, pixel);
+                }
+            }
+
+            texture.Apply();
+            // PPU 20 — 32px = 1.6칸. 사람 스프라이트(1칸)보다 한 겹 크게 둘러싼다(2026-10-28 스크린샷: 1칸이면 몸에 가려 거의 안 보였다).
+            blessingAuraSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 20f);
+            return blessingAuraSprite;
         }
 
         private SpriteRenderer GetOrCreateDreamMarker(int humanId, SpriteRenderer view)

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CivilizationSim.Society
 {
-    /// <summary>믿음 내용이 생겨나는 계기. M0는 세 가지뿐 — M1에서 질병·전승·외부 접촉 등이 붙는다.</summary>
+    /// <summary>믿음 내용이 생겨나는 계기. M0는 세 가지, M1 가호에서 하나 더 — M1에서 질병·전승·외부 접촉 등이 붙는다.</summary>
     public enum BeliefOrigin
     {
         /// <summary>신이 빙의한 무리를 따라간 사냥이 누군가의 "알아차림"으로 이어짐.</summary>
@@ -12,6 +12,8 @@ namespace CivilizationSim.Society
         DreamPaidOff,
         /// <summary>부족이 며칠 동안의 굶주림을 함께 넘김 — 신이 없어도 생긴다.</summary>
         CrisisOvercome,
+        /// <summary>가호를 받은 지도자가 눈에 띄게 성공함 — "하늘이 그를 택했다"(4.3, 2026-10-28).</summary>
+        BlessedLeaderSucceeded,
     }
 
     /// <summary>

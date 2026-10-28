@@ -327,7 +327,7 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 
 > ✏️ v2 (2026-10-19): 권위는 더 이상 플레이어의 자원이 아니다. ✏️ 2026-10-21: **지도자(이후 중앙·주요 인물) 개인의 수치**로 확정. 플레이어 자원은 **믿음**이다.
 
-- **소유**: 지도자 개인, 이후 중앙(통치자)과 주요 인물. (지도자 시스템 전까지는 코드상 `Tribe.Authority`에 둔다)
+- **소유**: 지도자 개인, 이후 중앙(통치자)과 주요 인물. (2026-10-28 코드 반영: `Human.Authority`, 지도자에게 쌓임)
 - **획득**: 식량 잉여(저장된 식량을 관리하는 자가 힘을 얻는다), **믿음 내용과 맞는 행동**, **눈에 띄는 성공**(가호받은 지도자의 성공 포함). 국가 단계에서는 조세, "하늘은 덕 있는 자를 택한다" 믿음이 있으면 상서·재이
   (현재 코드에는 v1 시절의 "인구×만족도 비례 축적"도 남아 있음)
 - **소모**: 성향·믿음에 반하는 결정의 강행, 분열 저지, 질병 대응 의식, 씨족 회유, 정복, 눈에 띄는 실패·흉조
@@ -697,7 +697,7 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > - ✅ `WorkPriorityUI`(우선순위 편집) — 삭제됨. ⚠ `WorkPriorityManager` 데이터는 행동 점수(가벼운 Utility) 단계에서 대체 예정
 > - ⚠ `EventModalUI`의 플레이어 선택지 + 자동 일시정지 — **부족의 숙고**로 재설계. `EventQueueManager` 큐는 재사용 가능
 > - ⚠ "야생 곡물 발견" 수락/거절 — M0 동안 꺼둠(`enableGrainDiscoveryModal=false`), M1에서 꿈·빙의로 유도하는 사건(선택 시련 후보)으로 교체
-> - ⚠ `Tribe.Authority` — v2에서 지도자의 자원. 지도자 시스템 전까지 부족에 둠
+> - ✅ `Tribe.Authority` — 2026-10-28 `Human.Authority`(지도자 개인)로 옮김
 > - ✅ `BuildingPlacementController`/`BuildMenuUI`(플레이어 건물 배치), `WanderAreaDesignator`/`MapModeToggleUI`(배회 구역 지정) — 삭제됨(2026-10-19). ⚠ 부족 자율 건설 AI 전까지 새 건물이 안 생김(M1 첫 항목)
 > - ⚠ `SimulationHud`의 성향 상시 표시 — v2 "마음의 해상도"에 따라 바뀔 예정(디버그 HUD로는 유지 가능)
 > 자세한 차이표와 판단 근거는 `Docs/DevLog.md` 2026-10-19 항목.
@@ -814,6 +814,15 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > ⚠ 임시: 수치 전부 임시값. 한 번에 하나만 지음. 믿음 내용과 무관(성소를 만들 때 믿음 태그를 필요 점수에 붙임). 거주지는 여전히 효과 없음. 짓고 남는 나무는 계속 쌓인다(Day 26에 128).
 > ⚠ 관찰: 개입 없이도 Day 3에 식량 15 이상 — M0 굶주림 위기가 이틀 만에 풀린다. 고치지 않았다(사람 M0 플레이로 판단할 일).
 > 수정: `Society/BuildingManager.cs`, `Society/BuildingType.cs`, `Society/Tribe.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`(+`Assets/Config/BehaviorConfig.asset`), `Core/SimulationEventType.cs`, `UI/GodUI.cs`, `UI/SimulationHud.cs`, 씬 `SampleScene.unity`.
+>
+> ✅ **M1 — 지도자 가호 + 권위를 지도자 개인 수치로, Play(MCP)+스크린샷 확인 (2026-10-28)**:
+> **가호**: 신규 `Assets/Scripts/Simulation/BlessingSystem.cs`(`SimulationManager` GO에 연결) + `BlessingConfig`(`Assets/Config/BlessingConfig.asset`) + `Unit/BlessingKind.cs`(용맹·사냥 솜씨·건강 — 지혜·언변은 숙고가 생길 때). 개입 바에 **[가호]** 버튼(빙의·꿈·가호 3개로 재배치) → 선택 창 → 지도자에게만(`leaderOnly`), 비용 15·5일(임시). 효과는 `BlessingConfig.Get*`를 `JobAssignmentSystem`(용맹: 사냥 점수 +2·감지 반경 +8·징조 따라가기 +1 / 사냥 솜씨: 추격 시간 x2·고기 x1.5·반경 +3 / 건강: 작업 +1)과 `TribeManager`(건강: 굶주릴 때 배고픔 x0.5)가 읽는다. 세기 = 가호를 내린 순간 부족 믿음과의 태그 일치(`Human.BlessingStrength`).
+> **결과**: 가호 동안 그 사람이 가져온 식량(사냥·채집·수확)이 25 이상이면 **눈에 띄는 성공** — 신뢰 +8, 권위 +5, 새 믿음 내용 **"하늘이 지도자를 택한다"**(하늘·통치, `Assets/Config/Beliefs/Belief_HeavenChoosesTheLeader.asset`, `BeliefOrigin.BlessedLeaderSucceeded`)가 생기거나 확인된다 → 통치 태그 일치로 다음 가호가 싸지고(15→12) 세진다(x1.12). 성공 없이 끝나면 **믿음의 배신**(`BeliefSystem.Betray` 신설) — 믿음 −8, 신뢰 −5, 권위 −3, 통치 태그 믿음 강도 −15. 가호를 받은 채 죽으면 믿음 −15, 강도 −25(0이면 그 믿음이 무너짐).
+> **권위 이전**: `Tribe.Authority`/`AddAuthority` 삭제 → `Human.Authority`(float, `ChangeAuthority`). `TribeManager.ApplyAuthorityGain`이 지도자 개인에게 쌓고(`TribeManager.GetLeader` 신설), 지도자가 바뀌어도 넘어가지 않는다.
+> **표시**: 가호받은 사람 몸 뒤 빛무리(용맹 붉은 주황/사냥 솜씨 풀빛/건강 흰 금빛, 1.6칸, `HumanViewManager`), 배너 3종(내림·성공·실패/죽음), 상태 줄 "가호 n일 · 가져온 식량 a/25", 정보 패널 권위·가호, HUD 지도자 권위·가호. 로그 `Blessing/BlessingSucceeded/BlessingFailed/BeliefBetrayed`, `DivineInterventionType.Blessing`, 가호받은 사냥꾼의 사냥은 `Hunt [Blessing]`(`AwarenessSystem.ClassifyHunt` 3순위).
+> **Play(MCP) 확인**: 첫 시련 전 잠김 / 지도자 아닌 사람 거부 / 중복 거부 → 사냥 솜씨 가호 사냥 고기 25→38, 성공·믿음 탄생·비용 15→12 → 용맹 가호 세기 1.12 → 실패(믿음 48→40, 강도 40→25) → 건강 가호 중 죽음(믿음 −15, 믿음 무너짐). **자연 진행(4배속)**: Day 8 용맹의 가호 → Day 11 다온이 평소 감지 범위(12칸) 밖 사슴을 스스로 사냥 → 성공·"하늘이 지도자를 택한다" 탄생·`Hunt [Blessing]`. 스크린샷 `Captures/blessing_aura2.png`(빛무리·배너·버튼 3개). 버튼·선택 창 좌표 겹침 없음(2560x1440). Console 에러·경고 0.
+> ⚠ 임시: 해금 = 첫 시련 통과(원래 신격 "정령", 신격 시스템이 생기면 교체). 지도자에게만(후계자 후보·주요 인물은 계승·인물 시스템 때 `leaderOnly` 끄기). 공이 돌아가는 곳은 늘 "하늘"(해석 테이블 전). 성공 기준이 "식량 25"뿐 — 전쟁·숙고가 생기면 종류별 행적으로. 권위는 아직 아무 결정에도 쓰이지 않는다(숙고 시스템 때). "한 사람에게 몰아주면 다른 씨족의 시기"는 씨족 전이라 없음. 성공 로그가 사냥 로그보다 먼저 찍힌다(이벤트 구독 순서). 실제 입력(사람 Play)으로는 미확인.
+> 수정: `Unit/Human.cs`, `Unit/HumanViewManager.cs`, `Society/Tribe.cs`, `Society/TribeManager.cs`, `Society/BeliefSystem.cs`, `Society/BeliefContentDefinition.cs`, `Jobs/JobAssignmentSystem.cs`, `Simulation/AwarenessSystem.cs`, `Core/SimulationEventType.cs`, `Core/DivineInterventionType.cs`, `UI/GodUI.cs`, `UI/UnitInfoUI.cs`, `UI/SimulationHud.cs`, `Assets/Config/BeliefConfig.asset`, 씬.
 
 ---
 

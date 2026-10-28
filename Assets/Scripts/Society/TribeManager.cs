@@ -11,11 +11,6 @@ namespace CivilizationSim.Society
     {
         private readonly List<Tribe> tribes = new List<Tribe>();
 
-        // 권위 획득량은 Tick마다 소수점 단위로 쌓인다(예: 인구 5, 만족도 50%면 하루 0.25).
-        // Tribe.Authority는 int라 매번 버려지는 소수점을 여기서 부족별로 들고 있다가
-        // 1 이상이 되면 그만큼만 Tribe에 반영한다. Tribe 데이터 자체에는 이 bookkeeping을
-        // 넣지 않는다 — Tribe는 "현재 값"만 가지고, 쌓는 방식은 틱을 도는 이 매니저의 책임이다.
-        private readonly Dictionary<int, float> authorityAccumulators = new Dictionary<int, float>();
         private readonly string[] defaultNames =
         {
             "Blue Forest",
@@ -36,6 +31,8 @@ namespace CivilizationSim.Society
         [Tooltip("굶주림(배고픔 증가/회복)과 평온의 꿈 효과 수치.")]
         [SerializeField] private BehaviorConfig behaviorConfig;
         [SerializeField] private HumanManager humanManager;
+        [Tooltip("가호 효과 수치(2026-10-28) — 건강의 가호가 배고픔을 줄인다.")]
+        [SerializeField] private CivilizationSim.Simulation.BlessingConfig blessingConfig;
 
         public IReadOnlyList<Tribe> Tribes => tribes;
 
@@ -231,36 +228,53 @@ namespace CivilizationSim.Society
                 }
 
                 float multiplier = human.ActiveDream == DreamEmotion.Calm ? behaviorConfig.GetCalmHungerMultiplier(GetDreamStrength(human, behaviorConfig)) : 1f;
+
+                if (blessingConfig != null)
+                {
+                    multiplier *= blessingConfig.GetHungerMultiplier(human); // 건강의 가호
+                }
                 human.TickNeeds(Mathf.RoundToInt(behaviorConfig.StarvingHungerIncrease * multiplier));
             }
         }
 
-        /// <summary>5번 "권위" 획득 경로: 인구×만족도 비례 자동 축적 + 식량 잉여 보너스(필수 22).</summary>
+        /// <summary>
+        /// 5번 "권위" 획득 경로: 인구×만족도 비례 자동 축적 + 식량 잉여 보너스(필수 22). 2026-10-28부터 권위는 **지도자 개인의 수치**라
+        /// 지도자에게 쌓인다(6.2 "저장된 식량을 관리하는 자가 힘을 얻는다"). 지도자가 없으면 아무도 얻지 않는다.
+        /// </summary>
         private void ApplyAuthorityGain(Tribe tribe)
         {
-            if (traitsAuthorityConfig == null)
+            Human leader = GetLeader(tribe);
+
+            if (traitsAuthorityConfig == null || leader == null)
             {
                 return;
             }
 
-            float gain = traitsAuthorityConfig.AuthorityGainPerPopulationPerDay * tribe.Population * (tribe.Satisfaction / 100f);
-            float accumulated = authorityAccumulators.TryGetValue(tribe.Id, out float existing) ? existing + gain : gain;
-            int wholeGain = Mathf.FloorToInt(accumulated);
-
-            if (wholeGain > 0)
-            {
-                tribe.AddAuthority(wholeGain);
-                accumulated -= wholeGain;
-            }
-
-            authorityAccumulators[tribe.Id] = accumulated;
+            leader.ChangeAuthority(traitsAuthorityConfig.AuthorityGainPerPopulationPerDay * tribe.Population * (tribe.Satisfaction / 100f));
 
             // 잉여 판정: 창고 식량(수렵채집+농경 합산)이 인구 대비 기준을 넘으면 추가 권위.
             // 기준·보너스 둘 다 미확정 값(6번) — TraitsAuthorityConfig에서 바꾼다.
             if (tribe.TotalFood >= tribe.Population * traitsAuthorityConfig.FoodSurplusMultiplier)
             {
-                tribe.AddAuthority(traitsAuthorityConfig.AuthorityBonusOnSurplusPerDay);
+                leader.ChangeAuthority(traitsAuthorityConfig.AuthorityBonusOnSurplusPerDay);
             }
+        }
+
+        /// <summary>부족의 지도자(살아 있을 때만). 없으면 null.</summary>
+        public Human GetLeader(Tribe tribe)
+        {
+            if (tribe == null || !tribe.HasLeader)
+            {
+                return null;
+            }
+
+            if (humanManager == null)
+            {
+                humanManager = FindAnyObjectByType<HumanManager>();
+            }
+
+            Human leader = humanManager != null ? humanManager.GetHuman(tribe.LeaderId) : null;
+            return leader != null && leader.IsAlive ? leader : null;
         }
 
         private void InitializeRelationsForNewTribe(Tribe newTribe)

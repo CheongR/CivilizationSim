@@ -33,5 +33,10 @@ namespace CivilizationSim.Core
         BuildingPlanned,    // 부족이 무언가를 짓기로 정함(나무가 모자라 모으는 중)
         BuildingStarted,    // 공사 시작
         BuildingCompleted,  // 건물이 섬
+        // 가호 (2026-10-28)
+        Blessing,           // 신이 한 사람에게 가호를 내림
+        BlessingSucceeded,  // 가호를 받은 사람이 눈에 띄게 성공함
+        BlessingFailed,     // 가호가 아무 성공 없이 끝남 / 가호를 받은 채 죽음
+        BeliefBetrayed,     // 믿음의 배신 — 기대가 어긋나 믿음이 깎임
     }
 }

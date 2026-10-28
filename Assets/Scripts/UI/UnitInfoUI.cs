@@ -136,8 +136,8 @@ public class UnitInfoUI : MonoBehaviour
         // 알아차림·시야 단계에서 이 표시를 바꾼다.
         return $"{human.Name} (#{human.Id}){(isLeader ? "  — 지도자" : "")}\n"
             + $"믿음 공유: {human.Belief} / 100  (이상한 경험 {human.StrangeExperience})\n"
-            + $"신뢰: {human.Trust:0} / 100  재능: {talentText}\n"
-            + $"꿈: {GetDreamText(human)}\n"
+            + $"신뢰: {human.Trust:0} / 100  권위: {human.Authority:0}  재능: {talentText}\n"
+            + $"꿈: {GetDreamText(human)}{(human.HasBlessing ? $"  · 가호: {BlessingKindText.DisplayName(human.ActiveBlessing)} {human.BlessingDaysLeft}일" : "")}\n"
             + $"상태: {GetStateDisplayName(human.State)}\n"
             + $"체력: {human.Health} / 100\n"
             + $"배고픔: {human.Hunger} / 100\n"

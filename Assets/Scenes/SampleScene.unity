@@ -449,6 +449,7 @@ MonoBehaviour:
   traitsAuthorityConfig: {fileID: 11400000, guid: 2f0c3ed833a1fc6489f58d41b0a141cb, type: 2}
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   humanManager: {fileID: 0}
+  blessingConfig: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
 --- !u!4 &419929615
 Transform:
   m_ObjectHideFlags: 0
@@ -598,6 +599,7 @@ GameObject:
   - component: {fileID: 536374609}
   - component: {fileID: 536374608}
   - component: {fileID: 536374607}
+  - component: {fileID: 536374612}
   m_Layer: 0
   m_Name: SimulationManager
   m_TagString: Untagged
@@ -765,6 +767,27 @@ MonoBehaviour:
   humanManager: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+--- !u!114 &536374612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00aa92fbfb1a31841acde01592de1ea7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.BlessingSystem
+  config: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
+  godManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  tribeManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  trialSystem: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
 --- !u!1 &592972868
 GameObject:
   m_ObjectHideFlags: 0
@@ -885,6 +908,7 @@ MonoBehaviour:
   toolProgressionConfig: {fileID: 11400000, guid: 6edca2b71de61024fb1ddcc1e5323067, type: 2}
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   animalManager: {fileID: 0}
+  blessingConfig: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
   tickInterval: 0.5
   jobSearchRadius: 8
   jobWorkRequired: 3
@@ -2120,6 +2144,8 @@ MonoBehaviour:
   leadershipSystem: {fileID: 0}
   beliefSystem: {fileID: 0}
   buildingPlannerSystem: {fileID: 0}
+  blessingSystem: {fileID: 0}
+  tribeManager: {fileID: 0}
   jobManager: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}
   bannerSeconds: 5

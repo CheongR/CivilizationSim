@@ -24,7 +24,8 @@ namespace CivilizationSim.Society
     ///
     /// 믿음(자원)이 오르는 것: 신이 깃든 땅의 기운(임시 안전장치), 믿음 내용 하나하나(강도 비례, 전승),
     /// 믿음의 확인, 함께 넘긴 위기. 줄어드는 것: 개입 비용, 빙의한 동물의 죽음, 시련 실패(각 시스템이 GodManager로).
-    /// ⚠ M0에서 아직 없는 감소: 믿음의 배신(신탁 빗나감 등), 분열, 흡수, 믿음과 어긋난 개입 — 해당 시스템이 생길 때.
+    /// 믿음의 배신은 <see cref="Betray"/> — 지금은 가호의 실패만 부른다(2026-10-28). 신탁 빗나감 등은 그 시스템이 생길 때.
+    /// ⚠ 아직 없는 감소: 분열, 흡수, 믿음과 어긋난 개입 — 해당 시스템이 생길 때.
     /// </summary>
     public class BeliefSystem : MonoBehaviour
     {
@@ -113,6 +114,69 @@ namespace CivilizationSim.Society
 
             tribe.BeliefPool -= amount;
             return true;
+        }
+
+        /// <summary>
+        /// 다른 경로(가호 등)로 생긴 계기 — 그 계기의 믿음이 아직 없으면 생기고, 있으면 확인된다.
+        /// 알아차림을 거치지 않는다: 가호를 받은 지도자의 성공은 부족 모두가 지켜본 "눈에 띄는 성공"이다(6.2).
+        /// </summary>
+        public void BirthOrConfirm(Tribe tribe, BeliefOrigin origin, BeliefTag tags, string reason, Human by)
+        {
+            BeliefContentDefinition definition = config != null ? config.FindByOrigin(origin, tags) : null;
+
+            if (tribe == null || definition == null)
+            {
+                return;
+            }
+
+            BeliefContent existing = tribe.FindBelief(definition);
+
+            if (existing != null)
+            {
+                Confirm(tribe, existing);
+            }
+            else
+            {
+                Birth(tribe, definition, reason, by);
+            }
+        }
+
+        /// <summary>
+        /// 믿음의 배신(4.6) — 기대가 어긋났다. 믿음(자원)이 줄고, 그 기대를 떠받치던 믿음 내용(태그가 맞는 것)이 약해진다.
+        /// 강도가 0이 되면 그 믿음은 무너진다(잊힘과 같은 처리) — "다른 믿음이 자랄 자리"(5번 잠금 방지 탈출구 4).
+        /// </summary>
+        public void Betray(Tribe tribe, BeliefTag tags, float strengthLoss, float beliefLoss, string message, Human by)
+        {
+            if (tribe == null)
+            {
+                return;
+            }
+
+            tribe.BeliefPool = Mathf.Max(0f, tribe.BeliefPool - beliefLoss);
+            simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.BeliefBetrayed, message,
+                tribeId: tribe.Id, humanId: by != null ? by.Id : SimulationIds.None,
+                changes: new[] { new SimulationEventChange("Belief", -Mathf.RoundToInt(beliefLoss)) }));
+
+            for (int i = tribe.BeliefContents.Count - 1; i >= 0; i--)
+            {
+                BeliefContent content = tribe.BeliefContents[i];
+
+                if (!content.Definition.Matches(tags))
+                {
+                    continue;
+                }
+
+                content.ChangeStrength(-strengthLoss);
+
+                if (content.Strength <= 0f)
+                {
+                    tribe.BeliefContents.RemoveAt(i);
+                    simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.BeliefForgotten,
+                        $"사람들은 더 이상 \"{content.Name}\"고 말하지 않는다.",
+                        tribeId: tribe.Id, interpretation: content.Name));
+                    BeliefForgotten?.Invoke(tribe, content);
+                }
+            }
         }
 
         // ---------- 신의 개입이 좋은 결과를 냄 (AwarenessSystem) ----------

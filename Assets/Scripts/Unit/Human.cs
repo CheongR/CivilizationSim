@@ -48,6 +48,26 @@ namespace CivilizationSim.Unit
         /// </summary>
         public float Trust;
 
+        /// <summary>
+        /// 권위(GameConcept.md 6.2) — 결정을 밀어붙일 수 있는 힘. **지도자(이후 중앙·주요 인물) 개인의 수치**라 사람에 둔다
+        /// (2026-10-28, 예전 Tribe.Authority에서 옮김). 지도자인 동안 잉여·인구 만족도로 쌓이고(TribeManager), 가호를 받고
+        /// 눈에 띄게 성공하면 오르고 실패하면 깎인다(BlessingSystem). 지도자가 바뀌어도 새 지도자에게 넘어가지 않는다 —
+        /// "지도자에게 들인 공은 죽으면 대부분 사라진다"(4.13).
+        /// </summary>
+        public float Authority;
+
+        /// <summary>지금 받고 있는 가호(4.3). <see cref="BlessingDaysLeft"/>가 0이 되면 끝나고 성공·실패가 판정된다(BlessingSystem).</summary>
+        public BlessingKind ActiveBlessing;
+        public int BlessingDaysLeft;
+        /// <summary>가호를 내린 순간의 세기 — 부족이 이미 믿는 것과 맞으면 세다(GodManager.GetEffectMultiplier).</summary>
+        public float BlessingStrength = 1f;
+        /// <summary>이번 가호 동안 이 사람이 가져온 식량 — "눈에 띄는 성공" 판정용.</summary>
+        public int BlessingFoodBrought;
+        /// <summary>이번 가호에서 이미 성공이 인정됐는가(한 가호에 한 번).</summary>
+        public bool BlessingSucceeded;
+
+        public bool HasBlessing => ActiveBlessing != BlessingKind.None;
+
         /// <summary>숨은 재능(7.9). 마음의 해상도가 깊을 때만 플레이어에게 보인다. LeadershipSystem이 처음 볼 때 정한다.</summary>
         public HumanTalent Talent;
         public TalentGrade TalentGrade;
@@ -75,6 +95,20 @@ namespace CivilizationSim.Unit
         public void ChangeTrust(float delta)
         {
             Trust = Mathf.Clamp(Trust + delta, 0f, 100f);
+        }
+
+        public void ChangeAuthority(float delta)
+        {
+            Authority = Mathf.Max(0f, Authority + delta);
+        }
+
+        public void ClearBlessing()
+        {
+            ActiveBlessing = BlessingKind.None;
+            BlessingDaysLeft = 0;
+            BlessingStrength = 1f;
+            BlessingFoodBrought = 0;
+            BlessingSucceeded = false;
         }
 
         public void AddStrangeExperience(int amount)

@@ -34,6 +34,8 @@ namespace CivilizationSim.UI
         [SerializeField] private LeadershipSystem leadershipSystem;
         [SerializeField] private BeliefSystem beliefSystem;
         [SerializeField] private BuildingPlannerSystem buildingPlannerSystem;
+        [SerializeField] private BlessingSystem blessingSystem;
+        [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
         [SerializeField, Min(1f)] private float bannerSeconds = 5f;
@@ -41,6 +43,10 @@ namespace CivilizationSim.UI
         private Font font;
         private Text possessButtonText;
         private Text dreamButtonText;
+        private Text blessingButtonText;
+        private GameObject blessingPopup;
+        private Text blessingPopupTitle;
+        private readonly List<KeyValuePair<BlessingKind, Text>> blessingLabels = new List<KeyValuePair<BlessingKind, Text>>();
         private Text statusText;
         private GameObject dreamPopup;
         private Text dreamPopupTitle;
@@ -72,6 +78,8 @@ namespace CivilizationSim.UI
             leadershipSystem = leadershipSystem != null ? leadershipSystem : FindAnyObjectByType<LeadershipSystem>();
             beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
             buildingPlannerSystem = buildingPlannerSystem != null ? buildingPlannerSystem : FindAnyObjectByType<BuildingPlannerSystem>();
+            blessingSystem = blessingSystem != null ? blessingSystem : FindAnyObjectByType<BlessingSystem>();
+            tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
             font = UITheme.Font;
@@ -127,6 +135,13 @@ namespace CivilizationSim.UI
                 buildingPlannerSystem.BuildingStarted += HandleBuildingStarted;
                 buildingPlannerSystem.BuildingCompleted += HandleBuildingCompleted;
             }
+
+            if (blessingSystem != null)
+            {
+                blessingSystem.BlessingGranted += HandleBlessingGranted;
+                blessingSystem.BlessingSucceeded += HandleBlessingSucceeded;
+                blessingSystem.BlessingFailed += HandleBlessingFailed;
+            }
         }
 
         private void OnDisable()
@@ -178,6 +193,13 @@ namespace CivilizationSim.UI
                 buildingPlannerSystem.BuildingStarted -= HandleBuildingStarted;
                 buildingPlannerSystem.BuildingCompleted -= HandleBuildingCompleted;
             }
+
+            if (blessingSystem != null)
+            {
+                blessingSystem.BlessingGranted -= HandleBlessingGranted;
+                blessingSystem.BlessingSucceeded -= HandleBlessingSucceeded;
+                blessingSystem.BlessingFailed -= HandleBlessingFailed;
+            }
         }
 
         private void Update()
@@ -199,6 +221,7 @@ namespace CivilizationSim.UI
             }
 
             CloseDreamPopup();
+            CloseBlessingPopup();
 
             if (possessionSystem.IsPossessing)
             {
@@ -223,6 +246,7 @@ namespace CivilizationSim.UI
             }
 
             possessionSystem?.CancelTargeting();
+            CloseBlessingPopup();
             Human target = GetSingleSelectedHuman();
 
             if (target == null)
@@ -248,6 +272,89 @@ namespace CivilizationSim.UI
 
             CloseDreamPopup();
             ShowTransientStatus($"오늘 밤 {target.Name}의 꿈에 {DreamEmotionText.DisplayName(emotion)}을(를) 심었다. 내일 아침 깨어난다.");
+        }
+
+        private void OnBlessingClicked()
+        {
+            if (blessingPopup.activeSelf)
+            {
+                CloseBlessingPopup();
+                return;
+            }
+
+            possessionSystem?.CancelTargeting();
+            CloseDreamPopup();
+
+            if (blessingSystem == null)
+            {
+                return;
+            }
+
+            Human target = GetSingleSelectedHuman();
+
+            if (target == null)
+            {
+                ShowTransientStatus("먼저 가호를 내릴 지도자를 클릭하세요");
+                return;
+            }
+
+            // 종류와 무관한 이유(해금·대상·이미 받음)는 창을 열기 전에 보여준다. 믿음 부족은 종류마다 비용이 달라 창에서 판단.
+            string block = blessingSystem.GetBlockReason(target, BlessingKind.Valor);
+
+            if (block != null && block != BlessingSystem.NotEnoughBelief)
+            {
+                ShowTransientStatus(block);
+                return;
+            }
+
+            blessingPopupTitle.text = $"{target.Name}에게 내릴 가호 ({blessingSystem.Config.DurationDays}일)";
+
+            for (int i = 0; i < blessingLabels.Count; i++)
+            {
+                BlessingKind kind = blessingLabels[i].Key;
+                blessingLabels[i].Value.text = $"{BlessingKindText.DisplayName(kind)} (믿음 {blessingSystem.GetCost(kind)}) — {BlessingKindText.EffectHint(kind)}";
+            }
+
+            blessingPopup.SetActive(true);
+        }
+
+        private void OnBlessingChosen(BlessingKind kind)
+        {
+            Human target = GetSingleSelectedHuman();
+            string block = blessingSystem != null ? blessingSystem.GetBlockReason(target, kind) : "가호를 내릴 수 없다";
+
+            if (block != null || !blessingSystem.TryGrant(target, kind))
+            {
+                ShowTransientStatus(block ?? "가호를 내릴 수 없다");
+                return;
+            }
+
+            CloseBlessingPopup();
+        }
+
+        private void CloseBlessingPopup()
+        {
+            if (blessingPopup != null)
+            {
+                blessingPopup.SetActive(false);
+            }
+        }
+
+        private void HandleBlessingGranted(Human human)
+        {
+            Banner($"당신은 {human.Name}에게 {BlessingKindText.DisplayName(human.ActiveBlessing)}의 가호를 내렸다.\n무엇을 할지는 {KoreanText.IGa(human.Name)} 정한다.");
+        }
+
+        private void HandleBlessingSucceeded(Human human)
+        {
+            Banner($"가호를 입은 {KoreanText.IGa(human.Name)} 해냈다.\n사람들은 {KoreanText.EulReul(human.Name)} 다시 보았다.");
+        }
+
+        private void HandleBlessingFailed(Human human, bool died)
+        {
+            Banner(died
+                ? $"가호를 입었던 {KoreanText.IGa(human.Name)} 쓰러졌다.\n사람들은 하늘이 그를 버렸다고 수군거렸다."
+                : $"{human.Name}의 가호가 다했다. 아무 일도 없었다.\n사람들의 기대는 실망이 되었다.");
         }
 
         private void CloseDreamPopup()
@@ -435,6 +542,13 @@ namespace CivilizationSim.UI
             {
                 dreamButtonText.text = $"꿈 (믿음 {dreamSystem.Cost})";
             }
+
+            if (blessingSystem != null && blessingSystem.Config != null)
+            {
+                blessingButtonText.text = blessingSystem.IsUnlocked
+                    ? $"가호 (믿음 {blessingSystem.GetCost(BlessingKind.Vitality)}~)"
+                    : "가호 (잠김)";
+            }
         }
 
         private void RefreshStatus()
@@ -463,9 +577,12 @@ namespace CivilizationSim.UI
             else
             {
                 Human selected = GetSingleSelectedHuman();
-                statusText.text = selected != null
-                    ? $"{selected.Name} 선택됨 — [꿈]으로 감정을 심을 수 있다"
-                    : "부족민을 클릭해 고르거나, [빙의]로 동물에 깃드세요";
+                bool canBless = selected != null && blessingSystem != null && blessingSystem.IsUnlocked
+                    && tribeManager != null && tribeManager.IsLeader(selected);
+                statusText.text = selected == null ? "부족민을 클릭해 고르거나, [빙의]로 동물에 깃드세요"
+                    : selected.HasBlessing ? $"{selected.Name} — {BlessingKindText.DisplayName(selected.ActiveBlessing)}의 가호 {selected.BlessingDaysLeft}일 · 가져온 식량 {selected.BlessingFoodBrought}/{blessingSystem?.Config?.SuccessFood}"
+                    : canBless ? $"지도자 {selected.Name} 선택됨 — [꿈]이나 [가호]를 내릴 수 있다"
+                    : $"{selected.Name} 선택됨 — [꿈]으로 감정을 심을 수 있다";
             }
         }
 
@@ -553,10 +670,12 @@ namespace CivilizationSim.UI
 
             // 아래 가운데: 개입 바
             RectTransform bar = CreatePanel(root, "InterventionBar", new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(560f, 96f));
-            Button possess = CreateButton(bar, "PossessButton", new Vector2(-140f, 18f), new Vector2(250f, 40f), out possessButtonText);
+            Button possess = CreateButton(bar, "PossessButton", new Vector2(-180f, 18f), new Vector2(170f, 40f), out possessButtonText);
             possess.onClick.AddListener(OnPossessClicked);
-            Button dream = CreateButton(bar, "DreamButton", new Vector2(140f, 18f), new Vector2(250f, 40f), out dreamButtonText);
+            Button dream = CreateButton(bar, "DreamButton", new Vector2(0f, 18f), new Vector2(170f, 40f), out dreamButtonText);
             dream.onClick.AddListener(OnDreamClicked);
+            Button blessing = CreateButton(bar, "BlessingButton", new Vector2(180f, 18f), new Vector2(170f, 40f), out blessingButtonText);
+            blessing.onClick.AddListener(OnBlessingClicked);
             statusText = CreateText(bar, "Status", new Vector2(0f, -26f), new Vector2(540f, 30f), 14, UITheme.TextSecondary, TextAnchor.MiddleCenter);
 
             // 개입 바 위: 꿈 고르기
@@ -574,6 +693,22 @@ namespace CivilizationSim.UI
             }
 
             dreamPopup.SetActive(false);
+
+            // 개입 바 위: 가호 고르기 (꿈 고르기와 같은 자리 — 둘 중 하나만 열린다)
+            RectTransform blessingRect = CreatePanel(root, "BlessingPopup", new Vector2(0.5f, 0f), new Vector2(0f, 122f), new Vector2(560f, 206f));
+            blessingPopup = blessingRect.gameObject;
+            blessingPopupTitle = CreateText(blessingRect, "Title", new Vector2(0f, 78f), new Vector2(520f, 30f), 16, UITheme.TextAccent, TextAnchor.MiddleCenter);
+            BlessingKind[] kinds = { BlessingKind.Valor, BlessingKind.Hunting, BlessingKind.Vitality };
+
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                BlessingKind kind = kinds[i];
+                Button button = CreateButton(blessingRect, $"Blessing_{kind}", new Vector2(0f, 36f - i * 44f), new Vector2(520f, 38f), out Text label);
+                blessingLabels.Add(new KeyValuePair<BlessingKind, Text>(kind, label));
+                button.onClick.AddListener(() => OnBlessingChosen(kind));
+            }
+
+            blessingPopup.SetActive(false);
 
             // 오른쪽 위: 시련
             // 맨 위 자원 바(ResourceBarUI) 아래로 내린다.

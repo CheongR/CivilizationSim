@@ -128,6 +128,13 @@ namespace CivilizationSim.Simulation
                 return DivineInterventionType.Dream;
             }
 
+            // 3) 가호를 입은 사냥꾼 (2026-10-28) — 기록용. 성공 판정·믿음은 BlessingSystem이 따로 본다.
+            if (hunter.ActiveBlessing == BlessingKind.Valor || hunter.ActiveBlessing == BlessingKind.Hunting)
+            {
+                targetId = hunter.Id;
+                return DivineInterventionType.Blessing;
+            }
+
             targetId = SimulationIds.None;
             return DivineInterventionType.None;
         }

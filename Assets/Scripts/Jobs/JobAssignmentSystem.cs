@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CivilizationSim.Core;
+using CivilizationSim.Simulation;
 using CivilizationSim.Society;
 using CivilizationSim.Unit;
 using CivilizationSim.World;
@@ -36,6 +37,8 @@ namespace CivilizationSim.Jobs
         [SerializeField] private ToolProgressionConfig toolProgressionConfig;
         [SerializeField] private BehaviorConfig behaviorConfig;
         [SerializeField] private AnimalManager animalManager;
+        [Tooltip("가호 효과 수치(2026-10-28). 비어 있으면 가호 효과가 없다.")]
+        [SerializeField] private BlessingConfig blessingConfig;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -183,6 +186,12 @@ namespace CivilizationSim.Jobs
             if (human.ActiveDream == DreamEmotion.Anger && behaviorConfig != null)
             {
                 work += Mathf.RoundToInt(behaviorConfig.AngerWorkBonus * GetDreamStrength(human));
+            }
+
+            // 건강의 가호
+            if (blessingConfig != null)
+            {
+                work += blessingConfig.GetWorkBonus(human);
             }
 
             return work;
@@ -334,6 +343,11 @@ namespace CivilizationSim.Jobs
 
             if (type == JobType.Hunt)
             {
+                if (blessingConfig != null)
+                {
+                    modifier += blessingConfig.GetHuntScoreBonus(human); // 용맹의 가호
+                }
+
                 if (human.ActiveDream == DreamEmotion.Courage)
                 {
                     modifier += behaviorConfig.CourageHuntBonus * GetDreamStrength(human);
@@ -345,6 +359,11 @@ namespace CivilizationSim.Jobs
             }
             else if (type == JobType.FollowSign)
             {
+                if (blessingConfig != null)
+                {
+                    modifier += blessingConfig.GetFollowSignBonus(human); // 용맹의 가호
+                }
+
                 if (human.ActiveDream == DreamEmotion.Courage)
                 {
                     modifier += behaviorConfig.CourageFollowBonus * GetDreamStrength(human);
@@ -379,12 +398,14 @@ namespace CivilizationSim.Jobs
             }
 
             float strength = GetDreamStrength(human);
+            // 용맹·사냥 솜씨의 가호는 사냥감 감지 반경을 넓힌다
+            int blessingBonus = forHunt && blessingConfig != null ? blessingConfig.GetHuntRadiusBonus(human) : 0;
 
             switch (human.ActiveDream)
             {
-                case DreamEmotion.Courage: return Mathf.RoundToInt((forHunt ? behaviorConfig.CourageHuntRadiusBonus : behaviorConfig.CourageRadiusBonus) * strength);
-                case DreamEmotion.Fear: return -Mathf.RoundToInt(behaviorConfig.FearRadiusPenalty * strength);
-                default: return 0;
+                case DreamEmotion.Courage: return blessingBonus + Mathf.RoundToInt((forHunt ? behaviorConfig.CourageHuntRadiusBonus : behaviorConfig.CourageRadiusBonus) * strength);
+                case DreamEmotion.Fear: return blessingBonus - Mathf.RoundToInt(behaviorConfig.FearRadiusPenalty * strength);
+                default: return blessingBonus;
             }
         }
 
@@ -682,7 +703,9 @@ namespace CivilizationSim.Jobs
             Animal animal = animalManager != null ? animalManager.GetAnimal(job.TargetAnimalId) : null;
             job.ChaseTicks++;
 
-            bool timedOut = behaviorConfig != null && job.ChaseTicks > behaviorConfig.HuntChaseTimeoutTicks;
+            // 사냥 솜씨의 가호: 오래 쫓아도 지치지 않는다
+            float chaseMultiplier = blessingConfig != null ? blessingConfig.GetChaseMultiplier(human) : 1f;
+            bool timedOut = behaviorConfig != null && job.ChaseTicks > behaviorConfig.HuntChaseTimeoutTicks * chaseMultiplier;
 
             // 쫓던 짐승에 신이 깃들면 사냥을 멈춘다 — 징조를 해치지 않는다.
             if (animal == null || !animal.IsAlive || timedOut || IsSign(animal))
@@ -948,6 +971,11 @@ namespace CivilizationSim.Jobs
         {
             AnimalSpecies species = animalManager.GetSpecies(animal);
             int meat = species != null ? species.Meat : 0;
+
+            if (blessingConfig != null)
+            {
+                meat = Mathf.RoundToInt(meat * blessingConfig.GetMeatMultiplier(human)); // 사냥 솜씨의 가호
+            }
             animalManager.Kill(animal);
 
             Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
