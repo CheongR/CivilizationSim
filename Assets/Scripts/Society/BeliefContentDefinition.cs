@@ -14,6 +14,8 @@ namespace CivilizationSim.Society
         CrisisOvercome,
         /// <summary>가호를 받은 지도자가 눈에 띄게 성공함 — "하늘이 그를 택했다"(4.3, 2026-10-28).</summary>
         BlessedLeaderSucceeded,
+        /// <summary>해석자가 전한 신탁이 이루어짐 — 무당이면 "영이 무당의 입을 빌려 말한다", 점술가면 "징후를 읽으면 길이 보인다".</summary>
+        OracleFulfilled,
     }
 
     /// <summary>

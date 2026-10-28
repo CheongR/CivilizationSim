@@ -41,5 +41,9 @@ namespace CivilizationSim.Core
         // 부족의 숙고 (2026-10-28)
         DeliberationStarted,  // 사건이 일어나 부족이 의논하기 시작함(기본 결정으로 기욺)
         DeliberationResolved, // 부족이 정함 — Decision에 고른 선택지 키, Interpretation에 신의 개입 기록
+        // 해석자·신탁 (2026-10-28)
+        InterpreterBorn,    // 신호를 읽는 자(무당·점술가)가 나타남
+        Oracle,             // 신탁이 해석됨 — Interpretation에 뜻과 그렇게 읽힌 이유
+        ProphecyFulfilled,  // 신탁이 이루어짐 — Interpretation에 공이 돌아간 곳 (빗나가면 BeliefBetrayed)
     }
 }

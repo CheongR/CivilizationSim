@@ -68,6 +68,12 @@ namespace CivilizationSim.Unit
 
         public bool HasBlessing => ActiveBlessing != BlessingKind.None;
 
+        /// <summary>특수 유닛 역할(해석자 등). 지도자는 Tribe.LeaderId. 사회가 정한다 — 신이 지정하지 않는다.</summary>
+        public HumanRole Role;
+        /// <summary>해석자일 때의 방식(무당/점술가).</summary>
+        public InterpreterStyle InterpreterStyle;
+        public bool IsInterpreter => Role == HumanRole.Interpreter;
+
         /// <summary>숨은 재능(7.9). 마음의 해상도가 깊을 때만 플레이어에게 보인다. LeadershipSystem이 처음 볼 때 정한다.</summary>
         public HumanTalent Talent;
         public TalentGrade TalentGrade;

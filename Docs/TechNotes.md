@@ -167,6 +167,14 @@
 - **관련 파일**: `Society/DeliberationSystem.cs`, `Society/Deliberation.cs`, `Society/DeliberationConfig.cs`, `Core/DeliberationLean.cs`, `UI/DeliberationUI.cs`
 - **DevLog**: 2026-10-28
 
+### 2.17 해석자·신탁·해석
+- **설계 의도**: 신은 상징을 보낼 뿐 뜻을 고르지 못한다. 해석자가 부족이 이미 믿는 것으로 읽고, 그 이유가 보인다. 실현되면 공이 돌아가는 곳도 부족의 믿음이 정한다(4.3, 4.5).
+- **구현 방식**: `OracleConfig.GetCandidates`(상징 쌍 → 뜻 후보) → 믿음 태그 일치·해석자 방식 가중치 → 가중 무작위. 결과는 `Tribe.ActiveOracle`(행동 점수)과 `DeliberationSystem.AddTilt`(숙고)로 들어가고, 기간이 끝나면 이벤트로 모은 사냥·식량으로 실현을 판정한다.
+- **사용 기술**: 가중 무작위(시드 고정 `System.Random`), C# 이벤트, [Flags] 태그 매칭, 계기 기반 배신(`Betray(BeliefOrigin)`)
+- **트레이드오프**: 해석 테이블이 코드에 있다(표 하나). 해석자는 부족당 1명. 실현 판정이 단순(사냥/식량/굶주림).
+- **관련 파일**: `Simulation/OracleSystem.cs`, `Simulation/OracleConfig.cs`, `Simulation/OracleTypes.cs`, `Unit/HumanRole.cs`, `Society/BeliefSystem.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

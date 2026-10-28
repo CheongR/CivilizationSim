@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d63d1ff08e7e1ce41a6cf20d04443154, type: 3}
+  m_Name: OracleConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.OracleConfig
+  interpreterMinBeliefs: 2
+  signReadingBonus: 30
+  cost: 20
+  deliberationTilt: 3
+  effectDays: 4
+  jobBonus: 1.5
+  surplusFoodPerPerson: 3
+  noSurplusStrength: 0.6
+  beliefWeight: 2
+  styleBonus: 0.5
+  signReadingFocus: 1.6
+  gatherFulfillFood: 20
+  fulfilledBelief: 6
+  fulfilledTrust: 5
+  failedBeliefLoss: 6
+  failedTrustLoss: 5
+  failedBeliefStrengthLoss: 10

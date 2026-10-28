@@ -27,5 +27,6 @@ namespace CivilizationSim.Core
         public static string EunNeun(string word) => word + (HasFinalConsonant(word) ? "은" : "는");
         public static string IGa(string word) => word + (HasFinalConsonant(word) ? "이" : "가");
         public static string EulReul(string word) => word + (HasFinalConsonant(word) ? "을" : "를");
+        public static string WaGwa(string word) => word + (HasFinalConsonant(word) ? "과" : "와");
     }
 }

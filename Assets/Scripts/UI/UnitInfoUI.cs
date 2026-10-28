@@ -134,7 +134,8 @@ public class UnitInfoUI : MonoBehaviour
 
         // v2: 믿음은 지금은 그대로 숫자로 보여준다(디버그). "마음의 해상도"(믿음에 따라 행동/감정/생각만 보이기)는
         // 알아차림·시야 단계에서 이 표시를 바꾼다.
-        return $"{human.Name} (#{human.Id}){(isLeader ? "  — 지도자" : "")}\n"
+        string role = human.IsInterpreter ? $"  — 해석자({(human.InterpreterStyle == InterpreterStyle.Shaman ? "무당" : "점술가")})" : "";
+        return $"{human.Name} (#{human.Id}){(isLeader ? "  — 지도자" : "")}{role}\n"
             + $"믿음 공유: {human.Belief} / 100  (이상한 경험 {human.StrangeExperience})\n"
             + $"신뢰: {human.Trust:0} / 100  권위: {human.Authority:0}  재능: {talentText}\n"
             + $"꿈: {GetDreamText(human)}{(human.HasBlessing ? $"  · 가호: {BlessingKindText.DisplayName(human.ActiveBlessing)} {human.BlessingDaysLeft}일" : "")}\n"

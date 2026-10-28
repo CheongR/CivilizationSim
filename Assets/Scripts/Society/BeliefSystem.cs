@@ -147,6 +147,17 @@ namespace CivilizationSim.Society
         /// </summary>
         public void Betray(Tribe tribe, BeliefTag tags, float strengthLoss, float beliefLoss, string message, Human by)
         {
+            Betray(tribe, d => d.Matches(tags), strengthLoss, beliefLoss, message, by);
+        }
+
+        /// <summary>믿음의 배신 — 그 계기(origin)로 생긴 믿음 내용만 약해진다(예: 빗나간 예언은 예언으로 생긴 믿음만).</summary>
+        public void Betray(Tribe tribe, BeliefOrigin origin, float strengthLoss, float beliefLoss, string message, Human by)
+        {
+            Betray(tribe, d => d.Origin == origin, strengthLoss, beliefLoss, message, by);
+        }
+
+        private void Betray(Tribe tribe, Func<BeliefContentDefinition, bool> affected, float strengthLoss, float beliefLoss, string message, Human by)
+        {
             if (tribe == null)
             {
                 return;
@@ -161,7 +172,7 @@ namespace CivilizationSim.Society
             {
                 BeliefContent content = tribe.BeliefContents[i];
 
-                if (!content.Definition.Matches(tags))
+                if (!affected(content.Definition))
                 {
                     continue;
                 }

@@ -39,6 +39,8 @@ namespace CivilizationSim.Jobs
         [SerializeField] private AnimalManager animalManager;
         [Tooltip("가호 효과 수치(2026-10-28). 비어 있으면 가호 효과가 없다.")]
         [SerializeField] private BlessingConfig blessingConfig;
+        [Tooltip("신탁 효과 수치(2026-10-28) — 해석된 뜻이 부족 전체의 행동 점수에 얹힌다.")]
+        [SerializeField] private OracleConfig oracleConfig;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -329,6 +331,17 @@ namespace CivilizationSim.Jobs
             if (starving && isFoodWork)
             {
                 modifier += behaviorConfig.HungerFoodBonus;
+            }
+
+            // 신탁 — 해석자가 읽은 뜻이 부족 전체를 그쪽으로 움직인다(효과 기간 동안)
+            if (oracleConfig != null && tribeManager != null && human.HasTribe)
+            {
+                Tribe oracleTribe = tribeManager.GetTribe(human.TribeId);
+
+                if (oracleTribe != null && oracleTribe.ActiveOracle != OracleIntent.None)
+                {
+                    modifier += oracleConfig.GetJobBonus(oracleTribe.ActiveOracle, type) * oracleTribe.OracleStrength;
+                }
             }
 
             // 부족이 짓기로 정한 것 — 나무가 모자라면 나무를 베고, 공사가 시작되면 짓는다(BuildingPlannerSystem)

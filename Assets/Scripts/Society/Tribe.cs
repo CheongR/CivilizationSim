@@ -82,6 +82,14 @@ namespace CivilizationSim.Society
         [NonSerialized] public BuildingType? PlannedBuilding;
 
         /// <summary>
+        /// 해석자가 읽어 부족에 퍼진 신탁의 뜻(4.3). 효과 기간 동안 부족 전체의 행동 점수에 얹힌다(JobAssignmentSystem).
+        /// 실현 여부는 OracleSystem이 기간이 끝날 때 본다.
+        /// </summary>
+        public CivilizationSim.Simulation.OracleIntent ActiveOracle;
+        public int OracleDaysLeft;
+        public float OracleStrength = 1f;
+
+        /// <summary>
         /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 신의 행동 자원이지만 **신의 것이 아니라
         /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어 신은 GodManager를 통해 빌려 쓴다.
         /// 하루 몇 분의 1씩 움직여서 float. 증감 규칙은 BeliefSystem.

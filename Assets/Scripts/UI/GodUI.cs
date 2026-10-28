@@ -36,6 +36,7 @@ namespace CivilizationSim.UI
         [SerializeField] private BuildingPlannerSystem buildingPlannerSystem;
         [SerializeField] private BlessingSystem blessingSystem;
         [SerializeField] private DeliberationSystem deliberationSystem;
+        [SerializeField] private OracleSystem oracleSystem;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
@@ -45,6 +46,11 @@ namespace CivilizationSim.UI
         private Text possessButtonText;
         private Text dreamButtonText;
         private Text blessingButtonText;
+        private Text oracleButtonText;
+        private GameObject oraclePopup;
+        private Text oraclePopupTitle;
+        private Text oraclePicksText;
+        private readonly List<OracleSymbol> oraclePicks = new List<OracleSymbol>();
         private GameObject blessingPopup;
         private Text blessingPopupTitle;
         private readonly List<KeyValuePair<BlessingKind, Text>> blessingLabels = new List<KeyValuePair<BlessingKind, Text>>();
@@ -81,6 +87,7 @@ namespace CivilizationSim.UI
             buildingPlannerSystem = buildingPlannerSystem != null ? buildingPlannerSystem : FindAnyObjectByType<BuildingPlannerSystem>();
             blessingSystem = blessingSystem != null ? blessingSystem : FindAnyObjectByType<BlessingSystem>();
             deliberationSystem = deliberationSystem != null ? deliberationSystem : FindAnyObjectByType<DeliberationSystem>();
+            oracleSystem = oracleSystem != null ? oracleSystem : FindAnyObjectByType<OracleSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
@@ -151,6 +158,13 @@ namespace CivilizationSim.UI
                 deliberationSystem.Tilted += HandleDeliberationTilted;
                 deliberationSystem.Resolved += HandleDeliberationResolved;
             }
+
+            if (oracleSystem != null)
+            {
+                oracleSystem.InterpreterBorn += HandleInterpreterBorn;
+                oracleSystem.OracleInterpreted += HandleOracleInterpreted;
+                oracleSystem.ProphecyResolved += HandleProphecyResolved;
+            }
         }
 
         private void OnDisable()
@@ -216,6 +230,13 @@ namespace CivilizationSim.UI
                 deliberationSystem.Tilted -= HandleDeliberationTilted;
                 deliberationSystem.Resolved -= HandleDeliberationResolved;
             }
+
+            if (oracleSystem != null)
+            {
+                oracleSystem.InterpreterBorn -= HandleInterpreterBorn;
+                oracleSystem.OracleInterpreted -= HandleOracleInterpreted;
+                oracleSystem.ProphecyResolved -= HandleProphecyResolved;
+            }
         }
 
         private void Update()
@@ -238,6 +259,7 @@ namespace CivilizationSim.UI
 
             CloseDreamPopup();
             CloseBlessingPopup();
+            CloseOraclePopup();
 
             if (possessionSystem.IsPossessing)
             {
@@ -263,6 +285,7 @@ namespace CivilizationSim.UI
 
             possessionSystem?.CancelTargeting();
             CloseBlessingPopup();
+            CloseOraclePopup();
             Human target = GetSingleSelectedHuman();
 
             if (target == null)
@@ -300,6 +323,7 @@ namespace CivilizationSim.UI
 
             possessionSystem?.CancelTargeting();
             CloseDreamPopup();
+            CloseOraclePopup();
 
             if (blessingSystem == null)
             {
@@ -346,6 +370,109 @@ namespace CivilizationSim.UI
             }
 
             CloseBlessingPopup();
+        }
+
+        // ---------- 신탁 ----------
+
+        private void OnOracleClicked()
+        {
+            if (oraclePopup.activeSelf)
+            {
+                CloseOraclePopup();
+                return;
+            }
+
+            possessionSystem?.CancelTargeting();
+            CloseDreamPopup();
+            CloseBlessingPopup();
+            Human interpreter = oracleSystem != null && godManager != null ? oracleSystem.GetInterpreter(godManager.PlayerTribe) : null;
+
+            if (interpreter == null)
+            {
+                ShowTransientStatus("아직 신호를 읽는 자가 없다 — 사람들이 더 많은 것을 함께 믿어야 한다");
+                return;
+            }
+
+            oraclePicks.Clear();
+            oraclePopupTitle.text = $"{OracleText.Style(interpreter.InterpreterStyle)} {interpreter.Name}에게 보낼 상징 두 개";
+            RefreshOraclePicks();
+            oraclePopup.SetActive(true);
+        }
+
+        private void OnSymbolClicked(OracleSymbol symbol)
+        {
+            if (oraclePicks.Count >= 2)
+            {
+                oraclePicks.Clear();
+            }
+
+            oraclePicks.Add(symbol);
+            RefreshOraclePicks();
+        }
+
+        private void RefreshOraclePicks()
+        {
+            if (oraclePicks.Count < 2)
+            {
+                oraclePicksText.text = oraclePicks.Count == 0 ? "상징을 두 번 고르세요 (같은 것을 두 번 골라도 된다)"
+                    : $"{OracleText.Symbol(oraclePicks[0])} + ?";
+                return;
+            }
+
+            oraclePicksText.text = $"{OracleText.Symbol(oraclePicks[0])} + {OracleText.Symbol(oraclePicks[1])} — 믿음 {oracleSystem.GetCost(oraclePicks[0], oraclePicks[1])}. 무엇으로 읽힐지는 해석자가 정한다.";
+        }
+
+        private void OnOracleSend()
+        {
+            if (oracleSystem == null || oraclePicks.Count < 2)
+            {
+                ShowTransientStatus("상징 두 개를 고르세요");
+                return;
+            }
+
+            string block = oracleSystem.GetBlockReason(oraclePicks[0], oraclePicks[1]);
+
+            if (block != null || !oracleSystem.TrySend(oraclePicks[0], oraclePicks[1]))
+            {
+                ShowTransientStatus(block ?? "신탁을 보낼 수 없다");
+                return;
+            }
+
+            CloseOraclePopup();
+        }
+
+        private void CloseOraclePopup()
+        {
+            if (oraclePopup != null)
+            {
+                oraclePopup.SetActive(false);
+            }
+        }
+
+        private void HandleInterpreterBorn(Tribe tribe, Human human)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"사람들은 {KoreanText.IGa(human.Name)} 신호를 읽는다고 말한다.\n이제 [신탁]으로 {OracleText.Style(human.InterpreterStyle)}에게 상징을 보낼 수 있다.");
+            }
+        }
+
+        private void HandleOracleInterpreted(Tribe tribe, Human interpreter, OracleIntent intent, string why)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"{KoreanText.IGa(interpreter.Name)} 말했다 — \"{OracleText.Intent(intent)}\"\n({why})");
+            }
+        }
+
+        private void HandleProphecyResolved(Tribe tribe, OracleIntent intent, bool fulfilled, string credit)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner(fulfilled
+                    ? $"\"{OracleText.Intent(intent)}\" — 말한 대로 되었다.\n사람들은 공을 {credit}에게 돌렸다."
+                    : $"\"{OracleText.Intent(intent)}\" — 말한 일은 일어나지 않았다.\n사람들은 해석자의 말을 의심했다.");
+            }
         }
 
         private void HandleDeliberationStarted(Tribe tribe, Deliberation deliberation)
@@ -583,6 +710,13 @@ namespace CivilizationSim.UI
                 dreamButtonText.text = $"꿈 (믿음 {dreamSystem.Cost})";
             }
 
+            if (oracleSystem != null && godManager != null)
+            {
+                oracleButtonText.text = oracleSystem.GetInterpreter(godManager.PlayerTribe) != null
+                    ? $"신탁 (믿음 {oracleSystem.Config?.Cost}~)"
+                    : "신탁 (잠김)";
+            }
+
             if (blessingSystem != null && blessingSystem.Config != null)
             {
                 blessingButtonText.text = blessingSystem.IsUnlocked
@@ -710,12 +844,14 @@ namespace CivilizationSim.UI
 
             // 아래 가운데: 개입 바
             RectTransform bar = CreatePanel(root, "InterventionBar", new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(560f, 96f));
-            Button possess = CreateButton(bar, "PossessButton", new Vector2(-180f, 18f), new Vector2(170f, 40f), out possessButtonText);
+            Button possess = CreateButton(bar, "PossessButton", new Vector2(-204f, 18f), new Vector2(128f, 40f), out possessButtonText);
             possess.onClick.AddListener(OnPossessClicked);
-            Button dream = CreateButton(bar, "DreamButton", new Vector2(0f, 18f), new Vector2(170f, 40f), out dreamButtonText);
+            Button dream = CreateButton(bar, "DreamButton", new Vector2(-68f, 18f), new Vector2(128f, 40f), out dreamButtonText);
             dream.onClick.AddListener(OnDreamClicked);
-            Button blessing = CreateButton(bar, "BlessingButton", new Vector2(180f, 18f), new Vector2(170f, 40f), out blessingButtonText);
+            Button blessing = CreateButton(bar, "BlessingButton", new Vector2(68f, 18f), new Vector2(128f, 40f), out blessingButtonText);
             blessing.onClick.AddListener(OnBlessingClicked);
+            Button oracle = CreateButton(bar, "OracleButton", new Vector2(204f, 18f), new Vector2(128f, 40f), out oracleButtonText);
+            oracle.onClick.AddListener(OnOracleClicked);
             statusText = CreateText(bar, "Status", new Vector2(0f, -26f), new Vector2(540f, 30f), 14, UITheme.TextSecondary, TextAnchor.MiddleCenter);
 
             // 개입 바 위: 꿈 고르기
@@ -749,6 +885,26 @@ namespace CivilizationSim.UI
             }
 
             blessingPopup.SetActive(false);
+
+            // 개입 바 위: 신탁 상징 고르기
+            RectTransform oracleRect = CreatePanel(root, "OraclePopup", new Vector2(0.5f, 0f), new Vector2(0f, 122f), new Vector2(560f, 170f));
+            oraclePopup = oracleRect.gameObject;
+            oraclePopupTitle = CreateText(oracleRect, "Title", new Vector2(0f, 60f), new Vector2(520f, 30f), 16, UITheme.TextAccent, TextAnchor.MiddleCenter);
+            OracleSymbol[] symbols = { OracleSymbol.Beast, OracleSymbol.Fire, OracleSymbol.Water, OracleSymbol.Sky };
+
+            for (int i = 0; i < symbols.Length; i++)
+            {
+                OracleSymbol symbol = symbols[i];
+                Button button = CreateButton(oracleRect, $"Symbol_{symbol}", new Vector2(-195f + i * 130f, 20f), new Vector2(120f, 38f), out Text label);
+                label.text = OracleText.Symbol(symbol);
+                button.onClick.AddListener(() => OnSymbolClicked(symbol));
+            }
+
+            oraclePicksText = CreateText(oracleRect, "Picks", new Vector2(0f, -22f), new Vector2(520f, 26f), 14, UITheme.TextSecondary, TextAnchor.MiddleCenter);
+            Button send = CreateButton(oracleRect, "SendOracle", new Vector2(0f, -58f), new Vector2(200f, 34f), out Text sendLabel);
+            sendLabel.text = "신탁을 보낸다";
+            send.onClick.AddListener(OnOracleSend);
+            oraclePopup.SetActive(false);
 
             // 오른쪽 위: 시련
             // 맨 위 자원 바(ResourceBarUI) 아래로 내린다.

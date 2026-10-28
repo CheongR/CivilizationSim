@@ -621,6 +621,7 @@ GameObject:
   - component: {fileID: 536374608}
   - component: {fileID: 536374607}
   - component: {fileID: 536374612}
+  - component: {fileID: 536374613}
   m_Layer: 0
   m_Name: SimulationManager
   m_TagString: Untagged
@@ -808,6 +809,28 @@ MonoBehaviour:
   jobAssignmentSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+--- !u!114 &536374613
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60cee95e30d005341a8bd5da97a58afd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.OracleSystem
+  config: {fileID: 11400000, guid: c80ab7294d29e034697b04fae0403bfd, type: 2}
+  godManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  tribeManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+  randomSeed: 777
 --- !u!1 &592972868
 GameObject:
   m_ObjectHideFlags: 0
@@ -929,6 +952,7 @@ MonoBehaviour:
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   animalManager: {fileID: 0}
   blessingConfig: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
+  oracleConfig: {fileID: 11400000, guid: c80ab7294d29e034697b04fae0403bfd, type: 2}
   tickInterval: 0.5
   jobSearchRadius: 8
   jobWorkRequired: 3
@@ -2219,6 +2243,7 @@ MonoBehaviour:
   buildingPlannerSystem: {fileID: 0}
   blessingSystem: {fileID: 0}
   deliberationSystem: {fileID: 0}
+  oracleSystem: {fileID: 0}
   tribeManager: {fileID: 0}
   jobManager: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}
