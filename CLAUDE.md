@@ -847,6 +847,15 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > 신규 `Society/PopulationGrowthSystem.cs`(`SocietySystem`) + `PopulationConfig`(`Assets/Config/PopulationConfig.asset`). 식량이 인구x4 이상인 날마다 출생 진척 +0.25(거처 = 6 + 거주지x3을 넘으면 x0.3), 1이 되면 정착지 근처에 아이(부모 = 같은 부족 어른 둘, 씨족 = 어머니, 식량 −10). 아이는 20일 동안 일하지 않음(`JobAssignmentSystem`). 개별 유닛 상한 100. `Human.BirthDay`(시작 사람은 200~600일 전 출생)·`MotherId/FatherId`·`ClanId` 추가. 로그 `Birth`, GodUI 상태 줄 알림. `KoreanText.IRa`("솔이라/아라라 불렀다").
 > **버그 수정**: 사람이 죽어도 `Tribe.Population`이 줄지 않았다 → 개별 유닛이 있는 부족은 매일 살아 있는 사람 수로 다시 센다.
 > Play(MCP): 식량 300·12일 → 아이 2명(가람·솔, 어머니 기록, 아이 판정), 사망 1명 → 인구 5→4. 기본 거처 4였을 때 시작부터 과밀이라 출생이 거의 없어 6으로 올림.
+>
+> ✅ **M1 5단계 — 씨족·질병·계승, Play(MCP) 확인 (2026-10-28)**: 공통 Config `ClanConfig`(`Assets/Config/ClanConfig.asset`). 셋 다 `SocietySystem`에 연결.
+> **씨족** `Society/ClanSystem.cs` + `Clan.cs`: 시작 시 2개 씨족(신뢰 순 번갈아), `Tribe.Clans`, `Human.ClanId`(출생 시 어머니 씨족). 불만 = 지도자가 다른 씨족이면 +0.5/일·같으면 −1, 씨족 믿음 공유 깊이가 부족 평균보다 얕은 만큼 +, 굶주림 +1. 첫 아이가 씨족을 이으면 "씨족은 피로 묶인다". HUD에 씨족·인원·불만.
+> **질병** `Society/DiseaseSystem.cs` + `DiseasePolicy`: 하루 확률 1%(+거처 초과 2%, +굶주림 2%)로 한 명 발병 → 하루 15% 옮김, 6일, 사망 2%/일(굶주리면 x2). 앓는 사람은 일하지 않음(하던 일 내려놓음), 푸르스름하게 표시. 새 병 → **숙고** "병이 돈다": 격리(옮김 x0.3, 결속 −2) / 의식(사망 x0.6, 해석자 있으면 +1점, 지도자 권위 −2) / 견딘다 — 고른 것이 믿음이 됨("병은 나쁜 기운에서 온다"/"의식이 병을 쫓는다"/"병도 견디면 지나간다").
+> **계승** `Society/SuccessionSystem.cs`: 지도자가 **죽으면** `LeadershipSystem.SuccessionHandler`로 계승 숙고(후보 = 씨족별 최고 신뢰 어른, 최대 3, 3일). 방식은 가장 강한 계승 믿음 — 힘(사냥·싸움 재능, 무력)/나이/징조(공유 깊이·이상한 경험, "하늘이 지도자를 택한다" 포함), 없으면 신뢰. 큰 씨족 유리. 신은 후보에게 꿈·**가호**(계승 중 후보 허용)로 기울임, 권위 판정 없음(`Deliberation.TiltDecidesDirectly`). 첫 계승은 새 지도자의 모습(가호·이상한 경험 → 징조, 사냥·싸움 → 힘, 나이 → 연장자)이 방식 믿음이 된다. 아이는 지도자·후보가 될 수 없음.
+> 공통 추가: `DeliberationOption.CandidateHumanId/ExtraScore`, 로그 `ClanFormed/FellSick/DiedOfSickness/LeaderDied`.
+> Play(MCP): 곰 3·매 2 씨족, 매 씨족 불만 5일에 10.5 / 발병 → 숙고(격리 1.0·의식 0.5·견딘다 1.1) / 지도자 사망 → 후보 3(누리 2.29·아라 2.19·한결 1.80) → 한결에게 가호 → 5.55 → 한결 즉위 + "하늘이 징조로 다스릴 자를 고른다". Console 에러 0.
+> ⚠ 함정: 이번 세션 중 Unity가 재시작되며 Editor.log가 `%LOCALAPPDATA%` → **프로젝트 `Logs/Editor.log`**로 옮겨졌다. 컴파일 에러는 두 곳 다 확인할 것.
+> ⚠ 임시: 살아 있는 지도자의 신뢰 역전 교체는 아직 자동. 씨족끼리만 공유하는 믿음(공유 범위 Clan)은 흡수(7단계)에서.
 
 ---
 

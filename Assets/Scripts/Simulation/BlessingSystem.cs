@@ -31,6 +31,7 @@ namespace CivilizationSim.Simulation
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
+        [SerializeField] private DeliberationSystem deliberationSystem;
 
         /// <summary>가호를 내림 (받은 사람).</summary>
         public event Action<Human> BlessingGranted;
@@ -54,6 +55,7 @@ namespace CivilizationSim.Simulation
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
+            deliberationSystem = deliberationSystem != null ? deliberationSystem : FindAnyObjectByType<DeliberationSystem>();
         }
 
         private void OnEnable()
@@ -111,9 +113,12 @@ namespace CivilizationSim.Simulation
                 return "가호를 내릴 사람을 먼저 고르세요";
             }
 
-            if (config.LeaderOnly && (tribeManager == null || !tribeManager.IsLeader(human)))
+            // 계승 숙고 중에는 후보에게도 내릴 수 있다 — 신은 계승자를 정하지 못하고 기울일 뿐이다(4.13, 7.7)
+            bool candidate = deliberationSystem != null && deliberationSystem.IsCandidate(human);
+
+            if (config.LeaderOnly && !candidate && (tribeManager == null || !tribeManager.IsLeader(human)))
             {
-                return "가호는 사람들이 따르는 지도자에게만 내릴 수 있다";
+                return "가호는 사람들이 따르는 지도자(계승 중이면 후보)에게만 내릴 수 있다";
             }
 
             if (kind == BlessingKind.None)

@@ -142,8 +142,28 @@ public class UnitInfoUI : MonoBehaviour
             + $"상태: {GetStateDisplayName(human.State)}\n"
             + $"체력: {human.Health} / 100\n"
             + $"배고픔: {human.Hunger} / 100\n"
-            + $"소속 부족: {tribeName}\n"
+            + $"소속 부족: {tribeName}{GetClanText(human)}{(human.Sick ? $"  · 앓는 중({human.SickDaysLeft}일)" : "")}\n"
             + $"현재 작업: {jobText}";
+    }
+
+    private string GetClanText(Human human)
+    {
+        if (!human.HasClan || tribeManager == null)
+        {
+            return "";
+        }
+
+        for (int i = 0; i < tribeManager.Tribes.Count; i++)
+        {
+            Clan clan = tribeManager.Tribes[i].GetClan(human.ClanId);
+
+            if (clan != null)
+            {
+                return $" / {clan.Name}";
+            }
+        }
+
+        return "";
     }
 
     private static string GetDreamText(Human human)

@@ -211,6 +211,7 @@ namespace CivilizationSim.Society
                 return;
             }
 
+            TiltCandidate(tribe, human, config.DreamTilt * config.LeaderTiltMultiplier, $"{KoreanText.EunNeun(human.Name)} 꿈에서 본 것을 이야기했다");
             DeliberationLean lean = DreamToLean(human.ActiveDream);
             float strength = tribeManager != null && behaviorConfig != null ? tribeManager.GetDreamStrength(human, behaviorConfig) : 1f;
             bool leader = tribeManager != null && tribeManager.IsLeader(human);
@@ -228,10 +229,54 @@ namespace CivilizationSim.Society
                 return;
             }
 
+            TiltCandidate(tribe, human, config.BlessingTilt * config.LeaderTiltMultiplier * human.BlessingStrength,
+                $"{BlessingKindText.DisplayName(human.ActiveBlessing)}의 기운을 입은 {KoreanText.IGa(human.Name)} 사람들 앞에 섰다");
             bool leader = tribeManager != null && tribeManager.IsLeader(human);
             float amount = config.BlessingTilt * human.BlessingStrength * (leader ? config.LeaderTiltMultiplier : 1f);
             AddTilt(tribe, BlessingToLean(human.ActiveBlessing), amount,
                 $"{BlessingKindText.DisplayName(human.ActiveBlessing)}의 기운을 입은 {KoreanText.IGa(human.Name)} 목소리를 높였다");
+        }
+
+        /// <summary>사람을 고르는 숙고(계승)에서, 신이 꿈·가호를 내린 후보의 선택지를 기울인다.</summary>
+        private void TiltCandidate(Tribe tribe, Human human, float amount, string note)
+        {
+            Deliberation deliberation = GetActive(tribe);
+
+            if (deliberation == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < deliberation.Options.Count; i++)
+            {
+                if (deliberation.Options[i].CandidateHumanId == human.Id)
+                {
+                    deliberation.Options[i].Tilt += amount;
+                    deliberation.TiltNotes.Add(note);
+                    Tilted?.Invoke(tribe, deliberation, $"{note} — 이제 '{deliberation.GetLeading(false).Label}' 쪽으로 기운다.");
+                }
+            }
+        }
+
+        /// <summary>지금 사람을 고르는 숙고의 후보인가(계승) — 가호는 지도자 대신 후보에게도 내릴 수 있다.</summary>
+        public bool IsCandidate(Human human)
+        {
+            Deliberation deliberation = human != null ? GetActive(GetTribe(human)) : null;
+
+            if (deliberation == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < deliberation.Options.Count; i++)
+            {
+                if (deliberation.Options[i].CandidateHumanId == human.Id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static DeliberationLean DreamToLean(DreamEmotion emotion)
@@ -319,6 +364,11 @@ namespace CivilizationSim.Society
                     }
                 }
 
+                if (option.ExtraScore != null)
+                {
+                    score += option.ExtraScore(tribe);
+                }
+
                 option.NaturalScore = score;
             }
         }
@@ -334,7 +384,7 @@ namespace CivilizationSim.Society
             string outcome;
             Human leader = tribeManager.GetLeader(tribe);
 
-            if (tilted == natural)
+            if (tilted == natural || deliberation.TiltDecidesDirectly)
             {
                 outcome = $"부족은 '{chosen.Label}'(으)로 정했다.";
             }

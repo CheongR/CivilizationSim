@@ -164,6 +164,26 @@ namespace CivilizationSim.Jobs
                     continue;
                 }
 
+                // 앓는 사람은 쉰다 — 하던 일은 내려놓는다(필수 25 "작업 속도 저하"의 단순화)
+                if (human.Sick)
+                {
+                    if (human.HasJob)
+                    {
+                        Job sickJob = jobManager.GetJob(human.CurrentJobId);
+
+                        if (sickJob != null)
+                        {
+                            CancelJob(human, sickJob);
+                        }
+                        else
+                        {
+                            human.ClearJob();
+                        }
+                    }
+
+                    continue;
+                }
+
                 if (human.HasJob)
                 {
                     if (!TryInterruptForSign(human))

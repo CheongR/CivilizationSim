@@ -22,6 +22,10 @@ namespace CivilizationSim.Society
         public float TraditionWeight;
         /// <summary>정해졌을 때 일어나는 일.</summary>
         public Action<Tribe> OnChosen;
+        /// <summary>사람을 고르는 숙고(계승)의 후보. 이 사람에게 꿈·가호가 가면 이 선택지가 기운다. 없으면 None.</summary>
+        public int CandidateHumanId = SimulationIds.None;
+        /// <summary>주제마다 다른 자연 점수(예: 계승 방식 — 힘/나이/징조). 매일 다시 센다.</summary>
+        public Func<Tribe, float> ExtraScore;
 
         // 매일 다시 계산되는 값
         public float NaturalScore;
@@ -48,6 +52,8 @@ namespace CivilizationSim.Society
         public readonly List<DeliberationOption> Options = new List<DeliberationOption>();
         /// <summary>신의 개입 기록(사람이 읽는 문장) — 결정 로그와 연대기에 남긴다.</summary>
         public readonly List<string> TiltNotes = new List<string>();
+        /// <summary>true면 신의 기울기까지 더한 1위가 그대로 정해진다(지도자 권위 판정 없음) — 지도자가 없는 숙고(계승)용.</summary>
+        public bool TiltDecidesDirectly;
 
         public DeliberationOption GetLeading(bool naturalOnly)
         {

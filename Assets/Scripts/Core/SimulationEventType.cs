@@ -47,5 +47,10 @@ namespace CivilizationSim.Core
         ProphecyFulfilled,  // 신탁이 이루어짐 — Interpretation에 공이 돌아간 곳 (빗나가면 BeliefBetrayed)
         // 인구 (2026-10-28)
         Birth,              // 아이가 태어남
+        // 씨족·질병·계승 (2026-10-28)
+        ClanFormed,         // 부족이 씨족으로 나뉨 / 새 씨족이 생김
+        FellSick,           // 병에 걸림
+        DiedOfSickness,     // 병으로 죽음
+        LeaderDied,         // 지도자가 죽어 계승 숙고가 시작됨
     }
 }

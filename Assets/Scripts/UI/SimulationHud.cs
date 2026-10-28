@@ -137,6 +137,39 @@ public class SimulationHud : MonoBehaviour
                 builder.Append(" | DecayNext -").Append(decay);
             }
 
+            // 씨족과 불만(필수 24), 앓는 사람 수(필수 25)
+            for (int c = 0; c < tribe.Clans.Count; c++)
+            {
+                Clan clan = tribe.Clans[c];
+                int members = 0;
+
+                for (int h = 0; h < simulationManager.Humans.Count; h++)
+                {
+                    if (simulationManager.Humans[h].IsAlive && simulationManager.Humans[h].ClanId == clan.Id)
+                    {
+                        members++;
+                    }
+                }
+
+                builder.Append(c == 0 ? "\n  씨족: " : ", ").Append(clan.Name).Append(' ').Append(members)
+                    .Append("명(불만 ").Append(clan.Discontent.ToString("0")).Append(')');
+            }
+
+            int sick = 0;
+
+            for (int h = 0; h < simulationManager.Humans.Count; h++)
+            {
+                if (simulationManager.Humans[h].IsAlive && simulationManager.Humans[h].Sick && simulationManager.Humans[h].TribeId == tribe.Id)
+                {
+                    sick++;
+                }
+            }
+
+            if (sick > 0)
+            {
+                builder.Append(" | 앓는 사람 ").Append(sick).Append(" (").Append(tribe.DiseasePolicy).Append(')');
+            }
+
             if (tribe.PlannedBuilding.HasValue)
             {
                 builder.Append(" | 짓기 위해 나무 모음: ").Append(BuildingTypeText.Name(tribe.PlannedBuilding.Value));

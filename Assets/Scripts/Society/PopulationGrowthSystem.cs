@@ -153,7 +153,7 @@ namespace CivilizationSim.Society
             GiveBirth(tribe, members);
         }
 
-        private int GetHousing(Tribe tribe)
+        public int GetHousing(Tribe tribe)
         {
             int residences = 0;
 

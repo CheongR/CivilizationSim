@@ -81,6 +81,26 @@ namespace CivilizationSim.Society
         /// </summary>
         [NonSerialized] public BuildingType? PlannedBuilding;
 
+        /// <summary>씨족 목록(필수 24). 사람은 Human.ClanId로 소속된다.</summary>
+        [NonSerialized] public List<Clan> Clans = new List<Clan>();
+        /// <summary>지금 도는 병에 대해 부족이 정한 대응(질병 숙고의 결과). 병이 그치면 None.</summary>
+        public DiseasePolicy DiseasePolicy;
+        /// <summary>지도자가 죽어 계승 숙고 중인가 — 그동안 LeadershipSystem은 지도자를 자동으로 세우지 않는다.</summary>
+        public bool SuccessionPending;
+
+        public Clan GetClan(int clanId)
+        {
+            for (int i = 0; i < Clans.Count; i++)
+            {
+                if (Clans[i].Id == clanId)
+                {
+                    return Clans[i];
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>
         /// 해석자가 읽어 부족에 퍼진 신탁의 뜻(4.3). 효과 기간 동안 부족 전체의 행동 점수에 얹힌다(JobAssignmentSystem).
         /// 실현 여부는 OracleSystem이 기간이 끝날 때 본다.

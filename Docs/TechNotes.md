@@ -190,6 +190,13 @@
 - **관련 파일**: `Society/PopulationGrowthSystem.cs`, `Society/PopulationConfig.cs`, `Unit/Human.cs`, `Jobs/JobAssignmentSystem.cs`
 - **DevLog**: 2026-10-28
 
+### 2.20 씨족·질병·계승
+- **설계 의도**: 부족 안의 균열(씨족 불만), 밀도의 대가(질병), 권력의 이음(계승)을 모두 부족의 숙고와 믿음으로 처리한다. 신은 기울이고, 고른 대로 믿음이 된다.
+- **구현 방식**: `ClanSystem`(시작 분할·불만), `DiseaseSystem`(발병·옮김·사망, 대응 숙고 → `DiseasePolicy`·믿음), `SuccessionSystem`(`LeadershipSystem.SuccessionHandler` 훅으로 사망 시 후보 숙고, 선택지마다 `ExtraScore`=방식별 점수, `CandidateHumanId`로 꿈·가호 기울기).
+- **트레이드오프**: 씨족 수 고정(2), 결혼·족보 없음. 질병은 한 종류. 살아 있는 지도자 교체는 자동(임시).
+- **관련 파일**: `Society/ClanSystem.cs`, `Society/Clan.cs`, `Society/DiseaseSystem.cs`, `Society/DiseasePolicy.cs`, `Society/SuccessionSystem.cs`, `Society/ClanConfig.cs`, `Society/LeadershipSystem.cs`, `Society/DeliberationSystem.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

@@ -411,6 +411,9 @@ GameObject:
   - component: {fileID: 419929622}
   - component: {fileID: 419929623}
   - component: {fileID: 419929624}
+  - component: {fileID: 419929627}
+  - component: {fileID: 419929626}
+  - component: {fileID: 419929625}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -548,6 +551,7 @@ MonoBehaviour:
   awarenessSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+  populationGrowthSystem: {fileID: 0}
 --- !u!114 &419929621
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -629,6 +633,70 @@ MonoBehaviour:
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
   randomSeed: 4321
+--- !u!114 &419929625
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1296005bbf71e084ca7d8bca4571374f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.SuccessionSystem
+  config: {fileID: 11400000, guid: f855f7a623cae9e4e828353c7182d9d2, type: 2}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  leadershipSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  populationGrowthSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+--- !u!114 &419929626
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b954b7b3f6f4d7341909b96d967106d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.DiseaseSystem
+  config: {fileID: 11400000, guid: f855f7a623cae9e4e828353c7182d9d2, type: 2}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  populationGrowthSystem: {fileID: 0}
+  oracleSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+  randomSeed: 2468
+--- !u!114 &419929627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ad474e327a21984ba83af93db1a8884, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.ClanSystem
+  config: {fileID: 11400000, guid: f855f7a623cae9e4e828353c7182d9d2, type: 2}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  populationGrowthSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -835,6 +903,7 @@ MonoBehaviour:
   jobAssignmentSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+  deliberationSystem: {fileID: 0}
 --- !u!114 &536374613
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1245,6 +1314,7 @@ MonoBehaviour:
   sortingOrder: 2
   selectedColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
+  sickColor: {r: 0.65, g: 0.85, b: 0.6, a: 1}
   dreamMarkerOffset: {x: 0, y: 0.62}
   dreamMarkerPulseSpeed: 3
 --- !u!4 &837841895

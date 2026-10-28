@@ -85,6 +85,10 @@ namespace CivilizationSim.Unit
         public int ClanId = SimulationIds.None;
         public bool HasClan => SimulationIds.IsAssigned(ClanId);
 
+        /// <summary>질병(필수 25) — 앓는 동안은 일하지 않고 쉰다(작업 속도 저하를 단순화). 치료 미세관리는 없다.</summary>
+        public bool Sick;
+        public int SickDaysLeft;
+
         /// <summary>숨은 재능(7.9). 마음의 해상도가 깊을 때만 플레이어에게 보인다. LeadershipSystem이 처음 볼 때 정한다.</summary>
         public HumanTalent Talent;
         public TalentGrade TalentGrade;

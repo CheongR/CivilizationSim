@@ -28,6 +28,8 @@ namespace CivilizationSim.Unit
         [SerializeField] private int sortingOrder = 1;
         [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.2f);
         [SerializeField] private Color normalColor = Color.white;
+        [Tooltip("앓는 사람(필수 25)은 푸르스름하게.")]
+        [SerializeField] private Color sickColor = new Color(0.65f, 0.85f, 0.6f);
 
         [Header("꿈 표시")]
         [Tooltip("꿈의 효과를 받고 있는 사람 머리 위에 감정 색의 빛을 띄운다 — 꿈이 지금 적용 중임을 보여준다.")]
@@ -95,7 +97,7 @@ namespace CivilizationSim.Unit
 
                 view.transform.position = ResolveWorldPosition(human);
                 bool selected = unitSelector != null && unitSelector.IsSelected(human.Id);
-                view.color = selected ? selectedColor : human.IsBeliever ? believerColor : normalColor;
+                view.color = selected ? selectedColor : human.Sick ? sickColor : human.IsBeliever ? believerColor : normalColor;
 
                 if (marker.enabled)
                 {

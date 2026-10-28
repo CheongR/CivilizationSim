@@ -33,6 +33,7 @@ namespace CivilizationSim.Society
         [SerializeField] private AwarenessSystem awarenessSystem;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
+        [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
 
         private System.Random random;
         private static readonly int TalentKindCount = Enum.GetValues(typeof(HumanTalent)).Length;
@@ -56,6 +57,7 @@ namespace CivilizationSim.Society
             awarenessSystem = awarenessSystem != null ? awarenessSystem : FindAnyObjectByType<AwarenessSystem>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
+            populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
             random = new System.Random(config != null ? config.TalentSeed : 0);
         }
 
@@ -199,13 +201,33 @@ namespace CivilizationSim.Society
             }
         }
 
-        /// <summary>지도자가 없거나 죽었거나 부족을 떠났으면 신뢰가 가장 높은 사람을 세운다.</summary>
+        /// <summary>
+        /// 지도자가 죽으면 부를 계승 처리(SuccessionSystem). true를 돌려주면 계승 숙고가 시작된 것이라 여기서는 지도자를 세우지 않는다.
+        /// 비어 있으면 예전처럼 신뢰가 가장 높은 사람이 바로 잇는다.
+        /// </summary>
+        public Func<Tribe, Human, bool> SuccessionHandler;
+
+        /// <summary>계승 숙고가 정한 사람을 지도자로 세운다.</summary>
+        public void SetLeaderBySuccession(Tribe tribe, Human newLeader, Human previous, string message)
+        {
+            tribe.SuccessionPending = false;
+            SetLeader(tribe, newLeader, previous, SimulationEventType.LeaderReplaced, message);
+        }
+
+        /// <summary>지도자가 없거나 죽었거나 부족을 떠났으면 신뢰가 가장 높은 사람을 세운다(계승 숙고가 있으면 그쪽으로 넘긴다).</summary>
         private void EnsureLeader(Tribe tribe)
         {
             Human leader = GetLeader(tribe);
 
-            if (leader != null && leader.IsAlive && leader.TribeId == tribe.Id)
+            if (tribe.SuccessionPending || (leader != null && leader.IsAlive && leader.TribeId == tribe.Id))
             {
+                return;
+            }
+
+            if (leader != null && SuccessionHandler != null && SuccessionHandler(tribe, leader))
+            {
+                tribe.SuccessionPending = true;
+                tribe.LeaderId = SimulationIds.None;
                 return;
             }
 
@@ -277,9 +299,10 @@ namespace CivilizationSim.Society
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive || human.TribeId != tribe.Id || human.Id == excludeId)
+                if (!human.IsAlive || human.TribeId != tribe.Id || human.Id == excludeId
+                    || (populationGrowthSystem != null && populationGrowthSystem.IsChild(human)))
                 {
-                    continue;
+                    continue; // 아이는 지도자가 될 수 없다
                 }
 
                 if (best == null || human.Trust > best.Trust)
