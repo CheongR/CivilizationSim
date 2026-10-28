@@ -78,6 +78,12 @@ namespace CivilizationSim.Society
         public bool HasLeader => SimulationIds.IsAssigned(LeaderId);
 
         /// <summary>
+        /// 부족이 짓기로 정했지만 아직 나무가 모자라 시작하지 못한 건물(없으면 null). BuildingPlannerSystem이 정하고,
+        /// 그동안 JobAssignmentSystem이 나무 베기 점수를 올린다 — "창고가 아쉽다 → 나무를 모은다 → 짓는다".
+        /// </summary>
+        [NonSerialized] public BuildingType? PlannedBuilding;
+
+        /// <summary>
         /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 신의 행동 자원이지만 **신의 것이 아니라
         /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어 신은 GodManager를 통해 빌려 쓴다.
         /// 하루 몇 분의 1씩 움직여서 float. 증감 규칙은 BeliefSystem.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CivilizationSim.Jobs;
 using CivilizationSim.World;
@@ -19,6 +20,11 @@ namespace CivilizationSim.Society
         private int nextBuildingId;
 
         public IReadOnlyList<Building> Buildings => buildings;
+
+        /// <summary>건물을 놓고 공사를 시작함(나무는 이미 빠짐).</summary>
+        public event Action<Building> BuildingPlaced;
+        /// <summary>공사가 끝나 건물이 섬.</summary>
+        public event Action<Building> BuildingCompleted;
 
         private void Awake()
         {
@@ -124,6 +130,7 @@ namespace CivilizationSim.Society
             jobManager?.CreateJob(JobType.Build, position, candidate.WorkRequired);
 
             building = candidate;
+            BuildingPlaced?.Invoke(candidate);
             return true;
         }
 
@@ -138,6 +145,7 @@ namespace CivilizationSim.Society
             }
 
             building.IsComplete = true;
+            BuildingCompleted?.Invoke(building);
             return true;
         }
 

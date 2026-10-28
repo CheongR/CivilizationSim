@@ -806,6 +806,15 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > **Play(MCP) 확인**: 사슴에 깃들어 마을 옆에 둠 → 알아챈 사람 0명. 새에 깃들어 마을 옆에 둠 → 다섯 명 모두 따라옴 → 새를 사슴 쪽으로 옮기자 "followed the sign 0 and spotted prey" → 사냥 `Hunt [Possession:새]` + 이유 문장 확인 → 두 번째 이끈 사냥으로 "새가 사냥감 있는 곳을 알려준다" 탄생 → 첫 시련 달성 → 새 빙의 5→4, 사슴 빙의 5 그대로. Console 에러 0.
 > ⚠ 임시: 사람(2칸/초)이 빙의한 새(4칸/초)보다 느려서 천천히 이끌어야 한다 — 사람 Play로 체감 후 새의 빙의 속도나 따라가는 거리 조정. 새가 물 위로 가면 사람은 못 따라간다. ⚠ 실제 입력(사람 Play)으로는 아직 미확인.
 
+>
+> ✅ **M1 첫 항목 — 부족 자율 건설 AI, Play(MCP)+스크린샷 확인 (2026-10-28)** (M0은 코드 완료, 남은 것은 사람의 검증 플레이):
+> 신규 `Assets/Scripts/Society/BuildingPlannerSystem.cs`(`SocietySystem`에 연결) + `BuildingPlannerConfig`(`Assets/Config/BuildingPlannerConfig.asset`). 하루에 한 번 부족마다 건물 종류별 필요 점수를 매겨 가장 높은 하나를 짓기로 정한다 — 창고(없고 식량 10↑, 3점) / 거주지(집 없는 사람 비율 x 2점, 3명당 1채) / 작업장(완공된 창고 + 식량 인구x4↑, 1.5점) / 밭(농경 해금 + 밭 < 인구÷3, 2.5점). 굶주리면(식량 < 인구x3) 쉬고, 공사 중이면 새로 안 정한다. 나무가 있으면 정착지 곁 빈자리(중심 2~8칸, 가까운 순·결정론적, 자원 칸 먼저 피함, 밭은 평원, 건물끼리 한 칸 띄움)에 놓고 공사는 기존 Build Job이 한다. 나무가 모자라면 `Tribe.PlannedBuilding`에 계획을 두고 `JobAssignmentSystem`이 나무 베기 +1.5(`BehaviorConfig.plannedBuildingWoodBonus`), 공사 +1.5(`buildWorkBonus`) — 굶주리지 않을 때의 채집(3)은 넘고 굶주릴 때의 채집(5)은 못 넘게.
+> `BuildingManager.BuildingPlaced/BuildingCompleted` 이벤트, `SimulationEventType.BuildingPlanned/BuildingStarted/BuildingCompleted`, `GodUI` 배너("사람들은 창고를 짓기 시작했다" / "창고가 섰다"), HUD 부족 줄 "짓기 위해 나무 모음: …", `BuildingTypeText.Name`(BuildingType.cs).
+> **Play(MCP) 확인**: 개입 없이 8배속 — Day 3 창고 계획 → 6 착공 → 7 완공 → 거주지(11) → 거주지(16) → 작업장(23), 정착지 둘레에 한 칸씩 띄워 섬(스크린샷 `Captures/auto_build_village.png`). 리플렉션: 굶주림(식량 0)이면 농경이 해금돼도 안 지음, 식량 충분 + 농경 해금 → 평원에 밭, 공사 중에는 다음 것 안 정함. Console 에러·경고 0.
+> ⚠ 임시: 수치 전부 임시값. 한 번에 하나만 지음. 믿음 내용과 무관(성소를 만들 때 믿음 태그를 필요 점수에 붙임). 거주지는 여전히 효과 없음. 짓고 남는 나무는 계속 쌓인다(Day 26에 128).
+> ⚠ 관찰: 개입 없이도 Day 3에 식량 15 이상 — M0 굶주림 위기가 이틀 만에 풀린다. 고치지 않았다(사람 M0 플레이로 판단할 일).
+> 수정: `Society/BuildingManager.cs`, `Society/BuildingType.cs`, `Society/Tribe.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`(+`Assets/Config/BehaviorConfig.asset`), `Core/SimulationEventType.cs`, `UI/GodUI.cs`, `UI/SimulationHud.cs`, 씬 `SampleScene.unity`.
+
 ---
 
 ## 9. 마일스톤 (M0~M4)

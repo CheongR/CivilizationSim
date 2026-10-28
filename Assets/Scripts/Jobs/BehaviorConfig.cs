@@ -22,6 +22,12 @@ namespace CivilizationSim.Jobs
         [SerializeField] private float hungerFoodBonus = 2f;
         [SerializeField, Min(0f)] private float starvingFoodPerPerson = 2f;
 
+        [Header("짓기 (부족 자율 건설, 2026-10-28)")]
+        [Tooltip("부족이 무언가를 짓기로 정했는데 나무가 모자라면 나무 베기에 더하는 점수. 나무 베기(2점)가 굶주리지 않을 때의 채집(3점)을 넘게.")]
+        [SerializeField] private float plannedBuildingWoodBonus = 1.5f;
+        [Tooltip("공사(Build)에 더하는 점수. 공사 Job은 부족이 짓기로 정했을 때만 생긴다 — 굶주리지 않을 때의 채집(3점)보다 높게, 굶주릴 때의 채집(5점)보다는 낮게.")]
+        [SerializeField] private float buildWorkBonus = 1.5f;
+
         [Header("탐색 반경")]
         [Tooltip("정착지에서 이 거리(직선) 안의 동물만 사냥감으로 알아챈다. 사슴 무리가 이보다 멀면 사냥꾼은 모른다 — 신이 이끌어야 한다. " +
                  "M0ScenarioConfig의 사슴 거리(최소) - 사슴 배회 반경보다 작아야 개입 없는 사냥이 안 생긴다. " +
@@ -80,6 +86,8 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(1f)] private float leaderDreamMultiplier = 1.5f;
 
         public float HuntBaseScore => huntBaseScore;
+        public float PlannedBuildingWoodBonus => plannedBuildingWoodBonus;
+        public float BuildWorkBonus => buildWorkBonus;
         public int SignNoticeRadius => signNoticeRadius;
         public float FollowSignBaseScore => followSignBaseScore;
         public float CourageFollowBonus => courageFollowBonus;

@@ -143,6 +143,14 @@
 - **관련 파일**: `Society/LeadershipSystem.cs`, `Society/TrustConfig.cs`, `Unit/HumanTalent.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Simulation/AwarenessSystem.cs`(`ClassifyHunt`)
 - **DevLog**: 2026-10-21
 
+### 2.14 부족 자율 건설
+- **설계 의도**: 신은 건물을 설계·배치하지 않는다(GameConcept 10.1). 부족은 무엇이 아쉬운지(식량이 썩는다 → 창고, 집 없는 사람 → 거주지, 여유 → 작업장, 농경 → 밭) 스스로 보고 짓는다. 신이 할 수 있는 건 사람들이 먹고 남을 만큼 돕는 것뿐이고, 여유가 생기면 마을이 자란다.
+- **구현 방식**: `BuildingPlannerSystem`이 하루에 한 번 부족마다 건물 종류별 필요 점수를 매겨 최고 하나를 정한다. 굶주리거나 공사 중이면 쉰다. 나무가 있으면 정착지 근처 빈자리(가까운 순, 자원 칸·건물 옆 회피, 밭은 평원)에 `BuildingManager.TryPlaceBuilding`, 없으면 `Tribe.PlannedBuilding`을 두고 `JobAssignmentSystem`이 나무 베기 점수를 올린다. 공사 자체는 기존 Build Job.
+- **사용 기술**: 일 단위 이벤트 구독, Utility식 필요 점수, 결정론적 후보 정렬(거리 → 각도), ScriptableObject `BuildingPlannerConfig`, C# 이벤트(`BuildingPlaced`/`BuildingCompleted`)
+- **트레이드오프**: 한 번에 하나만 짓는다(동시 공사 없음). 믿음 내용과는 아직 연결되지 않는다 — 성소(믿음이 짓게 하는 건축)를 만들 때 믿음 태그가 필요 점수에 붙는다. 거주지는 여전히 효과가 없어 "지을 이유"로만 쓰인다.
+- **관련 파일**: `Society/BuildingPlannerSystem.cs`, `Society/BuildingPlannerConfig.cs`, `Society/BuildingManager.cs`, `Society/BuildingType.cs`, `Society/Tribe.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

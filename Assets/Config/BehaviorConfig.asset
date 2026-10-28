@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: BehaviorConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Jobs.BehaviorConfig
   huntBaseScore: 3.5
+  plannedBuildingWoodBonus: 1.5
+  buildWorkBonus: 1.5
   hungerFoodBonus: 2
   starvingFoodPerPerson: 2
   huntDetectRadius: 12

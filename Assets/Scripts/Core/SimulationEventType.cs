@@ -29,5 +29,9 @@ namespace CivilizationSim.Core
         BeliefConfirmed,    // 같은 일이 다시 일어나 믿음이 확인됨
         BeliefForgotten,    // 오래 확인되지 않아 잊힘
         CrisisOvercome,     // 며칠의 굶주림을 함께 넘김
+        // 부족 자율 건설 (2026-10-28)
+        BuildingPlanned,    // 부족이 무언가를 짓기로 정함(나무가 모자라 모으는 중)
+        BuildingStarted,    // 공사 시작
+        BuildingCompleted,  // 건물이 섬
     }
 }

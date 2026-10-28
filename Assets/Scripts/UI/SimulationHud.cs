@@ -123,6 +123,11 @@ public class SimulationHud : MonoBehaviour
                 builder.Append(" | DecayNext -").Append(decay);
             }
 
+            if (tribe.PlannedBuilding.HasValue)
+            {
+                builder.Append(" | 짓기 위해 나무 모음: ").Append(BuildingTypeText.Name(tribe.PlannedBuilding.Value));
+            }
+
             builder.AppendLine();
         }
 

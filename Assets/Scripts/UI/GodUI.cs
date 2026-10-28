@@ -33,6 +33,7 @@ namespace CivilizationSim.UI
         [SerializeField] private AnimalManager animalManager;
         [SerializeField] private LeadershipSystem leadershipSystem;
         [SerializeField] private BeliefSystem beliefSystem;
+        [SerializeField] private BuildingPlannerSystem buildingPlannerSystem;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
         [SerializeField, Min(1f)] private float bannerSeconds = 5f;
@@ -70,6 +71,7 @@ namespace CivilizationSim.UI
             animalManager = animalManager != null ? animalManager : FindAnyObjectByType<AnimalManager>();
             leadershipSystem = leadershipSystem != null ? leadershipSystem : FindAnyObjectByType<LeadershipSystem>();
             beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
+            buildingPlannerSystem = buildingPlannerSystem != null ? buildingPlannerSystem : FindAnyObjectByType<BuildingPlannerSystem>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
             font = UITheme.Font;
@@ -119,6 +121,12 @@ namespace CivilizationSim.UI
                 jobAssignmentSystem.FollowStarted += HandleFollowStarted;
                 jobAssignmentSystem.SignLedToPrey += HandleSignLedToPrey;
             }
+
+            if (buildingPlannerSystem != null)
+            {
+                buildingPlannerSystem.BuildingStarted += HandleBuildingStarted;
+                buildingPlannerSystem.BuildingCompleted += HandleBuildingCompleted;
+            }
         }
 
         private void OnDisable()
@@ -163,6 +171,12 @@ namespace CivilizationSim.UI
             {
                 jobAssignmentSystem.FollowStarted -= HandleFollowStarted;
                 jobAssignmentSystem.SignLedToPrey -= HandleSignLedToPrey;
+            }
+
+            if (buildingPlannerSystem != null)
+            {
+                buildingPlannerSystem.BuildingStarted -= HandleBuildingStarted;
+                buildingPlannerSystem.BuildingCompleted -= HandleBuildingCompleted;
             }
         }
 
@@ -342,6 +356,23 @@ namespace CivilizationSim.UI
             preyBannerShown = true;
             AnimalSpecies species = animalManager?.GetSpecies(sign);
             Banner($"{KoreanText.IGa(species != null ? species.DisplayName : "짐승")} 이끈 곳에서\n{KoreanText.EunNeun(human.Name)} 사냥감을 보았다.");
+        }
+
+        /// <summary>신이 시키지 않은 일이다 — 사람들이 여유가 생겨 스스로 짓는 것을 지켜본다.</summary>
+        private void HandleBuildingStarted(Tribe tribe, Building building)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"사람들은 {KoreanText.EulReul(BuildingTypeText.Name(building.Type))} 짓기 시작했다.");
+            }
+        }
+
+        private void HandleBuildingCompleted(Tribe tribe, Building building)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"{KoreanText.IGa(BuildingTypeText.Name(building.Type))} 섰다.");
+            }
         }
 
         /// <summary>지금 신이 깃든 짐승을 따라가는 사람 수.</summary>

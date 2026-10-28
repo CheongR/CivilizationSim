@@ -408,6 +408,7 @@ GameObject:
   - component: {fileID: 419929619}
   - component: {fileID: 419929620}
   - component: {fileID: 419929621}
+  - component: {fileID: 419929622}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -560,6 +561,24 @@ MonoBehaviour:
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   tribeManager: {fileID: 0}
   awarenessSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+--- !u!114 &419929622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 966a4d1102aaca2468d356305c5667f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.BuildingPlannerSystem
+  config: {fileID: 11400000, guid: 9d612065cf034044c8dfe6aa1641dcac, type: 2}
+  tribeManager: {fileID: 0}
+  buildingManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
 --- !u!1 &536374602
@@ -2100,6 +2119,7 @@ MonoBehaviour:
   animalManager: {fileID: 0}
   leadershipSystem: {fileID: 0}
   beliefSystem: {fileID: 0}
+  buildingPlannerSystem: {fileID: 0}
   jobManager: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}
   bannerSeconds: 5

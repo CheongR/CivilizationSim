@@ -322,6 +322,16 @@ namespace CivilizationSim.Jobs
                 modifier += behaviorConfig.HungerFoodBonus;
             }
 
+            // 부족이 짓기로 정한 것 — 나무가 모자라면 나무를 베고, 공사가 시작되면 짓는다(BuildingPlannerSystem)
+            if (type == JobType.Build)
+            {
+                modifier += behaviorConfig.BuildWorkBonus;
+            }
+            else if (type == JobType.ChopWood && IsTribeWaitingForWood(human))
+            {
+                modifier += behaviorConfig.PlannedBuildingWoodBonus;
+            }
+
             if (type == JobType.Hunt)
             {
                 if (human.ActiveDream == DreamEmotion.Courage)
@@ -387,6 +397,12 @@ namespace CivilizationSim.Jobs
             }
 
             return tribeManager != null ? tribeManager.GetDreamStrength(human, behaviorConfig) : behaviorConfig.GetDreamStrength(false);
+        }
+
+        private bool IsTribeWaitingForWood(Human human)
+        {
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null && tribe.PlannedBuilding.HasValue;
         }
 
         private bool IsTribeStarving(Human human)
