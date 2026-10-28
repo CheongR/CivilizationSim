@@ -416,6 +416,7 @@ GameObject:
   - component: {fileID: 419929625}
   - component: {fileID: 419929628}
   - component: {fileID: 419929629}
+  - component: {fileID: 419929630}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -747,6 +748,27 @@ MonoBehaviour:
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
   randomSeed: 1357
+--- !u!114 &419929630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9edad5db1a07bd409e3f794054c89e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.SplitSystem
+  config: {fileID: 11400000, guid: f855f7a623cae9e4e828353c7182d9d2, type: 2}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  clanSystem: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  rivalTribeSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -2411,6 +2433,7 @@ MonoBehaviour:
   populationGrowthSystem: {fileID: 0}
   figureSystem: {fileID: 0}
   rivalTribeSystem: {fileID: 0}
+  splitSystem: {fileID: 0}
   tribeManager: {fileID: 0}
   jobManager: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}

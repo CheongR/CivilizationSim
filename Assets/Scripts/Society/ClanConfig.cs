@@ -34,12 +34,30 @@ namespace CivilizationSim.Society
         [SerializeField, Range(0f, 1f)] private float ritualDeathMultiplier = 0.6f;
         [SerializeField, Min(0f)] private float ritualAuthorityCost = 2f;
 
+        [Header("분열 (필수 28)")]
+        [Tooltip("씨족 분열 압력 = 불만 + (1 − 묶는 힘) x BindingPressureWeight. 이 값을 넘으면 그 씨족이 떠나려 한다(숙고).")]
+        [SerializeField, Min(0f)] private float splitThreshold = 60f;
+        [SerializeField, Min(0f)] private float bindingPressureWeight = 40f;
+        [Tooltip("막기 — 지도자가 이만큼 권위를 쓴다. 모자라면 막지 못하고 씨족이 떠난다.")]
+        [SerializeField, Min(0f)] private float blockAuthorityCost = 5f;
+        [SerializeField, Min(0f)] private float blockDiscontentRelief = 40f;
+        [Tooltip("분열 숙고가 끝난 뒤 같은 부족이 다시 분열 숙고를 열기까지의 날 수.")]
+        [SerializeField, Min(1)] private int splitCooldownDays = 15;
+        [Tooltip("보내 준 씨족과의 관계.")]
+        [SerializeField] private int splinterRelation = 30;
+
         [Header("계승")]
         [Tooltip("후보 수 상한(씨족마다 가장 믿음받는 사람, 신뢰 순).")]
         [SerializeField, Range(2, 5)] private int maxCandidates = 3;
         [SerializeField, Min(1)] private int successionDays = 3;
 
         public int InitialClans => initialClans;
+        public float SplitThreshold => splitThreshold;
+        public float BindingPressureWeight => bindingPressureWeight;
+        public float BlockAuthorityCost => blockAuthorityCost;
+        public float BlockDiscontentRelief => blockDiscontentRelief;
+        public int SplitCooldownDays => splitCooldownDays;
+        public int SplinterRelation => splinterRelation;
         public string GetClanName(int index) => clanNames.Length > 0 ? clanNames[index % clanNames.Length] : $"씨족 {index + 1}";
         public float OutOfPowerDiscontent => outOfPowerDiscontent;
         public float InPowerRelief => inPowerRelief;

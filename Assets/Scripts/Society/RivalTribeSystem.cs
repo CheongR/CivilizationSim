@@ -239,6 +239,29 @@ namespace CivilizationSim.Society
             return visited.Count;
         }
 
+        /// <summary>
+        /// 분열(필수 28) — 떠난 씨족이 수치 부족이 된다. 플레이어 정착지에서 떨어진 곳에 자리 잡고, 가지고 간 믿음을 믿는다.
+        /// 처음부터 알고 있는 부족이다(우리에게서 나갔으니).
+        /// </summary>
+        public Tribe CreateSplinterTribe(Tribe parent, string name, int population, List<BeliefContent> beliefs)
+        {
+            Tribe splinter = tribeManager.CreateTribe(false, name);
+            splinter.IsNumeric = true;
+            splinter.Known = true;
+            splinter.Population = population;
+            splinter.StoredFood = population * 5;
+            splinter.ToolTier = parent.ToolTier;
+            splinter.ChangeMilitancy(parent.Militancy);
+            splinter.ChangeCohesion(parent.Cohesion + 10);
+            splinter.ChangeTradition(parent.Tradition);
+            splinter.BeliefPool = population * 3f;
+            splinter.LastInteractionDay = Day;
+            splinter.BeliefContents.AddRange(beliefs);
+            splinter.SettlementPosition = TryFindSite(parent.SettlementPosition, out Vector2Int site) ? site : parent.SettlementPosition + new Vector2Int(30, 0);
+            splinter.EscapeRoom = CountEscapeRoom(splinter.SettlementPosition);
+            return splinter;
+        }
+
         // ---------- 수치 시뮬레이션 ----------
 
         private void Simulate(Tribe rival)

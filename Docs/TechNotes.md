@@ -211,6 +211,13 @@
 - **관련 파일**: `Society/RivalTribeSystem.cs`, `Society/RivalConfig.cs`, `Society/RivalTribeViewManager.cs`, `Society/Tribe.cs`, `Society/BeliefContent.cs`
 - **DevLog**: 2026-10-28
 
+### 2.23 부족 분열
+- **설계 의도**: 공통된 믿음이 모자라거나 씨족이 소외되면 사회가 흩어진다. 막으려면 지도자가 권위를 써야 한다.
+- **구현 방식**: `SplitSystem`이 하루마다 씨족 압력(불만 + 묶는 힘 부족) 검사 → 숙고 → `Block`(권위) / `Release`(구성원 `Departed`, 씨족 범위 믿음 이동, `CreateSplinterTribe`).
+- **트레이드오프**: 지도자 씨족은 떠나지 않음, 남은 부족의 성향은 결속 +5만 바뀜(씨족별 성향이 없어서).
+- **관련 파일**: `Society/SplitSystem.cs`, `Society/ClanConfig.cs`, `Society/RivalTribeSystem.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

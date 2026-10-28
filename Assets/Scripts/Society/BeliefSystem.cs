@@ -226,23 +226,24 @@ namespace CivilizationSim.Society
                 return;
             }
 
-            int alive = 0;
+            // 죽은 사람 수로 센다 — 분열로 떠난 사람(Departed)은 죽음이 아니다(2026-10-28)
+            int dead = 0;
             IReadOnlyList<Human> humans = humanManager.Humans;
 
             for (int i = 0; i < humans.Count; i++)
             {
-                if (humans[i].IsAlive && humans[i].TribeId == tribe.Id)
+                if (humans[i].Health <= 0 && humans[i].TribeId == tribe.Id)
                 {
-                    alive++;
+                    dead++;
                 }
             }
 
-            if (aliveCount.TryGetValue(tribe.Id, out int before) && alive < before)
+            if (aliveCount.TryGetValue(tribe.Id, out int before) && dead > before)
             {
                 BirthOrConfirm(tribe, BeliefOrigin.FirstDeath, "처음으로 함께 살던 사람을 땅에 묻었다");
             }
 
-            aliveCount[tribe.Id] = alive;
+            aliveCount[tribe.Id] = dead;
         }
 
         private void CheckPlenty(Tribe tribe)

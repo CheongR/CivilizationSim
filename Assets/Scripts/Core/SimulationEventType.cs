@@ -59,5 +59,6 @@ namespace CivilizationSim.Core
         Conciliation,       // 선물·회유
         Conquest,           // 정복 — Decision에 win/lose
         Absorption,         // 다른 부족 사람들이 들어옴(새 씨족)
+        TribeSplit,         // 씨족이 떠나 새 부족이 됨
     }
 }

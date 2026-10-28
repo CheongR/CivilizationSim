@@ -40,6 +40,7 @@ namespace CivilizationSim.UI
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
         [SerializeField] private FigureSystem figureSystem;
         [SerializeField] private RivalTribeSystem rivalTribeSystem;
+        [SerializeField] private SplitSystem splitSystem;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
@@ -94,6 +95,7 @@ namespace CivilizationSim.UI
             populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
             figureSystem = figureSystem != null ? figureSystem : FindAnyObjectByType<FigureSystem>();
             rivalTribeSystem = rivalTribeSystem != null ? rivalTribeSystem : FindAnyObjectByType<RivalTribeSystem>();
+            splitSystem = splitSystem != null ? splitSystem : FindAnyObjectByType<SplitSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
@@ -187,6 +189,11 @@ namespace CivilizationSim.UI
                 rivalTribeSystem.Discovered += HandleRivalDiscovered;
                 rivalTribeSystem.Outcome += HandleRivalOutcome;
             }
+
+            if (splitSystem != null)
+            {
+                splitSystem.ClanLeft += HandleClanLeft;
+            }
         }
 
         private void OnDisable()
@@ -274,6 +281,11 @@ namespace CivilizationSim.UI
             {
                 rivalTribeSystem.Discovered -= HandleRivalDiscovered;
                 rivalTribeSystem.Outcome -= HandleRivalOutcome;
+            }
+
+            if (splitSystem != null)
+            {
+                splitSystem.ClanLeft -= HandleClanLeft;
             }
         }
 
@@ -499,6 +511,14 @@ namespace CivilizationSim.UI
         private void HandleRivalDiscovered(Tribe rival)
         {
             Banner($"다른 사람들이 있다 — {rival.Name}.\n이제 부족은 그들을 어떻게 할지 의논하게 된다.");
+        }
+
+        private void HandleClanLeft(Tribe tribe, Clan clan, Tribe splinter)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"{clan.Name}이 떠났다.\n그들은 이제 '{(splinter != null ? splinter.Name : "다른 사람들")}'이다.");
+            }
         }
 
         private void HandleRivalOutcome(Tribe rival, string message)
