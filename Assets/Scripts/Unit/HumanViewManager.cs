@@ -123,7 +123,7 @@ namespace CivilizationSim.Unit
         }
 
         /// <summary>감정별 색. 용기=금빛, 두려움=보라, 분노=붉은색, 평온=하늘색.</summary>
-        private static Color GetDreamColor(DreamEmotion emotion)
+        public static Color GetDreamColor(DreamEmotion emotion)
         {
             switch (emotion)
             {
@@ -136,7 +136,7 @@ namespace CivilizationSim.Unit
         }
 
         /// <summary>가호별 색. 용맹=붉은 주황, 사냥 솜씨=풀빛, 건강=흰 금빛.</summary>
-        private static Color GetBlessingColor(BlessingKind kind)
+        public static Color GetBlessingColor(BlessingKind kind)
         {
             switch (kind)
             {

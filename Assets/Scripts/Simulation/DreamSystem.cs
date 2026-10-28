@@ -25,6 +25,8 @@ namespace CivilizationSim.Simulation
 
         /// <summary>꿈이 실제로 꿔진 순간(다음날 아침). UI 연출과 알아차림(꿈 하나당 보상 한 번)이 쓴다.</summary>
         public event Action<Human> DreamReceived;
+        /// <summary>신이 꿈을 보낸 순간(그날 밤에 심음) — 기록창·연출이 "개입이 들어갔다"를 바로 보여 준다.</summary>
+        public event Action<Human, DreamEmotion> DreamSent;
 
         private void Awake()
         {
@@ -111,12 +113,21 @@ namespace CivilizationSim.Simulation
 
         public bool TrySendDream(Human human, DreamEmotion emotion)
         {
-            if (GetBlockReason(human, emotion) != null || !godManager.TrySpend(Cost))
+            int cost = Cost;
+
+            if (GetBlockReason(human, emotion) != null || !godManager.TrySpend(cost))
             {
                 return false;
             }
 
             human.PendingDream = emotion;
+            simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.DreamSent,
+                $"신은 오늘 밤 {human.Name}의 꿈에 {KoreanText.EulReul(DreamEmotionText.DisplayName(emotion))} 심었다. 내일 아침 깨어난다.",
+                tribeId: human.TribeId, humanId: human.Id,
+                intervention: DivineInterventionType.Dream, interventionTargetId: human.Id,
+                interpretation: DreamEmotionText.DisplayName(emotion),
+                changes: new[] { new SimulationEventChange("Belief", -cost) }));
+            DreamSent?.Invoke(human, emotion);
             return true;
         }
 

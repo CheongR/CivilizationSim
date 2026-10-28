@@ -161,7 +161,9 @@ namespace CivilizationSim.Simulation
 
         public bool TrySend(OracleSymbol a, OracleSymbol b)
         {
-            if (GetBlockReason(a, b) != null || !godManager.TrySpend(GetCost(a, b)))
+            int cost = GetCost(a, b);
+
+            if (GetBlockReason(a, b) != null || !godManager.TrySpend(cost))
             {
                 return false;
             }
@@ -183,7 +185,8 @@ namespace CivilizationSim.Simulation
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.Oracle, message,
                 tribeId: tribe.Id, humanId: interpreter.Id,
                 intervention: DivineInterventionType.Oracle, interventionTargetId: interpreter.Id,
-                interpretation: $"{OracleText.Intent(intent)} ({why})"));
+                interpretation: $"{OracleText.Intent(intent)} ({why})",
+                changes: new[] { new SimulationEventChange("Belief", -cost) }));
 
             deliberationSystem?.AddTilt(tribe, OracleText.IntentLean(intent), config.DeliberationTilt * strength,
                 $"{OracleText.Style(interpreter.InterpreterStyle)} {KoreanText.IGa(interpreter.Name)} \"{OracleText.Intent(intent)}\"라고 전했다");

@@ -40,6 +40,13 @@ namespace CivilizationSim.Simulation
         public IReadOnlyList<SimulationEvent> Events => eventLog.Events;
         /// <summary>연대기용 큰 사건 — 일반 로그 상한에 밀려나지 않는다(SimulationEventLog.Chronicle).</summary>
         public IReadOnlyList<SimulationEvent> Chronicle => eventLog.Chronicle;
+
+        /// <summary>기록이 추가될 때마다 — 플레이어 기록창(EventFeedUI)이 받는다. 이 매니저를 거치지 않고 로그에 직접 쓴 것도 포함.</summary>
+        public event System.Action<SimulationEvent> EventRecorded
+        {
+            add => eventLog.Added += value;
+            remove => eventLog.Added -= value;
+        }
         public int CurrentDay => clock != null ? clock.CurrentDay : 1;
         public int TotalPopulation => humanManager != null ? humanManager.TotalPopulation : 0;
 
@@ -277,8 +284,8 @@ namespace CivilizationSim.Simulation
                     tile.OwnerTribeId = tribe.Id;
                 }
 
-                eventLog.Add(day, SimulationEventType.SettlementFounded, $"{KoreanText.IGa(tribe.Name)} 이곳에 불을 피우고 머물기 시작했다.",
-                    tribeId: tribe.Id);
+                eventLog.Add(new SimulationEvent(day, SimulationEventType.SettlementFounded, $"{KoreanText.IGa(tribe.Name)} 이곳에 불을 피우고 머물기 시작했다.",
+                    tribeId: tribe.Id, position: tribe.SettlementPosition));
             }
         }
 

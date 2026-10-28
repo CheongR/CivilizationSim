@@ -100,7 +100,8 @@ public class CameraController : MonoBehaviour
     {
         float scroll = Input.GetAxis("Mouse ScrollWheel");
 
-        if (Mathf.Approximately(scroll, 0f))
+        // UI(기록창 목록 등) 위에서 휠을 굴리면 그 UI만 스크롤한다 — 지도까지 같이 확대/축소되지 않게
+        if (Mathf.Approximately(scroll, 0f) || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
         {
             return;
         }

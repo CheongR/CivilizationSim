@@ -160,7 +160,8 @@ namespace CivilizationSim.Society
             Record(tribe, SimulationEventType.BuildingStarted,
                 $"{tribe.Name} 사람들은 정착지 곁에 {KoreanText.EulReul(BuildingTypeText.Name(type))} 짓기 시작했다.",
                 decision: type.ToString(),
-                changes: new[] { new SimulationEventChange("Wood", -building.WoodCost) });
+                changes: new[] { new SimulationEventChange("Wood", -building.WoodCost) },
+                position: building.Position);
         }
 
         private void HandleBuildingCompleted(Building building)
@@ -175,7 +176,8 @@ namespace CivilizationSim.Society
             BuildingCompleted?.Invoke(tribe, building);
             Record(tribe, SimulationEventType.BuildingCompleted,
                 $"{tribe.Name}의 {KoreanText.IGa(BuildingTypeText.Name(building.Type))} 섰다.",
-                decision: building.Type.ToString());
+                decision: building.Type.ToString(),
+                position: building.Position);
         }
 
         /// <summary>건물 종류별 필요 점수 중 가장 높은 것(0보다 커야 함). 점수가 같으면 enum 순서가 앞선 것.</summary>
@@ -381,9 +383,10 @@ namespace CivilizationSim.Society
             siteOffsetsKey = key;
         }
 
-        private void Record(Tribe tribe, SimulationEventType type, string message, string decision = null, SimulationEventChange[] changes = null)
+        private void Record(Tribe tribe, SimulationEventType type, string message, string decision = null, SimulationEventChange[] changes = null,
+            Vector2Int? position = null)
         {
-            simulationManager?.RecordEvent(new SimulationEvent(Day, type, message, tribeId: tribe.Id, decision: decision, changes: changes));
+            simulationManager?.RecordEvent(new SimulationEvent(Day, type, message, tribeId: tribe.Id, decision: decision, changes: changes, position: position));
         }
     }
 }

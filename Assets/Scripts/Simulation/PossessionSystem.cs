@@ -35,6 +35,8 @@ namespace CivilizationSim.Simulation
         private Animal possessed;
         private float timeLeft;
         private float drainTimer;
+        /// <summary>이번 빙의 동안 시간에 따라 쓴 믿음(시작 비용 제외) — 떠날 때 기록에 남긴다.</summary>
+        private int drainedBelief;
 
         public Animal Possessed => possessed;
         public bool IsPossessing => possessed != null;
@@ -188,11 +190,15 @@ namespace CivilizationSim.Simulation
                 return false;
             }
 
-            if (!godManager.TrySpend(GetStartCost(target)))
+            int startCost = GetStartCost(target);
+
+            if (!godManager.TrySpend(startCost))
             {
                 PossessionRejected?.Invoke("믿음이 모자란다");
                 return false;
             }
+
+            drainedBelief = 0;
 
             possessed = target;
             possessed.IsPossessed = true;
@@ -205,7 +211,8 @@ namespace CivilizationSim.Simulation
             AnimalSpecies species = animalManager.GetSpecies(possessed);
             simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.Possession,
                 $"신이 {species?.DisplayName}에게 깃들었다.",
-                intervention: DivineInterventionType.Possession, interventionTargetId: possessed.Id));
+                intervention: DivineInterventionType.Possession, interventionTargetId: possessed.Id,
+                changes: new[] { new SimulationEventChange("Belief", -startCost) }));
 
             PossessionStarted?.Invoke(possessed);
             return true;
@@ -234,6 +241,8 @@ namespace CivilizationSim.Simulation
                     End(killed: false);
                     return;
                 }
+
+                drainedBelief++;
             }
 
             if (timeLeft <= 0f || Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
@@ -265,6 +274,14 @@ namespace CivilizationSim.Simulation
                     $"신이 깃든 {KoreanText.IGa(species != null ? species.DisplayName : "동물")} 사냥당했다. 믿음 -{loss}.",
                     intervention: DivineInterventionType.Possession, interventionTargetId: animal.Id,
                     changes: new[] { new SimulationEventChange("Belief", -loss) }));
+            }
+            else
+            {
+                AnimalSpecies species = animalManager != null ? animalManager.GetSpecies(animal) : null;
+                simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.Possession,
+                    $"신이 {species?.DisplayName}에게서 떠났다.",
+                    intervention: DivineInterventionType.Possession, interventionTargetId: animal.Id,
+                    changes: drainedBelief > 0 ? new[] { new SimulationEventChange("Belief", -drainedBelief) } : null));
             }
 
             PossessionEnded?.Invoke(animal, killed);

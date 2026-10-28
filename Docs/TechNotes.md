@@ -233,6 +233,14 @@
 - **관련 파일**: `Society/CrossroadsSystem.cs`, `Society/CrossroadsConfig.cs`, `Society/SocialSystem.cs`, `UI/CrossroadsUI.cs`, `UI/SimulationHud.cs`, `Core/SimulationEventLog.cs`, `Simulation/TrialBoardSystem.cs`
 - **DevLog**: 2026-10-28
 
+### 2.26 플레이어 기록창 + 맵 연출
+- **설계 의도**: 플레이어가 한 개입이 "들어갔다"는 것과, 그 뒤 사람들이 한 일(건설·출생·결정)을 놓치지 않게. 배너는 한 번에 하나라 지나가면 끝이었다 — 기록창은 남고, 맵 연출은 "어디서" 일어났는지 보여 준다. 사람에게 명령하는 입력은 없다(줄 클릭 = 카메라 이동).
+- **구현 방식**: 이벤트 로그 하나(`SimulationEventLog`)에 `Added` 이벤트를 달아 `SimulationManager.EventRecorded`로 내보내고, `EventFeedUI`가 받아 분류(유형 → 신/믿음/사람/마을/의논/바깥)·중요도(숨김/사소/보통/큼)를 매겨 줄을 만든다. 무엇을 보여 줄지는 기록창이 정한다(플레이어 부족 + 부족 없는 신의 일 + 아는 타 부족과의 바깥 일). 맵 연출(`WorldEffectsManager`)은 위치가 필요해서 각 시스템의 C# 이벤트(빙의·꿈·가호·신탁·건설·출생·병…)를 직접 받는다. 신의 개입 기록은 이제 쓴 믿음을 `Changes`("Belief")로 남기고, 꿈은 보낸 순간 `DreamSent`로 기록한다.
+- **사용 기술**: uGUI를 코드로 생성 — `ScrollRect` + `RectMask2D` + `VerticalLayoutGroup`/`ContentSizeFitter`, 줄마다 `HorizontalLayoutGroup`(칩 + 줄바꿈 Text), 새 줄은 `SetAsFirstSibling`. 연출은 코드로 만든 흰 스프라이트 5종(고리·점·별·빛기둥·먼지, Bilinear)에 색을 곱한 `SpriteRenderer` 풀 + `TextMesh` 떠오르는 말. 난수는 시뮬레이션과 섞이지 않게 따로(`System.Random`). `SimulationEvent`에 선택적 `Position`(건물·정착지).
+- **트레이드오프·대안**: Unity ParticleSystem 대신 직접 움직이는 스프라이트 — URP 2D 재질 설정 없이 기존 뷰 코드(HuntSignViewManager)와 같은 방식으로 맞췄다. 기록창 줄은 최대 150개까지만 UI로 둔다(레이아웃 비용). 마음의 해상도(믿음이 얕은 사람의 일은 흐릿하게)는 아직 없다.
+- **관련 파일**: `UI/EventFeedUI.cs`, `World/WorldEffectsManager.cs`, `Core/SimulationEvent.cs`, `Core/SimulationEventLog.cs`, `Simulation/SimulationManager.cs`, `Simulation/DreamSystem.cs`, `PossessionSystem.cs`, `BlessingSystem.cs`, `OracleSystem.cs`, `Society/BuildingPlannerSystem.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

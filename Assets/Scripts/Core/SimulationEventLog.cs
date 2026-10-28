@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace CivilizationSim.Core
@@ -16,6 +17,9 @@ namespace CivilizationSim.Core
         /// </summary>
         public IReadOnlyList<SimulationEvent> Chronicle => chronicle;
         public int MaxChronicleEntries { get; set; } = 400;
+
+        /// <summary>기록이 하나 추가될 때마다(플레이어 기록창 EventFeedUI가 받는다).</summary>
+        public event Action<SimulationEvent> Added;
 
         public static bool IsMilestone(SimulationEventType type)
         {
@@ -68,6 +72,8 @@ namespace CivilizationSim.Core
             {
                 events.RemoveAt(0);
             }
+
+            Added?.Invoke(simulationEvent);
         }
 
         public void Add(

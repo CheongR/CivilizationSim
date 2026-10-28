@@ -161,7 +161,9 @@ namespace CivilizationSim.Simulation
 
         public bool TryGrant(Human human, BlessingKind kind)
         {
-            if (GetBlockReason(human, kind) != null || !godManager.TrySpend(GetCost(kind)))
+            int cost = GetCost(kind);
+
+            if (GetBlockReason(human, kind) != null || !godManager.TrySpend(cost))
             {
                 return false;
             }
@@ -178,7 +180,8 @@ namespace CivilizationSim.Simulation
                 $"{KoreanText.EunNeun(human.Name)} 몸 안에서 {BlessingKindText.DisplayName(kind)}의 기운이 차오르는 것을 느꼈다.",
                 tribeId: human.TribeId, humanId: human.Id,
                 intervention: DivineInterventionType.Blessing, interventionTargetId: human.Id,
-                interpretation: BlessingKindText.DisplayName(kind)));
+                interpretation: BlessingKindText.DisplayName(kind),
+                changes: new[] { new SimulationEventChange("Belief", -cost) }));
 
             BlessingGranted?.Invoke(human);
             return true;

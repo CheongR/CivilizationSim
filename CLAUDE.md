@@ -900,6 +900,14 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > **D판 결과**: 2일 첫 믿음 → 정령 → 9일 농경(지도자 평온의 꿈 + 설득) → 출생 → 45일 갈림길 → 50일 씨족 연합 → 종료 화면(사람 13명, 믿음 내용 9개, 연대기 24줄), 예외 0.
 > ⚠ 남은 것: 사람이 실제 입력으로 처음~끝 플레이. 50일(정상 속도 약 4분)은 짧을 수 있다. 지도자가 신뢰 역전으로 자주 바뀌어 권위가 0부터 다시 쌓임, 청동 다음 날 쇠 도구. 전부 `Docs/ReviewList.md` 10·11단계.
 > 수정: `Society/DeliberationSystem.cs`, `DeliberationConfig.cs`, `Tribe.cs`, `RivalTribeSystem.cs`, `BeliefSystem.cs`, `BuildingPlannerSystem.cs`, `SplitSystem.cs`, `PopulationConfig.cs`, `FarmingConfig.cs`, `ToolTier.cs`, `Simulation/SimulationManager.cs`, `TrialBoardSystem.cs`, `Core/SimulationEventLog.cs`, `SimulationEventType.cs`, `KoreanText.cs`, `UI/SimulationHud.cs`, 에셋 `PopulationConfig`/`FarmingConfig`/`CrossroadsConfig`, 씬.
+>
+> ✅ **플레이어 기록창 + 맵 연출, Play(MCP)+스크린샷 확인 (2026-10-28, 사용자 요청 "어떤 행동을 했을 때 이게 적용됐다, 뭐가 건설됐다라고 뜨는 이벤트창 및 이펙트")**:
+> **기록창** 신규 `Assets/Scripts/UI/EventFeedUI.cs`(씬 `Canvas/EventFeedPanel`): 오른쪽 아래(폭 420). `SimulationManager.EventRecorded`(신규 — `SimulationEventLog.Added`를 내보냄)를 받아 새것부터 한 줄씩: 분류 칩(신/믿음/사람/마을/의논/바깥) + 날 + 문장 + 바뀐 수치("믿음 −8", 문장에 이미 있으면 생략). 새 줄은 2.5초 분류 색으로 빛남. 접힌 상태는 사소한 일(믿음 확인·병·건설 계획·스스로 한 사냥) 제외, **F4/[펼치기]** → 전부 + 분류 걸러 보기. **줄 클릭 → 카메라가 그 자리로**(보이는 사람·짐승 / 건물·정착지 — 안개 속 사람 위치로는 안 감). 보이는 범위 = 플레이어 부족 + 부족 없는 신의 일 + 아는 타 부족과의 바깥 일.
+> **맵 연출** 신규 `Assets/Scripts/World/WorldEffectsManager.cs`(씬 `WorldEffects` GameObject): 코드로 만든 흰 스프라이트 5종(고리·점·별·빛기둥·먼지)에 색을 곱한 풀 + `TextMesh` 떠오르는 말. 빙의(금빛 고리 "신이 깃들었다 / 믿음 −5", 떠날 때 오그라드는 고리), 꿈을 심음(감정 색 빛이 내려앉음 "용기의 꿈을 심었다 / 믿음 −8 · 내일 아침 깨어난다")·꿈을 꿈(피어오름), 가호(빛기둥 "용맹의 가호 / 믿음 −15 · 5일"), 신탁(보랏빛 기둥), 착공(흙먼지 "창고 짓기 시작 / 나무 −N")·완공(금빛 고리·반짝임 "창고 완공!"), 도구, 아이, 병, 죽음, 지도자, 인물, 해석자, 알아차림, 믿음의 탄생(정착지 큰 고리 2겹)·잊힘, 숙고 시작·결정, 갈림길, 시련, 신격, 타 부족·흡수·분열. 안개 속에서는 안 그림, 공중 빛은 안개(50) 아래(45).
+> **기록 보강**: 꿈은 보낸 순간 `SimulationEventType.DreamSent`로 기록(+ `DreamSystem.DreamSent` C# 이벤트), 빙의 시작·떠남(깃든 동안 쓴 믿음)·가호·신탁 기록에 `Changes`("Belief", −비용). `SimulationEvent.HasPosition/Position`(선택) — 건물 착공·완공, 정착지 건설이 채움. `HumanViewManager.GetDreamColor/GetBlessingColor`를 public으로(연출이 같은 색을 씀).
+> **함께 바꾼 것**: 건설 착공·완공 배너 삭제(`GodUI` — 기록창 + 연출로), `CameraController.HandleZoom`이 UI 위 휠을 무시(기록창 스크롤과 겹치지 않게).
+> Play(MCP): 꿈 보내기 → 기록창 첫 줄 "신은 오늘 밤 다온의 꿈에 용기를 심었다… 믿음 −8" + 연출 스프라이트 14개·말 2개, 빙의 → 해제 "신이 새에게서 떠났다. 믿음 −9", 펼친 기록창·걸러 보기 버튼(전체 해상도 캡처를 잘라 확인 `Captures/feed_crop.png`), 접힌 기록창(`Captures/feed_compact_crop.png`), 연출 스크린샷(`Captures/fx_belief_blessing.png` — 가호 빛기둥, 믿음 탄생 고리, 떠남 고리), 창고 줄 클릭 → 카메라 (140.5, 74.5)로, 해석자 줄 클릭 → 그 사람에게. 콘솔 에러 0.
+> ⚠ 임시: 마음의 해상도 미적용(믿음이 얕은 사람의 일도 다 보임). 왼쪽 위 디버그 HUD의 "최근 사건"과 내용이 겹침. 실제 입력(F4·클릭)은 사람이 확인해야 함. 확인 항목은 `Docs/ReviewList.md` "기록창 · 맵 연출".
 
 ---
 

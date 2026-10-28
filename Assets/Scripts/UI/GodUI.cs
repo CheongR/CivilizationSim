@@ -153,11 +153,6 @@ namespace CivilizationSim.UI
                 jobAssignmentSystem.SignLedToPrey += HandleSignLedToPrey;
             }
 
-            if (buildingPlannerSystem != null)
-            {
-                buildingPlannerSystem.BuildingStarted += HandleBuildingStarted;
-                buildingPlannerSystem.BuildingCompleted += HandleBuildingCompleted;
-            }
 
             if (blessingSystem != null)
             {
@@ -258,11 +253,6 @@ namespace CivilizationSim.UI
                 jobAssignmentSystem.SignLedToPrey -= HandleSignLedToPrey;
             }
 
-            if (buildingPlannerSystem != null)
-            {
-                buildingPlannerSystem.BuildingStarted -= HandleBuildingStarted;
-                buildingPlannerSystem.BuildingCompleted -= HandleBuildingCompleted;
-            }
 
             if (blessingSystem != null)
             {
@@ -791,22 +781,6 @@ namespace CivilizationSim.UI
             Banner($"{KoreanText.IGa(species != null ? species.DisplayName : "짐승")} 이끈 곳에서\n{KoreanText.EunNeun(human.Name)} 사냥감을 보았다.");
         }
 
-        /// <summary>신이 시키지 않은 일이다 — 사람들이 여유가 생겨 스스로 짓는 것을 지켜본다.</summary>
-        private void HandleBuildingStarted(Tribe tribe, Building building)
-        {
-            if (tribe.IsPlayerControlled)
-            {
-                Banner($"사람들은 {KoreanText.EulReul(BuildingTypeText.Name(building.Type))} 짓기 시작했다.");
-            }
-        }
-
-        private void HandleBuildingCompleted(Tribe tribe, Building building)
-        {
-            if (tribe.IsPlayerControlled)
-            {
-                Banner($"{KoreanText.IGa(BuildingTypeText.Name(building.Type))} 섰다.");
-            }
-        }
 
         /// <summary>지금 신이 깃든 짐승을 따라가는 사람 수.</summary>
         private int CountFollowers(Animal sign)

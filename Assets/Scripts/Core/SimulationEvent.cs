@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace CivilizationSim.Core
 {
@@ -44,6 +45,9 @@ namespace CivilizationSim.Core
         /// <summary>부족(또는 지도자)이 내린 결정. 결정이 없는 사건이면 빈 문자열.</summary>
         public string Decision;
         public SimulationEventChange[] Changes;
+        /// <summary>사건이 일어난 타일(건물·정착지 등 자리가 분명한 사건). 없으면 HasPosition = false — 기록창이 사람·정착지 위치로 대신 찾는다.</summary>
+        public bool HasPosition;
+        public Vector2Int Position;
 
         public SimulationEvent(
             int day,
@@ -56,7 +60,8 @@ namespace CivilizationSim.Core
             int interventionTargetId = SimulationIds.None,
             string interpretation = null,
             string decision = null,
-            SimulationEventChange[] changes = null)
+            SimulationEventChange[] changes = null,
+            Vector2Int? position = null)
         {
             Day = day;
             Type = type;
@@ -69,6 +74,8 @@ namespace CivilizationSim.Core
             Interpretation = interpretation ?? string.Empty;
             Decision = decision ?? string.Empty;
             Changes = changes ?? Array.Empty<SimulationEventChange>();
+            HasPosition = position.HasValue;
+            Position = position ?? Vector2Int.zero;
         }
     }
 }
