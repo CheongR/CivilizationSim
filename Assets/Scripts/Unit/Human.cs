@@ -74,6 +74,17 @@ namespace CivilizationSim.Unit
         public InterpreterStyle InterpreterStyle;
         public bool IsInterpreter => Role == HumanRole.Interpreter;
 
+        /// <summary>태어난 날(SimulationClock 일 기준). 시작 사람들은 음수(이미 어른). 나이 = 오늘 - BirthDay. 연장자 계승·아이 판정에 쓴다.</summary>
+        public int BirthDay;
+        /// <summary>나이를 이미 정했는가(시작 사람들은 PopulationGrowthSystem이 처음 볼 때 정한다).</summary>
+        public bool BirthDayAssigned;
+        /// <summary>부모(없으면 None). 씨족 상속·혈통 믿음에 쓴다 — 족보 시스템은 만들지 않는다(4번 제외 목록).</summary>
+        public int MotherId = SimulationIds.None;
+        public int FatherId = SimulationIds.None;
+        /// <summary>씨족(필수 24) — "몸·소속" 정보라 개인에 둔다(7번). 출생 시 어머니의 씨족을 잇는다. None이면 씨족 없음.</summary>
+        public int ClanId = SimulationIds.None;
+        public bool HasClan => SimulationIds.IsAssigned(ClanId);
+
         /// <summary>숨은 재능(7.9). 마음의 해상도가 깊을 때만 플레이어에게 보인다. LeadershipSystem이 처음 볼 때 정한다.</summary>
         public HumanTalent Talent;
         public TalentGrade TalentGrade;

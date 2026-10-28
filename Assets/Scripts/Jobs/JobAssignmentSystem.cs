@@ -41,6 +41,8 @@ namespace CivilizationSim.Jobs
         [SerializeField] private BlessingConfig blessingConfig;
         [Tooltip("신탁 효과 수치(2026-10-28) — 해석된 뜻이 부족 전체의 행동 점수에 얹힌다.")]
         [SerializeField] private OracleConfig oracleConfig;
+        [Tooltip("아이(어른 나이 전)는 일하지 않는다(2026-10-28 인구 성장).")]
+        [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -124,6 +126,11 @@ namespace CivilizationSim.Jobs
             {
                 animalManager = FindAnyObjectByType<AnimalManager>();
             }
+
+            if (populationGrowthSystem == null)
+            {
+                populationGrowthSystem = FindAnyObjectByType<PopulationGrowthSystem>();
+            }
         }
 
         private void Update()
@@ -164,7 +171,8 @@ namespace CivilizationSim.Jobs
                         ProcessWorkingHuman(human);
                     }
                 }
-                else if (human.State == HumanState.Idle && !human.HasMoveTarget)
+                else if (human.State == HumanState.Idle && !human.HasMoveTarget
+                    && (populationGrowthSystem == null || !populationGrowthSystem.IsChild(human)))
                 {
                     TryAssignJob(human);
                 }

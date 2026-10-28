@@ -842,6 +842,11 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > `BeliefContentDefinition`에 `jobBonusType/jobBonus`(믿음이 일을 기울임 → `Tribe.GetBeliefJobBonus`, `JobAssignmentSystem`), `conflictsWith`(충돌 — 생기거나 확인될 때 상대 강도 −15, 0이면 무너짐). `BeliefSystem`: 계기만으로 낳는 `BirthOrConfirm(tribe, origin, reason)`, 매일 **확산**(사람마다 믿음 공유 깊이 +2 x 강도합/100, 강도합 상한), **묶는 힘** `GetBindingForce`(믿음/인구/5, 위 띠에 "묶는 힘 n%" — 8단계 분열 압력에 씀).
 > Play(MCP): 수렵 믿음 → 사냥 점수 +0.4, 농경 믿음 탄생 → 수렵 믿음 40→25(충돌), 첫 죽음 → "죽은 자는 지켜본다", 공유 깊이 3→4, 30개 계기 중복 없음.
 > ⚠ 임시: 믿음의 "변형"(한 믿음이 다른 믿음으로 바뀜)은 없음. 공유 범위(씨족·정착지)는 5단계에서.
+>
+> ✅ **M1 4단계 — 인구 성장(⚠ 임시 방식) + 인구 재계산 버그 수정, Play(MCP) 확인 (2026-10-28)**:
+> 신규 `Society/PopulationGrowthSystem.cs`(`SocietySystem`) + `PopulationConfig`(`Assets/Config/PopulationConfig.asset`). 식량이 인구x4 이상인 날마다 출생 진척 +0.25(거처 = 6 + 거주지x3을 넘으면 x0.3), 1이 되면 정착지 근처에 아이(부모 = 같은 부족 어른 둘, 씨족 = 어머니, 식량 −10). 아이는 20일 동안 일하지 않음(`JobAssignmentSystem`). 개별 유닛 상한 100. `Human.BirthDay`(시작 사람은 200~600일 전 출생)·`MotherId/FatherId`·`ClanId` 추가. 로그 `Birth`, GodUI 상태 줄 알림. `KoreanText.IRa`("솔이라/아라라 불렀다").
+> **버그 수정**: 사람이 죽어도 `Tribe.Population`이 줄지 않았다 → 개별 유닛이 있는 부족은 매일 살아 있는 사람 수로 다시 센다.
+> Play(MCP): 식량 300·12일 → 아이 2명(가람·솔, 어머니 기록, 아이 판정), 사망 1명 → 인구 5→4. 기본 거처 4였을 때 시작부터 과밀이라 출생이 거의 없어 6으로 올림.
 
 ---
 

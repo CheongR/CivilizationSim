@@ -37,6 +37,7 @@ namespace CivilizationSim.UI
         [SerializeField] private BlessingSystem blessingSystem;
         [SerializeField] private DeliberationSystem deliberationSystem;
         [SerializeField] private OracleSystem oracleSystem;
+        [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
@@ -88,6 +89,7 @@ namespace CivilizationSim.UI
             blessingSystem = blessingSystem != null ? blessingSystem : FindAnyObjectByType<BlessingSystem>();
             deliberationSystem = deliberationSystem != null ? deliberationSystem : FindAnyObjectByType<DeliberationSystem>();
             oracleSystem = oracleSystem != null ? oracleSystem : FindAnyObjectByType<OracleSystem>();
+            populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
@@ -165,6 +167,11 @@ namespace CivilizationSim.UI
                 oracleSystem.OracleInterpreted += HandleOracleInterpreted;
                 oracleSystem.ProphecyResolved += HandleProphecyResolved;
             }
+
+            if (populationGrowthSystem != null)
+            {
+                populationGrowthSystem.Born += HandleBorn;
+            }
         }
 
         private void OnDisable()
@@ -236,6 +243,11 @@ namespace CivilizationSim.UI
                 oracleSystem.InterpreterBorn -= HandleInterpreterBorn;
                 oracleSystem.OracleInterpreted -= HandleOracleInterpreted;
                 oracleSystem.ProphecyResolved -= HandleProphecyResolved;
+            }
+
+            if (populationGrowthSystem != null)
+            {
+                populationGrowthSystem.Born -= HandleBorn;
             }
         }
 
@@ -446,6 +458,15 @@ namespace CivilizationSim.UI
             if (oraclePopup != null)
             {
                 oraclePopup.SetActive(false);
+            }
+        }
+
+        /// <summary>출생은 잦아서 배너 대신 상태 줄로 알린다.</summary>
+        private void HandleBorn(Tribe tribe, Human child, Human mother)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                ShowTransientStatus($"{mother.Name}에게서 아이가 태어났다 — {child.Name}");
             }
         }
 

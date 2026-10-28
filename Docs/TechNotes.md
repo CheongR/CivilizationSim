@@ -183,6 +183,13 @@
 - **관련 파일**: `Society/BeliefContentDefinition.cs`, `Society/BeliefSystem.cs`, `Society/BeliefConfig.cs`, `Society/Tribe.cs`, `Assets/Config/Beliefs/*.asset`
 - **DevLog**: 2026-10-28
 
+### 2.19 인구 성장 (임시 방식)
+- **설계 의도**: 인구는 생계(식량 잉여)와 거처(자율 건설)의 결과다. 늘어난 사람은 아이로 시작해 나중에 노동력이 되고, 부모의 씨족을 잇는다.
+- **구현 방식**: 하루마다 부족별 출생 진척을 쌓아 1이 되면 `HumanManager.CreateHuman` + `TribeManager.AssignHumanToTribe`. 개별 유닛 부족은 인구를 살아 있는 사람 수로 다시 센다.
+- **트레이드오프**: 방식 자체가 사용자 미결정 — 확인 목록 4단계. 출생의 징조(신의 개입)는 6단계 인물과 함께.
+- **관련 파일**: `Society/PopulationGrowthSystem.cs`, `Society/PopulationConfig.cs`, `Unit/Human.cs`, `Jobs/JobAssignmentSystem.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

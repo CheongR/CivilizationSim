@@ -410,6 +410,7 @@ GameObject:
   - component: {fileID: 419929621}
   - component: {fileID: 419929622}
   - component: {fileID: 419929623}
+  - component: {fileID: 419929624}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -565,6 +566,10 @@ MonoBehaviour:
   awarenessSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  buildingPlannerSystem: {fileID: 0}
+  toolProgressionSystem: {fileID: 0}
+  leadershipSystem: {fileID: 0}
 --- !u!114 &419929622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -603,6 +608,27 @@ MonoBehaviour:
   trialSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
+--- !u!114 &419929624
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fc8e2d9c8cdcb644a23f618654aebf4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.PopulationGrowthSystem
+  config: {fileID: 11400000, guid: 644c4edd46e6bb746a80053cc06b44db, type: 2}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  buildingManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+  randomSeed: 4321
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -953,6 +979,7 @@ MonoBehaviour:
   animalManager: {fileID: 0}
   blessingConfig: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
   oracleConfig: {fileID: 11400000, guid: c80ab7294d29e034697b04fae0403bfd, type: 2}
+  populationGrowthSystem: {fileID: 0}
   tickInterval: 0.5
   jobSearchRadius: 8
   jobWorkRequired: 3
@@ -2244,6 +2271,7 @@ MonoBehaviour:
   blessingSystem: {fileID: 0}
   deliberationSystem: {fileID: 0}
   oracleSystem: {fileID: 0}
+  populationGrowthSystem: {fileID: 0}
   tribeManager: {fileID: 0}
   jobManager: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}
@@ -2298,6 +2326,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.ResourceBarUI
   simulationManager: {fileID: 0}
   godManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
   refreshInterval: 0.25
 --- !u!1 &1641457759
 GameObject:

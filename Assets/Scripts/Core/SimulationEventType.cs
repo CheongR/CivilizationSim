@@ -45,5 +45,7 @@ namespace CivilizationSim.Core
         InterpreterBorn,    // 신호를 읽는 자(무당·점술가)가 나타남
         Oracle,             // 신탁이 해석됨 — Interpretation에 뜻과 그렇게 읽힌 이유
         ProphecyFulfilled,  // 신탁이 이루어짐 — Interpretation에 공이 돌아간 곳 (빗나가면 BeliefBetrayed)
+        // 인구 (2026-10-28)
+        Birth,              // 아이가 태어남
     }
 }

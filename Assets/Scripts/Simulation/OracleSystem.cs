@@ -363,7 +363,7 @@ namespace CivilizationSim.Simulation
 
             string style = OracleText.Style(best.InterpreterStyle);
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.InterpreterBorn,
-                $"사람들은 {KoreanText.IGa(best.Name)} 신호를 읽는다고 말하기 시작했다. 그들은 {KoreanText.EulReul(best.Name)} {style}라 불렀다.",
+                $"사람들은 {KoreanText.IGa(best.Name)} 신호를 읽는다고 말하기 시작했다. 그들은 {KoreanText.EulReul(best.Name)} {KoreanText.IRa(style)} 불렀다.",
                 tribeId: tribe.Id, humanId: best.Id, interpretation: style));
             InterpreterBorn?.Invoke(tribe, best);
         }
