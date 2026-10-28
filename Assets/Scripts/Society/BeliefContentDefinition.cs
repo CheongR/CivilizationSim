@@ -54,6 +54,8 @@ namespace CivilizationSim.Society
         [SerializeField] private int militancyBias;
         [SerializeField] private int cohesionBias;
         [SerializeField] private int traditionBias;
+        [Tooltip("숙고에서 이 방향의 선택지를 지지한다(4.4 '부족은 믿음 내용에 따라 기본 결정으로 기운다'). 세기 = 강도/100 x DeliberationConfig.BeliefLeanWeight.")]
+        [SerializeField] private DeliberationLean leanBias;
 
         public string DisplayName => displayName;
         public BeliefTag Tags => tags;
@@ -70,6 +72,7 @@ namespace CivilizationSim.Society
         public int MilitancyBias => militancyBias;
         public int CohesionBias => cohesionBias;
         public int TraditionBias => traditionBias;
+        public DeliberationLean LeanBias => leanBias;
 
         public bool Matches(BeliefTag interventionTags) => (tags & interventionTags) != 0;
     }

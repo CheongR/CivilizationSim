@@ -409,6 +409,7 @@ GameObject:
   - component: {fileID: 419929620}
   - component: {fileID: 419929621}
   - component: {fileID: 419929622}
+  - component: {fileID: 419929623}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -582,6 +583,26 @@ MonoBehaviour:
   worldGenerator: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+--- !u!114 &419929623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5447c648f29767447b7703906bad647f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.DeliberationSystem
+  config: {fileID: 11400000, guid: e4814f5ae59c79a4891135ba005f873f, type: 2}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  tribeManager: {fileID: 0}
+  dreamSystem: {fileID: 0}
+  blessingSystem: {fileID: 0}
+  trialSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -629,7 +650,6 @@ MonoBehaviour:
   eventQueueManager: {fileID: 0}
   leadershipSystem: {fileID: 0}
   beliefSystem: {fileID: 0}
-  enableGrainDiscoveryModal: 0
   startingHumans: 5
   startingHumanSeed: 9911
   eventLogConfig: {fileID: 11400000, guid: 68cc0071fa5735144b522f24202550b7, type: 2}
@@ -1082,6 +1102,59 @@ Transform:
   - {fileID: 1150441802}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &794314182
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 794314183}
+  - component: {fileID: 794314184}
+  m_Layer: 0
+  m_Name: DeliberationPanel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &794314183
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 794314182}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &794314184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 794314182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b8e28a535d242740842369a34a35915, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.DeliberationUI
+  deliberationSystem: {fileID: 0}
+  godManager: {fileID: 0}
+  tribeManager: {fileID: 0}
+  clock: {fileID: 0}
+  refreshInterval: 0.25
 --- !u!1 &837841893
 GameObject:
   m_ObjectHideFlags: 0
@@ -2145,6 +2218,7 @@ MonoBehaviour:
   beliefSystem: {fileID: 0}
   buildingPlannerSystem: {fileID: 0}
   blessingSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
   tribeManager: {fileID: 0}
   jobManager: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}
@@ -2589,6 +2663,7 @@ RectTransform:
   - {fileID: 1600700013}
   - {fileID: 1616924855}
   - {fileID: 1712524277}
+  - {fileID: 794314183}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}

@@ -38,5 +38,8 @@ namespace CivilizationSim.Core
         BlessingSucceeded,  // 가호를 받은 사람이 눈에 띄게 성공함
         BlessingFailed,     // 가호가 아무 성공 없이 끝남 / 가호를 받은 채 죽음
         BeliefBetrayed,     // 믿음의 배신 — 기대가 어긋나 믿음이 깎임
+        // 부족의 숙고 (2026-10-28)
+        DeliberationStarted,  // 사건이 일어나 부족이 의논하기 시작함(기본 결정으로 기욺)
+        DeliberationResolved, // 부족이 정함 — Decision에 고른 선택지 키, Interpretation에 신의 개입 기록
     }
 }

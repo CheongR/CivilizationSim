@@ -823,6 +823,12 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > **Play(MCP) 확인**: 첫 시련 전 잠김 / 지도자 아닌 사람 거부 / 중복 거부 → 사냥 솜씨 가호 사냥 고기 25→38, 성공·믿음 탄생·비용 15→12 → 용맹 가호 세기 1.12 → 실패(믿음 48→40, 강도 40→25) → 건강 가호 중 죽음(믿음 −15, 믿음 무너짐). **자연 진행(4배속)**: Day 8 용맹의 가호 → Day 11 다온이 평소 감지 범위(12칸) 밖 사슴을 스스로 사냥 → 성공·"하늘이 지도자를 택한다" 탄생·`Hunt [Blessing]`. 스크린샷 `Captures/blessing_aura2.png`(빛무리·배너·버튼 3개). 버튼·선택 창 좌표 겹침 없음(2560x1440). Console 에러·경고 0.
 > ⚠ 임시: 해금 = 첫 시련 통과(원래 신격 "정령", 신격 시스템이 생기면 교체). 지도자에게만(후계자 후보·주요 인물은 계승·인물 시스템 때 `leaderOnly` 끄기). 공이 돌아가는 곳은 늘 "하늘"(해석 테이블 전). 성공 기준이 "식량 25"뿐 — 전쟁·숙고가 생기면 종류별 행적으로. 권위는 아직 아무 결정에도 쓰이지 않는다(숙고 시스템 때). "한 사람에게 몰아주면 다른 씨족의 시기"는 씨족 전이라 없음. 성공 로그가 사냥 로그보다 먼저 찍힌다(이벤트 구독 순서). 실제 입력(사람 Play)으로는 미확인.
 > 수정: `Unit/Human.cs`, `Unit/HumanViewManager.cs`, `Society/Tribe.cs`, `Society/TribeManager.cs`, `Society/BeliefSystem.cs`, `Society/BeliefContentDefinition.cs`, `Jobs/JobAssignmentSystem.cs`, `Simulation/AwarenessSystem.cs`, `Core/SimulationEventType.cs`, `Core/DivineInterventionType.cs`, `UI/GodUI.cs`, `UI/UnitInfoUI.cs`, `UI/SimulationHud.cs`, `Assets/Config/BeliefConfig.asset`, 씬.
+>
+> ✅ **M1 1단계(사용자 요청 "11단계까지 임시값으로") — 부족의 숙고, Play(MCP) 확인 (2026-10-28)**:
+> 신규 `Society/DeliberationSystem.cs`(`SocietySystem`) + `Deliberation.cs`(숙고·선택지 데이터) + `DeliberationConfig`(`Assets/Config/DeliberationConfig.asset`) + `Core/DeliberationLean.cs`(과감/신중/공격/화평/변화/전통) + `UI/DeliberationUI.cs`(`Canvas/DeliberationPanel`, 오른쪽 위 믿음 창 아래). 선택지 점수 = 자연 점수(기본 + 성향/100 x 가중치 + 믿음 내용의 태그 일치·`LeanBias` x 강도/100) + 신의 기울기. 신은 꿈(감정 → 방향, 지도자 x2.5)·가호(종류 → 방향)로 기울인다 — 선택지를 누르는 입력 경로는 없다. 3일 뒤 부족이 정하고, 결과가 자연스러운 뜻과 다르면 지도자가 권위 3을 써서 밀어붙인다(모자라면 부족이 따르지 않음). 자동 일시정지 없음. 부족당 하나씩, 나머지는 줄을 선다. `AddTilt`(신탁용), `TryStart`(각 시스템이 주제를 넣음).
+> 첫 주제 "야생 곡물 발견": 첫 시련 통과 후 식량 < 인구x4면 열림. 농경(변화·신중·화평, 땅·함께함 태그, 결속) vs 수렵채집(전통·과감, 사냥·사슴·새 태그, 무력·전통). 옛 `TribeManager.FoodShortageDetected` + `SimulationManager` 모달 경로는 삭제(`EventQueueManager`/`EventModalUI`는 씬에 남아 있으나 쓰는 곳 없음).
+> `BeliefContentDefinition.leanBias` 추가, 로그 `DeliberationStarted/Resolved`(Decision = 선택지 키, Interpretation = 신의 개입 기록), GodUI 배너·상태 줄.
+> Play(MCP): 자연 진행 Day 2 숙고 시작(사냥 쪽 기욺) → Day 5 수렵채집으로 결정. 지도자에게 평온의 꿈 → 농경 +3.75 → 권위 0이면 "사람들은 따르지 않았다", 권위 5면 "다온이 사람들을 설득했다"(−3) → 농경 해금. 숙고 창 텍스트·좌표(시련·믿음 창과 겹침 없음) 확인.
 
 ---
 

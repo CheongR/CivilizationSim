@@ -159,6 +159,14 @@
 - **관련 파일**: `Simulation/BlessingSystem.cs`, `Simulation/BlessingConfig.cs`, `Unit/BlessingKind.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`(`BirthOrConfirm`/`Betray`), `Society/TribeManager.cs`(`GetLeader`, 권위), `Jobs/JobAssignmentSystem.cs`, `Unit/HumanViewManager.cs`, `UI/GodUI.cs`
 - **DevLog**: 2026-10-28
 
+### 2.16 부족의 숙고
+- **설계 의도**: 플레이어는 선택지를 고르지 않는다. 부족이 믿음·성향으로 기본 결정에 기울고, 신은 그 기울기를 바꿀 뿐이며, 지도자의 권위가 받쳐줘야 사람들이 따른다(4.4, 6.2).
+- **구현 방식**: `Deliberation`(선택지 = 기본 점수·성향 가중치·믿음 태그·방향·결과 액션) → `DeliberationSystem`이 매일 자연 점수를 다시 세고, 꿈·가호 이벤트를 방향(`DeliberationLean`) 기울기로 더한다. 만료 시 자연 1위와 전체 1위가 다르면 지도자 권위 판정. 주제는 각 시스템이 `TryStart`로 넣는다.
+- **사용 기술**: [Flags] 방향 태그, C# 이벤트, 큐, 코드 생성 UI
+- **트레이드오프**: 선택지 결과가 `Action<Tribe>` 람다라 저장(세이브)이 안 된다 — 세이브 기능이 생기면 키 기반으로 바꿔야 한다. 정확한 비율을 보여준다(마음의 해상도 전).
+- **관련 파일**: `Society/DeliberationSystem.cs`, `Society/Deliberation.cs`, `Society/DeliberationConfig.cs`, `Core/DeliberationLean.cs`, `UI/DeliberationUI.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

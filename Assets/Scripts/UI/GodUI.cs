@@ -35,6 +35,7 @@ namespace CivilizationSim.UI
         [SerializeField] private BeliefSystem beliefSystem;
         [SerializeField] private BuildingPlannerSystem buildingPlannerSystem;
         [SerializeField] private BlessingSystem blessingSystem;
+        [SerializeField] private DeliberationSystem deliberationSystem;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
@@ -79,6 +80,7 @@ namespace CivilizationSim.UI
             beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
             buildingPlannerSystem = buildingPlannerSystem != null ? buildingPlannerSystem : FindAnyObjectByType<BuildingPlannerSystem>();
             blessingSystem = blessingSystem != null ? blessingSystem : FindAnyObjectByType<BlessingSystem>();
+            deliberationSystem = deliberationSystem != null ? deliberationSystem : FindAnyObjectByType<DeliberationSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
@@ -142,6 +144,13 @@ namespace CivilizationSim.UI
                 blessingSystem.BlessingSucceeded += HandleBlessingSucceeded;
                 blessingSystem.BlessingFailed += HandleBlessingFailed;
             }
+
+            if (deliberationSystem != null)
+            {
+                deliberationSystem.Started += HandleDeliberationStarted;
+                deliberationSystem.Tilted += HandleDeliberationTilted;
+                deliberationSystem.Resolved += HandleDeliberationResolved;
+            }
         }
 
         private void OnDisable()
@@ -199,6 +208,13 @@ namespace CivilizationSim.UI
                 blessingSystem.BlessingGranted -= HandleBlessingGranted;
                 blessingSystem.BlessingSucceeded -= HandleBlessingSucceeded;
                 blessingSystem.BlessingFailed -= HandleBlessingFailed;
+            }
+
+            if (deliberationSystem != null)
+            {
+                deliberationSystem.Started -= HandleDeliberationStarted;
+                deliberationSystem.Tilted -= HandleDeliberationTilted;
+                deliberationSystem.Resolved -= HandleDeliberationResolved;
             }
         }
 
@@ -330,6 +346,30 @@ namespace CivilizationSim.UI
             }
 
             CloseBlessingPopup();
+        }
+
+        private void HandleDeliberationStarted(Tribe tribe, Deliberation deliberation)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"사람들이 의논을 시작했다 — {deliberation.Title}\n부족은 '{deliberation.GetLeading(false).Label}' 쪽으로 기울고 있다.");
+            }
+        }
+
+        private void HandleDeliberationTilted(Tribe tribe, Deliberation deliberation, string message)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                ShowTransientStatus(message);
+            }
+        }
+
+        private void HandleDeliberationResolved(Tribe tribe, Deliberation deliberation, DeliberationOption chosen, string outcome)
+        {
+            if (tribe.IsPlayerControlled)
+            {
+                Banner($"{deliberation.Title}\n{outcome}");
+            }
         }
 
         private void CloseBlessingPopup()

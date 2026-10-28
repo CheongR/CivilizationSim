@@ -36,10 +36,6 @@ namespace CivilizationSim.Society
 
         public IReadOnlyList<Tribe> Tribes => tribes;
 
-        /// <summary>필수 20 "야생 곡물 발견" 이벤트를 띄울 조건(식량 부족 최초 발생)을 만족한 순간 알림.
-        /// SimulationManager가 구독해 실제 선택형 이벤트를 큐에 넣는다.</summary>
-        public event Action<Tribe> FoodShortageDetected;
-
         /// <summary>
         /// 정착지 없이 부족만 먼저 만든다 (5번 "확정된 설계 결정": 부족 → 유닛 소속 → 정착지 건설).
         /// 정착지는 나중에 <see cref="AttachSettlement"/>로 붙인다.
@@ -168,15 +164,7 @@ namespace CivilizationSim.Society
                     tribe.Satisfaction = Mathf.Clamp(tribe.Satisfaction - 2, 0, 100);
                 }
 
-                // "압박이 새로운 생계 수단을 찾게 만든다"(5번) — 식량 부족을 처음 겪으면
-                // "야생 곡물 발견" 선택형 이벤트를 띄울 자격이 생긴다. 실제로 큐에 넣고
-                // 선택지(수락/거절) 결과를 반영하는 건 SimulationManager가 한다 — TribeManager는
-                // "조건을 만족했다"는 사실만 한 번 알리고, 다시 안 알리게 플래그를 바로 세운다.
-                if (!tribe.FarmingUnlocked && !tribe.FarmingDiscoveryOffered && hadShortage)
-                {
-                    tribe.FarmingDiscoveryOffered = true;
-                    FoodShortageDetected?.Invoke(tribe);
-                }
+                // "야생 곡물 발견"은 2026-10-28부터 DeliberationSystem이 숙고 주제로 띄운다(첫 시련 이후).
 
                 if (tribe.Population > 8)
                 {
