@@ -54,5 +54,10 @@ namespace CivilizationSim.Core
         LeaderDied,         // 지도자가 죽어 계승 숙고가 시작됨
         // 인물 (2026-10-28)
         FigureRecognized,   // 사회가 누군가를 주요 인물로 인정함
+        // 타 부족 (2026-10-28)
+        RivalDiscovered,    // 타 부족을 알게 됨
+        Conciliation,       // 선물·회유
+        Conquest,           // 정복 — Decision에 win/lose
+        Absorption,         // 다른 부족 사람들이 들어옴(새 씨족)
     }
 }

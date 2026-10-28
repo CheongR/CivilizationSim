@@ -21,6 +21,8 @@ namespace CivilizationSim.Society
         public BeliefContentDefinition Definition;
         public float Strength;
         public BeliefScope Scope = BeliefScope.Tribe;
+        /// <summary>공유 범위가 씨족이면 그 씨족(흡수한 사람들이 가져온 믿음 등). 아니면 None.</summary>
+        public int ClanId = CivilizationSim.Core.SimulationIds.None;
         public int BornDay;
         /// <summary>생긴 이유 — 사람이 읽는 문장. 예: "아라가 사슴을 따라가 굶주린 부족에게 고기를 가져왔다"</summary>
         public string BornReason;

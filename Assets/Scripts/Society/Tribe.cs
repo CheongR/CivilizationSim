@@ -88,6 +88,17 @@ namespace CivilizationSim.Society
         /// <summary>지도자가 죽어 계승 숙고 중인가 — 그동안 LeadershipSystem은 지도자를 자동으로 세우지 않는다.</summary>
         public bool SuccessionPending;
 
+        // ---- 타 부족(수치 시뮬레이션, 필수 11) — 개별 유닛 없이 수치로만 존재한다(7번 LOD). 같은 Tribe 클래스(원칙 2) ----
+        /// <summary>개별 유닛이 없는 부족(인구·자원은 수치). 위치는 SettlementPosition(정착지 객체는 없다).</summary>
+        public bool IsNumeric;
+        /// <summary>플레이어 부족이 이 부족을 알게 됐는가(정찰 또는 접촉). 모르면 지도·정보에 나오지 않는다.</summary>
+        public bool Known;
+        /// <summary>도주 여지 — 정착지 둘레에서 닿는 땅의 칸 수(맵 생성 뒤 1회 BFS). 클수록 정복당하면 많이 달아난다.</summary>
+        public int EscapeRoom;
+        /// <summary>흡수되거나 흩어져 더 이상 없는 부족.</summary>
+        public bool Dissolved;
+        public int LastInteractionDay;
+
         public Clan GetClan(int clanId)
         {
             for (int i = 0; i < Clans.Count; i++)

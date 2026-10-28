@@ -39,6 +39,7 @@ namespace CivilizationSim.UI
         [SerializeField] private OracleSystem oracleSystem;
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
         [SerializeField] private FigureSystem figureSystem;
+        [SerializeField] private RivalTribeSystem rivalTribeSystem;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
@@ -92,6 +93,7 @@ namespace CivilizationSim.UI
             oracleSystem = oracleSystem != null ? oracleSystem : FindAnyObjectByType<OracleSystem>();
             populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
             figureSystem = figureSystem != null ? figureSystem : FindAnyObjectByType<FigureSystem>();
+            rivalTribeSystem = rivalTribeSystem != null ? rivalTribeSystem : FindAnyObjectByType<RivalTribeSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
@@ -179,6 +181,12 @@ namespace CivilizationSim.UI
             {
                 figureSystem.FigureRecognized += HandleFigureRecognized;
             }
+
+            if (rivalTribeSystem != null)
+            {
+                rivalTribeSystem.Discovered += HandleRivalDiscovered;
+                rivalTribeSystem.Outcome += HandleRivalOutcome;
+            }
         }
 
         private void OnDisable()
@@ -260,6 +268,12 @@ namespace CivilizationSim.UI
             if (figureSystem != null)
             {
                 figureSystem.FigureRecognized -= HandleFigureRecognized;
+            }
+
+            if (rivalTribeSystem != null)
+            {
+                rivalTribeSystem.Discovered -= HandleRivalDiscovered;
+                rivalTribeSystem.Outcome -= HandleRivalOutcome;
             }
         }
 
@@ -480,6 +494,16 @@ namespace CivilizationSim.UI
             {
                 ShowTransientStatus($"{mother.Name}에게서 아이가 태어났다 — {child.Name}");
             }
+        }
+
+        private void HandleRivalDiscovered(Tribe rival)
+        {
+            Banner($"다른 사람들이 있다 — {rival.Name}.\n이제 부족은 그들을 어떻게 할지 의논하게 된다.");
+        }
+
+        private void HandleRivalOutcome(Tribe rival, string message)
+        {
+            Banner(message);
         }
 
         private void HandleFigureRecognized(Tribe tribe, Human human)

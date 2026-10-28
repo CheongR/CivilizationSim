@@ -108,6 +108,29 @@ public class SimulationHud : MonoBehaviour
         for (int i = 0; i < simulationManager.Tribes.Count; i++)
         {
             Tribe tribe = simulationManager.Tribes[i];
+
+            // 타 부족(수치) — 모르면 안 보이고, 알아도 수치는 흐릿하다(정찰하지 않으면 정확히 모른다, 5장)
+            if (tribe.IsNumeric)
+            {
+                if (tribe.Known && !tribe.Dissolved)
+                {
+                    int relation = 0;
+
+                    for (int p = 0; p < simulationManager.Tribes.Count; p++)
+                    {
+                        if (simulationManager.Tribes[p].IsPlayerControlled)
+                        {
+                            relation = simulationManager.Tribes[p].GetRelationTo(tribe.Id);
+                        }
+                    }
+
+                    builder.Append("· ").Append(tribe.Name).Append(" — 사람 ").Append(Mathf.Max(5, Mathf.RoundToInt(tribe.Population / 5f) * 5))
+                        .Append("명쯤 | 관계 ").Append(relation).AppendLine();
+                }
+
+                continue;
+            }
+
             builder.Append(tribe.Name)
                 .Append(" | Sat ").Append(tribe.Satisfaction)
                 .Append(" | Ctrl ").Append(tribe.Control)

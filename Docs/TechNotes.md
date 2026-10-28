@@ -204,6 +204,13 @@
 - **관련 파일**: `Society/FigureSystem.cs`, `Society/FigureConfig.cs`, `Unit/Human.cs`, `Simulation/BlessingSystem.cs`
 - **DevLog**: 2026-10-28
 
+### 2.22 타 부족 — 수치 시뮬레이션·회유/정복·흡수
+- **설계 의도**: 타 부족은 개별 유닛 없이 수치로만 존재하고 플레이어 부족과 같은 구조다. 결정은 부족의 숙고, 결과는 믿음의 희석·배신으로 돌아온다.
+- **구현 방식**: `RivalTribeSystem` — 생성(거리·도주 여지 BFS·믿음 2개), 하루 성장, 안개 탐색으로 `Known`, 관계 숙고(`TryStart`), `Conquer`(수치 비교·사상·흡수/배신), `Conciliate`(관계·합류), `Absorb`(CreateHuman + 새 Clan + 씨족 범위 BeliefContent).
+- **트레이드오프**: 타 부족끼리 상호작용 없음, 공납·편입 없음(M2), 수치 부족은 굶지 않음.
+- **관련 파일**: `Society/RivalTribeSystem.cs`, `Society/RivalConfig.cs`, `Society/RivalTribeViewManager.cs`, `Society/Tribe.cs`, `Society/BeliefContent.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

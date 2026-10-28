@@ -415,6 +415,7 @@ GameObject:
   - component: {fileID: 419929626}
   - component: {fileID: 419929625}
   - component: {fileID: 419929628}
+  - component: {fileID: 419929629}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -721,6 +722,31 @@ MonoBehaviour:
   populationGrowthSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+--- !u!114 &419929629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b892a497d9178044fab2f77513613811, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.RivalTribeSystem
+  config: {fileID: 11400000, guid: d030fa75f6c38b74b993436a2ccd237a, type: 2}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  fogOfWar: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  clanSystem: {fileID: 0}
+  populationGrowthSystem: {fileID: 0}
+  trialSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+  randomSeed: 1357
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -1141,6 +1167,7 @@ GameObject:
   - component: {fileID: 654541992}
   - component: {fileID: 654541991}
   - component: {fileID: 654541993}
+  - component: {fileID: 654541994}
   m_Layer: 0
   m_Name: SettlementView
   m_TagString: Untagged
@@ -1197,6 +1224,22 @@ MonoBehaviour:
   markerScale: 0.8
   sortingLayerName: Default
   sortingOrder: 1
+--- !u!114 &654541994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 654541990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8f291c8f31987d44af4256762987e46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.RivalTribeViewManager
+  rivalTribeSystem: {fileID: 0}
+  tribeManager: {fileID: 0}
+  sortingLayerName: Default
+  sortingOrder: 60
 --- !u!1 &699058619
 GameObject:
   m_ObjectHideFlags: 0
@@ -2367,6 +2410,7 @@ MonoBehaviour:
   oracleSystem: {fileID: 0}
   populationGrowthSystem: {fileID: 0}
   figureSystem: {fileID: 0}
+  rivalTribeSystem: {fileID: 0}
   tribeManager: {fileID: 0}
   jobManager: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}
