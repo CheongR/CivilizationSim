@@ -17,10 +17,134 @@ namespace CivilizationSim.Unit
         public bool HasMoveTarget;
         public HumanState State;
 
-        public bool IsAlive => Health > 0;
+        /// <summary>연출 문장("다온은 이상한 꿈을 꾸었다")과 연대기에 쓰는 이름. HumanManager가 생성 시 붙인다.</summary>
+        public string Name;
+
+        /// <summary>
+        /// 신에 대한 믿음의 깊이(0~100). 0이면 믿지 않는 자. 믿음은 개입의 횟수가 아니라 결과로 오르내린다
+        /// (GameConcept.md 4.6). 사회적 속성은 부족 레벨에 두는 게 원칙(CLAUDE.md 7번)이지만, 시야·마음의 해상도·
+        /// 알아차림이 사람 단위로 결정되므로 믿음은 예외적으로 개인에 둔다.
+        /// </summary>
+        public int Belief;
+
+        /// <summary>
+        /// 아직 믿기 전의 "이상한 경험" 누적치. 개입 뒤 좋은 결과가 생길 때만 오르고(결과 기반 알아차림),
+        /// 임계값을 넘으면 첫 믿음이 생긴다. 판정 로직은 M0 "알아차림" 단계에서 붙는다.
+        /// </summary>
+        public int StrangeExperience;
+
+        /// <summary>오늘 밤 꿀 꿈(신이 보낸 직후). 다음날 아침 <see cref="ActiveDream"/>이 된다 — 꿈은 "다음날" 효과(4.3).</summary>
+        public DreamEmotion PendingDream;
+        /// <summary>지금 효과가 있는 꿈. <see cref="DreamDaysLeft"/>가 0이 되면 사라진다.</summary>
+        public DreamEmotion ActiveDream;
+        public int DreamDaysLeft;
+
+        /// <summary>
+        /// 집단 내 신뢰도(0~100) — 같은 부족 사람들이 이 사람을 따를 만하다고 여기는 정도. 부족에서 가장 높은 사람이
+        /// 지도자가 된다(LeadershipSystem). 행적(굶주림 속 사냥 성공 등)으로 오르고 실패로 내려간다.
+        /// 신은 이 값을 직접 정하지 못한다 — 꿈·빙의가 만든 **결과**로만 오른다(CLAUDE.md 3번 원칙 5).
+        /// 하루에 소수점 단위로 움직여서 float로 둔다. 사회적 속성이지만 "그 사람이 집단 안에서 갖는 위치"라
+        /// 믿음처럼 개인에 둔다. ⚠ 컨셉 7.9의 "명성"과 합칠지 따로 둘지는 M1 인물 시스템에서 정한다.
+        /// </summary>
+        public float Trust;
+
+        /// <summary>
+        /// 권위(GameConcept.md 6.2) — 결정을 밀어붙일 수 있는 힘. **지도자(이후 중앙·주요 인물) 개인의 수치**라 사람에 둔다
+        /// (2026-10-28, 예전 Tribe.Authority에서 옮김). 지도자인 동안 잉여·인구 만족도로 쌓이고(TribeManager), 가호를 받고
+        /// 눈에 띄게 성공하면 오르고 실패하면 깎인다(BlessingSystem). 지도자가 바뀌어도 새 지도자에게 넘어가지 않는다 —
+        /// "지도자에게 들인 공은 죽으면 대부분 사라진다"(4.13).
+        /// </summary>
+        public float Authority;
+
+        /// <summary>지금 받고 있는 가호(4.3). <see cref="BlessingDaysLeft"/>가 0이 되면 끝나고 성공·실패가 판정된다(BlessingSystem).</summary>
+        public BlessingKind ActiveBlessing;
+        public int BlessingDaysLeft;
+        /// <summary>가호를 내린 순간의 세기 — 부족이 이미 믿는 것과 맞으면 세다(GodManager.GetEffectMultiplier).</summary>
+        public float BlessingStrength = 1f;
+        /// <summary>이번 가호 동안 이 사람이 가져온 식량 — "눈에 띄는 성공" 판정용.</summary>
+        public int BlessingFoodBrought;
+        /// <summary>이번 가호에서 이미 성공이 인정됐는가(한 가호에 한 번).</summary>
+        public bool BlessingSucceeded;
+
+        public bool HasBlessing => ActiveBlessing != BlessingKind.None;
+
+        /// <summary>특수 유닛 역할(해석자 등). 지도자는 Tribe.LeaderId. 사회가 정한다 — 신이 지정하지 않는다.</summary>
+        public HumanRole Role;
+        /// <summary>해석자일 때의 방식(무당/점술가).</summary>
+        public InterpreterStyle InterpreterStyle;
+        public bool IsInterpreter => Role == HumanRole.Interpreter;
+
+        /// <summary>태어난 날(SimulationClock 일 기준). 시작 사람들은 음수(이미 어른). 나이 = 오늘 - BirthDay. 연장자 계승·아이 판정에 쓴다.</summary>
+        public int BirthDay;
+        /// <summary>나이를 이미 정했는가(시작 사람들은 PopulationGrowthSystem이 처음 볼 때 정한다).</summary>
+        public bool BirthDayAssigned;
+        /// <summary>부모(없으면 None). 씨족 상속·혈통 믿음에 쓴다 — 족보 시스템은 만들지 않는다(4번 제외 목록).</summary>
+        public int MotherId = SimulationIds.None;
+        public int FatherId = SimulationIds.None;
+        /// <summary>씨족(필수 24) — "몸·소속" 정보라 개인에 둔다(7번). 출생 시 어머니의 씨족을 잇는다. None이면 씨족 없음.</summary>
+        public int ClanId = SimulationIds.None;
+        public bool HasClan => SimulationIds.IsAssigned(ClanId);
+
+        /// <summary>질병(필수 25) — 앓는 동안은 일하지 않고 쉰다(작업 속도 저하를 단순화). 치료 미세관리는 없다.</summary>
+        public bool Sick;
+        public int SickDaysLeft;
+
+        /// <summary>명성(0~100, 7.9) — 행적으로 쌓이고 잊힌다. 기준을 넘으면 사회가 주요 인물로 인정한다(FigureSystem). 신뢰(지도자 선정)와는 따로.</summary>
+        public float Fame;
+        /// <summary>사회가 인정한 주요 인물(특수 유닛, 역할). 신이 정하지 않는다.</summary>
+        public bool IsMajorFigure;
+        /// <summary>사회가 붙인 이름("사냥꾼 미르").</summary>
+        public string Epithet;
+
+        /// <summary>숨은 재능(7.9). 마음의 해상도가 깊을 때만 플레이어에게 보인다. LeadershipSystem이 처음 볼 때 정한다.</summary>
+        public HumanTalent Talent;
+        public TalentGrade TalentGrade;
+        /// <summary>재능·초기 신뢰도를 이미 정했는지. 나중에 태어나거나 흡수된 사람도 같은 경로로 정해진다.</summary>
+        public bool TalentAssigned;
+
+        /// <summary>
+        /// 마지막으로 신이 깃든 짐승을 따라간 시각(Time.time)과 그 짐승. 따라가다 찾은 사냥감을 잡으면
+        /// "신이 이끈 사냥"으로 본다(AwarenessSystem.ClassifyHunt). 행동 기억이라 저장하지 않는다.
+        /// </summary>
+        [NonSerialized] public float LastFollowedSignTime = float.NegativeInfinity;
+        [NonSerialized] public int LastSignAnimalId = SimulationIds.None;
+
+        /// <summary>부족을 떠나 수치 부족이 된 사람(분열) — 개별 유닛으로는 더 이상 시뮬레이션하지 않는다. 죽음과 구분한다.</summary>
+        public bool Departed;
+        public bool IsAlive => Health > 0 && !Departed;
         public bool IsHungry => Hunger >= 60;
         public bool HasTribe => SimulationIds.IsAssigned(TribeId);
         public bool HasJob => SimulationIds.IsAssigned(CurrentJobId);
+        public bool IsBeliever => Belief > 0;
+
+        public void ChangeBelief(int delta)
+        {
+            Belief = Mathf.Clamp(Belief + delta, 0, 100);
+        }
+
+        public void ChangeTrust(float delta)
+        {
+            Trust = Mathf.Clamp(Trust + delta, 0f, 100f);
+        }
+
+        public void ChangeAuthority(float delta)
+        {
+            Authority = Mathf.Max(0f, Authority + delta);
+        }
+
+        public void ClearBlessing()
+        {
+            ActiveBlessing = BlessingKind.None;
+            BlessingDaysLeft = 0;
+            BlessingStrength = 1f;
+            BlessingFoodBrought = 0;
+            BlessingSucceeded = false;
+        }
+
+        public void AddStrangeExperience(int amount)
+        {
+            StrangeExperience = Mathf.Max(0, StrangeExperience + amount);
+        }
 
         public Human(int id, Vector2Int spawnPosition)
         {

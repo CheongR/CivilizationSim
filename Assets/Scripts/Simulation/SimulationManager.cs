@@ -18,6 +18,8 @@ namespace CivilizationSim.Simulation
         [SerializeField] private SimulationClock clock;
         [SerializeField] private ToolProgressionSystem toolProgressionSystem;
         [SerializeField] private EventQueueManager eventQueueManager;
+        [SerializeField] private LeadershipSystem leadershipSystem;
+        [SerializeField] private BeliefSystem beliefSystem;
 
         [Header("Prototype Start")]
         [SerializeField, Min(0)] private int startingHumans = 5;
@@ -36,8 +38,23 @@ namespace CivilizationSim.Simulation
         public IReadOnlyList<Tribe> Tribes => tribeManager != null ? tribeManager.Tribes : EmptyTribes;
         public IReadOnlyList<Federation> Federations => federationManager != null ? federationManager.Federations : EmptyFederations;
         public IReadOnlyList<SimulationEvent> Events => eventLog.Events;
+        /// <summary>연대기용 큰 사건 — 일반 로그 상한에 밀려나지 않는다(SimulationEventLog.Chronicle).</summary>
+        public IReadOnlyList<SimulationEvent> Chronicle => eventLog.Chronicle;
+
+        /// <summary>기록이 추가될 때마다 — 플레이어 기록창(EventFeedUI)이 받는다. 이 매니저를 거치지 않고 로그에 직접 쓴 것도 포함.</summary>
+        public event System.Action<SimulationEvent> EventRecorded
+        {
+            add => eventLog.Added += value;
+            remove => eventLog.Added -= value;
+        }
         public int CurrentDay => clock != null ? clock.CurrentDay : 1;
         public int TotalPopulation => humanManager != null ? humanManager.TotalPopulation : 0;
+
+        /// <summary>다른 시스템(꿈·빙의·알아차림·시련)이 구조화 이벤트 로그에 기록할 때 쓴다. 로그는 여기 하나뿐이다.</summary>
+        public void RecordEvent(SimulationEvent simulationEvent)
+        {
+            eventLog.Add(simulationEvent);
+        }
 
         private void Awake()
         {
@@ -56,11 +73,6 @@ namespace CivilizationSim.Simulation
                 clock.DayAdvanced += HandleDayAdvanced;
             }
 
-            if (tribeManager != null)
-            {
-                tribeManager.FoodShortageDetected += HandleFoodShortageDetected;
-            }
-
             if (toolProgressionSystem != null)
             {
                 toolProgressionSystem.ToolTierAdvanced += HandleToolTierAdvanced;
@@ -74,52 +86,15 @@ namespace CivilizationSim.Simulation
                 clock.DayAdvanced -= HandleDayAdvanced;
             }
 
-            if (tribeManager != null)
-            {
-                tribeManager.FoodShortageDetected -= HandleFoodShortageDetected;
-            }
-
             if (toolProgressionSystem != null)
             {
                 toolProgressionSystem.ToolTierAdvanced -= HandleToolTierAdvanced;
             }
         }
 
-        /// <summary>
-        /// 필수 16 "이벤트 발생기"의 첫 실제 사례 — "야생 곡물 발견". 선택지 둘 다 결과를
-        /// 이벤트 로그에 Choice 필드로 남긴다(수락/거절 모두 "발견"은 했으므로 GrainDiscovered).
-        /// </summary>
-        private void HandleFoodShortageDetected(Tribe tribe)
-        {
-            if (eventQueueManager == null)
-            {
-                return;
-            }
-
-            var choices = new List<CivilizationSim.Core.PendingEventChoice>
-            {
-                new CivilizationSim.Core.PendingEventChoice("농경을 시작한다", () =>
-                {
-                    tribe.FarmingUnlocked = true;
-                    eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} began farming grain.",
-                        tribeId: tribe.Id, choice: "accept");
-                }),
-                new CivilizationSim.Core.PendingEventChoice("수렵채집을 유지한다", () =>
-                {
-                    eventLog.Add(CurrentDay, SimulationEventType.GrainDiscovered, $"{tribe.Name} chose to keep foraging instead of farming.",
-                        tribeId: tribe.Id, choice: "reject");
-                }),
-            };
-
-            eventQueueManager.Enqueue(new CivilizationSim.Core.PendingEvent(
-                "야생 곡물 발견",
-                $"{tribe.Name}의 식량 창고가 바닥났다. 사냥터 근처에서 야생 곡물이 자라는 것을 발견했다 — 땅을 갈아 곡물을 기르기 시작할 것인가?",
-                choices));
-        }
-
         private void HandleToolTierAdvanced(Tribe tribe, ToolTier newTier)
         {
-            eventLog.Add(CurrentDay, SimulationEventType.ToolTierAdvanced, $"{tribe.Name} advanced to {newTier} tools.",
+            eventLog.Add(CurrentDay, SimulationEventType.ToolTierAdvanced, $"{KoreanText.EunNeun(tribe.Name)} 처음으로 {ToolTierText.Name(newTier)} 도구를 만들었다.",
                 tribeId: tribe.Id);
         }
 
@@ -128,6 +103,17 @@ namespace CivilizationSim.Simulation
             EnsureWorldGenerated();
             EnsureStartingHumans();
             EnsurePlayerTribe();
+            // 시작 부족에 시작 믿음(작은 부족이 공유하는 몇 가지 생각 정도)을 준다 — 신은 이걸 빌려 개입한다.
+            if (beliefSystem != null)
+            {
+                for (int i = 0; i < Tribes.Count; i++)
+                {
+                    beliefSystem.InitializeTribe(Tribes[i]);
+                }
+            }
+
+            // 첫날부터 지도자가 있게 — 사람과 부족이 생긴 직후 재능·신뢰를 정하고 지도자를 세운다.
+            leadershipSystem?.EvaluateNow();
             TryFoundSettlements(CurrentDay);
         }
 
@@ -171,6 +157,16 @@ namespace CivilizationSim.Simulation
             if (clock == null)
             {
                 clock = UnityEngine.Object.FindAnyObjectByType<SimulationClock>();
+            }
+
+            if (leadershipSystem == null)
+            {
+                leadershipSystem = UnityEngine.Object.FindAnyObjectByType<LeadershipSystem>();
+            }
+
+            if (beliefSystem == null)
+            {
+                beliefSystem = UnityEngine.Object.FindAnyObjectByType<BeliefSystem>();
             }
         }
 
@@ -229,13 +225,16 @@ namespace CivilizationSim.Simulation
             }
 
             Tribe playerTribe = tribeManager.CreateTribe(isPlayerControlled: true);
+            // 플레이어 부족은 플레이어 신을 섬긴다(5번 "섬기는 대상"). 섬긴다고 믿는 건 아니다 —
+            // 개인의 믿음(Human.Belief)은 0에서 시작하고, 사람들은 아직 신을 모른다.
+            playerTribe.WorshipTargetId = GodManager.PlayerGodId;
 
             for (int i = 0; i < humans.Count; i++)
             {
                 tribeManager.AssignHumanToTribe(playerTribe, humans[i]);
             }
 
-            eventLog.Add(CurrentDay, SimulationEventType.TribeFormed, $"{playerTribe.Name} formed with {playerTribe.Population} members.",
+            eventLog.Add(CurrentDay, SimulationEventType.TribeFormed, $"{playerTribe.Population}명이 모여 {KoreanText.IGa(playerTribe.Name)} 되었다.",
                 tribeId: playerTribe.Id,
                 changes: new[] { new SimulationEventChange("Population", playerTribe.Population) });
         }
@@ -285,8 +284,8 @@ namespace CivilizationSim.Simulation
                     tile.OwnerTribeId = tribe.Id;
                 }
 
-                eventLog.Add(day, SimulationEventType.SettlementFounded, $"{tribe.Name} founded {settlement.Name}.",
-                    tribeId: tribe.Id);
+                eventLog.Add(new SimulationEvent(day, SimulationEventType.SettlementFounded, $"{KoreanText.IGa(tribe.Name)} 이곳에 불을 피우고 머물기 시작했다.",
+                    tribeId: tribe.Id, position: tribe.SettlementPosition));
             }
         }
 

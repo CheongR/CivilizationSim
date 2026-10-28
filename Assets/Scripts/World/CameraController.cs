@@ -10,8 +10,7 @@ namespace CivilizationSim.World
 /// 위치와 줌 범위를 매 프레임 클램프한다.
 ///
 /// 예전에는 오른쪽 클릭 드래그로 팬했는데, 그 방식 대신 엣지 스크롤로 바꿨다(2026-09-11 요청).
-/// 오른쪽 클릭은 이제 카메라와 무관 — WanderAreaDesignator가 배회 구역 지정 모드에서
-/// 오른쪽 클릭으로 구역을 지우는 데 쓴다.
+/// 오른쪽 클릭은 이제 카메라와 무관하다(2026-10-19 v2: 오른쪽 클릭을 쓰던 직접 명령·배회 구역 기능은 제거됨).
 /// </summary>
 [RequireComponent(typeof(Camera))]
 public class CameraController : MonoBehaviour
@@ -38,6 +37,26 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float minOrthographicSize = 2f;
 
     private Camera cam;
+    private bool hasFollowTarget;
+    private Vector2 followTarget;
+
+    /// <summary>빙의 중 카메라가 그 동물을 따라간다. 따라가는 동안 WASD·엣지 스크롤은 카메라가 아니라 동물이 쓴다.</summary>
+    public void SetFollowTarget(Vector2 worldPosition)
+    {
+        hasFollowTarget = true;
+        followTarget = worldPosition;
+    }
+
+    public void ClearFollowTarget()
+    {
+        hasFollowTarget = false;
+    }
+
+    /// <summary>카메라를 한 지점으로 즉시 옮긴다(게임 시작 시 신이 깃든 땅 등).</summary>
+    public void FocusOn(Vector2 worldPosition)
+    {
+        transform.position = new Vector3(worldPosition.x, worldPosition.y, transform.position.z);
+    }
 
     private void Awake()
     {
@@ -61,8 +80,18 @@ public class CameraController : MonoBehaviour
     private void Update()
     {
         HandleZoom();
-        HandleEdgeScroll();
-        HandleKeyboardPan();
+
+        if (hasFollowTarget)
+        {
+            Vector3 target = new Vector3(followTarget.x, followTarget.y, transform.position.z);
+            transform.position = Vector3.Lerp(transform.position, target, 1f - Mathf.Exp(-8f * Time.deltaTime));
+        }
+        else
+        {
+            HandleEdgeScroll();
+            HandleKeyboardPan();
+        }
+
         ClampZoom();
         ClampPosition();
     }
@@ -71,7 +100,8 @@ public class CameraController : MonoBehaviour
     {
         float scroll = Input.GetAxis("Mouse ScrollWheel");
 
-        if (Mathf.Approximately(scroll, 0f))
+        // UI(기록창 목록 등) 위에서 휠을 굴리면 그 UI만 스크롤한다 — 지도까지 같이 확대/축소되지 않게
+        if (Mathf.Approximately(scroll, 0f) || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
         {
             return;
         }

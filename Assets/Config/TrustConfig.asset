@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a5f12e40e5d5bd4aab8296e8803b0ff, type: 3}
+  m_Name: TrustConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.TrustConfig
+  talentSeed: 4242
+  outstandingChance: 0.15
+  initialTrustMin: 15
+  initialTrustMax: 35
+  socialTalentInitialBonus: 8
+  huntSuccess: 5
+  huntSuccessWhileStarving: 12
+  feedWhileStarving: 1
+  feedWhileStarvingDailyCap: 3
+  ledByGodHuntBonus: 8
+  courageDreamHuntBonus: 5
+  huntFailed: 3
+  leaderStarvingLossPerDay: 1
+  dailyDecay: 0.2
+  decayFloor: 20
+  leadershipGainMultiplier: 1.5
+  speechGainMultiplier: 1.25
+  huntingHuntGainMultiplier: 1.25
+  outstandingEffectScale: 2
+  challengeMargin: 10
+  challengeDays: 5

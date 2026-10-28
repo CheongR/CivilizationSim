@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a587c2e3d706c41af10d73d501c353, type: 3}
+  m_Name: FigureConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.FigureConfig
+  huntFame: 3
+  huntFameWhileStarving: 7
+  feedFameWhileStarving: 1
+  blessingSuccessFame: 6
+  prophecyFame: 5
+  talentMatchMultiplier: 2
+  dailyDecay: 0.2
+  recognitionFame: 35
+  beliefThresholdShift: 15
+  maxFigures: 3
+  heirStartFame: 15

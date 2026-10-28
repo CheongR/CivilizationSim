@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d506ba9d902a00245bfc34edd493bcad, type: 3}
+  m_Name: BlessingConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.BlessingConfig
+  cost: 15
+  durationDays: 5
+  leaderOnly: 1
+  requireFirstTrial: 1
+  valorHuntScoreBonus: 2
+  valorHuntRadiusBonus: 8
+  valorFollowSignBonus: 1
+  huntingChaseMultiplier: 2
+  huntingMeatMultiplier: 1.5
+  huntingRadiusBonus: 3
+  vitalityWorkBonus: 1
+  vitalityHungerMultiplier: 0.5
+  successFood: 25
+  successTrust: 8
+  successAuthority: 5
+  failureBeliefLoss: 8
+  failureTrustLoss: 5
+  failureAuthorityLoss: 3
+  failureBeliefStrengthLoss: 15
+  deathBeliefLoss: 15
+  deathBeliefStrengthLoss: 25

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23f954185e4631f43b432963e47afe8d, type: 3}
+  m_Name: ClanConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.ClanConfig
+  initialClans: 2
+  clanNames:
+  - "\uACF0 \uC528\uC871"
+  - "\uB9E4 \uC528\uC871"
+  - "\uBC84\uB4E4 \uC528\uC871"
+  - "\uB3CC \uC528\uC871"
+  - "\uC5EC\uC6B8 \uC528\uC871"
+  - "\uC194 \uC528\uC871"
+  - "\uB178\uC744 \uC528\uC871"
+  - "\uBC14\uB78C \uC528\uC871"
+  outOfPowerDiscontent: 0.5
+  inPowerRelief: 1
+  beliefGapDiscontent: 3
+  starvingDiscontent: 1
+  outbreakChance: 0.01
+  crowdedOutbreakBonus: 0.02
+  starvingOutbreakBonus: 0.02
+  spreadChance: 0.15
+  sickDays: 6
+  deathChancePerDay: 0.02
+  isolationSpreadMultiplier: 0.3
+  ritualDeathMultiplier: 0.6
+  ritualAuthorityCost: 2
+  maxCandidates: 3
+  successionDays: 3

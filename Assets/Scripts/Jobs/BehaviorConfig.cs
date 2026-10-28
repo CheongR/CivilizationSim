@@ -1,0 +1,125 @@
+using UnityEngine;
+
+namespace CivilizationSim.Jobs
+{
+    /// <summary>
+    /// 부족민 행동 점수(가벼운 Utility, M0 확정 사항 1번)와 꿈 가중치(7번) 튜닝 수치. 전부 임시값.
+    ///
+    /// 점수 = 기본 점수(WorkPriorityManager 우선순위: 1→3점, 2→2점, 3→1점, 사냥은 HuntBaseScore)
+    ///      + 굶주림 보정(부족이 굶주리면 먹을 것을 구하는 일 ↑)
+    ///      + 신의 가중치(꿈: 용기 → 사냥 ↑, 두려움 → 사냥 ↓).
+    /// 점수가 높은 일부터 시도한다. 꿈은 명령이 아니라 이 점수에 얹히는 가중치일 뿐이라, 근처에 사냥감이 없으면
+    /// 용기의 꿈을 꾼 사람도 결국 다른 일을 한다 — "신은 기울일 뿐, 결정은 사람이 한다".
+    /// </summary>
+    [CreateAssetMenu(fileName = "BehaviorConfig", menuName = "CivilizationSim/Config/Behavior")]
+    public class BehaviorConfig : ScriptableObject
+    {
+        [Header("행동 점수")]
+        [Tooltip("채집(우선순위 1 = 3점)보다 조금 높게 — 감지 반경 안에 사냥감이 보이면 사냥에 나선다. " +
+                 "2026-10-19 Play 확인: 2점이었을 때는 사슴을 마을 5칸 앞까지 데려와도 나무 베기에 밀려 아무도 사냥하지 않았다.")]
+        [SerializeField] private float huntBaseScore = 3.5f;
+        [Tooltip("부족 식량이 인구 x StarvingFoodPerPerson 미만이면 '굶주림'으로 보고 먹을 것을 구하는 일(채집·사냥·농경)에 더하는 점수.")]
+        [SerializeField] private float hungerFoodBonus = 2f;
+        [SerializeField, Min(0f)] private float starvingFoodPerPerson = 2f;
+
+        [Header("짓기 (부족 자율 건설, 2026-10-28)")]
+        [Tooltip("부족이 무언가를 짓기로 정했는데 나무가 모자라면 나무 베기에 더하는 점수. 나무 베기(2점)가 굶주리지 않을 때의 채집(3점)을 넘게.")]
+        [SerializeField] private float plannedBuildingWoodBonus = 1.5f;
+        [Tooltip("공사(Build)에 더하는 점수. 공사 Job은 부족이 짓기로 정했을 때만 생긴다 — 굶주리지 않을 때의 채집(3점)보다 높게, 굶주릴 때의 채집(5점)보다는 낮게.")]
+        [SerializeField] private float buildWorkBonus = 1.5f;
+
+        [Header("탐색 반경")]
+        [Tooltip("정착지에서 이 거리(직선) 안의 동물만 사냥감으로 알아챈다. 사슴 무리가 이보다 멀면 사냥꾼은 모른다 — 신이 이끌어야 한다. " +
+                 "M0ScenarioConfig의 사슴 거리(최소) - 사슴 배회 반경보다 작아야 개입 없는 사냥이 안 생긴다. " +
+                 "2026-10-20 Play 확인: 사람 위치 기준 7칸이었을 때는 나무하러 나간 사람이 그 자리에서 7칸을 더 봐서 Day 16에 개입 없이 사슴을 잡았다.")]
+        [SerializeField, Min(1)] private int huntDetectRadius = 12;
+        [Tooltip("이만큼(틱) 쫓아도 못 잡으면 포기한다. 틱 = JobAssignmentSystem.tickInterval(0.5초).")]
+        [SerializeField, Min(1)] private int huntChaseTimeoutTicks = 40;
+
+        [Header("징조 — 신이 깃든 짐승을 따라감 (2026-10-21)")]
+        [Tooltip("사람이 이 거리(타일) 안에 신이 깃든 짐승이 오면 알아챈다. 신은 사람을 움직이지 못한다 — 알아챈 사람이 따라갈지는 자기 점수로 정한다.")]
+        [SerializeField, Min(1)] private int signNoticeRadius = 5;
+        [Tooltip("징조를 따라가는 일의 기본 점수. 먹을 것을 구하는 일로 쳐서 굶주리면 HungerFoodBonus가 붙는다 — 배고픈 사람일수록 '저 짐승이 먹을 것으로 이끈다'고 읽는다. " +
+                 "2026-10-21 Play 확인: 2.5였을 때는 굶주려도 채집(3+2=5)이 이겨 아무도 따라가지 않았다 — 사냥과 같은 3.5.")]
+        [SerializeField] private float followSignBaseScore = 3.5f;
+        [Tooltip("용기의 꿈을 꾼 사람은 따라가기 쉽고, 두려움의 꿈을 꾼 사람은 피한다.")]
+        [SerializeField] private float courageFollowBonus = 2f;
+        [SerializeField] private float fearFollowPenalty = 3f;
+        [Tooltip("짐승과 이 거리까지 다가가면 멈춰서 지켜본다(짐승을 덮치지 않는다).")]
+        [SerializeField, Min(1)] private int followKeepDistance = 2;
+        [Tooltip("따라가는 사람이 자기 주변 이 거리 안에서 다른 사냥감을 보면 사냥에 나선다.")]
+        [SerializeField, Min(1)] private int followPreyDetectRadius = 7;
+        [Tooltip("신이 짐승에서 떠난 뒤에도 이 초 동안은 그 자리를 둘러본다. 지나면 돌아간다.")]
+        [SerializeField, Min(0f)] private float followLingerSeconds = 6f;
+        [Tooltip("신이 떠난 짐승도 이 초 동안은 사냥하지 않는다 — 방금까지 징조였다. 2026-10-21 Play 확인: 빙의가 끝나자마자 그 사슴이 사냥당해 '신의 사슴을 잡았다'로 보였다.")]
+        [SerializeField, Min(0f)] private float signSparedSeconds = 20f;
+        [Tooltip("이만큼(틱) 따라가도 사냥감을 못 찾으면 그만둔다.")]
+        [SerializeField, Min(1)] private int followMaxTicks = 80;
+        [Tooltip("다른 일을 하던 사람이 징조를 보고 따를지 다시 고민하기까지의 간격(초). 매 틱 일을 바꾸며 흔들리지 않게.")]
+        [SerializeField, Min(0f)] private float signReconsiderSeconds = 4f;
+
+        [Header("꿈 — 용기")]
+        [SerializeField] private float courageHuntBonus = 3f;
+        [Tooltip("채집 탐색 반경에 더한다(먼 곳으로 나선다).")]
+        [SerializeField] private int courageRadiusBonus = 6;
+        [Tooltip("사냥감 감지 반경에 더한다. 사슴 무리(정착지에서 19~25칸)에 닿을 만큼 커야 용기의 꿈이 사냥으로 이어진다.")]
+        [SerializeField] private int courageHuntRadiusBonus = 10;
+
+        [Header("꿈 — 두려움")]
+        [SerializeField] private float fearHuntPenalty = 3f;
+        [SerializeField] private int fearRadiusPenalty = 4;
+
+        [Header("꿈 — 분노")]
+        [Tooltip("Tick당 작업 진척도에 더한다.")]
+        [SerializeField, Min(0)] private int angerWorkBonus = 1;
+
+        [Header("꿈 — 평온 / 굶주림")]
+        [Tooltip("하루 식량을 못 먹은 사람의 배고픔 증가량.")]
+        [SerializeField, Min(0)] private int starvingHungerIncrease = 25;
+        [Tooltip("먹은 사람의 배고픔 감소량.")]
+        [SerializeField, Min(0)] private int fedHungerRecovery = 30;
+        [Tooltip("평온의 꿈을 꾼 사람은 배고픔 증가에 이 배율을 곱한다.")]
+        [SerializeField, Range(0f, 1f)] private float calmHungerMultiplier = 0.5f;
+
+        [Header("꿈 — 지도자")]
+        [Tooltip("지도자가 꾼 꿈은 효과가 이 배율만큼 세다(GameConcept.md 4.13 '꿈과 가호의 효과가 일반 부족민보다 크다'). 1이면 차이 없음. ⚠ 임시값")]
+        [SerializeField, Min(1f)] private float leaderDreamMultiplier = 1.5f;
+
+        public float HuntBaseScore => huntBaseScore;
+        public float PlannedBuildingWoodBonus => plannedBuildingWoodBonus;
+        public float BuildWorkBonus => buildWorkBonus;
+        public int SignNoticeRadius => signNoticeRadius;
+        public float FollowSignBaseScore => followSignBaseScore;
+        public float CourageFollowBonus => courageFollowBonus;
+        public float FearFollowPenalty => fearFollowPenalty;
+        public int FollowKeepDistance => followKeepDistance;
+        public int FollowPreyDetectRadius => followPreyDetectRadius;
+        public float FollowLingerSeconds => followLingerSeconds;
+        public float SignSparedSeconds => signSparedSeconds;
+        public int FollowMaxTicks => followMaxTicks;
+        public float SignReconsiderSeconds => signReconsiderSeconds;
+        public float HungerFoodBonus => hungerFoodBonus;
+        public float StarvingFoodPerPerson => starvingFoodPerPerson;
+        public int HuntDetectRadius => huntDetectRadius;
+        public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;
+        public float CourageHuntBonus => courageHuntBonus;
+        public int CourageRadiusBonus => courageRadiusBonus;
+        public int CourageHuntRadiusBonus => courageHuntRadiusBonus;
+        public float FearHuntPenalty => fearHuntPenalty;
+        public int FearRadiusPenalty => fearRadiusPenalty;
+        public int AngerWorkBonus => angerWorkBonus;
+        public int StarvingHungerIncrease => starvingHungerIncrease;
+        public int FedHungerRecovery => fedHungerRecovery;
+        public float CalmHungerMultiplier => calmHungerMultiplier;
+        public float LeaderDreamMultiplier => leaderDreamMultiplier;
+
+        /// <summary>꿈 효과의 세기 배율 — 지도자면 LeaderDreamMultiplier, 아니면 1.</summary>
+        public float GetDreamStrength(bool isLeader) => isLeader ? leaderDreamMultiplier : 1f;
+
+        /// <summary>평온의 꿈 배고픔 배율에 꿈 세기를 반영한 값. 줄어드는 몫(1 - 배율)이 세기만큼 커지고, 0 아래로는 안 간다.</summary>
+        public float GetCalmHungerMultiplier(float dreamStrength)
+        {
+            return Mathf.Clamp01(1f - (1f - calmHungerMultiplier) * dreamStrength);
+        }
+    }
+}

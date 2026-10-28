@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b63cc2b7c8d0169439037ba72ca95d98, type: 3}
+  m_Name: RivalConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.RivalConfig
+  rivalCount: 4
+  startPopulationMin: 6
+  startPopulationMax: 14
+  distanceMin: 38
+  distanceMax: 70
+  beliefPool:
+  - {fileID: 11400000, guid: c6f5ae467a6794747a4d3dfea0878aa1, type: 2}
+  - {fileID: 11400000, guid: 9e77a5450f0fc0e4ea6edca3b41c7f39, type: 2}
+  - {fileID: 11400000, guid: 04161872acdc9e14eac6816474c4280f, type: 2}
+  - {fileID: 11400000, guid: db2a6d63fdb807d429ff7aca29b033ab, type: 2}
+  - {fileID: 11400000, guid: 4e0ea4766f6e60641b14dd01c2a3c87f, type: 2}
+  - {fileID: 11400000, guid: 9afbd9178218a7648a93fe7bb3cac911, type: 2}
+  - {fileID: 11400000, guid: a1666814f8da0164fbd7024acb12c687, type: 2}
+  - {fileID: 11400000, guid: b4f8ccae7f09523418328cf55a142d77, type: 2}
+  - {fileID: 11400000, guid: 42b70cf9d38741f449c79c8ddf385d10, type: 2}
+  - {fileID: 11400000, guid: c04c6459d6e421342a72379e767f0d71, type: 2}
+  names:
+  - "\uBD89\uC740 \uB3CC"
+  - "\uBB3C\uC548\uAC1C"
+  - "\uB291\uB300 \uC774\uBE68"
+  - "\uAC80\uC740 \uC232"
+  - "\uAC08\uB300\uBC2D"
+  growthPerDay: 0.01
+  autoContactDay: 70
+  interactionIntervalDays: 12
+  giftFood: 20
+  giftRelation: 25
+  joinRelation: 60
+  watchRelation: 5
+  toolPowerPerTier: 0.5
+  valorBlessingPower: 1.3
+  winCasualtyRate: 0.1
+  loseCasualtyRate: 0.25
+  conquestAuthorityCost: 3
+  escapeRadius: 10
+  escapeHalf: 600
+  beliefLossPerAbsorbed: 1.5
+  importedBeliefStrength: 0.6

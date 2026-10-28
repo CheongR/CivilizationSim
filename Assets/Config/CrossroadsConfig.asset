@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd1e1931ef12e4b4381277a070a2d871, type: 3}
+  m_Name: CrossroadsConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.CrossroadsConfig
+  surplusFoodPerPerson: 3
+  surplusDays: 10
+  leaderAuthority: 10
+  population: 12
+  sharedBeliefStrength: 50
+  clanDepth: 30
+  deliberationDays: 5
+  basisUnlockStrength: 30
+  traitUnlock: 40
+  basisScoreDivisor: 50
+  chosenTraitBonus: 5
+  systems:
+  - system: 1
+    label: "\uAC00\uC7A5 \uAC15\uD55C \uC790\uAC00 \uC774\uB048\uB2E4 (\uC804\uC0AC
+      \uCD94\uC7A5\uC81C)"
+    basisOrigins: 0f00000013000000
+    basisText: "\uAC15\uD55C \uC790\uAC00 \uB2E4\uC2A4\uB9B0\uB2E4"
+    trait: 1
+    leans: 5
+    requiresInterpreter: 0
+  - system: 2
+    label: "\uC528\uC871\uB4E4\uC774 \uD568\uAED8 \uC815\uD55C\uB2E4 (\uC528\uC871
+      \uC5F0\uD569)"
+    basisOrigins: 1200000009000000
+    basisText: "\uC528\uC871\uC740 \uD53C\uB85C \uBB36\uC778\uB2E4 / \uC8FD\uC740
+      \uC790\uB294 \uC9C0\uCF1C\uBCF8\uB2E4"
+    trait: 2
+    leans: 40
+    requiresInterpreter: 0
+  - system: 3
+    label: "\uB098\uC774 \uB4E0 \uC790\uB4E4\uC774 \uBAA8\uC5EC \uC815\uD55C\uB2E4
+      (\uC7A5\uB85C \uD68C\uC758)"
+    basisOrigins: 10000000
+    basisText: "\uB098\uC774 \uB4E0 \uC790\uAC00 \uAE38\uC744 \uC548\uB2E4"
+    trait: 3
+    leans: 34
+    requiresInterpreter: 0
+  - system: 4
+    label: "\uC2E0\uD638\uB97C \uC77D\uB294 \uC790\uC758 \uB9D0\uC744 \uB530\uB978\uB2E4
+      (\uD574\uC11D\uC790 \uD1B5\uCE58)"
+    basisOrigins: 1a00000004000000
+    basisText: "\uC2E0\uD638\uB97C \uC77D\uB294 \uC790\uAC00 \uAE38\uC744 \uC548\uB2E4"
+    trait: 0
+    leans: 18
+    requiresInterpreter: 1

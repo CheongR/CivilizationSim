@@ -20,6 +20,11 @@ namespace CivilizationSim.Jobs
         public int ProducedOre;
         public int ProducedGrain;
 
+        /// <summary>사냥(Hunt) 대상 동물 id. 다른 작업이면 None. 동물은 움직이므로 TargetTile은 매 틱 갱신된다.</summary>
+        public int TargetAnimalId = SimulationIds.None;
+        /// <summary>사냥 추격이 몇 틱째인지 — 너무 오래 쫓으면 포기한다.</summary>
+        public int ChaseTicks;
+
         public bool IsAvailable => Status == JobStatus.Open && !SimulationIds.IsAssigned(AssignedHumanId);
         public bool IsComplete => Status == JobStatus.Complete;
 

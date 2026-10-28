@@ -30,6 +30,8 @@ namespace CivilizationSim.Society
 
         /// <summary>"야생 곡물 발견" 이벤트를 이미 한 번 띄웠는지 — 수락/거절과 무관하게 다시 안 띄운다.</summary>
         public bool FarmingDiscoveryOffered;
+        /// <summary>마지막으로 "야생 곡물 발견" 숙고가 열린 날 — 수렵채집을 택했어도 DeliberationConfig.GrainRediscoveryDays 뒤 다시 열린다.</summary>
+        public int FarmingDiscoveryDay;
         public int Satisfaction;
         public int Control;
         public int FederationId;
@@ -42,10 +44,8 @@ namespace CivilizationSim.Society
         public int Cohesion;   // 결속
         public int Tradition;  // 전통
 
-        // 5번 "권위(Authority)" — 0 이상 누적되는 자원. StoredFood/StoredWood와 같은 방식으로
-        // 다루되 상한은 두지 않는다(얼마나 쌓일지 미확정, 6번). Tick마다의 자동 획득은
-        // TribeManager.TickTribeNeeds가 TraitsAuthorityConfig를 참고해 처리한다.
-        public int Authority;
+        // 5번 "권위(Authority)" — 2026-10-28 지도자 개인 수치(Human.Authority)로 옮겼다(GameConcept.md 6.2).
+        // 부족의 권위를 보고 싶으면 지도자의 권위를 본다(TribeManager.GetLeader).
 
         // Dictionary는 Unity가 Inspector/씬에 직렬화할 수 없는 타입이다(UAC1009 경고).
         // Tribe는 어디서도 [SerializeField]로 안 쓰고 항상 런타임에 코드로만 다루므로
@@ -56,12 +56,159 @@ namespace CivilizationSim.Society
         /// <summary>
         /// 잡(Job)이 없는 유휴 인원이 자유롭게 돌아다닐 수 있는 사각 구역(타일 좌표).
         /// 정착지가 생기면 TribeManager.AttachSettlement가 자동으로 정착지 중심 사각형을 잡아준다
-        /// (<see cref="SetAutoWanderArea"/>). 플레이어가 마우스로 직접 구역을 지정하면
-        /// <see cref="HasCustomWanderArea"/>가 true가 되고, 그 뒤로는 정착지가 옮겨져도 자동으로
-        /// 덮어쓰지 않는다. 아직 한 번도 안 정해졌으면(width/height 0) "구역 제한 없음"으로 취급한다.
+        /// (<see cref="SetAutoWanderArea"/>). 아직 한 번도 안 정해졌으면(width/height 0) "구역 제한 없음"으로 취급한다.
+        /// (2026-10-19 v2: 플레이어가 직접 구역을 지정하던 기능은 제거 — 사람의 활동 범위를 신이 정하지 않는다)
         /// </summary>
         public RectInt WanderArea;
-        public bool HasCustomWanderArea;
+
+        /// <summary>
+        /// 이 부족이 섬기는 대상(신)의 id. 플레이어 부족은 플레이어 신(<c>GodManager.PlayerGodId</c>),
+        /// 타 부족은 비어 있거나(SimulationIds.None) 다른 대상. 분열로 떠난 부족이 신을 계속 믿는지도 이 값으로 표현한다.
+        /// (GameConcept.md 5장 "섬기는 대상" — 다른 신의 존재 여부는 미확정이라 필드만 먼저 둔다)
+        /// </summary>
+        public int WorshipTargetId = SimulationIds.None;
+
+        /// <summary>
+        /// 지도자(특수 유닛)의 Human id (GameConcept.md 4.13). 부족당 한 자리라 부족에 둔다.
+        /// 집단 내 신뢰도(<c>Human.Trust</c>)가 가장 높은 사람이 맡고, 선정·교체는 LeadershipSystem이 한다.
+        /// 지도자도 직접 조종할 수 없다 — 이 값은 "누구의 의견이 가장 무거운가"일 뿐이다.
+        /// </summary>
+        public int LeaderId = SimulationIds.None;
+
+        public bool HasLeader => SimulationIds.IsAssigned(LeaderId);
+
+        /// <summary>
+        /// 부족이 짓기로 정했지만 아직 나무가 모자라 시작하지 못한 건물(없으면 null). BuildingPlannerSystem이 정하고,
+        /// 그동안 JobAssignmentSystem이 나무 베기 점수를 올린다 — "창고가 아쉽다 → 나무를 모은다 → 짓는다".
+        /// </summary>
+        [NonSerialized] public BuildingType? PlannedBuilding;
+
+        /// <summary>씨족 목록(필수 24). 사람은 Human.ClanId로 소속된다.</summary>
+        [NonSerialized] public List<Clan> Clans = new List<Clan>();
+        /// <summary>지금 도는 병에 대해 부족이 정한 대응(질병 숙고의 결과). 병이 그치면 None.</summary>
+        public DiseasePolicy DiseasePolicy;
+        /// <summary>사회 체제 갈림길에서 부족이 정한 체제(M1 종료 지점). 정하기 전에는 None. 효과는 M2.</summary>
+        public SocialSystem SocialSystem;
+        /// <summary>지도자가 죽어 계승 숙고 중인가 — 그동안 LeadershipSystem은 지도자를 자동으로 세우지 않는다.</summary>
+        public bool SuccessionPending;
+
+        // ---- 타 부족(수치 시뮬레이션, 필수 11) — 개별 유닛 없이 수치로만 존재한다(7번 LOD). 같은 Tribe 클래스(원칙 2) ----
+        /// <summary>개별 유닛이 없는 부족(인구·자원은 수치). 위치는 SettlementPosition(정착지 객체는 없다).</summary>
+        public bool IsNumeric;
+        /// <summary>플레이어 부족이 이 부족을 알게 됐는가(정찰 또는 접촉). 모르면 지도·정보에 나오지 않는다.</summary>
+        public bool Known;
+        /// <summary>도주 여지 — 정착지 둘레에서 닿는 땅의 칸 수(맵 생성 뒤 1회 BFS). 클수록 정복당하면 많이 달아난다.</summary>
+        public int EscapeRoom;
+        /// <summary>흡수되거나 흩어져 더 이상 없는 부족.</summary>
+        public bool Dissolved;
+        public int LastInteractionDay;
+
+        public Clan GetClan(int clanId)
+        {
+            for (int i = 0; i < Clans.Count; i++)
+            {
+                if (Clans[i].Id == clanId)
+                {
+                    return Clans[i];
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 해석자가 읽어 부족에 퍼진 신탁의 뜻(4.3). 효과 기간 동안 부족 전체의 행동 점수에 얹힌다(JobAssignmentSystem).
+        /// 실현 여부는 OracleSystem이 기간이 끝날 때 본다.
+        /// </summary>
+        public CivilizationSim.Simulation.OracleIntent ActiveOracle;
+        public int OracleDaysLeft;
+        public float OracleStrength = 1f;
+
+        /// <summary>
+        /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 신의 행동 자원이지만 **신의 것이 아니라
+        /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어 신은 GodManager를 통해 빌려 쓴다.
+        /// 하루 몇 분의 1씩 움직여서 float. 증감 규칙은 BeliefSystem.
+        /// </summary>
+        public float BeliefPool;
+
+        /// <summary>이 부족이 믿는 내용 목록(6.3). 분류는 없다 — 역사에서 생긴 문장들이 쌓인다.</summary>
+        [NonSerialized] public List<BeliefContent> BeliefContents = new List<BeliefContent>();
+
+        /// <summary>믿음 내용이 이 일에 얹는 행동 점수의 합(강도 비례). 예: "땅은 기른 자를 먹인다" → 농경 ↑.</summary>
+        public float GetBeliefJobBonus(CivilizationSim.Jobs.JobType type)
+        {
+            float bonus = 0f;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                BeliefContentDefinition definition = BeliefContents[i].Definition;
+
+                if (definition.JobBonus != 0f && definition.JobBonusType == type)
+                {
+                    bonus += definition.JobBonus * BeliefContents[i].Strength / 100f;
+                }
+            }
+
+            return bonus;
+        }
+
+        public BeliefContent FindBeliefByOrigin(BeliefOrigin origin)
+        {
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition.Origin == origin)
+                {
+                    return BeliefContents[i];
+                }
+            }
+
+            return null;
+        }
+
+        public BeliefContent FindBelief(BeliefContentDefinition definition)
+        {
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition == definition)
+                {
+                    return BeliefContents[i];
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>이 태그의 개입 비용 배율 — 맞는 믿음 내용 중 가장 싼 것. 맞는 게 없으면 1.</summary>
+        public float GetCostMultiplier(BeliefTag interventionTags)
+        {
+            float multiplier = 1f;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition.Matches(interventionTags))
+                {
+                    multiplier = Mathf.Min(multiplier, BeliefContents[i].CostMultiplier);
+                }
+            }
+
+            return multiplier;
+        }
+
+        /// <summary>이 태그의 개입 효과 배율 — 맞는 믿음 내용 중 가장 센 것. 맞는 게 없으면 1.</summary>
+        public float GetEffectMultiplier(BeliefTag interventionTags)
+        {
+            float multiplier = 1f;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition.Matches(interventionTags))
+                {
+                    multiplier = Mathf.Max(multiplier, BeliefContents[i].EffectMultiplier);
+                }
+            }
+
+            return multiplier;
+        }
 
         public Tribe(int id, string name, int settlementId, Vector2Int settlementPosition, bool isPlayerControlled = false)
         {
@@ -85,7 +232,6 @@ namespace CivilizationSim.Society
             Militancy = 0;
             Cohesion = 0;
             Tradition = 0;
-            Authority = 0;
             Relations = new Dictionary<int, int>();
         }
 
@@ -186,11 +332,6 @@ namespace CivilizationSim.Society
             }
         }
 
-        public void AddAuthority(int amount)
-        {
-            Authority = Mathf.Max(0, Authority + amount);
-        }
-
         public void ChangeMilitancy(int delta)
         {
             Militancy = Mathf.Clamp(Militancy + delta, 0, 100);
@@ -206,33 +347,11 @@ namespace CivilizationSim.Society
             Tradition = Mathf.Clamp(Tradition + delta, 0, 100);
         }
 
-        /// <summary>정착지 위치가 바뀔 때마다 호출된다. 플레이어가 직접 구역을 지정했으면 건드리지 않는다.</summary>
+        /// <summary>정착지 위치가 바뀔 때마다 호출된다.</summary>
         public void SetAutoWanderArea(Vector2Int center, int radius)
         {
-            if (HasCustomWanderArea)
-            {
-                return;
-            }
-
             int size = Mathf.Max(1, radius) * 2 + 1;
             WanderArea = new RectInt(center.x - radius, center.y - radius, size, size);
-        }
-
-        /// <summary>플레이어가 마우스 드래그로 직접 지정한 구역. 이후로는 자동 갱신을 멈춘다.</summary>
-        public void SetCustomWanderArea(RectInt area)
-        {
-            HasCustomWanderArea = true;
-            WanderArea = area;
-        }
-
-        /// <summary>
-        /// 직접 지정했던 구역을 지운다. 이 자체로는 구역이 사라지지 않고(호출하는 쪽에서
-        /// SetAutoWanderArea를 다시 불러야 정착지 중심 구역으로 돌아간다) 플래그만 내린다 —
-        /// TribeManager.ResetWanderAreaToAuto 참고.
-        /// </summary>
-        public void ClearCustomWanderArea()
-        {
-            HasCustomWanderArea = false;
         }
     }
 }

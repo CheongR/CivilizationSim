@@ -8,7 +8,7 @@ namespace CivilizationSim.UI
 {
     /// <summary>
     /// 필수 16 "이벤트 발생기"의 모달 표시. EventQueueManager.CurrentEvent를 읽어서
-    /// 제목/설명/선택지 버튼을 그린다 — WorkPriorityUI/UnitInfoUI와 같은 방식으로 빈
+    /// 제목/설명/선택지 버튼을 그린다 — UnitInfoUI와 같은 방식으로 빈
     /// Panel(Canvas 자식) 위에 전부 코드로 만든다. 화면 중앙에 떠서 다른 HUD 패널과 안 겹친다.
     /// </summary>
     public class EventModalUI : MonoBehaviour

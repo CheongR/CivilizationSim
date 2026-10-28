@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace CivilizationSim.Core
 {
@@ -20,12 +21,12 @@ namespace CivilizationSim.Core
     }
 
     /// <summary>
-    /// 4번 스펙 17항 "이벤트 로그". 설계안(StateTransitionPlan.md 4.2) 최소 필드를 따른다:
-    /// Tick(=지금은 Day, 6번 미확정), 이벤트 종류, 관련 Tribe/씨족/인물, 선택한 선택지, 결과 수치 변화.
+    /// 4번 스펙 17항 "이벤트 로그". 최소 필드(GameConcept.md 9.8):
+    /// 시점(=지금은 Day, 6번 미확정), 이벤트 종류, 관련 Tribe/씨족/인물,
+    /// 신의 개입 종류와 대상, 해석 결과, 부족의 결정, 결과 수치 변화.
     ///
-    /// 씨족(ClanId)과 선택지가 있는 이벤트(Choice)는 아직 그 시스템 자체가 없어서 값이 항상
-    /// 비어있다(ClanId=SimulationIds.None, Choice="") — 필드는 지금 만들어두고, 값은 해당
-    /// 시스템(씨족 25번, 이벤트 발생기 16번)이 생길 때 채워진다.
+    /// 값이 아직 비어 있는 필드: ClanId(씨족 시스템 전), Interpretation(해석 시스템 전).
+    /// Decision은 v1의 "플레이어가 고른 선택지(Choice)"를 v2 "부족의 결정"으로 바꾼 것이다(2026-10-19).
     /// </summary>
     [Serializable]
     public struct SimulationEvent
@@ -36,8 +37,17 @@ namespace CivilizationSim.Core
         public int TribeId;
         public int ClanId;
         public int HumanId;
-        public string Choice;
+        public DivineInterventionType Intervention;
+        /// <summary>개입 대상의 id. 꿈이면 Human id, 빙의면 동물 id. 개입이 없으면 None.</summary>
+        public int InterventionTargetId;
+        /// <summary>사람들이 그 개입을 어떻게 해석했는가 (예: "사슴이 사냥감으로 이끌었다").</summary>
+        public string Interpretation;
+        /// <summary>부족(또는 지도자)이 내린 결정. 결정이 없는 사건이면 빈 문자열.</summary>
+        public string Decision;
         public SimulationEventChange[] Changes;
+        /// <summary>사건이 일어난 타일(건물·정착지 등 자리가 분명한 사건). 없으면 HasPosition = false — 기록창이 사람·정착지 위치로 대신 찾는다.</summary>
+        public bool HasPosition;
+        public Vector2Int Position;
 
         public SimulationEvent(
             int day,
@@ -46,8 +56,12 @@ namespace CivilizationSim.Core
             int tribeId = SimulationIds.None,
             int clanId = SimulationIds.None,
             int humanId = SimulationIds.None,
-            string choice = null,
-            SimulationEventChange[] changes = null)
+            DivineInterventionType intervention = DivineInterventionType.None,
+            int interventionTargetId = SimulationIds.None,
+            string interpretation = null,
+            string decision = null,
+            SimulationEventChange[] changes = null,
+            Vector2Int? position = null)
         {
             Day = day;
             Type = type;
@@ -55,8 +69,13 @@ namespace CivilizationSim.Core
             TribeId = tribeId;
             ClanId = clanId;
             HumanId = humanId;
-            Choice = choice ?? string.Empty;
+            Intervention = intervention;
+            InterventionTargetId = interventionTargetId;
+            Interpretation = interpretation ?? string.Empty;
+            Decision = decision ?? string.Empty;
             Changes = changes ?? Array.Empty<SimulationEventChange>();
+            HasPosition = position.HasValue;
+            Position = position ?? Vector2Int.zero;
         }
     }
 }

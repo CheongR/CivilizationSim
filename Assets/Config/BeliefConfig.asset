@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b09d921b5909b3479caf90928150f66, type: 3}
+  m_Name: BeliefConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.BeliefConfig
+  startingBelief: 30
+  maxBelief: 200
+  baseBeliefPerDay: 1
+  crisisMinStarvingDays: 3
+  crisisOvercomeBelief: 10
+  definitions:
+  - {fileID: 11400000, guid: fdd6b3b9fc2fd044db66eb1d1aee5040, type: 2}
+  - {fileID: 11400000, guid: cd85c5e4eebaaf54881cd96fb1389aa3, type: 2}
+  - {fileID: 11400000, guid: 7505b0e5e3ab1434799c4c18f5b86243, type: 2}
+  - {fileID: 11400000, guid: 14a20ea900a83f441be212c54a291f3b, type: 2}
+  - {fileID: 11400000, guid: 5867c2917805b63469420b3247778172, type: 2}
+  - {fileID: 11400000, guid: 7d1a6c4d0c07c5c4093b05bb7bd2bfb4, type: 2}
+  - {fileID: 11400000, guid: c6a14bc7420aa4b489d5f1a657717b31, type: 2}
+  - {fileID: 11400000, guid: b4f8ccae7f09523418328cf55a142d77, type: 2}
+  - {fileID: 11400000, guid: a1666814f8da0164fbd7024acb12c687, type: 2}
+  - {fileID: 11400000, guid: 138aeba16628fa74786ffe480f352875, type: 2}
+  - {fileID: 11400000, guid: fb9235c4f21496c499b6cb68a0f1bf84, type: 2}
+  - {fileID: 11400000, guid: db2a6d63fdb807d429ff7aca29b033ab, type: 2}
+  - {fileID: 11400000, guid: 189aa50bceda7394493a5565c3f2febb, type: 2}
+  - {fileID: 11400000, guid: d7a7dfbbc9f3d3a4d8a6bf95591a13e6, type: 2}
+  - {fileID: 11400000, guid: 42b70cf9d38741f449c79c8ddf385d10, type: 2}
+  - {fileID: 11400000, guid: c04c6459d6e421342a72379e767f0d71, type: 2}
+  - {fileID: 11400000, guid: 583625f3f0ab19f43a13c00d6c029cbd, type: 2}
+  - {fileID: 11400000, guid: 9afbd9178218a7648a93fe7bb3cac911, type: 2}
+  - {fileID: 11400000, guid: 04161872acdc9e14eac6816474c4280f, type: 2}
+  - {fileID: 11400000, guid: 8fd9cef86d8167142b30587d0a8fc335, type: 2}
+  - {fileID: 11400000, guid: 9e77a5450f0fc0e4ea6edca3b41c7f39, type: 2}
+  - {fileID: 11400000, guid: c6f5ae467a6794747a4d3dfea0878aa1, type: 2}
+  - {fileID: 11400000, guid: 4e0ea4766f6e60641b14dd01c2a3c87f, type: 2}
+  - {fileID: 11400000, guid: dcd4b26fe1436b742a375049cc4d4949, type: 2}
+  - {fileID: 11400000, guid: f9f4deb4f9b8d254cad8c653c1bab9a4, type: 2}
+  - {fileID: 11400000, guid: 9045a76b057221f4e8373139f9213246, type: 2}
+  - {fileID: 11400000, guid: aa034c3a1c3f76a429ba916f17f9e295, type: 2}
+  - {fileID: 11400000, guid: 25ff6404c16476447b63f9a1cafab06a, type: 2}
+  - {fileID: 11400000, guid: 44367a4327f919741800036465748170, type: 2}
+  - {fileID: 11400000, guid: 4e00d6d4d8a4bea438ae45f8cd257e3b, type: 2}
+  conflictStrengthLoss: 15
+  spreadPerDay: 2
+  bindingBeliefPerPerson: 5
+  plentyFoodPerPerson: 4
+  plentyDays: 5

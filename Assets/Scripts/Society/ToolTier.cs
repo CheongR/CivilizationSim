@@ -7,4 +7,17 @@ namespace CivilizationSim.Society
         Bronze,
         Iron
     }
+
+    public static class ToolTierText
+    {
+        public static string Name(ToolTier tier)
+        {
+            switch (tier)
+            {
+                case ToolTier.Bronze: return "청동";
+                case ToolTier.Iron: return "쇠";
+                default: return "돌";
+            }
+        }
+    }
 }

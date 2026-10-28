@@ -26,7 +26,8 @@ namespace CivilizationSim.Unit
             Human human = new Human(nextHumanId, position)
             {
                 Health = startingHealth,
-                Hunger = startingHunger
+                Hunger = startingHunger,
+                Name = HumanNames.ForId(nextHumanId)
             };
 
             nextHumanId++;

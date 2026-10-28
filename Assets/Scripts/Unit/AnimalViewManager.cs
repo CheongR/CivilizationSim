@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using CivilizationSim.World;
+using UnityEngine;
+
+namespace CivilizationSim.Unit
+{
+    /// <summary>
+    /// AnimalManager의 데이터를 읽어 동물을 그린다(HumanViewManager와 같은 뷰 전용 구조).
+    /// 스프라이트는 이미지 파일 없이 코드로 만든 16x16 픽셀아트다(ResourceOverlayManager와 같은 방식, 임시 아트).
+    ///
+    /// 안개(FogOfWar)로 지금 보이지 않는 칸의 동물은 그리지 않는다 — 신은 믿는 자·빙의 동물·성소를 통해서만 본다.
+    /// 빙의 중인 동물은 금빛으로 빛나고 조금 크게 그린다.
+    /// </summary>
+    public class AnimalViewManager : MonoBehaviour
+    {
+        [SerializeField] private AnimalManager animalManager;
+        [SerializeField] private FogOfWar fogOfWar;
+        [SerializeField] private int sortingOrder = 2;
+        [SerializeField] private Color possessedTint = new Color(1f, 0.85f, 0.35f);
+
+        private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<AnimalShape, Sprite> sprites = new Dictionary<AnimalShape, Sprite>();
+
+        private void Awake()
+        {
+            if (animalManager == null)
+            {
+                animalManager = FindAnyObjectByType<AnimalManager>();
+            }
+
+            if (fogOfWar == null)
+            {
+                fogOfWar = FindAnyObjectByType<FogOfWar>();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (animalManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Animal> animals = animalManager.Animals;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal animal = animals[i];
+                AnimalSpecies species = animalManager.GetSpecies(animal);
+
+                if (species == null)
+                {
+                    continue;
+                }
+
+                SpriteRenderer view = GetOrCreateView(animal, species);
+                bool visible = animal.IsAlive && (fogOfWar == null || fogOfWar.IsVisible(animal.Tile));
+                view.enabled = visible;
+
+                if (!visible)
+                {
+                    continue;
+                }
+
+                view.transform.position = new Vector3(animal.Position.x + 0.5f, animal.Position.y + 0.5f, 0f);
+                view.color = animal.IsPossessed ? possessedTint : species.Color;
+                view.transform.localScale = animal.IsPossessed ? Vector3.one * 1.25f : Vector3.one;
+
+                // 왼쪽으로 가면 좌우를 뒤집는다
+                float dx = animal.IsPossessed ? animal.PossessInput.x : (animal.HasTarget ? animal.Target.x - animal.Position.x : 0f);
+
+                if (Mathf.Abs(dx) > 0.01f)
+                {
+                    view.flipX = dx < 0f;
+                }
+            }
+        }
+
+        private SpriteRenderer GetOrCreateView(Animal animal, AnimalSpecies species)
+        {
+            if (views.TryGetValue(animal.Id, out SpriteRenderer existing) && existing != null)
+            {
+                return existing;
+            }
+
+            GameObject go = new GameObject($"{species.DisplayName}_{animal.Id}");
+            go.transform.SetParent(transform);
+            SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = GetSprite(species.Shape);
+            renderer.sortingOrder = sortingOrder;
+            views[animal.Id] = renderer;
+            return renderer;
+        }
+
+        private Sprite GetSprite(AnimalShape shape)
+        {
+            if (sprites.TryGetValue(shape, out Sprite sprite))
+            {
+                return sprite;
+            }
+
+            sprite = CreateSprite(shape);
+            sprites[shape] = sprite;
+            return sprite;
+        }
+
+        // 흰색 계열로 그리고 색은 SpriteRenderer.color로 입힌다(종 색·빙의 색을 같은 스프라이트로).
+        private static Sprite CreateSprite(AnimalShape shape)
+        {
+            const int size = 16;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            Color clear = new Color(0f, 0f, 0f, 0f);
+            Color body = Color.white;
+            Color dark = new Color(0.35f, 0.35f, 0.35f, 1f);
+            Color[] pixels = new Color[size * size];
+
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = clear;
+            }
+
+            void Fill(int x0, int y0, int x1, int y1, Color color)
+            {
+                for (int y = y0; y <= y1; y++)
+                {
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        if (x >= 0 && y >= 0 && x < size && y < size)
+                        {
+                            pixels[y * size + x] = color;
+                        }
+                    }
+                }
+            }
+
+            switch (shape)
+            {
+                case AnimalShape.Deer:
+                    Fill(3, 6, 11, 9, body);      // 몸통
+                    Fill(4, 2, 4, 5, dark);       // 다리
+                    Fill(10, 2, 10, 5, dark);
+                    Fill(11, 9, 13, 12, body);    // 목·머리
+                    Fill(12, 13, 12, 15, dark);   // 뿔
+                    Fill(14, 13, 14, 15, dark);
+                    Fill(11, 14, 11, 14, dark);
+                    break;
+                case AnimalShape.Wolf:
+                    Fill(2, 5, 11, 8, body);      // 몸통
+                    Fill(3, 2, 3, 4, dark);       // 다리
+                    Fill(10, 2, 10, 4, dark);
+                    Fill(11, 6, 14, 9, body);     // 머리
+                    Fill(12, 10, 12, 11, body);   // 귀
+                    Fill(14, 6, 15, 7, dark);     // 주둥이
+                    Fill(0, 7, 1, 9, body);       // 꼬리
+                    break;
+                case AnimalShape.Bird:
+                    Fill(6, 6, 9, 8, body);       // 몸
+                    Fill(2, 8, 5, 9, body);       // 왼쪽 날개
+                    Fill(10, 8, 13, 9, body);
+                    Fill(1, 10, 2, 10, body);
+                    Fill(13, 10, 14, 10, body);
+                    Fill(9, 7, 10, 7, dark);      // 부리
+                    break;
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+    }
+}
