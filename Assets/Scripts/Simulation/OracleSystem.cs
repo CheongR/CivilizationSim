@@ -435,6 +435,15 @@ namespace CivilizationSim.Simulation
 
                 beliefSystem?.BirthOrConfirm(tribe, BeliefOrigin.OracleFulfilled, styleTag,
                     $"{(interpreter != null ? KoreanText.IGa(interpreter.Name) : "해석자가")} 전한 \"{OracleText.Intent(intent)}\"가 이루어졌다", interpreter);
+
+                // 거듭 이루어지면(그 믿음이 한 번 이상 확인됨) 해석자 자체를 믿게 된다 — 해석자 통치(사회 체제 갈림길)의 바탕
+                BeliefContent oracleBelief = tribe.FindBeliefByOrigin(BeliefOrigin.OracleFulfilled);
+
+                if (oracleBelief != null && oracleBelief.ConfirmCount >= 1)
+                {
+                    beliefSystem?.BirthOrConfirm(tribe, BeliefOrigin.InterpreterTrusted,
+                        $"{(interpreter != null ? interpreter.Name : "해석자")}의 말이 또 맞았다", interpreter);
+                }
             }
             else
             {

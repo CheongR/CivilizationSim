@@ -175,6 +175,14 @@
 - **관련 파일**: `Simulation/OracleSystem.cs`, `Simulation/OracleConfig.cs`, `Simulation/OracleTypes.cs`, `Unit/HumanRole.cs`, `Society/BeliefSystem.cs`, `UI/GodUI.cs`
 - **DevLog**: 2026-10-28
 
+### 2.18 믿음 내용 30개 — 효과·충돌·확산·묶는 힘
+- **설계 의도**: 믿음은 문장이 아니라 작동하는 규칙이어야 한다(6.3 "하는 일" ①~④). 행동 가중치, 숙고 방향(`leanBias`), 개입 효율(태그), 성향 편향을 모두 정의 하나에 둔다.
+- **구현 방식**: `BeliefContentDefinition`(SO) 30개. 계기(`BeliefOrigin`)마다 그 시스템이 `BeliefSystem.BirthOrConfirm`을 부른다. 생기거나 확인될 때 충돌 목록의 믿음이 약해진다. 하루마다 공유 깊이 확산, 묶는 힘 = 믿음/인구/5.
+- **사용 기술**: ScriptableObject 목록, MCP `execute_code`로 에셋 일괄 생성(표 → SerializedObject, enum은 `Enum.Parse`)
+- **트레이드오프**: 절차적 문장 생성 없음(5번 원칙). 변형 없음. 공유 범위는 부족 전체만(씨족은 5단계).
+- **관련 파일**: `Society/BeliefContentDefinition.cs`, `Society/BeliefSystem.cs`, `Society/BeliefConfig.cs`, `Society/Tribe.cs`, `Assets/Config/Beliefs/*.asset`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

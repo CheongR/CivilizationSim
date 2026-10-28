@@ -16,6 +16,30 @@ namespace CivilizationSim.Society
         BlessedLeaderSucceeded,
         /// <summary>해석자가 전한 신탁이 이루어짐 — 무당이면 "영이 무당의 입을 빌려 말한다", 점술가면 "징후를 읽으면 길이 보인다".</summary>
         OracleFulfilled,
+        // ---- 2026-10-28 믿음 내용 확장(M1 30개 안팎). 각 계기는 그 시스템이 BeliefSystem.BirthOrConfirm으로 부른다 ----
+        FarmingChosen,        // 숙고에서 농경을 택함
+        ForagingChosen,       // 숙고에서 수렵채집을 지킴
+        StorehouseBuilt,      // 첫 창고가 섬
+        HearthBuilt,          // 첫 거주지가 섬
+        FirstDeath,           // 부족에서 처음 사람이 죽음 (이후 죽음은 확인)
+        ToolAdvanced,         // 도구 단계가 오름
+        LeaderReplaced,       // 지도자가 바뀜(신뢰 역전)
+        DiseaseIsolated,      // 질병 숙고 — 격리
+        DiseaseRitual,        // 질병 숙고 — 의식
+        DiseaseEndured,       // 질병 숙고 — 견딘다
+        SuccessionByStrength, // 계승 — 힘겨루기
+        SuccessionByAge,      // 계승 — 연장자
+        SuccessionByOmen,     // 계승 — 징조
+        ClanBond,             // 씨족이 생김
+        ConquestVictory,      // 정복에 이김
+        PeacefulAbsorption,   // 회유로 흡수
+        ForeignBelief,        // 흡수한 사람들이 가져온 생각
+        MeritRecognized,      // 평민이 공을 세워 인정받음
+        BirthRight,           // 인물의 자식이 지위를 이음
+        SplitPrevented,       // 분열 숙고 — 막음
+        SplitAllowed,         // 분열 숙고 — 보내 줌
+        InterpreterTrusted,   // 해석자의 신탁이 거듭 이루어짐
+        PlentyShared,         // 잉여가 며칠 이어짐
     }
 
     /// <summary>
@@ -58,6 +82,11 @@ namespace CivilizationSim.Society
         [SerializeField] private int traditionBias;
         [Tooltip("숙고에서 이 방향의 선택지를 지지한다(4.4 '부족은 믿음 내용에 따라 기본 결정으로 기운다'). 세기 = 강도/100 x DeliberationConfig.BeliefLeanWeight.")]
         [SerializeField] private DeliberationLean leanBias;
+        [Tooltip("이 믿음을 가진 부족은 이 일을 더 한다(4.4/6.3 '행동 가중치'). 점수 = JobBonus x 강도/100. 0이면 효과 없음.")]
+        [SerializeField] private CivilizationSim.Jobs.JobType jobBonusType;
+        [SerializeField] private float jobBonus;
+        [Tooltip("함께 믿기 어려운 믿음 — 이 믿음이 생기거나 확인되면 이 목록의 믿음이 약해진다(6.3 '충돌').")]
+        [SerializeField] private System.Collections.Generic.List<BeliefContentDefinition> conflictsWith = new System.Collections.Generic.List<BeliefContentDefinition>();
 
         public string DisplayName => displayName;
         public BeliefTag Tags => tags;
@@ -75,6 +104,15 @@ namespace CivilizationSim.Society
         public int CohesionBias => cohesionBias;
         public int TraditionBias => traditionBias;
         public DeliberationLean LeanBias => leanBias;
+        public CivilizationSim.Jobs.JobType JobBonusType => jobBonusType;
+        public float JobBonus => jobBonus;
+        public System.Collections.Generic.IReadOnlyList<BeliefContentDefinition> ConflictsWith => conflictsWith;
+
+        /// <summary>두 믿음이 서로 충돌하는가(어느 쪽 목록에 있든).</summary>
+        public bool ConflictsWithDefinition(BeliefContentDefinition other)
+        {
+            return other != null && (conflictsWith.Contains(other) || other.conflictsWith.Contains(this));
+        }
 
         public bool Matches(BeliefTag interventionTags) => (tags & interventionTags) != 0;
     }

@@ -333,6 +333,17 @@ namespace CivilizationSim.Jobs
                 modifier += behaviorConfig.HungerFoodBonus;
             }
 
+            // 믿음 내용 — 그 문명이 믿는 것이 하는 일을 기울인다("땅은 기른 자를 먹인다" → 농경 ↑)
+            if (tribeManager != null && human.HasTribe)
+            {
+                Tribe beliefTribe = tribeManager.GetTribe(human.TribeId);
+
+                if (beliefTribe != null)
+                {
+                    modifier += beliefTribe.GetBeliefJobBonus(type);
+                }
+            }
+
             // 신탁 — 해석자가 읽은 뜻이 부족 전체를 그쪽으로 움직인다(효과 기간 동안)
             if (oracleConfig != null && tribeManager != null && human.HasTribe)
             {

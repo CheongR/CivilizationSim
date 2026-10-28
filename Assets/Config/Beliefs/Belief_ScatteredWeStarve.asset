@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b37c53f2613e5d043aa0a5ce2025b40a, type: 3}
+  m_Name: Belief_ScatteredWeStarve
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.BeliefContentDefinition
+  displayName: "\uD769\uC5B4\uC9C0\uBA74 \uAD76\uB294\uB2E4"
+  tags: 3072
+  origin: 24
+  bornFromIntervention: 0
+  initialStrength: 40
+  confirmStrengthGain: 10
+  forgetAfterDays: 30
+  forgetPerDay: 0.5
+  matchingCostMultiplier: 0.5
+  matchingEffectMultiplier: 1.3
+  dailyBeliefGain: 1.5
+  confirmBeliefGain: 6
+  militancyBias: 0
+  cohesionBias: 5
+  traditionBias: 1
+  leanBias: 10
+  jobBonusType: 0
+  jobBonus: 0
+  conflictsWith: []

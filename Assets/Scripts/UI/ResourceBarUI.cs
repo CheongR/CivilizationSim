@@ -23,6 +23,7 @@ namespace CivilizationSim.UI
 
         [SerializeField] private SimulationManager simulationManager;
         [SerializeField] private GodManager godManager;
+        [SerializeField] private BeliefSystem beliefSystem;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         private readonly StringBuilder builder = new StringBuilder();
@@ -39,6 +40,11 @@ namespace CivilizationSim.UI
             if (godManager == null)
             {
                 godManager = FindAnyObjectByType<GodManager>();
+            }
+
+            if (beliefSystem == null)
+            {
+                beliefSystem = FindAnyObjectByType<BeliefSystem>();
             }
 
             BuildUi();
@@ -75,6 +81,12 @@ namespace CivilizationSim.UI
 
             AppendItem("믿음 내용", tribe != null ? tribe.BeliefContents.Count.ToString() : "0");
             AppendItem("믿음을 나눈 사람", CountBelievers().ToString());
+
+            // 묶는 힘(6.3) — 인구에 비해 믿음이 모자라면 낮아진다. 낮으면 분열 압력.
+            if (beliefSystem != null && tribe != null)
+            {
+                AppendItem("묶는 힘", $"{Mathf.RoundToInt(beliefSystem.GetBindingForce(tribe) * 100f)}%");
+            }
             AppendItem("날", $"{simulationManager.CurrentDay}일차");
             AppendItem("인구", simulationManager.TotalPopulation.ToString());
 

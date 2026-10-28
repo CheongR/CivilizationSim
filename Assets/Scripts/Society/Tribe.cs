@@ -99,6 +99,37 @@ namespace CivilizationSim.Society
         /// <summary>이 부족이 믿는 내용 목록(6.3). 분류는 없다 — 역사에서 생긴 문장들이 쌓인다.</summary>
         [NonSerialized] public List<BeliefContent> BeliefContents = new List<BeliefContent>();
 
+        /// <summary>믿음 내용이 이 일에 얹는 행동 점수의 합(강도 비례). 예: "땅은 기른 자를 먹인다" → 농경 ↑.</summary>
+        public float GetBeliefJobBonus(CivilizationSim.Jobs.JobType type)
+        {
+            float bonus = 0f;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                BeliefContentDefinition definition = BeliefContents[i].Definition;
+
+                if (definition.JobBonus != 0f && definition.JobBonusType == type)
+                {
+                    bonus += definition.JobBonus * BeliefContents[i].Strength / 100f;
+                }
+            }
+
+            return bonus;
+        }
+
+        public BeliefContent FindBeliefByOrigin(BeliefOrigin origin)
+        {
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                if (BeliefContents[i].Definition.Origin == origin)
+                {
+                    return BeliefContents[i];
+                }
+            }
+
+            return null;
+        }
+
         public BeliefContent FindBelief(BeliefContentDefinition definition)
         {
             for (int i = 0; i < BeliefContents.Count; i++)

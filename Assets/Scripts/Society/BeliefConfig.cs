@@ -29,12 +29,28 @@ namespace CivilizationSim.Society
         [Header("믿음 내용 목록 (M0 2~3개 — Assets/Config/Beliefs/)")]
         [SerializeField] private List<BeliefContentDefinition> definitions = new List<BeliefContentDefinition>();
 
+        [Header("믿음 내용의 움직임 (2026-10-28)")]
+        [Tooltip("충돌하는 믿음이 생기거나 확인될 때 상대 믿음이 잃는 강도(6.3 '충돌').")]
+        [SerializeField, Min(0f)] private float conflictStrengthLoss = 15f;
+        [Tooltip("하루마다 사람들의 '믿음 공유 깊이'가 오르는 양 x (부족 믿음 강도 합/100, 최대 1). 공유 깊이는 부족 믿음 강도 합을 넘지 못한다(6.3 '확산').")]
+        [SerializeField, Min(0f)] private float spreadPerDay = 2f;
+        [Tooltip("묶는 힘: 사람 한 명을 묶는 데 필요한 믿음. 믿음 / 인구가 이 값 이상이면 100%(6.3 '묶는 힘'). 모자라면 분열 압력.")]
+        [SerializeField, Min(0.1f)] private float bindingBeliefPerPerson = 5f;
+        [Tooltip("식량이 인구 x 이 값 이상인 날이 PlentyDays 이어지면 '나누는 자가 존경받는다'.")]
+        [SerializeField, Min(0f)] private float plentyFoodPerPerson = 4f;
+        [SerializeField, Min(1)] private int plentyDays = 5;
+
         public float StartingBelief => startingBelief;
         public float MaxBelief => maxBelief;
         public float BaseBeliefPerDay => baseBeliefPerDay;
         public int CrisisMinStarvingDays => crisisMinStarvingDays;
         public float CrisisOvercomeBelief => crisisOvercomeBelief;
         public IReadOnlyList<BeliefContentDefinition> Definitions => definitions;
+        public float ConflictStrengthLoss => conflictStrengthLoss;
+        public float SpreadPerDay => spreadPerDay;
+        public float BindingBeliefPerPerson => bindingBeliefPerPerson;
+        public float PlentyFoodPerPerson => plentyFoodPerPerson;
+        public int PlentyDays => plentyDays;
 
         /// <summary>이 계기로 생겨날 믿음 내용. 없으면 null.</summary>
         public BeliefContentDefinition FindByOrigin(BeliefOrigin origin)

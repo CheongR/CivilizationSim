@@ -29,6 +29,7 @@ namespace CivilizationSim.Society
         [SerializeField] private TrialSystem trialSystem;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
+        [SerializeField] private BeliefSystem beliefSystem;
 
         private readonly Dictionary<int, Deliberation> active = new Dictionary<int, Deliberation>();
         private readonly Dictionary<int, Queue<Deliberation>> waiting = new Dictionary<int, Queue<Deliberation>>();
@@ -52,6 +53,7 @@ namespace CivilizationSim.Society
             trialSystem = trialSystem != null ? trialSystem : FindAnyObjectByType<TrialSystem>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
+            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
         }
 
         private void OnEnable()
@@ -396,6 +398,7 @@ namespace CivilizationSim.Society
                     t.FarmingUnlocked = true;
                     t.ChangeCohesion(5);
                     t.ChangeTradition(3);
+                    beliefSystem?.BirthOrConfirm(t, BeliefOrigin.FarmingChosen, "야생 곡물을 보고 땅을 갈기로 했다");
                 },
             });
 
@@ -408,7 +411,11 @@ namespace CivilizationSim.Society
                 BeliefTags = BeliefTag.Hunt | BeliefTag.Deer | BeliefTag.Bird,
                 MilitancyWeight = 1f,
                 TraditionWeight = 1f,
-                OnChosen = t => t.ChangeMilitancy(5),
+                OnChosen = t =>
+                {
+                    t.ChangeMilitancy(5);
+                    beliefSystem?.BirthOrConfirm(t, BeliefOrigin.ForagingChosen, "곡물 대신 하던 대로 짐승을 쫓기로 했다");
+                },
             });
 
             TryStart(tribe, deliberation);

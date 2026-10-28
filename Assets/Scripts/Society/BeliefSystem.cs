@@ -35,6 +35,14 @@ namespace CivilizationSim.Society
         [SerializeField] private AwarenessSystem awarenessSystem;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
+        [SerializeField] private HumanManager humanManager;
+        [SerializeField] private BuildingPlannerSystem buildingPlannerSystem;
+        [SerializeField] private ToolProgressionSystem toolProgressionSystem;
+        [SerializeField] private LeadershipSystem leadershipSystem;
+
+        // 부족별 살아 있는 사람 수(죽음 감지)와 잉여가 이어진 날 수
+        private readonly Dictionary<int, int> aliveCount = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> plentyStreak = new Dictionary<int, int>();
 
         // 부족별 연속으로 굶주린 날 수
         private readonly Dictionary<int, int> starvingDays = new Dictionary<int, int>();
@@ -56,6 +64,10 @@ namespace CivilizationSim.Society
             awarenessSystem = awarenessSystem != null ? awarenessSystem : FindAnyObjectByType<AwarenessSystem>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
+            humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
+            buildingPlannerSystem = buildingPlannerSystem != null ? buildingPlannerSystem : FindAnyObjectByType<BuildingPlannerSystem>();
+            toolProgressionSystem = toolProgressionSystem != null ? toolProgressionSystem : FindAnyObjectByType<ToolProgressionSystem>();
+            leadershipSystem = leadershipSystem != null ? leadershipSystem : FindAnyObjectByType<LeadershipSystem>();
         }
 
         private void OnEnable()
@@ -69,6 +81,21 @@ namespace CivilizationSim.Society
             {
                 awarenessSystem.ExperienceGained += HandleExperienceGained;
             }
+
+            if (buildingPlannerSystem != null)
+            {
+                buildingPlannerSystem.BuildingCompleted += HandleBuildingCompleted;
+            }
+
+            if (toolProgressionSystem != null)
+            {
+                toolProgressionSystem.ToolTierAdvanced += HandleToolTierAdvanced;
+            }
+
+            if (leadershipSystem != null)
+            {
+                leadershipSystem.LeaderChanged += HandleLeaderChanged;
+            }
         }
 
         private void OnDisable()
@@ -81,6 +108,179 @@ namespace CivilizationSim.Society
             if (awarenessSystem != null)
             {
                 awarenessSystem.ExperienceGained -= HandleExperienceGained;
+            }
+
+            if (buildingPlannerSystem != null)
+            {
+                buildingPlannerSystem.BuildingCompleted -= HandleBuildingCompleted;
+            }
+
+            if (toolProgressionSystem != null)
+            {
+                toolProgressionSystem.ToolTierAdvanced -= HandleToolTierAdvanced;
+            }
+
+            if (leadershipSystem != null)
+            {
+                leadershipSystem.LeaderChanged -= HandleLeaderChanged;
+            }
+        }
+
+        /// <summary>
+        /// 묶는 힘(6.3) — 믿음 / 인구를 BindingBeliefPerPerson으로 나눈 0~1. 인구에 비해 믿음이 모자라면 낮아지고, 분열 압력이 된다(필수 28).
+        /// </summary>
+        public float GetBindingForce(Tribe tribe)
+        {
+            if (tribe == null || config == null || tribe.Population <= 0)
+            {
+                return 1f;
+            }
+
+            return Mathf.Clamp01(tribe.BeliefPool / tribe.Population / config.BindingBeliefPerPerson);
+        }
+
+        /// <summary>계기만으로 믿음을 낳거나 확인한다(태그로 고를 필요가 없는 계기 — 숙고 결과, 건물, 죽음 등).</summary>
+        public void BirthOrConfirm(Tribe tribe, BeliefOrigin origin, string reason, Human by = null)
+        {
+            BeliefContentDefinition definition = config != null ? config.FindByOrigin(origin) : null;
+
+            if (tribe == null || definition == null)
+            {
+                return;
+            }
+
+            BeliefContent existing = tribe.FindBelief(definition);
+
+            if (existing != null)
+            {
+                Confirm(tribe, existing);
+            }
+            else
+            {
+                Birth(tribe, definition, reason, by);
+            }
+        }
+
+        // ---------- 사건 → 믿음 (2026-10-28) ----------
+
+        private void HandleBuildingCompleted(Tribe tribe, Building building)
+        {
+            if (building.Type == BuildingType.Warehouse)
+            {
+                BirthOrConfirm(tribe, BeliefOrigin.StorehouseBuilt, "첫 곳간을 채웠다");
+            }
+            else if (building.Type == BuildingType.Residence)
+            {
+                BirthOrConfirm(tribe, BeliefOrigin.HearthBuilt, "한 지붕 아래 불을 피웠다");
+            }
+        }
+
+        private void HandleToolTierAdvanced(Tribe tribe, ToolTier tier)
+        {
+            BirthOrConfirm(tribe, BeliefOrigin.ToolAdvanced, $"{tier} 도구를 처음 만들었다");
+        }
+
+        private void HandleLeaderChanged(Tribe tribe, Human newLeader, Human previous)
+        {
+            if (previous != null && previous.IsAlive)
+            {
+                BirthOrConfirm(tribe, BeliefOrigin.LeaderReplaced, $"사람들이 {KoreanText.EulReul(previous.Name)} 두고 {KoreanText.EulReul(newLeader.Name)} 따랐다", newLeader);
+            }
+        }
+
+        /// <summary>같은 부족 사람들이 함께 믿는 만큼 각자의 '믿음 공유 깊이'가 자란다(6.3 확산). 새로 온 사람도 시간이 지나면 젖어 든다.</summary>
+        private void SpreadSharing(Tribe tribe)
+        {
+            if (humanManager == null || tribe.BeliefContents.Count == 0)
+            {
+                return;
+            }
+
+            float total = 0f;
+
+            for (int i = 0; i < tribe.BeliefContents.Count; i++)
+            {
+                total += tribe.BeliefContents[i].Strength;
+            }
+
+            int gain = Mathf.RoundToInt(config.SpreadPerDay * Mathf.Min(1f, total / 100f));
+            int cap = Mathf.Min(100, Mathf.RoundToInt(total));
+            IReadOnlyList<Human> humans = humanManager.Humans;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human human = humans[i];
+
+                if (human.IsAlive && human.TribeId == tribe.Id && human.Belief < cap)
+                {
+                    human.ChangeBelief(Mathf.Min(gain, cap - human.Belief));
+                }
+            }
+        }
+
+        /// <summary>처음 죽음 → "죽은 자는 지켜본다"(조상 믿음의 시작), 그 뒤의 죽음은 확인.</summary>
+        private void CheckDeaths(Tribe tribe)
+        {
+            if (humanManager == null)
+            {
+                return;
+            }
+
+            int alive = 0;
+            IReadOnlyList<Human> humans = humanManager.Humans;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                if (humans[i].IsAlive && humans[i].TribeId == tribe.Id)
+                {
+                    alive++;
+                }
+            }
+
+            if (aliveCount.TryGetValue(tribe.Id, out int before) && alive < before)
+            {
+                BirthOrConfirm(tribe, BeliefOrigin.FirstDeath, "처음으로 함께 살던 사람을 땅에 묻었다");
+            }
+
+            aliveCount[tribe.Id] = alive;
+        }
+
+        private void CheckPlenty(Tribe tribe)
+        {
+            plentyStreak.TryGetValue(tribe.Id, out int streak);
+            streak = tribe.TotalFood >= tribe.Population * config.PlentyFoodPerPerson ? streak + 1 : 0;
+            plentyStreak[tribe.Id] = streak;
+
+            if (streak == config.PlentyDays)
+            {
+                BirthOrConfirm(tribe, BeliefOrigin.PlentyShared, $"{config.PlentyDays}일 동안 곳간이 넉넉했고, 사람들은 나누어 먹었다");
+            }
+        }
+
+        /// <summary>충돌하는 믿음을 약하게 한다 — 강도 0이면 무너진다.</summary>
+        private void ApplyConflicts(Tribe tribe, BeliefContentDefinition definition)
+        {
+            for (int i = tribe.BeliefContents.Count - 1; i >= 0; i--)
+            {
+                BeliefContent other = tribe.BeliefContents[i];
+
+                if (other.Definition == definition || !definition.ConflictsWithDefinition(other.Definition))
+                {
+                    continue;
+                }
+
+                other.ChangeStrength(-config.ConflictStrengthLoss);
+
+                if (other.Strength > 0f)
+                {
+                    continue;
+                }
+
+                tribe.BeliefContents.RemoveAt(i);
+                simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.BeliefForgotten,
+                    $"\"{definition.DisplayName}\" — 사람들은 더 이상 \"{other.Name}\"고 말하지 않는다.",
+                    tribeId: tribe.Id, interpretation: other.Name));
+                BeliefForgotten?.Invoke(tribe, other);
             }
         }
 
@@ -254,6 +454,9 @@ namespace CivilizationSim.Society
 
                 AddBelief(tribe, gain);
                 UpdateCrisis(tribe, day);
+                SpreadSharing(tribe);
+                CheckDeaths(tribe);
+                CheckPlenty(tribe);
             }
         }
 
@@ -334,6 +537,7 @@ namespace CivilizationSim.Society
         {
             BeliefContent content = new BeliefContent(definition, Day, reason);
             tribe.BeliefContents.Add(content);
+            ApplyConflicts(tribe, definition);
             tribe.ChangeMilitancy(definition.MilitancyBias);
             tribe.ChangeCohesion(definition.CohesionBias);
             tribe.ChangeTradition(definition.TraditionBias);
@@ -359,6 +563,7 @@ namespace CivilizationSim.Society
 
             content.LastConfirmedDay = Day;
             content.ConfirmCount++;
+            ApplyConflicts(tribe, content.Definition);
             content.ChangeStrength(content.Definition.ConfirmStrengthGain);
             AddBelief(tribe, content.Definition.ConfirmBeliefGain);
 
