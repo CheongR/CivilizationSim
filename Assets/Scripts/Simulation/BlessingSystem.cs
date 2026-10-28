@@ -87,7 +87,26 @@ namespace CivilizationSim.Simulation
         }
 
         /// <summary>신격이 생기기 전까지의 임시 해금 — 첫 시련(첫 믿음)을 넘겼는가.</summary>
-        public bool IsUnlocked => config != null && (!config.RequireFirstTrial || (trialSystem != null && trialSystem.IsCompleted));
+        /// <summary>신격 "정령"부터(4.9). 신격 시스템이 없으면 예전 임시 규칙(첫 시련 통과).</summary>
+        public bool IsUnlocked
+        {
+            get
+            {
+                if (config == null)
+                {
+                    return false;
+                }
+
+                DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
+
+                if (divinity != null)
+                {
+                    return divinity.AtLeast(DivinityRank.Spirit);
+                }
+
+                return !config.RequireFirstTrial || (trialSystem != null && trialSystem.IsCompleted);
+            }
+        }
 
         /// <summary>이 가호 한 번의 비용 — 부족이 이미 믿는 것과 맞으면 싸다(4.2).</summary>
         public int GetCost(BlessingKind kind)
@@ -105,7 +124,7 @@ namespace CivilizationSim.Simulation
 
             if (!IsUnlocked)
             {
-                return "아직 가호를 내릴 수 없다 — 사람들이 먼저 무언가를 함께 믿어야 한다";
+                return "아직 가호를 내릴 수 없다 — 신격 '정령'부터";
             }
 
             if (human == null || !human.IsAlive)
@@ -149,8 +168,11 @@ namespace CivilizationSim.Simulation
 
             human.ClearBlessing();
             human.ActiveBlessing = kind;
-            human.BlessingDaysLeft = config.DurationDays;
-            human.BlessingStrength = godManager.GetEffectMultiplier(BlessingConfig.GetTags(kind));
+            DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
+            human.BlessingDaysLeft = config.DurationDays
+                + (divinity != null && divinity.HasPower(DivinePower.LastingBlessing) ? divinity.Config.BlessingDaysBonus : 0);
+            human.BlessingStrength = godManager.GetEffectMultiplier(BlessingConfig.GetTags(kind))
+                * (divinity != null && divinity.AtLeast(DivinityRank.TribalGod) ? divinity.Config.TribalGodBlessingMultiplier : 1f);
 
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.Blessing,
                 $"{KoreanText.EunNeun(human.Name)} 몸 안에서 {BlessingKindText.DisplayName(kind)}의 기운이 차오르는 것을 느꼈다.",

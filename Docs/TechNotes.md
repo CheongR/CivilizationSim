@@ -218,6 +218,13 @@
 - **관련 파일**: `Society/SplitSystem.cs`, `Society/ClanConfig.cs`, `Society/RivalTribeSystem.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`
 - **DevLog**: 2026-10-28
 
+### 2.24 신격·권능·시련판
+- **설계 의도**: 신의 성장(신격)이 개입 수단을 연다. 시련은 지금 세계에서 생기고, 넘기면 신이 자라며, 실패해도 게임은 계속된다.
+- **구현 방식**: `DivinitySystem`(시련 수·믿음·믿음 내용·해석자로 신격 판정, 관문 통과 시 권능 후보) → 다른 시스템은 `AtLeast`/`HasPower`만 읽는다. `TrialBoardSystem`이 하루마다 슬롯(관문 1·위기 1·선택 2)을 채우고 이벤트로 진척, `Report(TrialGoal)`로 외부 보고.
+- **트레이드오프**: 다른 시스템이 `FindAnyObjectByType<DivinitySystem>()`으로 찾는다(직렬화 참조 대신, 붙이는 순서 부담을 줄이려고 — 호출이 잦은 곳은 아님).
+- **관련 파일**: `Simulation/DivinitySystem.cs`, `Simulation/TrialBoardSystem.cs`, `Simulation/DivinityConfig.cs`, `Simulation/PossessionSystem.cs`, `Simulation/BlessingSystem.cs`, `Simulation/OracleSystem.cs`, `Simulation/DreamSystem.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-10-28
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

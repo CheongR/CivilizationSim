@@ -66,7 +66,22 @@ namespace CivilizationSim.Simulation
         }
 
         /// <summary>지금 꿈 한 번의 비용 — 기본 비용에 "꿈" 태그 믿음 내용의 할인이 붙는다(GameConcept.md 4.2).</summary>
-        public int Cost => godManager != null && godManager.Config != null ? godManager.GetCost(godManager.Config.DreamCost, BeliefTag.Dream) : 0;
+        public int Cost
+        {
+            get
+            {
+                if (godManager == null || godManager.Config == null)
+                {
+                    return 0;
+                }
+
+                int cost = godManager.GetCost(godManager.Config.DreamCost, BeliefTag.Dream);
+                DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
+                return divinity != null && divinity.HasPower(DivinePower.GentleDreams)
+                    ? Mathf.Max(1, Mathf.RoundToInt(cost * (1f - divinity.Config.DreamCostReduction)))
+                    : cost;
+            }
+        }
 
         /// <summary>보낼 수 없는 이유. 보낼 수 있으면 null.</summary>
         public string GetBlockReason(Human human, DreamEmotion emotion)

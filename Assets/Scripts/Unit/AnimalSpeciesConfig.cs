@@ -42,6 +42,8 @@ namespace CivilizationSim.Unit
         public bool CanFly;
         [Tooltip("신이 깃들면 사람이 알아채고 따라가는 길잡이(징조)인가. 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 새만 켠다.")]
         public bool LeadsPeople;
+        [Tooltip("이 짐승에 깃들려면 필요한 신격(0 = 이름 없는 존재, 1 = 정령 …). 큰 짐승은 정령부터(4.9).")]
+        public int MinDivinityRank;
 
         /// <summary>
         /// 이 짐승에 깃드는 개입의 태그 — 모든 동물은 "동물", 사슴은 "사슴"·"사냥"도. 부족의 믿음 내용과 맞으면 싸고 강하다(4.2).

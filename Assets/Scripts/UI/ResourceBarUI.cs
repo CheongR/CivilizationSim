@@ -79,6 +79,13 @@ namespace CivilizationSim.UI
                 AppendItem("믿음", $"{godManager.Belief} / {godManager.MaxBelief}");
             }
 
+            DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
+
+            if (divinity != null)
+            {
+                AppendItem("신격", DivinityText.Rank(divinity.Rank));
+            }
+
             AppendItem("믿음 내용", tribe != null ? tribe.BeliefContents.Count.ToString() : "0");
             AppendItem("믿음을 나눈 사람", CountBelievers().ToString());
 

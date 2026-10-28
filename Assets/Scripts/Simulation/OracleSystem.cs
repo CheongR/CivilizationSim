@@ -134,6 +134,13 @@ namespace CivilizationSim.Simulation
                 return "신탁을 보낼 수 없다";
             }
 
+            DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
+
+            if (divinity != null && !divinity.AtLeast(DivinityRank.TribalGod))
+            {
+                return "신탁은 신격 '부족신'부터 — 시련을 넘기고 믿음 내용을 쌓아라";
+            }
+
             if (GetInterpreter(tribe) == null)
             {
                 return "아직 신호를 읽는 자가 없다 — 사람들이 더 많은 것을 함께 믿어야 한다";
@@ -242,6 +249,14 @@ namespace CivilizationSim.Simulation
             if (interpreter.Talent == HumanTalent.SignReading)
             {
                 weights[best] *= config.SignReadingFocus * (interpreter.TalentGrade == TalentGrade.Outstanding ? 1.5f : 1f);
+            }
+
+            // 권능 "또렷한 징조"
+            DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
+
+            if (divinity != null && divinity.HasPower(DivinePower.ClearSigns))
+            {
+                weights[best] *= divinity.Config.OracleFocusBonus;
             }
 
             for (int i = 0; i < weights.Length; i++)

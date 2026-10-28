@@ -43,6 +43,8 @@ namespace CivilizationSim.Society
         private readonly Dictionary<int, float> growth = new Dictionary<int, float>();
 
         public event Action<Tribe> Discovered;
+        /// <summary>흡수가 일어남 (플레이어 부족, 그 부족, 평화로웠나).</summary>
+        public event Action<Tribe, Tribe, bool> Absorbed;
         /// <summary>관계·정복·흡수 결과 (타 부족, 결과 문장).</summary>
         public event Action<Tribe, string> Outcome;
 
@@ -578,6 +580,7 @@ namespace CivilizationSim.Society
             }
 
             Record(player, SimulationEventType.ClanFormed, $"{count}명이 {(clan != null ? clan.Name : "새 씨족")}으로 들어왔다.", rival.Name);
+            Absorbed?.Invoke(player, rival, peaceful);
         }
 
         private Tribe GetTribe(Human human)

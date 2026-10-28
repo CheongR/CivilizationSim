@@ -41,6 +41,8 @@ namespace CivilizationSim.UI
         [SerializeField] private FigureSystem figureSystem;
         [SerializeField] private RivalTribeSystem rivalTribeSystem;
         [SerializeField] private SplitSystem splitSystem;
+        [SerializeField] private DivinitySystem divinitySystem;
+        [SerializeField] private TrialBoardSystem trialBoardSystem;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
@@ -51,6 +53,8 @@ namespace CivilizationSim.UI
         private Text dreamButtonText;
         private Text blessingButtonText;
         private Text oracleButtonText;
+        private GameObject powerPopup;
+        private readonly List<KeyValuePair<Button, Text>> powerButtons = new List<KeyValuePair<Button, Text>>();
         private GameObject oraclePopup;
         private Text oraclePopupTitle;
         private Text oraclePicksText;
@@ -96,6 +100,8 @@ namespace CivilizationSim.UI
             figureSystem = figureSystem != null ? figureSystem : FindAnyObjectByType<FigureSystem>();
             rivalTribeSystem = rivalTribeSystem != null ? rivalTribeSystem : FindAnyObjectByType<RivalTribeSystem>();
             splitSystem = splitSystem != null ? splitSystem : FindAnyObjectByType<SplitSystem>();
+            divinitySystem = divinitySystem != null ? divinitySystem : FindAnyObjectByType<DivinitySystem>();
+            trialBoardSystem = trialBoardSystem != null ? trialBoardSystem : FindAnyObjectByType<TrialBoardSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
@@ -194,6 +200,18 @@ namespace CivilizationSim.UI
             {
                 splitSystem.ClanLeft += HandleClanLeft;
             }
+
+            if (divinitySystem != null)
+            {
+                divinitySystem.RankUp += HandleRankUp;
+                divinitySystem.PowersOffered += HandlePowersOffered;
+            }
+
+            if (trialBoardSystem != null)
+            {
+                trialBoardSystem.TrialStarted += HandleBoardTrialStarted;
+                trialBoardSystem.TrialEnded += HandleBoardTrialEnded;
+            }
         }
 
         private void OnDisable()
@@ -286,6 +304,18 @@ namespace CivilizationSim.UI
             if (splitSystem != null)
             {
                 splitSystem.ClanLeft -= HandleClanLeft;
+            }
+
+            if (divinitySystem != null)
+            {
+                divinitySystem.RankUp -= HandleRankUp;
+                divinitySystem.PowersOffered -= HandlePowersOffered;
+            }
+
+            if (trialBoardSystem != null)
+            {
+                trialBoardSystem.TrialStarted -= HandleBoardTrialStarted;
+                trialBoardSystem.TrialEnded -= HandleBoardTrialEnded;
             }
         }
 
@@ -511,6 +541,50 @@ namespace CivilizationSim.UI
         private void HandleRivalDiscovered(Tribe rival)
         {
             Banner($"다른 사람들이 있다 — {rival.Name}.\n이제 부족은 그들을 어떻게 할지 의논하게 된다.");
+        }
+
+        private void HandleRankUp(DivinityRank rank)
+        {
+            Banner(rank == DivinityRank.Spirit
+                ? "신은 정령이 되었다.\n큰 짐승에 깃들고, 지도자에게 가호를 내릴 수 있다."
+                : "신은 부족신이 되었다.\n해석자에게 신탁을 보낼 수 있고, 가호가 세진다.");
+        }
+
+        /// <summary>권능 고르기 — 신 자신의 성격을 고르는 것이라 사람에게 명령하는 경로가 아니다.</summary>
+        private void HandlePowersOffered()
+        {
+            IReadOnlyList<DivinePower> offered = divinitySystem.OfferedPowers;
+
+            for (int i = 0; i < powerButtons.Count; i++)
+            {
+                bool shown = i < offered.Count;
+                powerButtons[i].Key.gameObject.SetActive(shown);
+
+                if (shown)
+                {
+                    DivinePower power = offered[i];
+                    powerButtons[i].Value.text = DivinityText.Power(power);
+                    powerButtons[i].Key.onClick.RemoveAllListeners();
+                    powerButtons[i].Key.onClick.AddListener(() =>
+                    {
+                        divinitySystem.ChoosePower(power);
+                        powerPopup.SetActive(false);
+                        Banner($"신은 새 힘을 얻었다 —\n{DivinityText.Power(power)}");
+                    });
+                }
+            }
+
+            powerPopup.SetActive(true);
+        }
+
+        private void HandleBoardTrialStarted(Trial trial)
+        {
+            Banner($"세계가 묻는다 — {trial.Title}");
+        }
+
+        private void HandleBoardTrialEnded(Trial trial, bool success)
+        {
+            Banner(success ? $"시련을 넘겼다 — {trial.Title}\n믿음 +{trial.Reward}" : $"시련을 넘기지 못했다 — {trial.Title}");
         }
 
         private void HandleClanLeft(Tribe tribe, Clan clan, Tribe splinter)
@@ -847,6 +921,32 @@ namespace CivilizationSim.UI
 
         private void RefreshTrial()
         {
+            // 첫 시련(M0)을 넘긴 뒤에는 시련판(관문·위기·선택)을 보여준다
+            if (trialSystem != null && trialSystem.IsCompleted && trialBoardSystem != null)
+            {
+                string rank = divinitySystem != null ? DivinityText.Rank(divinitySystem.Rank) : "";
+                trialTitleText.text = $"시련 — 신격: {rank}";
+                var board = new System.Text.StringBuilder();
+                int today = godManager != null && godManager.PlayerTribe != null ? FindAnyObjectByType<SimulationClock>().CurrentDay : 0;
+
+                for (int i = 0; i < trialBoardSystem.Trials.Count; i++)
+                {
+                    Trial trial = trialBoardSystem.Trials[i];
+                    string kind = trial.Kind == TrialKind.Gate ? "관문" : trial.Kind == TrialKind.Crisis ? "위기" : "선택";
+                    board.Append('[').Append(kind).Append("] ").Append(trial.Title);
+
+                    if (trial.Target > 1)
+                    {
+                        board.Append(' ').Append(trial.Progress).Append('/').Append(trial.Target);
+                    }
+
+                    board.Append(" (").Append(Mathf.Max(0, trial.DeadlineDay - today)).Append("일)\n");
+                }
+
+                trialBodyText.text = board.Length > 0 ? board.ToString() : "지금은 세계가 묻는 것이 없다.";
+                return;
+            }
+
             if (trialSystem == null || !trialSystem.HasTrial)
             {
                 trialTitleText.text = "시련 없음";
@@ -990,6 +1090,20 @@ namespace CivilizationSim.UI
             sendLabel.text = "신탁을 보낸다";
             send.onClick.AddListener(OnOracleSend);
             oraclePopup.SetActive(false);
+
+            // 가운데: 권능 고르기 (관문 시련을 넘겼을 때)
+            RectTransform powerRect = CreatePanel(root, "PowerPopup", new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(560f, 230f));
+            powerPopup = powerRect.gameObject;
+            Text powerTitle = CreateText(powerRect, "Title", new Vector2(0f, 88f), new Vector2(520f, 30f), 17, UITheme.TextAccent, TextAnchor.MiddleCenter);
+            powerTitle.text = "시련을 넘겼다 — 신의 새 힘을 하나 고르라";
+
+            for (int i = 0; i < 3; i++)
+            {
+                Button button = CreateButton(powerRect, $"Power_{i}", new Vector2(0f, 40f - i * 50f), new Vector2(520f, 42f), out Text label);
+                powerButtons.Add(new KeyValuePair<Button, Text>(button, label));
+            }
+
+            powerPopup.SetActive(false);
 
             // 오른쪽 위: 시련
             // 맨 위 자원 바(ResourceBarUI) 아래로 내린다.

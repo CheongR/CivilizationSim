@@ -179,6 +179,15 @@ namespace CivilizationSim.Simulation
                 return false;
             }
 
+            AnimalSpecies targetSpecies = animalManager != null ? animalManager.GetSpecies(target) : null;
+            DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
+
+            if (targetSpecies != null && divinity != null && (int)divinity.Rank < targetSpecies.MinDivinityRank)
+            {
+                PossessionRejected?.Invoke($"아직 {targetSpecies.DisplayName}처럼 큰 짐승에는 깃들 수 없다 ({DivinityText.Rank((DivinityRank)targetSpecies.MinDivinityRank)}부터)");
+                return false;
+            }
+
             if (!godManager.TrySpend(GetStartCost(target)))
             {
                 PossessionRejected?.Invoke("믿음이 모자란다");
@@ -188,7 +197,8 @@ namespace CivilizationSim.Simulation
             possessed = target;
             possessed.IsPossessed = true;
             possessed.HasTarget = false;
-            timeLeft = godManager.Config.PossessionMaxSeconds;
+            timeLeft = godManager.Config.PossessionMaxSeconds
+                * (divinity != null && divinity.HasPower(DivinePower.LongPossession) ? 1f + divinity.Config.PossessionTimeBonus : 1f);
             drainTimer = GetSecondsPerBelief(possessed);
             modeController?.SetMode(MapInteractionMode.Select);
 

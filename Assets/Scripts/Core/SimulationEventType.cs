@@ -60,5 +60,9 @@ namespace CivilizationSim.Core
         Conquest,           // 정복 — Decision에 win/lose
         Absorption,         // 다른 부족 사람들이 들어옴(새 씨족)
         TribeSplit,         // 씨족이 떠나 새 부족이 됨
+        // 신격·시련 확장 (2026-10-28)
+        RankUp,             // 신격이 오름
+        PowerChosen,        // 권능을 고름
+        TrialStarted,       // 새 시련(관문/위기/선택)이 생김
     }
 }
