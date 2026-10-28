@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PopulationConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.PopulationConfig
   growthPerDay: 0.25
-  foodPerPerson: 4
+  foodPerPerson: 3
   birthFoodCost: 10
   housingPerResidence: 3
   baseShelter: 6

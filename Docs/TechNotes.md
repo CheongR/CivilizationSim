@@ -145,7 +145,7 @@
 
 ### 2.14 부족 자율 건설
 - **설계 의도**: 신은 건물을 설계·배치하지 않는다(GameConcept 10.1). 부족은 무엇이 아쉬운지(식량이 썩는다 → 창고, 집 없는 사람 → 거주지, 여유 → 작업장, 농경 → 밭) 스스로 보고 짓는다. 신이 할 수 있는 건 사람들이 먹고 남을 만큼 돕는 것뿐이고, 여유가 생기면 마을이 자란다.
-- **구현 방식**: `BuildingPlannerSystem`이 하루에 한 번 부족마다 건물 종류별 필요 점수를 매겨 최고 하나를 정한다. 굶주리거나 공사 중이면 쉰다. 나무가 있으면 정착지 근처 빈자리(가까운 순, 자원 칸·건물 옆 회피, 밭은 평원)에 `BuildingManager.TryPlaceBuilding`, 없으면 `Tribe.PlannedBuilding`을 두고 `JobAssignmentSystem`이 나무 베기 점수를 올린다. 공사 자체는 기존 Build Job.
+- **구현 방식**: `BuildingPlannerSystem`이 하루에 한 번 부족마다 건물 종류별 필요 점수를 매겨 최고 하나를 정한다. 굶주리거나 공사 중이면 쉰다 — 단 굶주릴 때도 **밭은** 짓는다(굶주림을 끝낼 건물, 2026-10-28 빌드 검증에서 밭이 29일 동안 안 서던 문제). 나무가 있으면 정착지 근처 빈자리(가까운 순, 자원 칸·건물 옆 회피, 밭은 평원)에 `BuildingManager.TryPlaceBuilding`, 없으면 `Tribe.PlannedBuilding`을 두고 `JobAssignmentSystem`이 나무 베기 점수를 올린다. 공사 자체는 기존 Build Job.
 - **사용 기술**: 일 단위 이벤트 구독, Utility식 필요 점수, 결정론적 후보 정렬(거리 → 각도), ScriptableObject `BuildingPlannerConfig`, C# 이벤트(`BuildingPlaced`/`BuildingCompleted`)
 - **트레이드오프**: 한 번에 하나만 짓는다(동시 공사 없음). 믿음 내용과는 아직 연결되지 않는다 — 성소(믿음이 짓게 하는 건축)를 만들 때 믿음 태그가 필요 점수에 붙는다. 거주지는 여전히 효과가 없어 "지을 이유"로만 쓰인다.
 - **관련 파일**: `Society/BuildingPlannerSystem.cs`, `Society/BuildingPlannerConfig.cs`, `Society/BuildingManager.cs`, `Society/BuildingType.cs`, `Society/Tribe.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`
@@ -223,6 +223,14 @@
 - **구현 방식**: `DivinitySystem`(시련 수·믿음·믿음 내용·해석자로 신격 판정, 관문 통과 시 권능 후보) → 다른 시스템은 `AtLeast`/`HasPower`만 읽는다. `TrialBoardSystem`이 하루마다 슬롯(관문 1·위기 1·선택 2)을 채우고 이벤트로 진척, `Report(TrialGoal)`로 외부 보고.
 - **트레이드오프**: 다른 시스템이 `FindAnyObjectByType<DivinitySystem>()`으로 찾는다(직렬화 참조 대신, 붙이는 순서 부담을 줄이려고 — 호출이 잦은 곳은 아님).
 - **관련 파일**: `Simulation/DivinitySystem.cs`, `Simulation/TrialBoardSystem.cs`, `Simulation/DivinityConfig.cs`, `Simulation/PossessionSystem.cs`, `Simulation/BlessingSystem.cs`, `Simulation/OracleSystem.cs`, `Simulation/DreamSystem.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-10-28
+
+### 2.25 사회 체제 갈림길 + M1 종료 화면
+- **설계 의도**: 체제는 그 사회가 **어떤 믿음 위에서 다스려지는가**다. 잉여·권위·인구·씨족을 넘어 공유되는 믿음이 갖춰지면 갈림길이 열리고, 부족이 숙고해 정한다 — 신은 꿈·가호·신탁으로 기울일 뿐이다. 정해지면 M1이 끝나고 연대기와 "그 문명이 믿은 것"을 보여 준다.
+- **구현 방식**: `CrossroadsSystem`이 하루마다 조건을 보고(`DescribeConditions`는 HUD 표시와 판정을 같은 코드로) 숙고를 연다. 체제 정의는 `CrossroadsConfig.systems`(바탕 믿음 계기 목록·연결 성향·숙고 방향·해석자 필요) — 선택지마다 `ExtraScore`로 바탕 믿음 강도를 매일 다시 센다. 결과는 `Tribe.SocialSystem` + `SocialSystemChosen` 로그 + `TrialBoardSystem.Report` + `SystemChosen` 이벤트 → `CrossroadsUI`(전용 Canvas sortingOrder 1100, 시간 정지).
+- **사용 기술**: 연대기 원재료는 `SimulationEventLog.Chronicle` — 일반 로그(100줄 상한)와 별도로 "큰 사건" 종류만 400줄까지 보관(`IsMilestone`). 잊힌 믿음은 `BeliefSystem.BeliefForgotten`을 UI가 받아 모은다.
+- **트레이드오프·대안**: 바탕 믿음만으로 길을 열면 그런 믿음이 하나도 없는 부족은 M1을 끝낼 수 없다 → 연결 성향(40)으로도 열리고, 아무 길도 없으면 성향이 가장 높은 길 하나를 열어 준다. 체제의 실제 효과는 M2.
+- **관련 파일**: `Society/CrossroadsSystem.cs`, `Society/CrossroadsConfig.cs`, `Society/SocialSystem.cs`, `UI/CrossroadsUI.cs`, `UI/SimulationHud.cs`, `Core/SimulationEventLog.cs`, `Simulation/TrialBoardSystem.cs`
 - **DevLog**: 2026-10-28
 
 ---

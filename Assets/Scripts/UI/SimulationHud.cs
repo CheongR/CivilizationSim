@@ -21,6 +21,7 @@ public class SimulationHud : MonoBehaviour
 {
     [SerializeField] private SimulationManager simulationManager;
     [SerializeField] private CivilizationSim.Society.FoodDecaySystem foodDecaySystem;
+    [SerializeField] private CrossroadsSystem crossroadsSystem;
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
     [Tooltip("이벤트 로그 패널에 최근 몇 줄까지 보여줄지. 전체 로그는 SimulationManager.Events에 계속 쌓인다.")]
     [SerializeField, Min(1)] private int maxEventLines = 8;
@@ -42,6 +43,11 @@ public class SimulationHud : MonoBehaviour
         if (foodDecaySystem == null)
         {
             foodDecaySystem = FindAnyObjectByType<CivilizationSim.Society.FoodDecaySystem>();
+        }
+
+        if (crossroadsSystem == null)
+        {
+            crossroadsSystem = FindAnyObjectByType<CrossroadsSystem>();
         }
 
         uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -196,6 +202,21 @@ public class SimulationHud : MonoBehaviour
             if (tribe.PlannedBuilding.HasValue)
             {
                 builder.Append(" | 짓기 위해 나무 모음: ").Append(BuildingTypeText.Name(tribe.PlannedBuilding.Value));
+            }
+
+            // 사회 체제 갈림길(M1 종료 지점) — 조건이 얼마나 찼는지
+            if (tribe.SocialSystem != SocialSystem.None)
+            {
+                builder.Append("\n  체제: ").Append(SocialSystemText.Name(tribe.SocialSystem));
+            }
+            else if (crossroadsSystem != null)
+            {
+                builder.Append(crossroadsSystem.IsOpened(tribe) ? "\n  갈림길: 숙고 중" : "\n  갈림길:");
+
+                if (!crossroadsSystem.IsOpened(tribe))
+                {
+                    crossroadsSystem.DescribeConditions(tribe, builder);
+                }
             }
 
             builder.AppendLine();

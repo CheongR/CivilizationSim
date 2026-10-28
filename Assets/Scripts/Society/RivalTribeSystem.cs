@@ -41,6 +41,8 @@ namespace CivilizationSim.Society
         private System.Random random;
         private bool spawned;
         private readonly Dictionary<int, float> growth = new Dictionary<int, float>();
+        /// <summary>플레이어 부족이 마지막으로 관계 숙고를 연 날 — 상대가 여럿이어도 숙고 간격은 부족 기준(2026-10-28 M1 빌드 검증).</summary>
+        private int lastInteractionDay = -999;
 
         public event Action<Tribe> Discovered;
         /// <summary>흡수가 일어남 (플레이어 부족, 그 부족, 평화로웠나).</summary>
@@ -320,7 +322,8 @@ namespace CivilizationSim.Society
 
         private void TryStartInteraction(Tribe player)
         {
-            if (deliberationSystem == null || (trialSystem != null && !trialSystem.IsCompleted) || deliberationSystem.HasTopic(player, "rival"))
+            if (deliberationSystem == null || (trialSystem != null && !trialSystem.IsCompleted) || deliberationSystem.HasTopic(player, "rival")
+                || Day - lastInteractionDay < config.InteractionIntervalDays)
             {
                 return;
             }
@@ -342,6 +345,7 @@ namespace CivilizationSim.Society
             }
 
             target.LastInteractionDay = Day;
+            lastInteractionDay = Day;
             Tribe rivalTarget = target;
             int relation = player.GetRelationTo(target.Id);
             Deliberation deliberation = new Deliberation
@@ -392,7 +396,8 @@ namespace CivilizationSim.Society
 
         private void Conciliate(Tribe player, Tribe rival)
         {
-            int gift = Mathf.Min(config.GiftFood, player.StoredFood);
+            // 먹을 것(인구 x 2)은 남기고 나눈다 — 굶으면서 선물하다 잉여가 영영 생기지 않던 문제(2026-10-28 M1 빌드 검증)
+            int gift = Mathf.Clamp(player.StoredFood - player.Population * 2, 0, config.GiftFood);
             player.StoredFood -= gift;
             BeliefContent guests = player.FindBeliefByOrigin(BeliefOrigin.PeacefulAbsorption);
             int gain = Mathf.RoundToInt(config.GiftRelation * (gift > 0 ? 1f : 0.4f) * (1f + (guests != null ? guests.Strength / 100f : 0f)));

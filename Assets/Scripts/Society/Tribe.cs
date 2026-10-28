@@ -30,6 +30,8 @@ namespace CivilizationSim.Society
 
         /// <summary>"야생 곡물 발견" 이벤트를 이미 한 번 띄웠는지 — 수락/거절과 무관하게 다시 안 띄운다.</summary>
         public bool FarmingDiscoveryOffered;
+        /// <summary>마지막으로 "야생 곡물 발견" 숙고가 열린 날 — 수렵채집을 택했어도 DeliberationConfig.GrainRediscoveryDays 뒤 다시 열린다.</summary>
+        public int FarmingDiscoveryDay;
         public int Satisfaction;
         public int Control;
         public int FederationId;
@@ -85,6 +87,8 @@ namespace CivilizationSim.Society
         [NonSerialized] public List<Clan> Clans = new List<Clan>();
         /// <summary>지금 도는 병에 대해 부족이 정한 대응(질병 숙고의 결과). 병이 그치면 None.</summary>
         public DiseasePolicy DiseasePolicy;
+        /// <summary>사회 체제 갈림길에서 부족이 정한 체제(M1 종료 지점). 정하기 전에는 None. 효과는 M2.</summary>
+        public SocialSystem SocialSystem;
         /// <summary>지도자가 죽어 계승 숙고 중인가 — 그동안 LeadershipSystem은 지도자를 자동으로 세우지 않는다.</summary>
         public bool SuccessionPending;
 

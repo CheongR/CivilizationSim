@@ -38,6 +38,8 @@ namespace CivilizationSim.Simulation
         public IReadOnlyList<Tribe> Tribes => tribeManager != null ? tribeManager.Tribes : EmptyTribes;
         public IReadOnlyList<Federation> Federations => federationManager != null ? federationManager.Federations : EmptyFederations;
         public IReadOnlyList<SimulationEvent> Events => eventLog.Events;
+        /// <summary>연대기용 큰 사건 — 일반 로그 상한에 밀려나지 않는다(SimulationEventLog.Chronicle).</summary>
+        public IReadOnlyList<SimulationEvent> Chronicle => eventLog.Chronicle;
         public int CurrentDay => clock != null ? clock.CurrentDay : 1;
         public int TotalPopulation => humanManager != null ? humanManager.TotalPopulation : 0;
 
@@ -85,7 +87,7 @@ namespace CivilizationSim.Simulation
 
         private void HandleToolTierAdvanced(Tribe tribe, ToolTier newTier)
         {
-            eventLog.Add(CurrentDay, SimulationEventType.ToolTierAdvanced, $"{tribe.Name} advanced to {newTier} tools.",
+            eventLog.Add(CurrentDay, SimulationEventType.ToolTierAdvanced, $"{KoreanText.EunNeun(tribe.Name)} 처음으로 {ToolTierText.Name(newTier)} 도구를 만들었다.",
                 tribeId: tribe.Id);
         }
 
@@ -225,7 +227,7 @@ namespace CivilizationSim.Simulation
                 tribeManager.AssignHumanToTribe(playerTribe, humans[i]);
             }
 
-            eventLog.Add(CurrentDay, SimulationEventType.TribeFormed, $"{playerTribe.Name} formed with {playerTribe.Population} members.",
+            eventLog.Add(CurrentDay, SimulationEventType.TribeFormed, $"{playerTribe.Population}명이 모여 {KoreanText.IGa(playerTribe.Name)} 되었다.",
                 tribeId: playerTribe.Id,
                 changes: new[] { new SimulationEventChange("Population", playerTribe.Population) });
         }
@@ -275,7 +277,7 @@ namespace CivilizationSim.Simulation
                     tile.OwnerTribeId = tribe.Id;
                 }
 
-                eventLog.Add(day, SimulationEventType.SettlementFounded, $"{tribe.Name} founded {settlement.Name}.",
+                eventLog.Add(day, SimulationEventType.SettlementFounded, $"{KoreanText.IGa(tribe.Name)} 이곳에 불을 피우고 머물기 시작했다.",
                     tribeId: tribe.Id);
             }
         }

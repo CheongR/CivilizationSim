@@ -64,5 +64,8 @@ namespace CivilizationSim.Core
         RankUp,             // 신격이 오름
         PowerChosen,        // 권능을 고름
         TrialStarted,       // 새 시련(관문/위기/선택)이 생김
+        // 사회 체제 갈림길 (2026-10-28, M1 종료 지점)
+        CrossroadsOpened,   // 갈림길이 열려 체제 숙고가 시작됨
+        SocialSystemChosen, // 부족이 체제를 정함 — Decision에 체제 키
     }
 }

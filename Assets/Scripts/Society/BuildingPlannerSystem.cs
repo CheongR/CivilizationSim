@@ -103,12 +103,24 @@ namespace CivilizationSim.Society
                 return;
             }
 
-            if (HasUnfinishedBuilding(tribe) || tribe.TotalFood < tribe.Population * config.MinFoodPerPersonToBuild)
+            if (HasUnfinishedBuilding(tribe))
             {
                 return;
             }
 
-            if (!TryChooseNeed(tribe, out BuildingType type))
+            BuildingType type;
+
+            if (tribe.TotalFood < tribe.Population * config.MinFoodPerPersonToBuild)
+            {
+                // 굶주릴 때는 쉬지만, 밭은 굶주림을 끝낼 수단이라 짓는다(2026-10-28 M1 빌드 검증: 농경을 택하고도 굶주림 때문에 29일 동안 밭이 안 섰다).
+                if (GetNeedScore(tribe, BuildingType.Farm) <= 0f)
+                {
+                    return;
+                }
+
+                type = BuildingType.Farm;
+            }
+            else if (!TryChooseNeed(tribe, out type))
             {
                 tribe.PlannedBuilding = null;
                 return;

@@ -34,6 +34,8 @@ namespace CivilizationSim.Society
         [Header("야생 곡물 발견 (첫 숙고 주제)")]
         [Tooltip("첫 시련을 넘긴 뒤, 부족 식량이 인구 x 이 값 미만이면 사람들이 야생 곡물을 눈여겨본다.")]
         [SerializeField, Min(0f)] private float grainDiscoveryFoodPerPerson = 4f;
+        [Tooltip("농경을 받아들이지 않았으면 이 날 수가 지난 뒤 다시 야생 곡물을 눈여겨본다 — 한 번의 결정으로 농경이 영영 닫히지 않게(필수 20 '둘 다 끝까지 유효한 길').")]
+        [SerializeField, Min(1)] private int grainRediscoveryDays = 30;
 
         public int DefaultDays => defaultDays;
         public float BeliefTagWeight => beliefTagWeight;
@@ -43,5 +45,6 @@ namespace CivilizationSim.Society
         public float BlessingTilt => blessingTilt;
         public float OverrideAuthorityCost => overrideAuthorityCost;
         public float GrainDiscoveryFoodPerPerson => grainDiscoveryFoodPerPerson;
+        public int GrainRediscoveryDays => grainRediscoveryDays;
     }
 }

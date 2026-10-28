@@ -13,7 +13,7 @@ namespace CivilizationSim.Society
         [Tooltip("조건을 채운 날마다 쌓이는 출생 진척. 1이 되면 아이 하나. 0.25 = 넉넉하면 나흘에 한 명.")]
         [SerializeField, Min(0f)] private float growthPerDay = 0.25f;
         [Tooltip("식량이 인구 x 이 값 이상이어야 아이가 태어난다(식량 여유).")]
-        [SerializeField, Min(0f)] private float foodPerPerson = 4f;
+        [SerializeField, Min(0f)] private float foodPerPerson = 3f;
         [Tooltip("아이가 태어나면 부족 식량에서 빠지는 양.")]
         [SerializeField, Min(0)] private int birthFoodCost = 10;
 

@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eca2716a19fa08d44944210234be7f5a, type: 3}
   m_Name: FarmingConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.FarmingConfig
-  grainPerDayPerTile: 2
+  grainPerDayPerTile: 3
   maxGrainPerTile: 20

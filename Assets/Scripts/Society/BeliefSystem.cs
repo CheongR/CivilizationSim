@@ -177,7 +177,7 @@ namespace CivilizationSim.Society
 
         private void HandleToolTierAdvanced(Tribe tribe, ToolTier tier)
         {
-            BirthOrConfirm(tribe, BeliefOrigin.ToolAdvanced, $"{tier} 도구를 처음 만들었다");
+            BirthOrConfirm(tribe, BeliefOrigin.ToolAdvanced, $"{ToolTierText.Name(tier)} 도구를 처음 만들었다");
         }
 
         private void HandleLeaderChanged(Tribe tribe, Human newLeader, Human previous)
@@ -248,6 +248,11 @@ namespace CivilizationSim.Society
 
         private void CheckPlenty(Tribe tribe)
         {
+            if (tribe.IsNumeric)
+            {
+                return; // 수치 부족의 곳간은 실제로 먹고 남는 양이 아니다 — 같은 날 네 부족이 한꺼번에 "넉넉함"을 믿게 되던 문제(2026-10-28 M1 빌드 검증)
+            }
+
             plentyStreak.TryGetValue(tribe.Id, out int streak);
             streak = tribe.TotalFood >= tribe.Population * config.PlentyFoodPerPerson ? streak + 1 : 0;
             plentyStreak[tribe.Id] = streak;

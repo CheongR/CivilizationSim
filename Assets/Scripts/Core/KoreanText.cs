@@ -28,6 +28,14 @@ namespace CivilizationSim.Core
         public static string IGa(string word) => word + (HasFinalConsonant(word) ? "이" : "가");
         public static string EulReul(string word) => word + (HasFinalConsonant(word) ? "을" : "를");
         public static string WaGwa(string word) => word + (HasFinalConsonant(word) ? "과" : "와");
+        /// <summary>(으)로 — 받침이 없거나 ㄹ 받침이면 "로", 그 밖의 받침이면 "으로".</summary>
+        public static string EuRo(string word)
+        {
+            if (string.IsNullOrEmpty(word)) return word;
+            char last = word[word.Length - 1];
+            bool rieul = last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 == 8;
+            return word + (HasFinalConsonant(word) && !rieul ? "으로" : "로");
+        }
         /// <summary>"~이라/~라" — "아이를 솔이라 불렀다", "아라라 불렀다".</summary>
         public static string IRa(string word) => word + (HasFinalConsonant(word) ? "이라" : "라");
     }

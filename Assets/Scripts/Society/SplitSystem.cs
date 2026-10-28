@@ -207,7 +207,7 @@ namespace CivilizationSim.Society
             tribe.Clans.Remove(clan);
             tribe.Population -= members.Count;
             tribe.ChangeCohesion(5);
-            Tribe splinter = rivalTribeSystem != null ? rivalTribeSystem.CreateSplinterTribe(tribe, $"{clan.Name.Replace(" 씨족", "")} 사람들", members.Count, taken) : null;
+            Tribe splinter = rivalTribeSystem != null ? rivalTribeSystem.CreateSplinterTribe(tribe, $"떠난 {clan.Name.Replace(" 씨족", "")}", members.Count, taken) : null;
 
             if (splinter != null)
             {

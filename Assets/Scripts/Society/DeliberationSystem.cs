@@ -420,7 +420,10 @@ namespace CivilizationSim.Society
         /// </summary>
         private void CheckGrainDiscovery(Tribe tribe)
         {
-            if (config == null || tribe.FarmingUnlocked || tribe.FarmingDiscoveryOffered || !tribe.IsPlayerControlled
+            bool rediscovery = tribe.FarmingDiscoveryOffered;
+
+            if (config == null || tribe.FarmingUnlocked || !tribe.IsPlayerControlled || HasTopic(tribe, "grain")
+                || (rediscovery && Day - tribe.FarmingDiscoveryDay < config.GrainRediscoveryDays)
                 || trialSystem == null || !trialSystem.IsCompleted
                 || tribe.TotalFood >= tribe.Population * config.GrainDiscoveryFoodPerPerson)
             {
@@ -428,11 +431,14 @@ namespace CivilizationSim.Society
             }
 
             tribe.FarmingDiscoveryOffered = true;
+            tribe.FarmingDiscoveryDay = Day;
             Deliberation deliberation = new Deliberation
             {
                 Topic = "grain",
-                Title = "야생 곡물 발견",
-                Description = "사냥터 가장자리에서 이삭이 여무는 풀을 보았다. 땅을 갈아 기를 것인가, 하던 대로 짐승을 쫓을 것인가.",
+                Title = rediscovery ? "다시 본 이삭" : "야생 곡물 발견",
+                Description = rediscovery
+                    ? "굶주림이 다시 찾아오자 사람들은 예전에 지나친 이삭을 떠올렸다. 이번에는 땅을 갈 것인가."
+                    : "사냥터 가장자리에서 이삭이 여무는 풀을 보았다. 땅을 갈아 기를 것인가, 하던 대로 짐승을 쫓을 것인가.",
             };
 
             deliberation.Options.Add(new DeliberationOption

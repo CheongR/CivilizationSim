@@ -153,7 +153,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | **M3 LOD 전환** | 정착지별 인구 풀 + 주요 인물 + 정착지 믿음 공유율·시야 + **통계 정착지의 인물 생성** | 개별 유닛 → 통계 혼합 운영이 끊김 없이 동작 |
 | **M4 국가 전환** | 씨족 권력 vs 중앙 권위, **천명·재이**, 해석자 vs 통치자, 조세, 통치 거리, 상비 무력, **체제 지도**, **세속화 압력의 시작**, 최종 관문, 종료 화면 | 국가 체제 + 연대기 + 그 문명이 믿은 것에서 종료 |
 
-**현재 마일스톤: M0 신 PoC.** (2026-10-19 — M1의 기반 작업 일부는 v1 시절 이미 완료돼 재사용한다. `Docs/Progress.md` 참고)
+**현재 마일스톤: M0 신 PoC.** (2026-10-28: M1 1~11단계도 임시값으로 구현·MCP 검증 완료 — 남은 것은 사람의 M0·M1 플레이와 `Docs/ReviewList.md` 확인) (2026-10-19 — M1의 기반 작업 일부는 v1 시절 이미 완료돼 재사용한다. `Docs/Progress.md` 참고)
 2026-10-21: M0 루프를 2·3차 개정 기준(믿음·믿음 내용·지도자·첫 믿음)으로 **재작업 완료, Play(MCP) 확인** — 남은 것은 사람이 직접 하는 M0 검증 플레이(`Docs/Progress.md` 진행 순서 11번).
 현재 마일스톤 범위를 넘는 시스템을 미리 구현하지 않는다. 단, 다음 마일스톤을 막는 구조(예: 하드코딩된 단일 정착지 가정)는 피한다.
 실제 진행 순서는 `Docs/Progress.md` "진행 순서 — v2 순서"를 따른다.
@@ -885,7 +885,21 @@ M1 내부 권장 순서(v2 11장, 2026-10-21): 지도자 가호 → 신탁·해�
 > ⚠ 임시: 시련의 출처("누가 시험하는가")는 미정 — "세계 자체의 시험". 시련 창이 4줄을 넘으면 넘칠 수 있음.
 
 >
-> ⏸ **세션 중단 (2026-10-28, 토큰 한도)**: 사용자 요청 "11단계까지 임시값으로"의 **1~9단계 완료·커밋**. 남은 것은 **10단계 사회 체제 갈림길(M1 종료 지점) + 11단계 M1 처음~끝 빌드 검증** — 상세 계획은 `Docs/Progress.md` "중단 지점", 사용자 확인 항목은 `Docs/ReviewList.md`.
+> ✅ **M1 10단계 — 사회 체제 갈림길 + M1 종료 화면, Play(MCP) 확인 (2026-10-28)**:
+> 신규 `Society/CrossroadsSystem.cs`(`SocietySystem`) + `CrossroadsConfig`(`Assets/Config/CrossroadsConfig.asset`) + `Society/SocialSystem.cs`(enum 전사 추장제/씨족 연합/장로 회의/해석자 통치 + `TraitAxis`) + `UI/CrossroadsUI.cs`(`Canvas/CrossroadsPanel`, 전용 Canvas sortingOrder 1100). `Tribe.SocialSystem`.
+> 조건(전부, ⚠ 임시): 잉여(식량 ≥ 인구x3) 10일 연속 + 지도자 권위 10 + 인구 12 + **씨족을 넘어 공유되는 믿음**(부족 범위 믿음 하나 강도 50, 모든 씨족 평균 공유 깊이 30). HUD 부족 줄에 조건별 ✓/· (`DescribeConditions` — 판정과 표시가 같은 코드).
+> 숙고 "갈림길"(5일): 바탕 믿음(계기 목록, 강도 30) **또는 연결 성향 40**이 있는 체제만 선택지, 해석자 통치는 해석자 필요. 아무 길도 없으면 성향이 가장 높은 길 하나(갈림길이 영영 막히지 않게). 잠긴 체제는 설명에 조건과 함께. 자연 점수 = 1 + 바탕 믿음/50 + 성향/100, 신은 꿈·가호·신탁으로 기울임(다른 숙고와 같은 권위 판정).
+> 결정 → `Tribe.SocialSystem`, 바탕 믿음 확인, 연결 성향 +5, `SocialSystemChosen` 로그, `TrialBoardSystem.Report`(부족신 전에 정하면 관문 자체가 안 생기게 `TrialBoardSystem.Generate` 수정), `SystemChosen` → **M1 종료 화면**(제목 "○○는 씨족 연합으로 다스려지기로 했다", 날·인구·믿음·신격, 연대기 = `SimulationEventLog.Chronicle`(큰 사건만 400줄, 일반 로그 100줄 상한과 별도), 그 문명이 믿은 것 = 믿음 내용·강도·생긴 날·이유·씨족 범위 + 잊힌 믿음, [계속 지켜본다]). 화면이 떠 있는 동안 시계 정지.
+> 기타: `KoreanText.EuRo`((으)로), 부족 결성·정착·도구 단계 로그와 도구 믿음 이유를 한국어로(`ToolTierText`).
+> Play(MCP): 조건을 코드로 채워 갈림길 열림(전사 추장제·씨족 연합 열림, 장로 회의·해석자 통치는 조건과 함께 닫힘) → 분노 방향 기울기 → 지도자가 권위 3으로 설득 → 전사 추장제 → 종료 화면 텍스트·좌표(2560x1440 가운데) 확인 → [계속 지켜본다] 클릭으로 닫힘·시계 재개, HUD "체제: 전사 추장제". ⚠ 종료 화면 육안 확인 안 함(MCP 스크린샷이 Overlay UI를 못 잡음).
+>
+> ✅ **M1 11단계 — 처음~끝 빌드 검증 + 막힌 곳 수정, Play(MCP) 확인 (2026-10-28)**:
+> 8배속으로 네 판. A(개입 없음, 120일): 인구 5→4, 굶주림 반복 — 갈림길 안 옴. B~D: 첫 시련만 코드로(첫 믿음 탄생 경로), 나머지는 `execute_code` 람다를 이벤트에 구독시킨 "흉내 봇"이 실제 개입 경로(`TrySendDream`/`TryGrant`)를 씀.
+> **고친 것**: ① 곡물 숙고에서 수렵채집을 택하면 농경이 영영 닫혀 M1을 끝낼 수 없었다 → 30일 뒤 "다시 본 이삭" 숙고(`DeliberationConfig.grainRediscoveryDays`, `Tribe.FarmingDiscoveryDay`) ② 굶주리면 자율 건설이 쉬어 밭이 29일 동안 안 섰다 → 굶주릴 때도 밭은 지음(`BuildingPlannerSystem`) ③ 관계 숙고가 타 부족마다 12일 → 플레이어 부족 기준 12일, 선물은 식량(인구x2)을 남기고(`RivalTribeSystem`) ④ 수치 부족 4곳이 같은 날 "나누는 자가 존경받는다"를 믿던 것 → 수치 부족 제외(`BeliefSystem.CheckPlenty`) ⑤ 분열 부족 이름 "곰 사람들" → "떠난 곰"(숙고 제목 "곰 사람들 사람들을" 중복).
+> **바꾼 수치(⚠ 임시, 코드 기본값 + 에셋)**: 출생 식량 기준 인구x4 → **x3**(`PopulationConfig`), 밭 하루 곡물 2 → **3**(`FarmingConfig`), 갈림길 권위 15 → **10**(`CrossroadsConfig`).
+> **D판 결과**: 2일 첫 믿음 → 정령 → 9일 농경(지도자 평온의 꿈 + 설득) → 출생 → 45일 갈림길 → 50일 씨족 연합 → 종료 화면(사람 13명, 믿음 내용 9개, 연대기 24줄), 예외 0.
+> ⚠ 남은 것: 사람이 실제 입력으로 처음~끝 플레이. 50일(정상 속도 약 4분)은 짧을 수 있다. 지도자가 신뢰 역전으로 자주 바뀌어 권위가 0부터 다시 쌓임, 청동 다음 날 쇠 도구. 전부 `Docs/ReviewList.md` 10·11단계.
+> 수정: `Society/DeliberationSystem.cs`, `DeliberationConfig.cs`, `Tribe.cs`, `RivalTribeSystem.cs`, `BeliefSystem.cs`, `BuildingPlannerSystem.cs`, `SplitSystem.cs`, `PopulationConfig.cs`, `FarmingConfig.cs`, `ToolTier.cs`, `Simulation/SimulationManager.cs`, `TrialBoardSystem.cs`, `Core/SimulationEventLog.cs`, `SimulationEventType.cs`, `KoreanText.cs`, `UI/SimulationHud.cs`, 에셋 `PopulationConfig`/`FarmingConfig`/`CrossroadsConfig`, 씬.
 
 ---
 

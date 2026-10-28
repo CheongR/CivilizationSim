@@ -203,7 +203,8 @@ namespace CivilizationSim.Simulation
                 {
                     Add(TrialKind.Gate, TrialGoal.ProphecyFulfilled, "신탁이 두 번 이루어지게 하라", "신호를 읽는 자가 전한 말이 두 번 맞게 하라.", config.GateDays + 20, 2, config.GateReward);
                 }
-                else if (divinitySystem.Rank >= DivinityRank.TribalGod && !passedGates.Contains(TrialGoal.SocialSystemChosen))
+                else if (divinitySystem.Rank >= DivinityRank.TribalGod && !passedGates.Contains(TrialGoal.SocialSystemChosen)
+                    && tribe.SocialSystem == SocialSystem.None) // 부족신이 되기 전에 이미 체제를 정했으면 이 관문은 없다
                 {
                     Add(TrialKind.Gate, TrialGoal.SocialSystemChosen, "부족이 갈림길에서 체제를 택하게 하라", "부족이 무엇으로 다스려질지 스스로 정하게 하라.", config.GateDays * 3, 1, config.GateReward);
                 }

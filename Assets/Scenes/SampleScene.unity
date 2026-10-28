@@ -417,6 +417,7 @@ GameObject:
   - component: {fileID: 419929628}
   - component: {fileID: 419929629}
   - component: {fileID: 419929630}
+  - component: {fileID: 419929631}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -767,6 +768,27 @@ MonoBehaviour:
   beliefSystem: {fileID: 0}
   deliberationSystem: {fileID: 0}
   rivalTribeSystem: {fileID: 0}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+--- !u!114 &419929631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c79055840ea66c49a27fcb19d98bff0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.CrossroadsSystem
+  config: {fileID: 11400000, guid: 6f85f91076813d3498e8e70e9a6ba1a8, type: 2}
+  tribeManager: {fileID: 0}
+  clanSystem: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  oracleSystem: {fileID: 0}
+  trialBoardSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
 --- !u!1 &536374602
@@ -1747,6 +1769,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.SimulationHud
   simulationManager: {fileID: 0}
   foodDecaySystem: {fileID: 0}
+  crossroadsSystem: {fileID: 0}
   refreshInterval: 0.25
   maxEventLines: 8
 --- !u!1 &1150441799
@@ -2288,6 +2311,61 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1409474379
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1409474380}
+  - component: {fileID: 1409474381}
+  m_Layer: 0
+  m_Name: CrossroadsPanel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1409474380
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1409474379}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1409474381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1409474379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b822e9acebd7d4eb8dce69d4a48a23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.CrossroadsUI
+  crossroadsSystem: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  simulationManager: {fileID: 0}
+  clock: {fileID: 0}
+  godManager: {fileID: 0}
+  divinitySystem: {fileID: 0}
+  maxChronicleLines: 22
 --- !u!1 &1494547570
 GameObject:
   m_ObjectHideFlags: 0
@@ -2929,6 +3007,7 @@ RectTransform:
   - {fileID: 1616924855}
   - {fileID: 1712524277}
   - {fileID: 794314183}
+  - {fileID: 1409474380}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
