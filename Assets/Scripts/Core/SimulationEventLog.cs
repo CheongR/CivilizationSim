@@ -32,6 +32,7 @@ namespace CivilizationSim.Core
                 case SimulationEventType.LeaderChosen:
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
+                case SimulationEventType.LeaderChallenged:
                 case SimulationEventType.BeliefBorn:
                 case SimulationEventType.BeliefForgotten:
                 case SimulationEventType.BeliefBetrayed:

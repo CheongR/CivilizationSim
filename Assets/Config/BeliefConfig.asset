@@ -50,6 +50,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4e00d6d4d8a4bea438ae45f8cd257e3b, type: 2}
   conflictStrengthLoss: 15
   spreadPerDay: 2
-  bindingBeliefPerPerson: 5
+  bindingCommonBeliefPerPerson: 6
+  bindingKinshipPeople: 8
   plentyFoodPerPerson: 4
   plentyDays: 5

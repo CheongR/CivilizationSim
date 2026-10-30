@@ -256,6 +256,7 @@ namespace CivilizationSim.UI
                 case SimulationEventType.LeaderChosen:
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
+                case SimulationEventType.LeaderChallenged:
                 case SimulationEventType.InterpreterBorn:
                 case SimulationEventType.Birth:
                 case SimulationEventType.ClanFormed:
@@ -309,6 +310,7 @@ namespace CivilizationSim.UI
                 case SimulationEventType.LeaderChosen:
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
+                case SimulationEventType.LeaderChallenged:
                 case SimulationEventType.FigureRecognized:
                 case SimulationEventType.InterpreterBorn:
                 case SimulationEventType.BlessingSucceeded:

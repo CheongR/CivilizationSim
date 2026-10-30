@@ -127,7 +127,10 @@ namespace CivilizationSim.Society
         }
 
         /// <summary>
-        /// 묶는 힘(6.3) — 믿음 / 인구를 BindingBeliefPerPerson으로 나눈 0~1. 인구에 비해 믿음이 모자라면 낮아지고, 분열 압력이 된다(필수 28).
+        /// 묶는 힘(6.3) — 인구에 비해 **공통된 믿음 내용**이 얼마나 되는가(0~1). 모자라면 분열 압력이 된다(필수 28).
+        /// 묶이는 사람 = BindingKinshipPeople(믿음 없이도 서로 아는 수) + 공통된 믿음 / BindingCommonBeliefPerPerson, 이것을 인구로 나눈다.
+        /// 공통된 믿음 = 부족 전체가 공유하는 믿음 내용의 강도 합 × 평균 믿음 공유 깊이/100. 씨족끼리만 믿는 것은 넣지 않는다.
+        /// 신이 쓰는 믿음(크기, <see cref="Tribe.BeliefPool"/>)은 쓰지 않는다 — 그 자원은 신의 개입에만 쓰인다(기획서 v3 4.2, 2026-10-30).
         /// </summary>
         public float GetBindingForce(Tribe tribe)
         {
@@ -136,7 +139,44 @@ namespace CivilizationSim.Society
                 return 1f;
             }
 
-            return Mathf.Clamp01(tribe.BeliefPool / tribe.Population / config.BindingBeliefPerPerson);
+            float strength = 0f;
+
+            for (int i = 0; i < tribe.BeliefContents.Count; i++)
+            {
+                if (tribe.BeliefContents[i].Scope == BeliefScope.Tribe)
+                {
+                    strength += tribe.BeliefContents[i].Strength;
+                }
+            }
+
+            // 몇 안 되는 사람은 믿음 없이도 서로를 안다(혈연·얼굴) — 그 너머를 공통된 믿음이 묶는다
+            float common = strength * GetAverageSharing(tribe) / 100f;
+            float bound = config.BindingKinshipPeople + common / config.BindingCommonBeliefPerPerson;
+            return Mathf.Clamp01(bound / tribe.Population);
+        }
+
+        /// <summary>부족 사람들의 평균 믿음 공유 깊이(0~100). 개별 유닛이 없는 부족(수치 부족)은 모두가 깊이 공유한다고 본다.</summary>
+        private float GetAverageSharing(Tribe tribe)
+        {
+            if (humanManager == null)
+            {
+                return 100f;
+            }
+
+            int count = 0;
+            float total = 0f;
+            IReadOnlyList<Human> humans = humanManager.Humans;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                if (humans[i].IsAlive && humans[i].TribeId == tribe.Id)
+                {
+                    total += humans[i].Belief;
+                    count++;
+                }
+            }
+
+            return count > 0 ? total / count : 100f;
         }
 
         /// <summary>계기만으로 믿음을 낳거나 확인한다(태그로 고를 필요가 없는 계기 — 숙고 결과, 건물, 죽음 등).</summary>

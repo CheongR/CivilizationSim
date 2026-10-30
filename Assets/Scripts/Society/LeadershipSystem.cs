@@ -246,14 +246,26 @@ namespace CivilizationSim.Society
         }
 
         /// <summary>
-        /// 지도자보다 ChallengeMargin 이상 신뢰가 높은 사람이 ChallengeDays 동안 같은 사람으로 이어지면 교체.
-        /// ⚠ 임시 — M1에서 "부족이 숙고하는 계승 사건"으로 바뀐다.
+        /// 지도자에 대한 도전을 처리(SuccessionSystem). (부족, 지도자, 도전자) — true면 도전 사건(숙고)을 맡은 것이라 여기서는 바꾸지 않는다.
+        /// 비어 있으면 예전처럼 바로 교체한다.
+        /// </summary>
+        public Func<Tribe, Human, Human, bool> ChallengeHandler;
+
+        /// <summary>도전 사건이 고른 도전자를 지도자로 세운다.</summary>
+        public void SetLeaderByChallenge(Tribe tribe, Human challenger, Human previous, string message)
+        {
+            SetLeader(tribe, challenger, previous, SimulationEventType.LeaderReplaced, message);
+        }
+
+        /// <summary>
+        /// 지도자보다 ChallengeMargin 이상 신뢰가 높은 사람이 ChallengeDays 동안 같은 사람으로 이어지면 **도전 사건**이 일어난다
+        /// (GameConcept.md 4.14 ① 경쟁자를 키운다 — 신은 도전자에게 꿈·가호를 몰아줄 수 있을 뿐, 끌어내리지는 못한다). 2026-10-30: 자동 교체에서 바꿈.
         /// </summary>
         private void UpdateChallenge(Tribe tribe)
         {
             Human leader = GetLeader(tribe);
 
-            if (config == null || leader == null)
+            if (config == null || leader == null || tribe.SuccessionPending)
             {
                 return;
             }
@@ -280,6 +292,12 @@ namespace CivilizationSim.Society
 
             challengerByTribe.Remove(tribe.Id);
             challengeDaysByTribe.Remove(tribe.Id);
+
+            if (ChallengeHandler != null && ChallengeHandler(tribe, leader, challenger))
+            {
+                return;
+            }
+
             SetLeader(tribe, challenger, leader, SimulationEventType.LeaderReplaced,
                 $"사람들은 이제 {KoreanText.EulReul(leader.Name)} 두고 {KoreanText.EulReul(challenger.Name)} 따른다.");
         }

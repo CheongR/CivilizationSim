@@ -423,7 +423,8 @@ namespace CivilizationSim.Society
         private void Conquer(Tribe player, Tribe rival)
         {
             List<Human> adults = GetAdults(player);
-            float power = adults.Count * PowerMultiplier(player) * WarBelief(player) * DistanceFactor(player, rival);
+            // 믿음은 군사력을 대신하지 않는다(기획서 v3 원칙 6) — 전쟁을 정당화하는 믿음은 "쳐들어갈지"(숙고의 LeanBias·태그)만 기울이고 힘에는 들어가지 않는다.
+            float power = adults.Count * PowerMultiplier(player) * DistanceFactor(player, rival);
             Human leader = tribeManager.GetLeader(player);
 
             if (leader != null && leader.ActiveBlessing == BlessingKind.Valor)
@@ -466,14 +467,6 @@ namespace CivilizationSim.Society
         private float PowerMultiplier(Tribe tribe)
         {
             return (1f + (int)tribe.ToolTier * config.ToolPowerPerTier) * (1f + tribe.Militancy / 100f);
-        }
-
-        /// <summary>전쟁을 정당화하는 믿음(강한 자가 먼저 갖는다·강한 자가 다스린다)이 사기를 올린다(8장).</summary>
-        private static float WarBelief(Tribe tribe)
-        {
-            BeliefContent take = tribe.FindBeliefByOrigin(BeliefOrigin.ConquestVictory);
-            BeliefContent strong = tribe.FindBeliefByOrigin(BeliefOrigin.SuccessionByStrength);
-            return 1f + (take != null ? take.Strength / 100f : 0f) + (strong != null ? strong.Strength / 200f : 0f);
         }
 
         private static float DistanceFactor(Tribe player, Tribe rival)
@@ -568,7 +561,7 @@ namespace CivilizationSim.Society
                     continue;
                 }
 
-                player.BeliefContents.Add(new BeliefContent(theirs.Definition, Day, $"{rival.Name}에서 온 사람들이 가져온 믿음")
+                player.BeliefContents.Add(new BeliefContent(theirs.Definition, Day, $"{rival.Name}에서 온 사람들이 가져온 믿음", theirs.Id)
                 {
                     Strength = theirs.Strength * config.ImportedBeliefStrength,
                     Scope = BeliefScope.Clan,

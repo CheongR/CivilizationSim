@@ -18,6 +18,16 @@ namespace CivilizationSim.Society
     [Serializable]
     public class BeliefContent
     {
+        private static int nextId = 1;
+
+        /// <summary>이 믿음 내용 하나의 고유 id — 부족마다 따로 생긴 같은 정의의 믿음도 서로 다른 id를 가진다.</summary>
+        public int Id;
+        /// <summary>
+        /// 이 믿음이 갈라져 나온 믿음의 id (계보, CLAUDE.md 3번 원칙 6 / 기획서 5.6). 흡수한 사람들이 가져온 믿음,
+        /// 분열한 씨족이 가지고 간 믿음처럼 다른 믿음에서 이어진 것만 채우고, 사건에서 처음 생긴 믿음은 None.
+        /// 나중에 소급할 수 없어 처음부터 기록한다 — 메아리·기원 추적은 이 사슬을 따라간다.
+        /// </summary>
+        public int ParentId = CivilizationSim.Core.SimulationIds.None;
         public BeliefContentDefinition Definition;
         public float Strength;
         public BeliefScope Scope = BeliefScope.Tribe;
@@ -31,8 +41,10 @@ namespace CivilizationSim.Society
 
         public string Name => Definition != null ? Definition.DisplayName : "?";
 
-        public BeliefContent(BeliefContentDefinition definition, int day, string reason)
+        public BeliefContent(BeliefContentDefinition definition, int day, string reason, int parentId = CivilizationSim.Core.SimulationIds.None)
         {
+            Id = nextId++;
+            ParentId = parentId;
             Definition = definition;
             Strength = definition.InitialStrength;
             BornDay = day;

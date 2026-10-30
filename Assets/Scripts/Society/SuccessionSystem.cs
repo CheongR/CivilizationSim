@@ -47,6 +47,7 @@ namespace CivilizationSim.Society
             if (leadershipSystem != null)
             {
                 leadershipSystem.SuccessionHandler = StartSuccession;
+                leadershipSystem.ChallengeHandler = StartChallenge;
             }
         }
 
@@ -55,6 +56,11 @@ namespace CivilizationSim.Society
             if (leadershipSystem != null && leadershipSystem.SuccessionHandler == (System.Func<Tribe, Human, bool>)StartSuccession)
             {
                 leadershipSystem.SuccessionHandler = null;
+            }
+
+            if (leadershipSystem != null && leadershipSystem.ChallengeHandler == (System.Func<Tribe, Human, Human, bool>)StartChallenge)
+            {
+                leadershipSystem.ChallengeHandler = null;
             }
         }
 
@@ -65,7 +71,7 @@ namespace CivilizationSim.Society
         {
             if (config == null || deliberationSystem == null || dead.IsAlive)
             {
-                return false; // 살아 있는 지도자의 교체(신뢰 역전)는 아직 자동 — ⚠ 임시
+                return false; // 살아 있는 지도자의 교체는 도전 사건(StartChallenge)이 맡는다
             }
 
             List<Human> candidates = FindCandidates(tribe);
@@ -104,6 +110,93 @@ namespace CivilizationSim.Society
                 $"{tribe.Name}의 지도자 {KoreanText.IGa(dead.Name)} 죽었다.", tribeId: tribe.Id, humanId: dead.Id));
             deliberationSystem.TryStart(tribe, deliberation, config.SuccessionDays);
             return true;
+        }
+
+        /// <summary>
+        /// 도전 사건 (GameConcept.md 4.14 ① 경쟁자를 키운다). 신뢰가 지도자를 넘어선 사람이 나서면 부족이 누구를 따를지 숙고한다.
+        /// 신은 도전자(또는 지도자)에게 꿈·가호로 기울일 뿐이다. 판정 방식은 계승과 같은 믿음(힘·나이·징조·신뢰)이고, 지도자는 권위만큼 자리를 지키는 힘을 더 가진다.
+        /// 지면 도전자 씨족에 불만이 쌓이고(추방·분열의 씨앗), 이기면 쫓겨난 지도자 씨족에 원한이 남는다. 새 지도자는 권위 없이 시작한다(권위는 사람의 것).
+        /// </summary>
+        private bool StartChallenge(Tribe tribe, Human leader, Human challenger)
+        {
+            if (config == null || deliberationSystem == null)
+            {
+                return false;
+            }
+
+            if (deliberationSystem.HasTopic(tribe, "challenge"))
+            {
+                return true; // 이미 도전 숙고 중
+            }
+
+            Method method = GetMethod(tribe, out string methodText);
+            Deliberation deliberation = new Deliberation
+            {
+                Topic = "challenge",
+                Title = $"{KoreanText.IGa(challenger.Name)} {KoreanText.EulReul(leader.Name)} 넘본다",
+                Description = $"사람들 사이에서 {KoreanText.EulReul(challenger.Name)} 따르자는 말이 돈다. {methodText}",
+                SubjectHumanId = challenger.Id,
+                TiltDecidesDirectly = true, // 지도자가 당사자라 권위로 밀어붙이는 판정은 없다
+            };
+
+            deliberation.Options.Add(new DeliberationOption
+            {
+                Key = $"h{leader.Id}",
+                Label = $"{KoreanText.EulReul(leader.Name)} 계속 따른다",
+                CandidateHumanId = leader.Id,
+                BaseScore = 0f,
+                ExtraScore = t => Score(t, leader, method) + leader.Authority * config.IncumbentScorePerAuthority,
+                OnChosen = t => ChallengeFailed(t, leader, challenger),
+            });
+
+            deliberation.Options.Add(new DeliberationOption
+            {
+                Key = $"h{challenger.Id}",
+                Label = $"{KoreanText.EulReul(challenger.Name)} 따른다",
+                CandidateHumanId = challenger.Id,
+                BaseScore = 0f,
+                ExtraScore = t => Score(t, challenger, method),
+                OnChosen = t => ChallengeSucceeded(t, leader, challenger),
+            });
+
+            deliberationSystem.TryStart(tribe, deliberation, config.ChallengeDeliberationDays);
+            return true;
+        }
+
+        private void ChallengeFailed(Tribe tribe, Human leader, Human challenger)
+        {
+            challenger.ChangeTrust(-config.FailedChallengeTrustLoss);
+            Clan clan = tribe.GetClan(challenger.ClanId);
+            Human current = leadershipSystem.GetLeader(tribe);
+
+            if (clan != null && (current == null || current.ClanId != clan.Id))
+            {
+                clan.Discontent = Mathf.Min(100f, clan.Discontent + config.FailedChallengeDiscontent);
+            }
+
+            simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.LeaderChallenged,
+                $"사람들은 {KoreanText.EulReul(challenger.Name)} 두고 {KoreanText.EulReul(leader.Name)} 계속 따르기로 했다. {challenger.Name}의 사람들은 고개를 돌렸다.",
+                tribeId: tribe.Id, humanId: challenger.Id, decision: "fail"));
+        }
+
+        private void ChallengeSucceeded(Tribe tribe, Human leader, Human challenger)
+        {
+            if (!challenger.IsAlive || !leader.IsAlive)
+            {
+                return; // 숙고 중 한쪽이 죽었다 — 계승 처리가 맡는다
+            }
+
+            Clan deposedClan = tribe.GetClan(leader.ClanId);
+
+            if (deposedClan != null && deposedClan.Id != challenger.ClanId)
+            {
+                deposedClan.Discontent = Mathf.Min(100f, deposedClan.Discontent + config.DeposedClanDiscontent);
+            }
+
+            simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.LeaderChallenged,
+                $"{KoreanText.IGa(challenger.Name)} {KoreanText.EulReul(leader.Name)} 넘어섰다.", tribeId: tribe.Id, humanId: challenger.Id, decision: "success"));
+            leadershipSystem.SetLeaderByChallenge(tribe, challenger, leader,
+                $"사람들은 이제 {KoreanText.EulReul(leader.Name)} 두고 {KoreanText.EulReul(challenger.Name)} 따른다.");
         }
 
         private List<Human> FindCandidates(Tribe tribe)

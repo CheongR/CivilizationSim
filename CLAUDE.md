@@ -911,6 +911,16 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 > **1단계 전에 고칠 문제**: ⚠ 건물 생성 경로 없음(`BuildingManager.TryPlaceBuilding` 호출처 없음 → 밭·청동기·창고 효과가 실제 플레이에서 안 걸림) / ⚠ `Tribe.Population`이 사망 시 줄지 않아 죽은 사람 몫까지 식량 소비 / ⚠ 굶주림 사망까지 약 100일(체력 −1/일) / ⚠ 일시정지가 날짜에만 걸리고 이동·작업·동물·빙의는 계속 돎, 배속 없음 / Federation 위반.
 > 미구현: 저장·불러오기, 속도 조절, 피로·휴식, 전멸 게임 오버, 모든 유닛 작업 텍스트, 시간 제한 위기·위기 시계. `JobType.Haul`은 만드는 곳 없음.
 > 1단계에서 켤지 끌지 결정 필요: `BeliefSystem`+믿음 내용, `AwarenessSystem`, `TrialSystem`, `FogOfWar`, `LeadershipSystem`. 보관: 건물 계열, `FarmProductionSystem`/`FoodDecaySystem`/`ToolProgressionSystem`, `EventQueueManager`/`EventModalUI`, `TraitsAuthorityConfig`, Federation.
+>
+> ✅ **노트북 문서와 어긋난 구현 4건 수정, Play(MCP) 확인 (2026-10-30)**:
+> ⚠ 배경: 노트북의 10-27 문서(v3·구현 계획·0단계 점검)가 커밋되지 않은 채, 데스크탑에서 10-28에 옛 계획(M0~M4) 기준으로 M1 1~11단계 + 기록창·맵 연출을 구현했다(커밋 `0656526`~`ea6edf8`, 기록은 그 커밋의 `CLAUDE.md`·`DevLog.md`에 있음). 문서는 노트북 버전으로 맞추고(`685830d`), 그 코드 중 노트북 문서와 **어긋나는 것**만 고쳤다. 10-28 구현과 새 단계(0~6)의 대응 정리는 아직 하지 않았다.
+> 1. **믿음 내용의 계보** (3번 원칙 6) — `BeliefContent.Id`(고유)·`ParentId`. 흡수한 사람들이 가져온 믿음(`RivalTribeSystem.Absorb`)과 분열한 씨족이 가지고 간 믿음(`SplitSystem`)이 원래 믿음을 부모로 남긴다. 사건에서 처음 생긴 믿음은 None.
+> 2. **믿음은 군사력을 대신하지 않는다** (v3 원칙 6) — 정복 힘 계산의 `WarBelief` 배율 삭제. 전쟁 믿음은 관계 숙고의 "쳐들어간다" 쪽 점수(LeanBias·태그)만 올린다.
+> 3. **묶는 힘에 믿음 자원을 쓰지 않는다** (v3 4.2 "믿음은 3층에만") — `BeliefSystem.GetBindingForce` = (믿음 없이도 서로 아는 수 `bindingKinshipPeople` 8 + 공통된 믿음 / `bindingCommonBeliefPerPerson` 6) / 인구. 공통된 믿음 = 부족 범위 믿음 내용 강도 합 × 평균 공유 깊이/100. `BeliefConfig`의 옛 `bindingBeliefPerPerson` 삭제(에셋 키도 교체).
+> 4. **지도자 교체 = 도전 사건** (GameConcept 4.14 ①) — `LeadershipSystem`이 신뢰 역전 5일째에 바로 바꾸지 않고 `ChallengeHandler`로 넘기고, `SuccessionSystem.StartChallenge`가 숙고 "○○이 ○○을 넘본다"(3일)를 연다. 판정은 계승과 같은 믿음 방식 + 지도자 권위 x0.1, 신은 꿈·가호로만 기울임(권위 강행 판정 없음). 성공 → 쫓겨난 지도자 씨족 불만 +15 / 실패 → 도전자 신뢰 −10, 도전자 씨족 불만 +25. 수치는 `ClanConfig` "도전". `SimulationEventType.LeaderChallenged`(기록창·연대기 분류 포함).
+> **Play(MCP) 확인**: 흡수 → `[9] parent=1`, `[10] parent=2`, 분열 → `[14] parent=11`, `[15] parent=12` / 묶는 힘 5명 1.00, 믿음 없이 16명 0.50 (처음 식(친족 항 없음)은 시작 부족이 0.01이라 초반부터 분열 압력이 걸려 친족 항을 넣음) / 6일째 도전 숙고 시작 → 9일째 누리 승리, 곰 씨족 불만 상승, 실패 경로(신뢰 70→60, 불만 30.7→55.7) / 정복 실행 오류 없음. Console 에러·경고 0.
+> ⚠ 임시: 친족 8명·공통된 믿음 6/명·도전 수치 전부 임시값. 도전 빈도와 분열 시점은 사람 Play로 체감 확인 필요. 4.14의 ②~⑤ 바꾸는 길과 6.5 사회 분위기(도전에 대한 태도)는 없음. 이번 기록에 10-28 구현 전체의 기능 상태는 반영하지 않았다.
+> 수정: `Society/BeliefContent.cs`, `BeliefSystem.cs`, `BeliefConfig.cs`, `RivalTribeSystem.cs`, `SplitSystem.cs`, `LeadershipSystem.cs`, `SuccessionSystem.cs`, `ClanConfig.cs`, `Core/SimulationEventType.cs`, `SimulationEventLog.cs`, `UI/EventFeedUI.cs`, `Assets/Config/BeliefConfig.asset`.
 
 ---
 

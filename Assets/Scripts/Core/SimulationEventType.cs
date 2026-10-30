@@ -68,5 +68,7 @@ namespace CivilizationSim.Core
         // 사회 체제 갈림길 (2026-10-28, M1 종료 지점)
         CrossroadsOpened,   // 갈림길이 열려 체제 숙고가 시작됨
         SocialSystemChosen, // 부족이 체제를 정함 — Decision에 체제 키
+        // 지도자 도전 (2026-10-30, GameConcept.md 4.14 ①)
+        LeaderChallenged,   // 도전 사건이 끝남 — Decision에 success/fail
     }
 }
