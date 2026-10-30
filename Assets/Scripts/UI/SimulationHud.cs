@@ -84,8 +84,7 @@ public class SimulationHud : MonoBehaviour
         builder.Clear();
 
         // 신력·믿는 자·날짜·인구·창고 자원은 화면 맨 위 ResourceBarUI로 옮겼다(2026-10-20). 여기는 디버그 정보만.
-        builder.Append("부족 수: ").Append(simulationManager.Tribes.Count).AppendLine();
-        builder.Append("연맹 수: ").Append(simulationManager.Federations.Count);
+        builder.Append("부족 수: ").Append(simulationManager.Tribes.Count);
         summaryText.text = builder.ToString();
     }
 
@@ -204,7 +203,7 @@ public class SimulationHud : MonoBehaviour
                 builder.Append(" | 짓기 위해 나무 모음: ").Append(BuildingTypeText.Name(tribe.PlannedBuilding.Value));
             }
 
-            // 사회 체제 갈림길(M1 종료 지점) — 조건이 얼마나 찼는지
+            // 사회 체제 갈림길(추장사회 입구) — 조건이 얼마나 찼는지
             if (tribe.SocialSystem != SocialSystem.None)
             {
                 builder.Append("\n  체제: ").Append(SocialSystemText.Name(tribe.SocialSystem));

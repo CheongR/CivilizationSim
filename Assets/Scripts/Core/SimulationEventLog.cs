@@ -13,7 +13,7 @@ namespace CivilizationSim.Core
 
         /// <summary>
         /// 연대기용 큰 사건(첫 믿음·지도자·인물·정복·분열·신격·숙고 결정…). 일반 로그(MaxEntries)가 밀어내도 남는다 —
-        /// M1 종료 화면과 M4 "문명의 연대기"가 이것을 읽는다. 상한 MaxChronicleEntries.
+        /// 갈림길 결과 화면과 "문명의 연대기"가 이것을 읽는다. 상한 MaxChronicleEntries.
         /// </summary>
         public IReadOnlyList<SimulationEvent> Chronicle => chronicle;
         public int MaxChronicleEntries { get; set; } = 400;

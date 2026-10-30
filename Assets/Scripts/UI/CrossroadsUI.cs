@@ -9,11 +9,11 @@ using UnityEngine.UI;
 namespace CivilizationSim.UI
 {
     /// <summary>
-    /// M1 종료 화면 — 플레이어 부족이 갈림길에서 체제를 정하면 뜬다(CLAUDE.md 4번 M1 "사회 체제 갈림길", 5번 "최종 종료 화면"의 축소판).
+    /// 갈림길 결과 화면 — 플레이어 부족이 갈림길에서 체제를 정하면 뜬다(CLAUDE.md 5번 "사회 체제 갈림길"·"최종 종료 화면"의 축소판, 구현 계획 6단계 세부안을 앞당긴 것).
     /// 1) 정한 체제와 그 바탕 믿음  2) 연대기 요약(이벤트 로그의 큰 사건 — SimulationManager.Chronicle)
     /// 3) 그 문명이 믿은 것(지금 믿는 것 + 잊힌 것, 언제·왜 생겼는지)  4) [계속 지켜본다].
     /// 화면이 떠 있는 동안 시간을 멈춘다(끝을 읽는 화면이라). 결정 버튼은 없다 — 이미 부족이 정했다(원칙 3).
-    /// ⚠ 임시: 연대기는 로그 문장을 그대로 늘어놓는다. 서술형으로 엮는 것은 M4 "문명의 연대기".
+    /// ⚠ 임시: 연대기는 로그 문장을 그대로 늘어놓는다. 서술형으로 엮는 것은 "문명의 연대기"(구현 계획 6단계).
     /// </summary>
     public class CrossroadsUI : MonoBehaviour
     {
@@ -83,7 +83,7 @@ namespace CivilizationSim.UI
             titleText.text = $"{KoreanText.EunNeun(tribe.Name)} {KoreanText.EuRo(SocialSystemText.Name(system))} 다스려지기로 했다";
             string rank = divinitySystem != null ? DivinityText.Rank(divinitySystem.Rank) : "";
             subtitleText.text = $"{day}일째 · 사람 {tribe.Population}명 · 믿음 {tribe.BeliefPool:0} · 신은 {rank}\n"
-                + "부족은 추장사회의 문턱에 섰다. (M1 끝 — 추장사회는 M2)";
+                + "부족은 추장사회의 문턱에 섰다.";
             chronicleText.text = BuildChronicle(tribe);
             beliefText.text = BuildBeliefs(tribe);
 

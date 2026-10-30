@@ -30,7 +30,7 @@
 
 - [x] ① 스크립트 목록 — 89개(MonoBehaviour 47개). 씬 미연결은 `FederationManager`뿐(GUID 대조). 판정표는 `Docs/DevLog.md` 2026-10-27 "0단계 점검"
 - [x] ② 기능 상태표 — 같은 항목. 저장·불러오기 미구현, 속도 조절 없음, 휴식 없음, 건물 생성 경로 없음
-- [x] ③ 아키텍처 절대 조건 — 좌표·Tribe 단일 클래스·Settlement 소유는 지킴, **Federation 휴면은 위반**(`SimulationManager.Federations` → `SimulationHud` "연맹 수")
+- [x] ③ 아키텍처 절대 조건 — 좌표·Tribe 단일 클래스·Settlement 소유는 지킴, **Federation 휴면은 위반**(`SimulationManager.Federations` → `SimulationHud` "연맹 수") → 2026-10-30 해소
 - [x] ④ 핵심 시스템 의존 관계 — DevLog 항목
 - [x] ⑤ 기록 — `Docs/DevLog.md` + `CLAUDE.md` 8번 + 이 체크리스트 (2026-10-27)
 - ⚠ 실행은 하지 않았다(UnityMCP 연결 실패) — 아래 `[x]`는 8번의 과거 Play(MCP) 기록 기준, 사람 Play는 여전히 미확인
@@ -40,7 +40,7 @@
 - [ ] 죽은 사람이 식량을 먹음 — `Tribe.Population`이 사망 시 줄지 않고, 하루 식량 소비(`TribeManager.TickTribeNeeds`)가 이 값을 씀
 - [ ] 굶주림이 위험으로 보이지 않음 — 배고픔 100이면 체력 −1/일(`Human.TickNeeds`)뿐이라 사망까지 약 100일(하루 5초 기준 8분 이상)
 - [ ] 일시정지가 날짜에만 걸림 — `SimulationClock.SetRunning`은 날짜만 멈추고 이동·작업 AI·동물·빙의는 각자 `Time.deltaTime`으로 계속 돈다. 배속 없음
-- [ ] Federation 휴면 위반 — 위 ③
+- [x] Federation 휴면 위반 — 위 ③ → `SimulationManager`·`SimulationHud`에서 참조 삭제 (2026-10-30)
 - 프롬프트 초안: 구현 계획 0단계 "Claude Code에 넘길 프롬프트". **코드는 수정하지 않고 읽기만.**
 
 ### 1단계 — 부족이 살아 움직이는 최소 순환

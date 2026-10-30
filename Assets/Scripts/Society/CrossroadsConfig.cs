@@ -22,7 +22,7 @@ namespace CivilizationSim.Society
     }
 
     /// <summary>
-    /// 사회 체제 갈림길(필수 19, M1 종료 지점) 튜닝 수치 한곳. **전부 임시값**(6번 "부족 파트 종료 조건", "사회 체제 종류와 해금 조건" 미확정).
+    /// 사회 체제 갈림길(추장사회 입구) 튜닝 수치 한곳. **전부 임시값**(6번 "부족 파트 종료 조건", "사회 체제 종류와 해금 조건" 미확정).
     /// </summary>
     [CreateAssetMenu(fileName = "CrossroadsConfig", menuName = "CivilizationSim/Config/Crossroads")]
     public class CrossroadsConfig : ScriptableObject

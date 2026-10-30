@@ -14,7 +14,7 @@ namespace CivilizationSim.Simulation
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private SettlementManager settlementManager;
         [SerializeField] private TribeManager tribeManager;
-        [SerializeField] private FederationManager federationManager;
+        // FederationManager는 휴면(CLAUDE.md 4번 제외) — 참조하지 않는다. 복수 정착지(구현 계획 6단계) 때 재사용 여부를 판단한다.
         [SerializeField] private SimulationClock clock;
         [SerializeField] private ToolProgressionSystem toolProgressionSystem;
         [SerializeField] private EventQueueManager eventQueueManager;
@@ -30,13 +30,11 @@ namespace CivilizationSim.Simulation
 
         private static readonly Human[] EmptyHumans = new Human[0];
         private static readonly Tribe[] EmptyTribes = new Tribe[0];
-        private static readonly Federation[] EmptyFederations = new Federation[0];
 
         private readonly SimulationEventLog eventLog = new SimulationEventLog();
 
         public IReadOnlyList<Human> Humans => humanManager != null ? humanManager.Humans : EmptyHumans;
         public IReadOnlyList<Tribe> Tribes => tribeManager != null ? tribeManager.Tribes : EmptyTribes;
-        public IReadOnlyList<Federation> Federations => federationManager != null ? federationManager.Federations : EmptyFederations;
         public IReadOnlyList<SimulationEvent> Events => eventLog.Events;
         /// <summary>연대기용 큰 사건 — 일반 로그 상한에 밀려나지 않는다(SimulationEventLog.Chronicle).</summary>
         public IReadOnlyList<SimulationEvent> Chronicle => eventLog.Chronicle;
@@ -137,11 +135,6 @@ namespace CivilizationSim.Simulation
             if (tribeManager == null)
             {
                 tribeManager = UnityEngine.Object.FindAnyObjectByType<TribeManager>();
-            }
-
-            if (federationManager == null)
-            {
-                federationManager = UnityEngine.Object.FindAnyObjectByType<FederationManager>();
             }
 
             if (toolProgressionSystem == null)

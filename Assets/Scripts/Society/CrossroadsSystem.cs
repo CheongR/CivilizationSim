@@ -9,7 +9,7 @@ using UnityEngine;
 namespace CivilizationSim.Society
 {
     /// <summary>
-    /// 사회 체제 갈림길 (필수 19, M1 종료 지점 / 추장사회 입구, CLAUDE.md 5번).
+    /// 사회 체제 갈림길 (추장사회 입구, CLAUDE.md 5번 — 구현 계획 6단계 세부안을 앞당긴 것. 종료 지점이 아니다).
     ///
     /// 열리는 조건(전부, ⚠ 임시): 잉여가 며칠 이어짐(정주 → 잉여) + 지도자 권위(잉여 → 권력) + 인구 +
     /// **씨족을 넘어 공유되는 믿음**(부족 범위 믿음 하나가 강하고, 모든 씨족이 그 믿음을 깊이 나눔 — 6.3 묶는 힘).
@@ -17,7 +17,7 @@ namespace CivilizationSim.Society
     /// 열리면 숙고 "무엇으로 다스려질 것인가". 체제는 그 사회가 **어떤 믿음 위에서 다스려지는가**라서, 바탕 믿음이 있는 길만 열린다
     /// (바탕 믿음이 없어도 연결 성향이 높으면 열림, 아무 길도 없으면 성향이 가장 높은 길 하나 — 갈림길이 영영 막히지 않게).
     /// 잠긴 길도 조건과 함께 설명에 보여 준다. 부족이 정하고 신은 꿈·가호·신탁으로 기울일 뿐이다(원칙 3).
-    /// 정해지면 Tribe.SocialSystem + 로그 + 시련 보고 + <see cref="SystemChosen"/>(M1 종료 화면).
+    /// 정해지면 Tribe.SocialSystem + 로그 + 시련 보고 + <see cref="SystemChosen"/>(갈림길 결과 화면).
     /// </summary>
     public class CrossroadsSystem : MonoBehaviour
     {
@@ -36,7 +36,7 @@ namespace CivilizationSim.Society
         private readonly Dictionary<int, int> surplusStreak = new Dictionary<int, int>();
         private readonly HashSet<int> opened = new HashSet<int>();
 
-        /// <summary>부족이 체제를 정함 (부족, 체제) — M1 종료 화면이 받는다.</summary>
+        /// <summary>부족이 체제를 정함 (부족, 체제) — 갈림길 결과 화면이 받는다.</summary>
         public event Action<Tribe, SocialSystem> SystemChosen;
 
         public CrossroadsConfig Config => config;

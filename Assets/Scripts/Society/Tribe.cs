@@ -87,7 +87,7 @@ namespace CivilizationSim.Society
         [NonSerialized] public List<Clan> Clans = new List<Clan>();
         /// <summary>지금 도는 병에 대해 부족이 정한 대응(질병 숙고의 결과). 병이 그치면 None.</summary>
         public DiseasePolicy DiseasePolicy;
-        /// <summary>사회 체제 갈림길에서 부족이 정한 체제(M1 종료 지점). 정하기 전에는 None. 효과는 M2.</summary>
+        /// <summary>사회 체제 갈림길에서 부족이 정한 체제(추장사회 입구). 정하기 전에는 None. 효과는 추장사회(구현 계획 6단계).</summary>
         public SocialSystem SocialSystem;
         /// <summary>지도자가 죽어 계승 숙고 중인가 — 그동안 LeadershipSystem은 지도자를 자동으로 세우지 않는다.</summary>
         public bool SuccessionPending;

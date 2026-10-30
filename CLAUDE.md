@@ -921,6 +921,11 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 > **Play(MCP) 확인**: 흡수 → `[9] parent=1`, `[10] parent=2`, 분열 → `[14] parent=11`, `[15] parent=12` / 묶는 힘 5명 1.00, 믿음 없이 16명 0.50 (처음 식(친족 항 없음)은 시작 부족이 0.01이라 초반부터 분열 압력이 걸려 친족 항을 넣음) / 6일째 도전 숙고 시작 → 9일째 누리 승리, 곰 씨족 불만 상승, 실패 경로(신뢰 70→60, 불만 30.7→55.7) / 정복 실행 오류 없음. Console 에러·경고 0.
 > ⚠ 임시: 친족 8명·공통된 믿음 6/명·도전 수치 전부 임시값. 도전 빈도와 분열 시점은 사람 Play로 체감 확인 필요. 4.14의 ②~⑤ 바꾸는 길과 6.5 사회 분위기(도전에 대한 태도)는 없음. 이번 기록에 10-28 구현 전체의 기능 상태는 반영하지 않았다.
 > 수정: `Society/BeliefContent.cs`, `BeliefSystem.cs`, `BeliefConfig.cs`, `RivalTribeSystem.cs`, `SplitSystem.cs`, `LeadershipSystem.cs`, `SuccessionSystem.cs`, `ClanConfig.cs`, `Core/SimulationEventType.cs`, `SimulationEventLog.cs`, `UI/EventFeedUI.cs`, `Assets/Config/BeliefConfig.asset`.
+>
+> ✅ **Federation 휴면 위반 해소 + 갈림길의 옛 마일스톤 문구 정리, Play(MCP) 확인 (2026-10-30)**:
+> `SimulationManager`의 `FederationManager` 필드·`Federations` 속성·시작 시 검색 삭제, `SimulationHud`의 "연맹 수" 줄 삭제(0단계 점검 문제 5). `Federation.cs`/`FederationManager.cs`와 데이터 칸 `Tribe.FederationId`는 그대로.
+> 갈림길 결과 화면 문구 "(M1 끝 — 추장사회는 M2)" 삭제, 갈림길 관련 주석의 "M1 종료 지점/화면·효과는 M2·M4 연대기" → "추장사회 입구·구현 계획 6단계"(`CrossroadsUI`/`CrossroadsSystem`/`CrossroadsConfig`/`SocialSystem`/`Tribe`/`SimulationHud`/`SimulationEventType`/`SimulationEventLog`). 화면이 뜨면 시간이 멈추는 동작은 그대로.
+> Play(MCP): HUD 요약 "부족 수: 5", 갈림길 화면 부제 "…부족은 추장사회의 문턱에 섰다." Console 에러·경고 0.
 
 ---
 
