@@ -12,6 +12,7 @@ namespace CivilizationSim.Jobs
         MineOre,
         Farm,
         Hunt, // v2 M0: 움직이는 동물을 쫓는다 — 대상은 Job.TargetAnimalId
-        FollowSign // 2026-10-21: 신이 깃든 짐승(징조)을 따라간다 — 대상은 Job.TargetAnimalId. 사냥감을 보면 Hunt로 바뀐다
+        FollowSign, // 2026-10-21: 신이 깃든 짐승(징조)을 따라간다 — 대상은 Job.TargetAnimalId. 사냥감을 보면 Hunt로 바뀐다
+        Rest, // 2026-10-30 1단계: 행동 점수 후보로만 쓴다(Job은 만들지 않음 — Human.Resting)
     }
 }

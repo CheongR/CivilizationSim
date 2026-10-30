@@ -33,6 +33,10 @@ namespace CivilizationSim.Core
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
                 case SimulationEventType.LeaderChallenged:
+                case SimulationEventType.Starved:
+                case SimulationEventType.TribeWipedOut:
+                case SimulationEventType.CrisisAverted:
+                case SimulationEventType.CrisisStruck:
                 case SimulationEventType.BeliefBorn:
                 case SimulationEventType.BeliefForgotten:
                 case SimulationEventType.BeliefBetrayed:

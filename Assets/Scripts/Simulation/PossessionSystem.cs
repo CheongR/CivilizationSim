@@ -184,7 +184,11 @@ namespace CivilizationSim.Simulation
             AnimalSpecies targetSpecies = animalManager != null ? animalManager.GetSpecies(target) : null;
             DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
 
-            if (targetSpecies != null && divinity != null && (int)divinity.Rank < targetSpecies.MinDivinityRank)
+            // 1단계 위기: 마을로 오는 늑대 무리에는 신격과 상관없이 깃들 수 있다 — 그 위기를 막을 수단이어야 해서(CrisisConfig)
+            CrisisSystem crisis = FindAnyObjectByType<CrisisSystem>();
+            bool crisisException = crisis != null && crisis.AllowsPossession(target);
+
+            if (!crisisException && targetSpecies != null && divinity != null && (int)divinity.Rank < targetSpecies.MinDivinityRank)
             {
                 PossessionRejected?.Invoke($"아직 {targetSpecies.DisplayName}처럼 큰 짐승에는 깃들 수 없다 ({DivinityText.Rank((DivinityRank)targetSpecies.MinDivinityRank)}부터)");
                 return false;

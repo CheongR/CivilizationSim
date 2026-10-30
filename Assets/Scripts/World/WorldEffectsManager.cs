@@ -42,6 +42,7 @@ namespace CivilizationSim.World
         [SerializeField] private CrossroadsSystem crossroadsSystem;
         [SerializeField] private RivalTribeSystem rivalTribeSystem;
         [SerializeField] private SplitSystem splitSystem;
+        [SerializeField] private CrisisSystem crisisSystem;
 
         [Header("그리기 순서")]
         [Tooltip("발밑 고리·흙먼지 — 사람·건물(1)과 같은 높이.")]
@@ -125,6 +126,7 @@ namespace CivilizationSim.World
             crossroadsSystem = crossroadsSystem != null ? crossroadsSystem : FindAnyObjectByType<CrossroadsSystem>();
             rivalTribeSystem = rivalTribeSystem != null ? rivalTribeSystem : FindAnyObjectByType<RivalTribeSystem>();
             splitSystem = splitSystem != null ? splitSystem : FindAnyObjectByType<SplitSystem>();
+            crisisSystem = crisisSystem != null ? crisisSystem : FindAnyObjectByType<CrisisSystem>();
             BuildSprites();
         }
 
@@ -149,6 +151,7 @@ namespace CivilizationSim.World
             if (crossroadsSystem != null) crossroadsSystem.SystemChosen += HandleSystemChosen;
             if (rivalTribeSystem != null) { rivalTribeSystem.Discovered += HandleRivalDiscovered; rivalTribeSystem.Absorbed += HandleAbsorbed; }
             if (splitSystem != null) splitSystem.ClanLeft += HandleClanLeft;
+            if (crisisSystem != null) { crisisSystem.CrisisWarned += HandleCrisisWarned; crisisSystem.CrisisApproached += HandleCrisisApproached; crisisSystem.CrisisAverted += HandleCrisisAverted; crisisSystem.CrisisStruck += HandleCrisisStruck; }
         }
 
         private void OnDisable()
@@ -172,6 +175,7 @@ namespace CivilizationSim.World
             if (crossroadsSystem != null) crossroadsSystem.SystemChosen -= HandleSystemChosen;
             if (rivalTribeSystem != null) { rivalTribeSystem.Discovered -= HandleRivalDiscovered; rivalTribeSystem.Absorbed -= HandleAbsorbed; }
             if (splitSystem != null) splitSystem.ClanLeft -= HandleClanLeft;
+            if (crisisSystem != null) { crisisSystem.CrisisWarned -= HandleCrisisWarned; crisisSystem.CrisisApproached -= HandleCrisisApproached; crisisSystem.CrisisAverted -= HandleCrisisAverted; crisisSystem.CrisisStruck -= HandleCrisisStruck; }
         }
 
         private void LateUpdate()
@@ -463,6 +467,41 @@ namespace CivilizationSim.World
             Ring(at, Gold, 0.5f, 8f, 2.4f, ground: true);
             Sparkle(at, Gold, 20, 3f);
             Announce(at, SocialSystemText.Name(system), Gold, "부족이 갈림길에서 길을 정했다");
+        }
+
+        // ---------- 위기 (1단계) ----------
+
+        private void HandleCrisisWarned(Tribe tribe, int daysLeft)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Ring(at, Outside, 0.4f, 6f, 1.6f, ground: true);
+            Announce(at, "아우우—", Outside, $"늑대 울음 · {daysLeft}일 안에 닿는다");
+        }
+
+        private void HandleCrisisApproached(Tribe tribe, int daysLeft, int distance)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Ring(at, Outside, 0.4f, 4f, 1.2f, ground: true);
+            Announce(at, daysLeft <= 1 ? "늑대가 가깝다" : "늑대 울음이 가까워졌다", Outside, $"{daysLeft}일 · {distance}칸");
+        }
+
+        private void HandleCrisisAverted(Tribe tribe)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Ring(at, Gold, 0.5f, 6f, 1.8f, ground: true);
+            Sparkle(at, Gold, 14, 2.4f);
+            Announce(at, "늑대가 비켜 갔다", Gold, "위기를 넘겼다");
+        }
+
+        private void HandleCrisisStruck(Tribe tribe, Human victim, int lostFood)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Motes(at, Ash, 18, rising: true);
+            Announce(at, victim != null ? $"늑대가 덮쳤다 — {victim.Name}" : "늑대가 덮쳤다", Outside, $"식량 −{lostFood}");
         }
 
         // ---------- 바깥 ----------

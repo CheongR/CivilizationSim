@@ -151,6 +151,22 @@
 - **관련 파일**: `Society/LeadershipSystem.cs`, `Society/TrustConfig.cs`, `Unit/HumanTalent.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Simulation/AwarenessSystem.cs`(`ClassifyHunt`)
 - **DevLog**: 2026-10-21
 
+### 2.14 시간 속도 — Time.timeScale 하나로
+- **설계 의도**: 일시정지·배속이 날짜만이 아니라 화면의 모든 움직임(이동·작업·동물·빙의)에 함께 걸려야 한다(1단계 "속도 조절"). 플레이어의 멈춤과 화면이 거는 멈춤(갈림길 결과, 게임 오버)은 서로 풀지 않아야 한다.
+- **구현 방식**: `TimeControl`이 `Time.timeScale`을 정한다 = (플레이어 멈춤 또는 정지 키가 하나라도 있으면 0) 아니면 1/2/3. 시뮬레이션은 원래 `Time.deltaTime`/`Time.time`을 쓰고 있어 그대로 따라온다. 멈춘 동안에도 돌아야 하는 카메라 이동과 UI 갱신 타이머만 `Time.unscaledDeltaTime`.
+- **사용 기술**: `Time.timeScale`, `Time.unscaledDeltaTime`, `HashSet<string>` 정지 키, 옛 Input Manager(`Input.GetKeyDown`)
+- **트레이드오프**: 시스템마다 일시정지 플래그를 두는 방식보다 손댈 곳이 적다. 대신 새 UI를 만들 때 타이머를 `unscaledDeltaTime`으로 써야 한다는 규칙이 생긴다(안 그러면 멈춘 동안 화면이 갱신되지 않는다). 연출(떠오르는 말·고리)은 일부러 scaled로 둬서 멈추면 같이 멈춘다.
+- **관련 파일**: `Simulation/TimeControl.cs`, `UI/ResourceBarUI.cs`, `UI/CrossroadsUI.cs`, `UI/GameOverUI.cs`
+- **DevLog**: 2026-10-30
+
+### 2.15 시간 제한 위기 — 늑대 무리 (1단계)
+- **설계 의도**: "부족은 스스로 살지만 위기 앞에서는 신이 필요하다"(1단계 가설). 위기는 예고되고(울음·시계), 기한이 있고, 개입하지 않으면 사람과 식량을 잃는다. 막는 길은 기존 개입 수단(빙의)이고 덜어 주는 길은 꿈(두려움 = 정착지 가까이 머묾)이다. 피해는 현실 자원에서 나가고 믿음은 막았을 때 오른다 — 믿음이 피해를 대신 막지 않는다(v3 원칙 6).
+- **구현 방식**: `CrisisSystem`이 날마다 상태를 진행(대기 → 다가옴 → 습격/막음 → 대기). 무리 이동은 `AnimalManager`의 무리 중심점만 옮기고(남은 거리 ÷ 남은 날), 늑대들은 기존 배회 AI로 그 근처를 돈다. 빙의 중에는 기존 코드가 중심점을 빙의한 늑대 위치로 덮어써서 "신이 무리를 데려간다"가 새 코드 없이 된다. 막음은 Update에서 거리로 즉시 판정. 위기 늑대는 신격 예외로 깃들 수 있다.
+- **사용 기술**: C# 이벤트(`CrisisWarned/Approached/Averted/Struck`) → 기록·맵 연출·위기 시계가 따로 구독, ScriptableObject `CrisisConfig`, 구조화 로그(개입 종류·해석 포함)
+- **트레이드오프**: 위기는 한 종류가 20일마다 반복된다(1단계 "위기 1종"). 습격은 전투 없이 수치 결과. 위기 시계가 막는 방법을 문장으로 알려 준다 — 설명 없는 검증과 충돌할 수 있어 ReviewList에 올림. 위기 종류(늑대 vs 첫 겨울)는 사용자 결정 대기.
+- **관련 파일**: `Simulation/CrisisSystem.cs`, `Simulation/CrisisConfig.cs`, `UI/CrisisClockUI.cs`, `Unit/AnimalManager.cs`, `Simulation/PossessionSystem.cs`, `World/WorldEffectsManager.cs`
+- **DevLog**: 2026-10-30
+
 ---
 
 ## 3. 앞으로 기록할 주제 (M1 예정)

@@ -108,7 +108,7 @@ namespace CivilizationSim.World
             }
 
             fogRenderer.enabled = !revealAll;
-            refreshTimer -= Time.deltaTime;
+            refreshTimer -= Time.unscaledDeltaTime;
 
             if (refreshTimer > 0f)
             {

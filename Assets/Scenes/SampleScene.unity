@@ -391,6 +391,57 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &418164442
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 418164443}
+  - component: {fileID: 418164444}
+  m_Layer: 0
+  m_Name: CrisisClock
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &418164443
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418164442}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &418164444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418164442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e67e3ce702c99da49abd48662b937e42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.CrisisClockUI
+  crisisSystem: {fileID: 0}
+  clock: {fileID: 0}
+  refreshInterval: 0.2
 --- !u!1 &419929612
 GameObject:
   m_ObjectHideFlags: 0
@@ -459,6 +510,7 @@ MonoBehaviour:
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   humanManager: {fileID: 0}
   blessingConfig: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
+  survivalConfig: {fileID: 11400000, guid: 7275375692a93fd4998ae1646504cdad, type: 2}
 --- !u!4 &419929615
 Transform:
   m_ObjectHideFlags: 0
@@ -812,6 +864,7 @@ GameObject:
   - component: {fileID: 536374613}
   - component: {fileID: 536374615}
   - component: {fileID: 536374614}
+  - component: {fileID: 536374616}
   m_Layer: 0
   m_Name: SimulationManager
   m_TagString: Untagged
@@ -835,7 +888,6 @@ MonoBehaviour:
   humanManager: {fileID: 0}
   settlementManager: {fileID: 0}
   tribeManager: {fileID: 0}
-  federationManager: {fileID: 0}
   clock: {fileID: 0}
   toolProgressionSystem: {fileID: 0}
   eventQueueManager: {fileID: 0}
@@ -1067,6 +1119,25 @@ MonoBehaviour:
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
   randomSeed: 9753
+--- !u!114 &536374616
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acb4a56389d89524e98ef25130d4cdfe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.CrisisSystem
+  config: {fileID: 11400000, guid: bd482fc0112677f4ca6f79079ede414c, type: 2}
+  clock: {fileID: 0}
+  simulationManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  seed: 5150
 --- !u!1 &592972868
 GameObject:
   m_ObjectHideFlags: 0
@@ -1190,6 +1261,7 @@ MonoBehaviour:
   blessingConfig: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
   oracleConfig: {fileID: 11400000, guid: c80ab7294d29e034697b04fae0403bfd, type: 2}
   populationGrowthSystem: {fileID: 0}
+  survivalConfig: {fileID: 11400000, guid: 7275375692a93fd4998ae1646504cdad, type: 2}
   tickInterval: 0.5
   jobSearchRadius: 8
   jobWorkRequired: 3
@@ -1443,6 +1515,7 @@ GameObject:
   m_Component:
   - component: {fileID: 837841895}
   - component: {fileID: 837841894}
+  - component: {fileID: 837841896}
   m_Layer: 0
   m_Name: HumanViewManager
   m_TagString: Untagged
@@ -1490,6 +1563,27 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &837841896
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 837841893}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27ee19fa5388bef4eb52e21f177c33c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.HumanActivityLabelManager
+  humanManager: {fileID: 0}
+  movementSystem: {fileID: 0}
+  jobManager: {fileID: 0}
+  fogOfWar: {fileID: 0}
+  labelOffset: {x: 0, y: -0.42}
+  sortingOrder: 30
+  textColor: {r: 1, g: 0.97, b: 0.88, a: 1}
+  tiredColor: {r: 1, g: 0.72, b: 0.45, a: 1}
+  tiredFatigue: 70
 --- !u!1 &878279100
 GameObject:
   m_ObjectHideFlags: 0
@@ -2080,6 +2174,7 @@ MonoBehaviour:
   crossroadsSystem: {fileID: 0}
   rivalTribeSystem: {fileID: 0}
   splitSystem: {fileID: 0}
+  crisisSystem: {fileID: 0}
   groundOrder: 1
   airOrder: 45
   textOrder: 60
@@ -2101,6 +2196,57 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1238450356
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1238450357}
+  - component: {fileID: 1238450358}
+  m_Layer: 0
+  m_Name: GameOver
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1238450357
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1238450356}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1238450358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1238450356}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6826153a78da48f4aa07db340b81686c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.GameOverUI
+  simulationManager: {fileID: 0}
+  timeControl: {fileID: 0}
+  checkInterval: 0.5
 --- !u!1 &1262614147
 GameObject:
   m_ObjectHideFlags: 0
@@ -2111,6 +2257,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1262614149}
   - component: {fileID: 1262614150}
+  - component: {fileID: 1262614151}
   m_Layer: 0
   m_Name: SimulationClock
   m_TagString: Untagged
@@ -2147,6 +2294,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.SimulationClock
   realSecondsPerDay: 5
   runOnStart: 1
+--- !u!114 &1262614151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1262614147}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d732afe804f96e4785792ddddc65b14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.TimeControl
+  speedIndex: 0
 --- !u!1 &1314106175
 GameObject:
   m_ObjectHideFlags: 0
@@ -2691,6 +2851,7 @@ MonoBehaviour:
   simulationManager: {fileID: 0}
   godManager: {fileID: 0}
   beliefSystem: {fileID: 0}
+  timeControl: {fileID: 0}
   refreshInterval: 0.25
 --- !u!1 &1641457759
 GameObject:
@@ -3145,6 +3306,8 @@ RectTransform:
   - {fileID: 794314183}
   - {fileID: 1780496209}
   - {fileID: 1409474380}
+  - {fileID: 418164443}
+  - {fileID: 1238450357}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}

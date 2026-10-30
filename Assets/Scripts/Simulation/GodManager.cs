@@ -83,13 +83,32 @@ namespace CivilizationSim.Simulation
             }
 
             float multiplier = PlayerTribe != null ? PlayerTribe.GetCostMultiplier(tags) : 1f;
+
+            // 어긋난 개입은 비싸다(4.2 "맞지 않으면 비싸고 약하다")
+            if (PlayerTribe != null && beliefSystem != null && beliefSystem.Config != null && PlayerTribe.IsMismatchedAnimal(tags))
+            {
+                multiplier *= beliefSystem.Config.MismatchCostMultiplier;
+            }
+
             return Mathf.Max(1, Mathf.CeilToInt(baseCost * multiplier));
         }
 
         /// <summary>이 개입의 효과 배율 — 맞는 믿음 내용이 있으면 1보다 크다.</summary>
         public float GetEffectMultiplier(BeliefTag tags)
         {
-            return PlayerTribe != null ? PlayerTribe.GetEffectMultiplier(tags) : 1f;
+            if (PlayerTribe == null)
+            {
+                return 1f;
+            }
+
+            float multiplier = PlayerTribe.GetEffectMultiplier(tags);
+
+            if (beliefSystem != null && beliefSystem.Config != null && PlayerTribe.IsMismatchedAnimal(tags))
+            {
+                multiplier *= beliefSystem.Config.MismatchEffectMultiplier;
+            }
+
+            return multiplier;
         }
 
         public bool CanAfford(int cost)

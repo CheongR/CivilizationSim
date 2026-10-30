@@ -194,6 +194,41 @@ namespace CivilizationSim.Society
             return multiplier;
         }
 
+        /// <summary>
+        /// 어긋난 개입인가 — 이 부족이 특정 짐승(사슴·새·늑대)에 대한 믿음을 갖고 있는데, 이 개입의 짐승은 그 어느 것과도 맞지 않는다
+        /// ("흰 사슴을 믿는 부족 앞의 검은 늑대", GameConcept.md 4.2). 짐승이 아닌 개입이나 짐승 믿음이 없는 부족은 어긋나지 않는다.
+        /// </summary>
+        public bool IsMismatchedAnimal(BeliefTag interventionTags)
+        {
+            const BeliefTag species = BeliefTag.Deer | BeliefTag.Bird | BeliefTag.Wolf;
+
+            if ((interventionTags & species) == 0)
+            {
+                return false;
+            }
+
+            bool hasSpeciesBelief = false;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                BeliefContentDefinition definition = BeliefContents[i].Definition;
+
+                if ((definition.Tags & species) == 0)
+                {
+                    continue;
+                }
+
+                hasSpeciesBelief = true;
+
+                if (definition.Matches(interventionTags))
+                {
+                    return false;
+                }
+            }
+
+            return hasSpeciesBelief;
+        }
+
         /// <summary>이 태그의 개입 효과 배율 — 맞는 믿음 내용 중 가장 센 것. 맞는 게 없으면 1.</summary>
         public float GetEffectMultiplier(BeliefTag interventionTags)
         {

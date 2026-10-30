@@ -84,7 +84,7 @@ public class CameraController : MonoBehaviour
         if (hasFollowTarget)
         {
             Vector3 target = new Vector3(followTarget.x, followTarget.y, transform.position.z);
-            transform.position = Vector3.Lerp(transform.position, target, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            transform.position = Vector3.Lerp(transform.position, target, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
         }
         else
         {
@@ -151,7 +151,7 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        float speed = edgeScrollSpeed * cam.orthographicSize * Time.deltaTime;
+        float speed = edgeScrollSpeed * cam.orthographicSize * Time.unscaledDeltaTime;
         Vector3 move = new Vector3(horizontal, vertical, 0f).normalized * speed;
         transform.position += move;
     }
@@ -191,7 +191,7 @@ public class CameraController : MonoBehaviour
 
         // 줌아웃할수록(orthographicSize가 클수록) 화면에 보이는 범위가 넓어지므로
         // 체감 이동 속도가 비슷하게 느껴지도록 orthographicSize에 비례시킨다.
-        float speed = keyboardMoveSpeed * cam.orthographicSize * Time.deltaTime;
+        float speed = keyboardMoveSpeed * cam.orthographicSize * Time.unscaledDeltaTime;
         Vector3 move = new Vector3(horizontal, vertical, 0f).normalized * speed;
         transform.position += move;
     }

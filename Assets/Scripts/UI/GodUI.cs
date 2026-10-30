@@ -862,7 +862,7 @@ namespace CivilizationSim.UI
         {
             if (transientStatusTimer > 0f)
             {
-                transientStatusTimer -= Time.deltaTime;
+                transientStatusTimer -= Time.unscaledDeltaTime;
                 statusText.text = transientStatus;
                 return;
             }
@@ -970,7 +970,7 @@ namespace CivilizationSim.UI
         {
             if (bannerTimer > 0f)
             {
-                bannerTimer -= Time.deltaTime;
+                bannerTimer -= Time.unscaledDeltaTime;
 
                 if (bannerTimer <= 0f)
                 {
@@ -1091,7 +1091,7 @@ namespace CivilizationSim.UI
             beliefBodyText = CreateText(beliefs, "BeliefBody", new Vector2(0f, -16f), new Vector2(306f, 140f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
 
             // 위 가운데: 큰 알림
-            RectTransform banner = CreatePanel(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -90f - ResourceBarUI.Height), new Vector2(640f, 84f));
+            RectTransform banner = CreatePanel(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -170f - ResourceBarUI.Height), new Vector2(640f, 84f)); // 위기 시계(CrisisClockUI) 아래로 (2026-10-30)
             bannerPanel = banner.gameObject;
             bannerText = CreateText(banner, "BannerText", Vector2.zero, new Vector2(610f, 74f), 20, UITheme.TextPrimary, TextAnchor.MiddleCenter);
             bannerPanel.SetActive(false);

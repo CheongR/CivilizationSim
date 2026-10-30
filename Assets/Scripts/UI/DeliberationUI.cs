@@ -41,7 +41,7 @@ namespace CivilizationSim.UI
 
         private void Update()
         {
-            refreshTimer -= Time.deltaTime;
+            refreshTimer -= Time.unscaledDeltaTime;
 
             if (refreshTimer > 0f)
             {

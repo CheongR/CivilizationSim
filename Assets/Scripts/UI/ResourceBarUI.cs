@@ -24,6 +24,7 @@ namespace CivilizationSim.UI
         [SerializeField] private SimulationManager simulationManager;
         [SerializeField] private GodManager godManager;
         [SerializeField] private BeliefSystem beliefSystem;
+        [SerializeField] private TimeControl timeControl;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         private readonly StringBuilder builder = new StringBuilder();
@@ -47,12 +48,17 @@ namespace CivilizationSim.UI
                 beliefSystem = FindAnyObjectByType<BeliefSystem>();
             }
 
+            if (timeControl == null)
+            {
+                timeControl = FindAnyObjectByType<TimeControl>();
+            }
+
             BuildUi();
         }
 
         private void Update()
         {
-            refreshTimer -= Time.deltaTime;
+            refreshTimer -= Time.unscaledDeltaTime;
 
             if (refreshTimer > 0f)
             {
@@ -95,6 +101,12 @@ namespace CivilizationSim.UI
                 AppendItem("묶는 힘", $"{Mathf.RoundToInt(beliefSystem.GetBindingForce(tribe) * 100f)}%");
             }
             AppendItem("날", $"{simulationManager.CurrentDay}일차");
+
+            // 시간 속도(1단계) — Space 멈춤, 1·2·3 속도
+            if (timeControl != null)
+            {
+                AppendItem("시간", timeControl.IsPaused ? "멈춤 (Space)" : $"{timeControl.Speed:0}× (1·2·3)");
+            }
             AppendItem("인구", simulationManager.TotalPopulation.ToString());
 
             if (tribe != null)

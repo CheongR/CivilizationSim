@@ -121,7 +121,7 @@ namespace CivilizationSim.Unit
             {
                 Human human = humans[i];
 
-                if (!human.IsAlive || human.HasJob || human.HasMoveTarget || human.State != HumanState.Idle)
+                if (!human.IsAlive || human.HasJob || human.HasMoveTarget || human.State != HumanState.Idle || human.Resting)
                 {
                     continue; // 일이 있거나 공식 이동 중이면 배회 대상이 아니다
                 }

@@ -115,7 +115,7 @@ public class UnitInfoUI : MonoBehaviour
         }
 
         // 숨은 재능은 마음의 해상도가 깊을 때만 보인다(GameConcept.md 7.9). ⚠ 임시: 지금은 "믿는 자이거나 지도자"면 보인다 —
-        // 마음의 해상도 단계 기준이 정해지면 그 규칙으로 바꾼다. 신뢰도는 디버그용 숫자 그대로.
+        // 마음의 해상도 단계 기준이 정해지면 그 규칙으로 바꾼다. 신뢰·권위도 같은 조건(2026-10-30, 3번 원칙 4).
         string talentText = human.IsBeliever || isLeader
             ? HumanTalentText.DisplayName(human.Talent, human.TalentGrade)
             : "알 수 없음";
@@ -138,11 +138,13 @@ public class UnitInfoUI : MonoBehaviour
         string figure = human.IsMajorFigure ? $"  — '{human.Epithet}'" : "";
         return $"{human.Name} (#{human.Id}){(isLeader ? "  — 지도자" : "")}{role}{figure}  명성 {human.Fame:0}\n"
             + $"믿음 공유: {human.Belief} / 100  (이상한 경험 {human.StrangeExperience})\n"
-            + $"신뢰: {human.Trust:0} / 100  권위: {human.Authority:0}  재능: {talentText}\n"
+            + (human.IsBeliever || isLeader
+                ? $"신뢰: {human.Trust:0} / 100  권위: {human.Authority:0}  재능: {talentText}\n"
+                : "신뢰·권위·재능: 알 수 없음 (믿음을 깊이 나누지 않은 사람)\n")
             + $"꿈: {GetDreamText(human)}{(human.HasBlessing ? $"  · 가호: {BlessingKindText.DisplayName(human.ActiveBlessing)} {human.BlessingDaysLeft}일" : "")}\n"
             + $"상태: {GetStateDisplayName(human.State)}\n"
             + $"체력: {human.Health} / 100\n"
-            + $"배고픔: {human.Hunger} / 100\n"
+            + $"배고픔: {human.Hunger} / 100   피로: {human.Fatigue:0} / 100\n"
             + $"소속 부족: {tribeName}{GetClanText(human)}{(human.Sick ? $"  · 앓는 중({human.SickDaysLeft}일)" : "")}\n"
             + $"현재 작업: {jobText}";
     }
@@ -191,6 +193,7 @@ public class UnitInfoUI : MonoBehaviour
             case HumanState.Gathering: return "채집 중";
             case HumanState.ReturningToSettlement: return "복귀 중";
             case HumanState.WorkingJob: return "작업 중";
+            case HumanState.Resting: return "쉬는 중";
             default: return state.ToString();
         }
     }

@@ -43,6 +43,14 @@ namespace CivilizationSim.Society
         [SerializeField, Min(0f)] private float plentyFoodPerPerson = 4f;
         [SerializeField, Min(1)] private int plentyDays = 5;
 
+        [Header("어긋난 개입 (4.2, 2026-10-30)")]
+        [Tooltip("부족이 다른 짐승을 믿는데 그와 맞지 않는 짐승에 깃들 때 비용 배율. ⚠ 임시값")]
+        [SerializeField, Min(1f)] private float mismatchCostMultiplier = 1.25f;
+        [Tooltip("같은 경우의 효과 배율. ⚠ 임시값")]
+        [SerializeField, Range(0.1f, 1f)] private float mismatchEffectMultiplier = 0.85f;
+
+        public float MismatchCostMultiplier => mismatchCostMultiplier;
+        public float MismatchEffectMultiplier => mismatchEffectMultiplier;
         public float StartingBelief => startingBelief;
         public float MaxBelief => maxBelief;
         public float BaseBeliefPerDay => baseBeliefPerDay;

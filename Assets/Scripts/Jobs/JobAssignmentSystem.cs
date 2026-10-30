@@ -43,6 +43,8 @@ namespace CivilizationSim.Jobs
         [SerializeField] private OracleConfig oracleConfig;
         [Tooltip("아이(어른 나이 전)는 일하지 않는다(2026-10-28 인구 성장).")]
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
+        [Tooltip("피로·휴식 수치(1단계, 2026-10-30). 비어 있으면 피로가 쌓이지 않는다.")]
+        [SerializeField] private SurvivalConfig survivalConfig;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -79,6 +81,8 @@ namespace CivilizationSim.Jobs
 
         // 다른 일을 하던 사람이 징조를 다시 고민할 수 있는 시각(사람 id → Time.time)
         private readonly Dictionary<int, float> nextSignConsiderTime = new Dictionary<int, float>();
+        /// <summary>지친 사람이 쉬러 감 (사람, 탈진해서 하던 일을 내려놓았나).</summary>
+        public event Action<Human, bool> RestStarted;
         /// <summary>자원 채집 완료: (사람, 작업 종류, 얻은 양). 식량 채집·농경 결과를 알아차림 판정에 쓴다.</summary>
         public event Action<Human, JobType, int> ResourceHarvested;
 
@@ -182,6 +186,38 @@ namespace CivilizationSim.Jobs
                     }
 
                     continue;
+                }
+
+                // 피로·휴식(1단계): 쉬는 사람은 피로가 다 풀릴 때까지 다른 일을 하지 않는다. 탈진하면 하던 일을 내려놓는다.
+                if (survivalConfig != null)
+                {
+                    if (human.Resting)
+                    {
+                        ProcessRest(human);
+                        continue;
+                    }
+
+                    human.Fatigue = Mathf.Min(100f, human.Fatigue
+                        + (human.HasJob || human.HasMoveTarget ? survivalConfig.WorkFatiguePerTick : survivalConfig.IdleFatiguePerTick));
+
+                    if (human.Fatigue >= survivalConfig.ExhaustedFatigue)
+                    {
+                        Job tiredJob = human.HasJob ? jobManager.GetJob(human.CurrentJobId) : null;
+                        bool dropped = human.HasJob;
+
+                        if (tiredJob != null)
+                        {
+                            CancelJob(human, tiredJob);
+                        }
+                        else
+                        {
+                            human.ClearJob();
+                            human.ClearMoveTarget();
+                        }
+
+                        StartRest(human, dropped);
+                        continue;
+                    }
                 }
 
                 if (human.HasJob)
@@ -316,6 +352,12 @@ namespace CivilizationSim.Jobs
                 }
             }
 
+            // 휴식 — 피로가 쌓일수록 점수가 오른다. 굶주릴 때는 먹을 것을 구하는 일(+HungerFoodBonus)과 겨룬다.
+            if (survivalConfig != null && human.Fatigue >= survivalConfig.RestMinFatigue)
+            {
+                scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.Rest, human.Fatigue * survivalConfig.RestScorePerFatigue));
+            }
+
             // 안정 정렬(점수가 같으면 원래 순서 유지) — List.Sort는 안정 정렬이 아니라 삽입 정렬로 직접 한다(항목 7개뿐).
             for (int i = 1; i < scoredTypes.Count; i++)
             {
@@ -333,7 +375,8 @@ namespace CivilizationSim.Jobs
 
             for (int i = 0; i < scoredTypes.Count; i++)
             {
-                bool assigned = scoredTypes[i].Key == JobType.Hunt ? TryAssignHuntJob(human)
+                bool assigned = scoredTypes[i].Key == JobType.Rest ? StartRest(human, false)
+                    : scoredTypes[i].Key == JobType.Hunt ? TryAssignHuntJob(human)
                     : scoredTypes[i].Key == JobType.FollowSign ? TryAssignFollowSign(human, FindNoticedSign(human))
                     : TryAssignJobOfType(human, scoredTypes[i].Key);
 
@@ -912,6 +955,56 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>하던 일을 내려놓는다 — 자원 칸의 예약도 풀어서 다른 사람이 쓸 수 있게.</summary>
+        /// <summary>정착지 옆 빈 칸으로 쉬러 간다. 정착지가 없으면 그 자리에서 쉰다. Job을 만들지 않는다 — Human.Resting과 상태만.</summary>
+        private bool StartRest(Human human, bool exhausted)
+        {
+            Vector2Int home = GetForageOrigin(human);
+            int radius = survivalConfig.RestSpotRadius;
+            Vector2Int spot = human.Position;
+
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                Vector2Int candidate = home + new Vector2Int(UnityEngine.Random.Range(-radius, radius + 1), UnityEngine.Random.Range(-radius, radius + 1));
+
+                if (worldGenerator.IsWalkable(candidate))
+                {
+                    spot = candidate;
+                    break;
+                }
+            }
+
+            human.Resting = true;
+
+            if (spot != human.Position)
+            {
+                human.SetMoveTarget(spot, HumanState.Moving);
+            }
+            else
+            {
+                human.State = HumanState.Resting;
+            }
+
+            RestStarted?.Invoke(human, exhausted);
+            return true;
+        }
+
+        private void ProcessRest(Human human)
+        {
+            if (human.HasMoveTarget)
+            {
+                return; // 쉴 곳으로 걸어가는 중
+            }
+
+            human.State = HumanState.Resting;
+            human.Fatigue = Mathf.Max(0f, human.Fatigue - survivalConfig.RestRecoveryPerTick);
+
+            if (human.Fatigue <= survivalConfig.RestEndFatigue)
+            {
+                human.Resting = false;
+                human.State = HumanState.Idle;
+            }
+        }
+
         private void CancelJob(Human human, Job job)
         {
             if (worldGenerator != null && worldGenerator.TryGetTileData(job.TargetTile, out TileData tile))

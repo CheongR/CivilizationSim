@@ -25,6 +25,7 @@ namespace CivilizationSim.Core
         Crisis = 1 << 10,   // 위기
         Community = 1 << 11, // 함께함
         Bird = 1 << 12,     // 새 (2026-10-21)
+        Wolf = 1 << 13,     // 늑대 (2026-10-30, 1단계 위기)
         // 정체성·제도 계열 (국가 이후, 자리만)
         Origin = 1 << 16,   // 기원
         Lineage = 1 << 17,  // 혈통

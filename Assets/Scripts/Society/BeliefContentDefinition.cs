@@ -40,6 +40,7 @@ namespace CivilizationSim.Society
         SplitAllowed,         // 분열 숙고 — 보내 줌
         InterpreterTrusted,   // 해석자의 신탁이 거듭 이루어짐
         PlentyShared,         // 잉여가 며칠 이어짐
+        WolvesTurnedAway,     // 다가오던 늑대 무리가 마을을 비켜 감(1단계 위기를 막음, 2026-10-30)
     }
 
     /// <summary>

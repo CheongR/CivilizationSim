@@ -33,6 +33,8 @@ namespace CivilizationSim.Unit
         private float aiTimer;
 
         public IReadOnlyList<Animal> Animals => animals;
+        /// <summary>마지막 SpawnHerd가 만든 무리 id(위기가 자기 무리를 기억할 때).</summary>
+        public int LastSpawnedHerdId { get; private set; }
         public AnimalSpeciesConfig SpeciesConfig => speciesConfig;
 
         private void Awake()
@@ -79,6 +81,7 @@ namespace CivilizationSim.Unit
             }
 
             int herdId = nextHerdId++;
+            LastSpawnedHerdId = herdId;
             herdAnchors[herdId] = center;
             int spawned = 0;
 
@@ -135,6 +138,24 @@ namespace CivilizationSim.Unit
 
             animal.IsAlive = false;
             animal.HasTarget = false;
+        }
+
+        /// <summary>무리가 머무는 중심점. 빙의한 짐승이 있으면 그 짐승을 따라 바뀐다.</summary>
+        public bool TryGetHerdAnchor(int herdId, out Vector2Int anchor)
+        {
+            return herdAnchors.TryGetValue(herdId, out anchor);
+        }
+
+        /// <summary>무리가 머물 곳을 옮긴다 — 위기(CrisisSystem)가 늑대 무리를 마을 쪽으로 움직일 때 쓴다. 빙의 중에는 빙의한 짐승이 다시 덮어쓴다.</summary>
+        public void SetHerdAnchor(int herdId, Vector2Int anchor)
+        {
+            herdAnchors[herdId] = anchor;
+        }
+
+        /// <summary>이 무리의 살아 있는 짐승 중 빙의 중인 것이 있는가.</summary>
+        public bool IsHerdPossessed(int herdId)
+        {
+            return FindPossessedHerdMember(herdId) != null;
         }
 
         /// <summary>이 무리에서 seconds 안에 빙의된 동물이 있었는가 — "신이 이끈 무리"였는지 판정.</summary>

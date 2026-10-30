@@ -33,8 +33,13 @@ namespace CivilizationSim.Society
         [SerializeField] private HumanManager humanManager;
         [Tooltip("가호 효과 수치(2026-10-28) — 건강의 가호가 배고픔을 줄인다.")]
         [SerializeField] private CivilizationSim.Simulation.BlessingConfig blessingConfig;
+        [Tooltip("굶주림 피해·체력 회복(1단계, 2026-10-30). 비어 있으면 예전처럼 하루 체력 −1.")]
+        [SerializeField] private SurvivalConfig survivalConfig;
 
         public IReadOnlyList<Tribe> Tribes => tribes;
+
+        /// <summary>누군가 굶어 죽음 (부족, 사람). SimulationManager가 기록한다.</summary>
+        public event Action<Tribe, Human> StarvedToDeath;
 
         /// <summary>
         /// 정착지 없이 부족만 먼저 만든다 (5번 "확정된 설계 결정": 부족 → 유닛 소속 → 정착지 건설).
@@ -212,6 +217,12 @@ namespace CivilizationSim.Society
                 {
                     fedCount--;
                     human.Hunger = Mathf.Max(0, human.Hunger - behaviorConfig.FedHungerRecovery);
+
+                    if (survivalConfig != null && human.Hunger <= survivalConfig.RecoverBelowHunger)
+                    {
+                        human.Health = Mathf.Min(100, human.Health + survivalConfig.HealthRecoveryPerDay);
+                    }
+
                     continue;
                 }
 
@@ -221,7 +232,13 @@ namespace CivilizationSim.Society
                 {
                     multiplier *= blessingConfig.GetHungerMultiplier(human); // 건강의 가호
                 }
-                human.TickNeeds(Mathf.RoundToInt(behaviorConfig.StarvingHungerIncrease * multiplier));
+                human.TickNeeds(Mathf.RoundToInt(behaviorConfig.StarvingHungerIncrease * multiplier),
+                    survivalConfig != null ? survivalConfig.StarvingHealthLossPerDay : 1);
+
+                if (!human.IsAlive)
+                {
+                    StarvedToDeath?.Invoke(tribe, human);
+                }
             }
         }
 

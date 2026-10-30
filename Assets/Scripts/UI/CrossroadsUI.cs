@@ -93,6 +93,8 @@ namespace CivilizationSim.UI
                 clock.SetRunning(false);
             }
 
+            // 날짜뿐 아니라 이동·작업도 멈춘다(2026-10-30, TimeControl)
+            FindAnyObjectByType<TimeControl>()?.AddHold("crossroads");
             panel.SetActive(true);
         }
 
@@ -104,6 +106,8 @@ namespace CivilizationSim.UI
             {
                 clock.SetRunning(true);
             }
+
+            FindAnyObjectByType<TimeControl>()?.RemoveHold("crossroads");
         }
 
         private string BuildChronicle(Tribe tribe)

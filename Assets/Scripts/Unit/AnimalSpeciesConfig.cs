@@ -57,6 +57,7 @@ namespace CivilizationSim.Unit
                 {
                     case AnimalShape.Deer: return BeliefTag.Animal | BeliefTag.Deer | BeliefTag.Hunt;
                     case AnimalShape.Bird: return BeliefTag.Animal | BeliefTag.Bird;
+                    case AnimalShape.Wolf: return BeliefTag.Animal | BeliefTag.Wolf;
                     default: return BeliefTag.Animal;
                 }
             }

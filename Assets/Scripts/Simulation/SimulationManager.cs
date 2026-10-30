@@ -75,6 +75,11 @@ namespace CivilizationSim.Simulation
             {
                 toolProgressionSystem.ToolTierAdvanced += HandleToolTierAdvanced;
             }
+
+            if (tribeManager != null)
+            {
+                tribeManager.StarvedToDeath += HandleStarvedToDeath;
+            }
         }
 
         private void OnDisable()
@@ -88,6 +93,18 @@ namespace CivilizationSim.Simulation
             {
                 toolProgressionSystem.ToolTierAdvanced -= HandleToolTierAdvanced;
             }
+
+            if (tribeManager != null)
+            {
+                tribeManager.StarvedToDeath -= HandleStarvedToDeath;
+            }
+        }
+
+        private void HandleStarvedToDeath(Tribe tribe, Human human)
+        {
+            eventLog.Add(new SimulationEvent(CurrentDay, SimulationEventType.Starved, $"{KoreanText.EunNeun(human.Name)} 굶주림을 이기지 못했다.",
+                tribeId: tribe.Id, humanId: human.Id, position: human.Position,
+                changes: new[] { new SimulationEventChange("Population", -1) }));
         }
 
         private void HandleToolTierAdvanced(Tribe tribe, ToolTier newTier)

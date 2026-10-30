@@ -11,6 +11,10 @@ namespace CivilizationSim.Unit
         public Vector2Int Position;
         public int Health;
         public int Hunger;
+        /// <summary>피로(0~100, 1단계). 일하면 오르고 쉬면 내린다 — 수치는 SurvivalConfig.</summary>
+        public float Fatigue;
+        /// <summary>정착지로 쉬러 가는 중이거나 쉬는 중. JobAssignmentSystem이 켜고 끈다.</summary>
+        public bool Resting;
         public int TribeId;
         public int CurrentJobId;
         public Vector2Int MoveTarget;
@@ -196,13 +200,13 @@ namespace CivilizationSim.Unit
             }
         }
 
-        public void TickNeeds(int hungerIncrease)
+        public void TickNeeds(int hungerIncrease, int starvingHealthLoss = 1)
         {
             Hunger = Mathf.Clamp(Hunger + hungerIncrease, 0, 100);
 
             if (Hunger >= 100)
             {
-                Health = Mathf.Max(0, Health - 1);
+                Health = Mathf.Max(0, Health - starvingHealthLoss);
             }
         }
 

@@ -98,7 +98,7 @@ namespace CivilizationSim.UI
                 Initialize();
             }
 
-            refreshTimer -= Time.deltaTime;
+            refreshTimer -= Time.unscaledDeltaTime;
 
             if (refreshTimer > 0f)
             {

@@ -9,6 +9,7 @@ namespace CivilizationSim.Unit
         Eating,
         Gathering,
         ReturningToSettlement,
-        WorkingJob
+        WorkingJob,
+        Resting      // 정착지에서 쉬는 중 (1단계 피로·휴식, 2026-10-30)
     }
 }

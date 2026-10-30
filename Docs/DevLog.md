@@ -830,3 +830,38 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 **왜 이렇게 했는가**
 - 휴면 규칙은 "다른 코드에서 호출하지 마라"라서 HUD 한 줄만 지우면 `SimulationManager`의 검색이 남는다 — 참조 경로를 전부 끊었다.
 - 새 계획에는 M1 종료 지점이 없다. 사람에게 보이는 문장에 사라진 마일스톤 이름이 남지 않게 했다. 화면을 계속 둘지는 "1단계 동안 무엇을 켜 둘지" 결정과 함께 본다.
+
+## 2026-10-30 — 1단계 빈칸 구현: 속도 조절, 피로·휴식, 전멸 게임 오버, 작업 텍스트, 늑대 무리 위기
+
+**한 일**
+- 속도 조절 `Simulation/TimeControl.cs` — Space 멈춤, 1·2·3 = 1×·2×·3×. 위 띠에 "시간" 표시. 갈림길·게임 오버 화면은 `AddHold`로 시간을 멈춘다.
+- 피로·휴식 — `Human.Fatigue`/`Resting`, `HumanState.Resting`, `JobType.Rest`(점수 후보 전용), `JobAssignmentSystem.StartRest/ProcessRest`, 수치 `Unit/SurvivalConfig.cs`.
+- 굶주림 피해 하루 −1 → −8(Config), 먹은 날 회복 +2, 굶어 죽으면 `Starved` 기록(`TribeManager.StarvedToDeath` → `SimulationManager`).
+- 전멸 게임 오버 `UI/GameOverUI.cs` — 살아 있는 사람 0명이면 시간 멈춤 + "처음부터"(씬 다시 열기), 기록 `TribeWipedOut`.
+- 유닛별 작업 텍스트 `Unit/HumanActivityLabelManager.cs` — 보이는 사람 발밑에 TextMesh.
+- 시간 제한 위기 `Simulation/CrisisSystem.cs` + `CrisisConfig` — 늑대 무리(임시 결정). 예고 → 마지막 날 정착지에 닿도록 날마다 다가옴 → 습격(사망·식량 손실) 또는 막음(위기 늑대에 깃들어 40칸 밖 → 비켜 감, 믿음 +10, 새 믿음 "늑대는 우리 땅을 비켜 간다"). 위기 시계 `UI/CrisisClockUI.cs`, 징후는 `WorldEffectsManager` 떠오르는 말. 이벤트 `CrisisWarned/Averted/Struck`.
+- 함께: `AnimalManager.TryGetHerdAnchor/SetHerdAnchor/IsHerdPossessed/LastSpawnedHerdId`, `BeliefTag.Wolf`, 늑대 종 태그 = 동물·늑대, 위기 늑대의 신격 예외(`PossessionSystem`), 어긋난 짐승 개입 벌칙(`Tribe.IsMismatchedAnimal` → `GodManager` 비용 x1.25·효과 x0.85), 정보 패널의 신뢰·권위를 믿는 자·지도자에게만.
+- 0단계 "1단계 전에 고칠 문제" 중 건물 경로·죽은 사람 몫 소비는 10-28 작업(`BuildingPlannerSystem`, `PopulationGrowthSystem`의 인구 재집계)이 이미 해결한 것을 확인하고 체크만 했다.
+
+**왜 이렇게 했는가**
+- 속도는 `Time.timeScale` 하나로. 0단계에서 본 문제(`SimulationClock.SetRunning`은 날짜만 멈춤)를 시스템마다 일시정지 플래그를 넣어 고치면 손댈 곳이 열 군데가 넘는다. 대신 멈춰도 움직여야 하는 쪽(카메라, UI 갱신 타이머 6곳)만 `unscaledDeltaTime`으로 바꿨다. 화면이 거는 정지는 플레이어의 Space와 따로 세야 해서(갈림길 화면을 닫았는데 플레이어가 멈춰 둔 게 풀리면 안 됨) 키 이름 집합으로 둔다.
+- 위기는 늑대: 1단계 개입 수단(빙의·꿈)만으로 막을 수 있고, 막았는지가 맵에서 보인다. 첫 겨울은 계절·추위 시스템이 새로 필요해서 1단계 "최소" 범위를 넘는다. 사용자 결정이 아니라 ReviewList에 [결정]으로 올렸다.
+- 무리는 "남은 거리 ÷ 남은 날"만큼 다가온다 — 시계가 진짜 기한이 되도록(마지막 날 정확히 도착). 신이 데려가면 그만큼 다시 걸어와야 해서 늦게 개입할수록 멀리 데려가야 한다.
+- 막음 판정은 날을 기다리지 않고 Update에서 — "개입 후 30초 안에 결과가 보인다"(공통 위험 신호).
+- 피해는 사람·식량이라는 현실 자원에서 나가고, 믿음은 막았을 때 오른다(믿음이 피해를 대신 막지 않음 — v3 원칙 6). 두려움의 꿈은 "정착지 가까이 머문다"는 기존 꿈 효과의 연장으로 해석했다.
+- 휴식은 Job을 만들지 않았다 — 자원 칸 예약·Job 목록과 얽히지 않게 사람 상태만으로.
+- 버린 대안: 위기 늑대가 사람을 직접 공격하는 전투 — 전술 전투 제외(4번)라 습격은 수치 결과(사망 1·식량 손실)로만.
+
+**구현 방식 / 사용 기술**
+- `Time.timeScale` + `Time.unscaledDeltaTime`, `HashSet<string>` 정지 키.
+- 무리 이동은 `AnimalManager`의 무리 중심점(herd anchor)만 옮긴다 — 각 늑대는 기존 배회 AI로 중심점 근처를 돌아다니므로 새 이동 코드가 필요 없다. 빙의 중에는 기존 코드가 중심점을 빙의한 늑대로 덮어써 "무리가 신을 따라간다"가 그대로 된다.
+- 위기 늑대는 물러간 뒤 며칠 지나 `Kill`로 정리(빙의 중이면 건너뜀) — 위기마다 늑대가 쌓이지 않게.
+- `SceneManager.LoadScene(buildIndex)`로 다시 시작(SampleScene이 Build Settings 0번).
+
+**막힌 점 / 해결**
+- python 히어독으로 `UnitInfoUI.cs`의 보간 문자열 줄을 바꾸려다 일치 검사가 두 번 실패했다(같은 세션의 다른 파일은 됨). 원인은 못 찾았고 Edit 도구로 바꿨다.
+- CodeDom `execute_code`에서 `Object`가 `object`와 모호 — `UnityEngine.Object.FindAnyObjectByType`로 적어야 한다.
+- 3배속으로 기다리는 사이 위기가 끝까지 진행돼서 막는 경로를 못 봤다 — `nextCrisisDay`를 리플렉션으로 당겨 위기를 바로 열고 시험했다.
+
+**배운 점**
+- 습격으로 아이가 죽자 기존 시스템이 "죽은 자는 지켜본다"(첫 죽음)를 만들고, 잃은 식량 때문에 6일 굶주림 → "함께 견디면 굶주림도 지나간다"가 이어졌다. 위기 하나가 기존 믿음 계기들과 연결돼 "새로운 상황"을 만든다 — 1단계 순환(개입 → 결과 → 새 상황)의 재료가 이미 있었다.

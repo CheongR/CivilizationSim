@@ -70,5 +70,11 @@ namespace CivilizationSim.Core
         SocialSystemChosen, // 부족이 체제를 정함 — Decision에 체제 키
         // 지도자 도전 (2026-10-30, GameConcept.md 4.14 ①)
         LeaderChallenged,   // 도전 사건이 끝남 — Decision에 success/fail
+        // 1단계 최소 순환 (2026-10-30)
+        Starved,            // 굶어 죽음
+        TribeWipedOut,      // 플레이어 부족이 전멸함 — 게임 오버
+        CrisisWarned,       // 시간 제한 위기의 첫 징후(예고)
+        CrisisAverted,      // 위기를 막음 — Interpretation에 어떻게
+        CrisisStruck,       // 위기가 닥침 — Changes에 피해
     }
 }

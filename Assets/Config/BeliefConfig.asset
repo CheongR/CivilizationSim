@@ -48,9 +48,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 25ff6404c16476447b63f9a1cafab06a, type: 2}
   - {fileID: 11400000, guid: 44367a4327f919741800036465748170, type: 2}
   - {fileID: 11400000, guid: 4e00d6d4d8a4bea438ae45f8cd257e3b, type: 2}
+  - {fileID: 11400000, guid: e61eb78bcae1c11419c9e568d636f6ac, type: 2}
   conflictStrengthLoss: 15
   spreadPerDay: 2
   bindingCommonBeliefPerPerson: 6
   bindingKinshipPeople: 8
   plentyFoodPerPerson: 4
   plentyDays: 5
+  mismatchCostMultiplier: 1.25
+  mismatchEffectMultiplier: 0.85

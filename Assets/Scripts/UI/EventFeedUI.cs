@@ -257,6 +257,11 @@ namespace CivilizationSim.UI
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
                 case SimulationEventType.LeaderChallenged:
+                case SimulationEventType.Starved:
+                case SimulationEventType.TribeWipedOut:
+                case SimulationEventType.CrisisWarned:
+                case SimulationEventType.CrisisAverted:
+                case SimulationEventType.CrisisStruck:
                 case SimulationEventType.InterpreterBorn:
                 case SimulationEventType.Birth:
                 case SimulationEventType.ClanFormed:
@@ -311,6 +316,11 @@ namespace CivilizationSim.UI
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
                 case SimulationEventType.LeaderChallenged:
+                case SimulationEventType.Starved:
+                case SimulationEventType.TribeWipedOut:
+                case SimulationEventType.CrisisWarned:
+                case SimulationEventType.CrisisAverted:
+                case SimulationEventType.CrisisStruck:
                 case SimulationEventType.FigureRecognized:
                 case SimulationEventType.InterpreterBorn:
                 case SimulationEventType.BlessingSucceeded:
