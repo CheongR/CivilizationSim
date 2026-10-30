@@ -11,7 +11,14 @@
 ## 1. 개발 철학
 
 ### 1.1 게임 설계 철학
-> 2026-10-19 v2(신의 시점)로 갱신, 2026-10-21 v2 2·3차 개정(믿음·지도자 / 인물·체제·국가 이후)으로 다시 갱신. 원문 `Docs/Design/GameConcept.md`.
+> 2026-10-19 v2(신의 시점)로 갱신, 2026-10-21 v2 2·3차 개정(믿음·지도자 / 인물·체제·국가 이후)으로 다시 갱신.
+> **2026-10-27 기획서 v3로 갱신** — 원문 `Docs/Design/CivilizationVision.md`(기획서 v3). 아래 괄호 속 절 번호 중 v3 표시가 없는 것은 세부 설계 보관 `Docs/Design/GameConcept.md`(v2)의 절이다.
+
+- **(v3) 핵심 순환을 먼저 증명한다.** `신의 개입 → 해석과 행동 변화 → 사회적 결과 → 새로운 상황 → 다음 개입`. 이 순환이 재미없으면 믿음을 수십 개 늘리고 정치를 정교하게 해도 소용없다 — 그래서 구현은 0~6단계로 쪼개 한 번에 가설 하나씩 검증한다. **기획은 세계까지, 구현은 단계적으로.** (v3 3장, 원칙 19)
+- **(v3) 세 층이 서로 주고받는다.** 1층 인간과 환경 / 2층 사회와 문명 / 3층 신의 개입. 믿음이 현실을 바꾸는 만큼 현실(식량난·환경)도 믿음을 시험하고 만든다. **믿음은 식량·자원·인구·군사력을 대신하지 않는다** — 그것들을 어떻게 쓰고 무엇을 우선하는지를 바꿀 뿐이다. (v3 4장, 원칙 5·6)
+- **(v3) 초반은 신이 필요하고, 후반은 방관도 좋은 선택이다.** 예고된 시간 제한 위기가 개입을 요구하고, 자립도가 개입의 대가(의존)와 방관의 보상(인물·예상 못 한 문화)을 만든다. 응답하지 않는 것도 선택이다. (v3 5.8, 원칙 16)
+- **(v3) 소유감은 통제가 아니라 흔적에서 나온다.** 초창기의 선택이 메아리로 변형되어 돌아오고 기원을 추적할 수 있어야 한다 → 문화 요소는 **부모 ID 계보**로 기록한다(소급 불가라 이른 단계부터). 민족은 문화적 정체성이며 생물학적 인종 값을 두지 않는다. (v3 5.6, 5.7, 원칙 14·15)
+- **(v3) 계산 단위와 표현 단위는 다르다.** 계산은 집계해도 화면의 사람과 도시는 사라지지 않는다. (v3 6장, 원칙 11)
 
 - **"이 사람들이 믿는 것을 이렇게 써왔더니, 이런 문명이 되었다."** 플레이어는 사람에게 직접 명령하지 못하는 신이다. 그 문명이 함께 믿는 것을 빌려 신호(빙의·꿈·가호·신탁)를 보내면 사람들이 **해석**해 스스로 결정하고, 그 해석이 **믿음 내용**으로 쌓여 이후 결정의 방향과 개입 비용을 바꾸는 순환 구조. (`GameConcept.md` 2, 3, 4.5, 6.3)
 - **믿음은 문명의 것이다.** 신의 자원(믿음)은 신을 믿는 힘이 아니라 구성원들이 함께 믿는 것의 힘이다. 사람들이 신을 끝내 몰라도 신은 움직일 수 있고, 그 문명이 이미 믿는 것과 **맞게 쓰면 싸고 강하고 쓴 것보다 많이 돌아오며**, 어긋나게 쓰면 비싸고 믿음을 갉아먹는다. 신의 실력은 "그 문명의 믿음의 언어로 말하는 것"이다. (4.2, 4.6, 원칙 13)
@@ -22,7 +29,7 @@
 - **환경은 결과를 강제하지 않고 가능성과 제약만 준다.** 같은 지형에서도 개입과 결정에 따라 다른 문명이 나와야 한다.
 - **정답 문명은 없다.** 수렵채집/농경, 정복/회유가 모두 끝까지 유효한 길이어야 한다. 시련 실패도 게임을 끝내지 않는다.
 - **해석의 어긋남은 이해할 수 있어야 한다.** 신호가 잘못 읽혔을 때 왜 그렇게 읽혔는지(해석자의 성격, 이미 믿는 것, 상황)가 보여야 하고, 무작위처럼 느껴지면 안 된다. (12장 게임적 허용 기준)
-- **새 시스템의 판단 기준**: "단순 수치 보너스인가, 아니면 다른 시스템과 인과관계를 만드는가?" (`Docs/Design/CivilizationVision.md` 11번) + "신의 개입이 해석을 거쳐 결과로 이어지는가, 사람에게 직접 명령하는 경로를 만들고 있지 않은가?" + "그 문명의 믿음 내용과 연결되는가, 신이 인물이나 믿음을 직접 정하는 경로를 만들고 있지 않은가?" (`GameConcept.md` 12장 원칙 11~16)
+- **새 시스템의 판단 기준**: "단순 수치 보너스인가, 아니면 다른 시스템과 인과관계를 만드는가?" (v3 4.2 양방향 인과) + "믿음이 현실을 대신하고 있지 않은가, 문화 요소가 출처·부모 ID를 남기는가?"(v3 원칙 6·14) + "신의 개입이 해석을 거쳐 결과로 이어지는가, 사람에게 직접 명령하는 경로를 만들고 있지 않은가?" + "그 문명의 믿음 내용과 연결되는가, 신이 인물이나 믿음을 직접 정하는 경로를 만들고 있지 않은가?" (`GameConcept.md` 12장 원칙 11~16)
 
 ### 1.2 아키텍처 원칙
 - **좌표계 불변** — 200×200 타일 좌표가 세계의 유일한 기준. 도시·영토·국가는 이 위에 레이어를 얹는다. 단계가 바뀌어도 맵은 하나다.
@@ -33,7 +40,7 @@
 ### 1.3 개발 프로세스
 - **씬 배선은 한 번에 하나씩** — 스크립트 하나를 연결하고 눈/Console로 확인한 뒤 다음 것을 연결한다. 컴파일 성공은 동작을 보장하지 않는다. "이동이 안 되는 원인이 경로 탐색인지 작업 AI인지" 헷갈리지 않으려고 직선 이동 → A* 순서도 지킨다.
 - **문서를 공유 상태로 사용** — 여러 PC·여러 세션(Claude Code / Claude web)이 같은 프로젝트를 다루므로 `CLAUDE.md` 8번 + `Progress.md`가 진행 상태의 단일 출처다. 문서와 실제 씬이 어긋났을 때 실제로 버그가 났고(2026-09-14 컴포넌트 중복 연결), 이후 씬 연결 지시 전에 `.unity` 파일을 먼저 검색하는 규칙을 만들었다.
-- **마일스톤마다 끝까지 플레이 가능한 빌드** — 기능을 넓게 펼치기보다 매 단계에서 시작~결말이 닫힌 루프를 유지한다.
+- **단계마다 가설 하나를 플레이로 검증** (2026-10-27, 구현 계획) — 예전 "마일스톤마다 끝까지 플레이 가능한 빌드"를 바꿨다. 각 단계는 검증 질문과 공통 위험 신호(5분 지루함 / 30초 피드백 / 10분에 위기·결정 2회)를 갖고, 설명 없이 2~3명에게 5분간 보여주고 관찰한다. 가설이 검증되면 다음 단계를 병렬로 준비할 수 있고, 핵심 재미(2단계)가 안 서면 앞으로 가지 않고 방식을 바꾼다. 세부 시스템은 보관해 두고 **최소 형태로만** 꺼낸다.
 
 ---
 
@@ -76,7 +83,8 @@
 - **구현 방식**: 부품(기초/골조/벽/지붕)별 재료 조합이 비용·공사량·내구도·화재저항을 결정. 크기는 `Building.GetFootprint` 한 곳에서 정의(거주지·창고 1×1, 작업장 2×2) — 비용·공사량은 차지 타일 수에 비례, 내구도·화재저항은 단위 면적당 값. 배치 시 재료 차감 + Build Job 생성 → 완공 처리.
 - **사용 기술**: 데이터 카탈로그(`BuildingMaterialCatalog`), 배치 미리보기(가능/불가 색 표시), Job 시스템 재사용
 - **트레이드오프**: 지금 재료는 나무 하나뿐이라 과한 구조처럼 보일 수 있지만, 사용자가 확장형을 직접 선택. 자유 건설·부품별 UI는 범위 밖으로 미룸. 배치 가능 범위는 타일 소유권 대신 기존 배회 구역을 재사용.
-- **관련 파일**: `Society/Building*.cs`, `World/BuildingPlacementController.cs`, `UI/BuildMenuUI.cs`
+- **관련 파일**: `Society/Building*.cs` (배치 UI였던 `World/BuildingPlacementController.cs`, `UI/BuildMenuUI.cs`는 2026-10-19 삭제)
+- **▶ v2 (2026-10-19)**: 신은 건물을 설계·배치하지 않는다(`CLAUDE.md` 3번 원칙 3) — 플레이어 배치 UI는 삭제했고, 부족이 스스로 짓는 자율 건설 AI로 바꿀 예정이다(구현 계획 3단계 "주거지 자동 확장, 생산 시설 추가"). 부품 × 재료 구조와 공사 Job은 그대로 쓸 수 있다. 위 "배치 시 재료 차감 + Build Job 생성" 흐름의 배치 주체가 플레이어에서 부족으로 바뀌는 것이다.
 - **DevLog**: 2026-09-22
 
 ### 2.6 코드로 만드는 UI·아이콘
@@ -142,104 +150,6 @@
 - **트레이드오프**: 교체를 지금은 자동 규칙으로 했다 — 숙고 시스템이 없어서. M1에서 계승 사건(믿음 내용이 계승 방식을 정함)으로 바꾼다. 신뢰와 컨셉의 "명성"(7.9)은 아직 하나로 합치지 않았다.
 - **관련 파일**: `Society/LeadershipSystem.cs`, `Society/TrustConfig.cs`, `Unit/HumanTalent.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Simulation/AwarenessSystem.cs`(`ClassifyHunt`)
 - **DevLog**: 2026-10-21
-
-### 2.14 부족 자율 건설
-- **설계 의도**: 신은 건물을 설계·배치하지 않는다(GameConcept 10.1). 부족은 무엇이 아쉬운지(식량이 썩는다 → 창고, 집 없는 사람 → 거주지, 여유 → 작업장, 농경 → 밭) 스스로 보고 짓는다. 신이 할 수 있는 건 사람들이 먹고 남을 만큼 돕는 것뿐이고, 여유가 생기면 마을이 자란다.
-- **구현 방식**: `BuildingPlannerSystem`이 하루에 한 번 부족마다 건물 종류별 필요 점수를 매겨 최고 하나를 정한다. 굶주리거나 공사 중이면 쉰다 — 단 굶주릴 때도 **밭은** 짓는다(굶주림을 끝낼 건물, 2026-10-28 빌드 검증에서 밭이 29일 동안 안 서던 문제). 나무가 있으면 정착지 근처 빈자리(가까운 순, 자원 칸·건물 옆 회피, 밭은 평원)에 `BuildingManager.TryPlaceBuilding`, 없으면 `Tribe.PlannedBuilding`을 두고 `JobAssignmentSystem`이 나무 베기 점수를 올린다. 공사 자체는 기존 Build Job.
-- **사용 기술**: 일 단위 이벤트 구독, Utility식 필요 점수, 결정론적 후보 정렬(거리 → 각도), ScriptableObject `BuildingPlannerConfig`, C# 이벤트(`BuildingPlaced`/`BuildingCompleted`)
-- **트레이드오프**: 한 번에 하나만 짓는다(동시 공사 없음). 믿음 내용과는 아직 연결되지 않는다 — 성소(믿음이 짓게 하는 건축)를 만들 때 믿음 태그가 필요 점수에 붙는다. 거주지는 여전히 효과가 없어 "지을 이유"로만 쓰인다.
-- **관련 파일**: `Society/BuildingPlannerSystem.cs`, `Society/BuildingPlannerConfig.cs`, `Society/BuildingManager.cs`, `Society/BuildingType.cs`, `Society/Tribe.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`
-- **DevLog**: 2026-10-28
-
-### 2.15 가호와 믿음의 배신
-- **설계 의도**: 가호는 한 사람을 더 잘하게 할 뿐 무엇을 할지는 그 사람이 정한다(4.3). 그래서 결과가 보장되지 않고, 결과가 믿음으로 돌아온다 — 성공하면 "하늘이 지도자를 택한다"가 생겨 다음 가호가 싸지고, 실패하면 그 믿음이 깎이고 믿음(자원)을 잃는다. 한 고리가 양쪽으로 돈다(효율 규칙 + 잠금 방지 탈출구 4).
-- **구현 방식**: `BlessingSystem`이 비용(태그 할인)·조건(해금·지도자·중복)을 보고 `Human.ActiveBlessing`/`BlessingStrength`를 세운다. 효과는 `JobAssignmentSystem`·`TribeManager`가 `BlessingConfig.Get*`로 읽는다(꿈과 같은 모양). 가호 중 가져온 식량을 이벤트로 세다가 기준을 넘으면 성공(신뢰·권위, `BeliefSystem.BirthOrConfirm`), 만료 시 성공이 없거나 죽었으면 `BeliefSystem.Betray`(태그로 범위 한정). 권위는 `Human.Authority`(지도자 개인).
-- **사용 기술**: C# 이벤트 구독, ScriptableObject `BlessingConfig`, [Flags] 태그 매칭, 코드 생성 빛무리 스프라이트
-- **트레이드오프**: 성공 기준이 식량 하나뿐(전쟁·숙고 전). 해금은 첫 시련(신격 대용). 지도자에게만. 공은 늘 "하늘"로(해석 테이블 전). 권위를 쓰는 결정이 아직 없다.
-- **관련 파일**: `Simulation/BlessingSystem.cs`, `Simulation/BlessingConfig.cs`, `Unit/BlessingKind.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`(`BirthOrConfirm`/`Betray`), `Society/TribeManager.cs`(`GetLeader`, 권위), `Jobs/JobAssignmentSystem.cs`, `Unit/HumanViewManager.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
-
-### 2.16 부족의 숙고
-- **설계 의도**: 플레이어는 선택지를 고르지 않는다. 부족이 믿음·성향으로 기본 결정에 기울고, 신은 그 기울기를 바꿀 뿐이며, 지도자의 권위가 받쳐줘야 사람들이 따른다(4.4, 6.2).
-- **구현 방식**: `Deliberation`(선택지 = 기본 점수·성향 가중치·믿음 태그·방향·결과 액션) → `DeliberationSystem`이 매일 자연 점수를 다시 세고, 꿈·가호 이벤트를 방향(`DeliberationLean`) 기울기로 더한다. 만료 시 자연 1위와 전체 1위가 다르면 지도자 권위 판정. 주제는 각 시스템이 `TryStart`로 넣는다.
-- **사용 기술**: [Flags] 방향 태그, C# 이벤트, 큐, 코드 생성 UI
-- **트레이드오프**: 선택지 결과가 `Action<Tribe>` 람다라 저장(세이브)이 안 된다 — 세이브 기능이 생기면 키 기반으로 바꿔야 한다. 정확한 비율을 보여준다(마음의 해상도 전).
-- **관련 파일**: `Society/DeliberationSystem.cs`, `Society/Deliberation.cs`, `Society/DeliberationConfig.cs`, `Core/DeliberationLean.cs`, `UI/DeliberationUI.cs`
-- **DevLog**: 2026-10-28
-
-### 2.17 해석자·신탁·해석
-- **설계 의도**: 신은 상징을 보낼 뿐 뜻을 고르지 못한다. 해석자가 부족이 이미 믿는 것으로 읽고, 그 이유가 보인다. 실현되면 공이 돌아가는 곳도 부족의 믿음이 정한다(4.3, 4.5).
-- **구현 방식**: `OracleConfig.GetCandidates`(상징 쌍 → 뜻 후보) → 믿음 태그 일치·해석자 방식 가중치 → 가중 무작위. 결과는 `Tribe.ActiveOracle`(행동 점수)과 `DeliberationSystem.AddTilt`(숙고)로 들어가고, 기간이 끝나면 이벤트로 모은 사냥·식량으로 실현을 판정한다.
-- **사용 기술**: 가중 무작위(시드 고정 `System.Random`), C# 이벤트, [Flags] 태그 매칭, 계기 기반 배신(`Betray(BeliefOrigin)`)
-- **트레이드오프**: 해석 테이블이 코드에 있다(표 하나). 해석자는 부족당 1명. 실현 판정이 단순(사냥/식량/굶주림).
-- **관련 파일**: `Simulation/OracleSystem.cs`, `Simulation/OracleConfig.cs`, `Simulation/OracleTypes.cs`, `Unit/HumanRole.cs`, `Society/BeliefSystem.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
-
-### 2.18 믿음 내용 30개 — 효과·충돌·확산·묶는 힘
-- **설계 의도**: 믿음은 문장이 아니라 작동하는 규칙이어야 한다(6.3 "하는 일" ①~④). 행동 가중치, 숙고 방향(`leanBias`), 개입 효율(태그), 성향 편향을 모두 정의 하나에 둔다.
-- **구현 방식**: `BeliefContentDefinition`(SO) 30개. 계기(`BeliefOrigin`)마다 그 시스템이 `BeliefSystem.BirthOrConfirm`을 부른다. 생기거나 확인될 때 충돌 목록의 믿음이 약해진다. 하루마다 공유 깊이 확산, 묶는 힘 = 믿음/인구/5.
-- **사용 기술**: ScriptableObject 목록, MCP `execute_code`로 에셋 일괄 생성(표 → SerializedObject, enum은 `Enum.Parse`)
-- **트레이드오프**: 절차적 문장 생성 없음(5번 원칙). 변형 없음. 공유 범위는 부족 전체만(씨족은 5단계).
-- **관련 파일**: `Society/BeliefContentDefinition.cs`, `Society/BeliefSystem.cs`, `Society/BeliefConfig.cs`, `Society/Tribe.cs`, `Assets/Config/Beliefs/*.asset`
-- **DevLog**: 2026-10-28
-
-### 2.19 인구 성장 (임시 방식)
-- **설계 의도**: 인구는 생계(식량 잉여)와 거처(자율 건설)의 결과다. 늘어난 사람은 아이로 시작해 나중에 노동력이 되고, 부모의 씨족을 잇는다.
-- **구현 방식**: 하루마다 부족별 출생 진척을 쌓아 1이 되면 `HumanManager.CreateHuman` + `TribeManager.AssignHumanToTribe`. 개별 유닛 부족은 인구를 살아 있는 사람 수로 다시 센다.
-- **트레이드오프**: 방식 자체가 사용자 미결정 — 확인 목록 4단계. 출생의 징조(신의 개입)는 6단계 인물과 함께.
-- **관련 파일**: `Society/PopulationGrowthSystem.cs`, `Society/PopulationConfig.cs`, `Unit/Human.cs`, `Jobs/JobAssignmentSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.20 씨족·질병·계승
-- **설계 의도**: 부족 안의 균열(씨족 불만), 밀도의 대가(질병), 권력의 이음(계승)을 모두 부족의 숙고와 믿음으로 처리한다. 신은 기울이고, 고른 대로 믿음이 된다.
-- **구현 방식**: `ClanSystem`(시작 분할·불만), `DiseaseSystem`(발병·옮김·사망, 대응 숙고 → `DiseasePolicy`·믿음), `SuccessionSystem`(`LeadershipSystem.SuccessionHandler` 훅으로 사망 시 후보 숙고, 선택지마다 `ExtraScore`=방식별 점수, `CandidateHumanId`로 꿈·가호 기울기).
-- **트레이드오프**: 씨족 수 고정(2), 결혼·족보 없음. 질병은 한 종류. 살아 있는 지도자 교체는 자동(임시).
-- **관련 파일**: `Society/ClanSystem.cs`, `Society/Clan.cs`, `Society/DiseaseSystem.cs`, `Society/DiseasePolicy.cs`, `Society/SuccessionSystem.cs`, `Society/ClanConfig.cs`, `Society/LeadershipSystem.cs`, `Society/DeliberationSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.21 인물의 출현
-- **설계 의도**: 인물은 신이 만들지 않는다. 행적 → 명성 → 사회의 인정. 출세의 문은 그 문명이 믿는 것(공적/혈통)이 연다.
-- **구현 방식**: `FigureSystem`이 사냥·채집·가호 성공·예언 이벤트로 `Human.Fame`을 올리고(행적 종류별 합도 기록), 하루마다 잊힘·인정 판정. 인정 시 `IsMajorFigure`·별칭, 믿음 계기 `MeritRecognized`, 인물의 아이 출생 시 `BirthRight`.
-- **트레이드오프**: 재능 1개(설계 1~2개), 출생의 징조 없음, 신뢰와 명성 분리.
-- **관련 파일**: `Society/FigureSystem.cs`, `Society/FigureConfig.cs`, `Unit/Human.cs`, `Simulation/BlessingSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.22 타 부족 — 수치 시뮬레이션·회유/정복·흡수
-- **설계 의도**: 타 부족은 개별 유닛 없이 수치로만 존재하고 플레이어 부족과 같은 구조다. 결정은 부족의 숙고, 결과는 믿음의 희석·배신으로 돌아온다.
-- **구현 방식**: `RivalTribeSystem` — 생성(거리·도주 여지 BFS·믿음 2개), 하루 성장, 안개 탐색으로 `Known`, 관계 숙고(`TryStart`), `Conquer`(수치 비교·사상·흡수/배신), `Conciliate`(관계·합류), `Absorb`(CreateHuman + 새 Clan + 씨족 범위 BeliefContent).
-- **트레이드오프**: 타 부족끼리 상호작용 없음, 공납·편입 없음(M2), 수치 부족은 굶지 않음.
-- **관련 파일**: `Society/RivalTribeSystem.cs`, `Society/RivalConfig.cs`, `Society/RivalTribeViewManager.cs`, `Society/Tribe.cs`, `Society/BeliefContent.cs`
-- **DevLog**: 2026-10-28
-
-### 2.23 부족 분열
-- **설계 의도**: 공통된 믿음이 모자라거나 씨족이 소외되면 사회가 흩어진다. 막으려면 지도자가 권위를 써야 한다.
-- **구현 방식**: `SplitSystem`이 하루마다 씨족 압력(불만 + 묶는 힘 부족) 검사 → 숙고 → `Block`(권위) / `Release`(구성원 `Departed`, 씨족 범위 믿음 이동, `CreateSplinterTribe`).
-- **트레이드오프**: 지도자 씨족은 떠나지 않음, 남은 부족의 성향은 결속 +5만 바뀜(씨족별 성향이 없어서).
-- **관련 파일**: `Society/SplitSystem.cs`, `Society/ClanConfig.cs`, `Society/RivalTribeSystem.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.24 신격·권능·시련판
-- **설계 의도**: 신의 성장(신격)이 개입 수단을 연다. 시련은 지금 세계에서 생기고, 넘기면 신이 자라며, 실패해도 게임은 계속된다.
-- **구현 방식**: `DivinitySystem`(시련 수·믿음·믿음 내용·해석자로 신격 판정, 관문 통과 시 권능 후보) → 다른 시스템은 `AtLeast`/`HasPower`만 읽는다. `TrialBoardSystem`이 하루마다 슬롯(관문 1·위기 1·선택 2)을 채우고 이벤트로 진척, `Report(TrialGoal)`로 외부 보고.
-- **트레이드오프**: 다른 시스템이 `FindAnyObjectByType<DivinitySystem>()`으로 찾는다(직렬화 참조 대신, 붙이는 순서 부담을 줄이려고 — 호출이 잦은 곳은 아님).
-- **관련 파일**: `Simulation/DivinitySystem.cs`, `Simulation/TrialBoardSystem.cs`, `Simulation/DivinityConfig.cs`, `Simulation/PossessionSystem.cs`, `Simulation/BlessingSystem.cs`, `Simulation/OracleSystem.cs`, `Simulation/DreamSystem.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
-
-### 2.25 사회 체제 갈림길 + M1 종료 화면
-- **설계 의도**: 체제는 그 사회가 **어떤 믿음 위에서 다스려지는가**다. 잉여·권위·인구·씨족을 넘어 공유되는 믿음이 갖춰지면 갈림길이 열리고, 부족이 숙고해 정한다 — 신은 꿈·가호·신탁으로 기울일 뿐이다. 정해지면 M1이 끝나고 연대기와 "그 문명이 믿은 것"을 보여 준다.
-- **구현 방식**: `CrossroadsSystem`이 하루마다 조건을 보고(`DescribeConditions`는 HUD 표시와 판정을 같은 코드로) 숙고를 연다. 체제 정의는 `CrossroadsConfig.systems`(바탕 믿음 계기 목록·연결 성향·숙고 방향·해석자 필요) — 선택지마다 `ExtraScore`로 바탕 믿음 강도를 매일 다시 센다. 결과는 `Tribe.SocialSystem` + `SocialSystemChosen` 로그 + `TrialBoardSystem.Report` + `SystemChosen` 이벤트 → `CrossroadsUI`(전용 Canvas sortingOrder 1100, 시간 정지).
-- **사용 기술**: 연대기 원재료는 `SimulationEventLog.Chronicle` — 일반 로그(100줄 상한)와 별도로 "큰 사건" 종류만 400줄까지 보관(`IsMilestone`). 잊힌 믿음은 `BeliefSystem.BeliefForgotten`을 UI가 받아 모은다.
-- **트레이드오프·대안**: 바탕 믿음만으로 길을 열면 그런 믿음이 하나도 없는 부족은 M1을 끝낼 수 없다 → 연결 성향(40)으로도 열리고, 아무 길도 없으면 성향이 가장 높은 길 하나를 열어 준다. 체제의 실제 효과는 M2.
-- **관련 파일**: `Society/CrossroadsSystem.cs`, `Society/CrossroadsConfig.cs`, `Society/SocialSystem.cs`, `UI/CrossroadsUI.cs`, `UI/SimulationHud.cs`, `Core/SimulationEventLog.cs`, `Simulation/TrialBoardSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.26 플레이어 기록창 + 맵 연출
-- **설계 의도**: 플레이어가 한 개입이 "들어갔다"는 것과, 그 뒤 사람들이 한 일(건설·출생·결정)을 놓치지 않게. 배너는 한 번에 하나라 지나가면 끝이었다 — 기록창은 남고, 맵 연출은 "어디서" 일어났는지 보여 준다. 사람에게 명령하는 입력은 없다(줄 클릭 = 카메라 이동).
-- **구현 방식**: 이벤트 로그 하나(`SimulationEventLog`)에 `Added` 이벤트를 달아 `SimulationManager.EventRecorded`로 내보내고, `EventFeedUI`가 받아 분류(유형 → 신/믿음/사람/마을/의논/바깥)·중요도(숨김/사소/보통/큼)를 매겨 줄을 만든다. 무엇을 보여 줄지는 기록창이 정한다(플레이어 부족 + 부족 없는 신의 일 + 아는 타 부족과의 바깥 일). 맵 연출(`WorldEffectsManager`)은 위치가 필요해서 각 시스템의 C# 이벤트(빙의·꿈·가호·신탁·건설·출생·병…)를 직접 받는다. 신의 개입 기록은 이제 쓴 믿음을 `Changes`("Belief")로 남기고, 꿈은 보낸 순간 `DreamSent`로 기록한다.
-- **사용 기술**: uGUI를 코드로 생성 — `ScrollRect` + `RectMask2D` + `VerticalLayoutGroup`/`ContentSizeFitter`, 줄마다 `HorizontalLayoutGroup`(칩 + 줄바꿈 Text), 새 줄은 `SetAsFirstSibling`. 연출은 코드로 만든 흰 스프라이트 5종(고리·점·별·빛기둥·먼지, Bilinear)에 색을 곱한 `SpriteRenderer` 풀 + `TextMesh` 떠오르는 말. 난수는 시뮬레이션과 섞이지 않게 따로(`System.Random`). `SimulationEvent`에 선택적 `Position`(건물·정착지).
-- **트레이드오프·대안**: Unity ParticleSystem 대신 직접 움직이는 스프라이트 — URP 2D 재질 설정 없이 기존 뷰 코드(HuntSignViewManager)와 같은 방식으로 맞췄다. 기록창 줄은 최대 150개까지만 UI로 둔다(레이아웃 비용). 마음의 해상도(믿음이 얕은 사람의 일은 흐릿하게)는 아직 없다.
-- **관련 파일**: `UI/EventFeedUI.cs`, `World/WorldEffectsManager.cs`, `Core/SimulationEvent.cs`, `Core/SimulationEventLog.cs`, `Simulation/SimulationManager.cs`, `Simulation/DreamSystem.cs`, `PossessionSystem.cs`, `BlessingSystem.cs`, `OracleSystem.cs`, `Society/BuildingPlannerSystem.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
 
 ---
 
