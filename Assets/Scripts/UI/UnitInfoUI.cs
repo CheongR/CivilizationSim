@@ -29,7 +29,6 @@ public class UnitInfoUI : MonoBehaviour
 
     private Image background;
     private Text bodyText;
-    private Font uiFont;
 
     private void Awake()
     {
@@ -53,7 +52,6 @@ public class UnitInfoUI : MonoBehaviour
             tribeManager = FindAnyObjectByType<TribeManager>();
         }
 
-        uiFont = UITheme.Font;
         BuildUi();
     }
 
@@ -228,7 +226,7 @@ public class UnitInfoUI : MonoBehaviour
 
     private void BuildUi()
     {
-        background = UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
+        background = UITheme.ApplyPanelStyle(gameObject, UITheme.HudFill);
 
         VerticalLayoutGroup layout = GetOrAddComponent<VerticalLayoutGroup>();
         layout.padding = new RectOffset(12, 12, 10, 10);
@@ -243,10 +241,7 @@ public class UnitInfoUI : MonoBehaviour
         GameObject textGo = new GameObject("Body", typeof(RectTransform));
         textGo.transform.SetParent(transform, false);
 
-        bodyText = textGo.AddComponent<Text>();
-        bodyText.font = uiFont;
-        bodyText.fontSize = 15;
-        bodyText.color = UITheme.TextPrimary;
+        bodyText = UITheme.StyleText(textGo.AddComponent<Text>(), UITheme.TextRole.Body);
         bodyText.alignment = TextAnchor.UpperLeft;
 
         LayoutElement layoutElement = textGo.AddComponent<LayoutElement>();

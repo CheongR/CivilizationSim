@@ -348,7 +348,7 @@ namespace CivilizationSim.UI
             root.pivot = Vector2.zero;
             root.anchoredPosition = new Vector2(16f, 16f);
             root.sizeDelta = new Vector2(mapSize + padding * 2f, mapSize + padding * 2f);
-            UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
+            UITheme.ApplyPanelStyle(gameObject, UITheme.HudFill);
 
             GameObject imageObject = new GameObject("MapImage", typeof(RectTransform));
             imageObject.transform.SetParent(transform, false);

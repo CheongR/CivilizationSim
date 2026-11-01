@@ -420,7 +420,7 @@ namespace CivilizationSim.UI
             chipText.text = CategoryLabel(category);
 
             // 문장
-            Text message = CreateText((RectTransform)go.transform, "Message", 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
+            Text message = UITheme.StyleText(CreateText((RectTransform)go.transform, "Message", UITheme.BodySize, UITheme.TextPrimary, TextAnchor.UpperLeft), UITheme.TextRole.Body);
             message.horizontalOverflow = HorizontalWrapMode.Wrap;
             message.verticalOverflow = VerticalWrapMode.Overflow;
             message.text = FormatMessage(simulationEvent, importance);
@@ -438,8 +438,7 @@ namespace CivilizationSim.UI
         private static string FormatMessage(SimulationEvent simulationEvent, FeedImportance importance)
         {
             var builder = new StringBuilder();
-            builder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(UITheme.TextAccent)).Append('>')
-                .Append(simulationEvent.Day).Append("일</color>  ");
+            builder.Append(UITheme.Small(simulationEvent.Day + "일")).Append("  "); // 날짜는 보조 정보(UIControls 2.1)
 
             string body = simulationEvent.Message ?? string.Empty;
 
@@ -602,14 +601,14 @@ namespace CivilizationSim.UI
             root.pivot = new Vector2(1f, 0f);
             root.anchoredPosition = new Vector2(-16f, 16f);
             root.sizeDelta = new Vector2(Width, compactHeight);
-            UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
+            UITheme.ApplyPanelStyle(gameObject, UITheme.HudFill);
 
             // 머리: 제목 + 안내 + 펼치기
-            Text title = CreateText(root, "Title", 15, UITheme.TextAccent, TextAnchor.MiddleLeft);
-            Place((RectTransform)title.transform, new Vector2(0f, 1f), new Vector2(12f, -HeaderHeight), new Vector2(60f, HeaderHeight));
-            title.text = "기록";
-            Text hint = CreateText(root, "Hint", 11, UITheme.TextSecondary, TextAnchor.MiddleLeft);
-            Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(56f, -HeaderHeight), new Vector2(240f, HeaderHeight));
+            Text title = UITheme.StyleText(CreateText(root, "Title", UITheme.TitleSize, UITheme.TextAccent, TextAnchor.MiddleLeft), UITheme.TextRole.Title);
+            Place((RectTransform)title.transform, new Vector2(0f, 1f), new Vector2(12f, -HeaderHeight), new Vector2(80f, HeaderHeight));
+            title.text = "사건 기록"; // 사건 정보 묶음(오른쪽 열)의 아래 칸 (2026-11-02)
+            Text hint = UITheme.StyleText(CreateText(root, "Hint", UITheme.CaptionSize, UITheme.TextSecondary, TextAnchor.MiddleLeft), UITheme.TextRole.Caption);
+            Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(86f, -HeaderHeight), new Vector2(220f, HeaderHeight));
             hint.text = "F4 · 줄을 누르면 그곳으로";
 
             GameObject toggle = new GameObject("Toggle", typeof(RectTransform));

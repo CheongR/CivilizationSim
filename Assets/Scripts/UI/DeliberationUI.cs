@@ -126,10 +126,10 @@ namespace CivilizationSim.UI
             panelRect.anchorMax = Vector2.one;
             panelRect.offsetMin = Vector2.zero;
             panelRect.offsetMax = Vector2.zero;
-            UITheme.ApplyPanelStyle(panel, UITheme.PanelFill);
+            UITheme.ApplyPanelStyle(panel, UITheme.HudFill);
 
-            titleText = CreateText(panelRect, "Title", new Vector2(0f, 84f), new Vector2(Width - 24f, 30f), 15, UITheme.TextAccent, TextAnchor.MiddleLeft);
-            bodyText = CreateText(panelRect, "Body", new Vector2(0f, -16f), new Vector2(Width - 24f, 166f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
+            titleText = UITheme.StyleText(CreateText(panelRect, "Title", new Vector2(0f, 84f), new Vector2(Width - 24f, 30f), UITheme.TitleSize, UITheme.TextAccent, TextAnchor.MiddleLeft), UITheme.TextRole.Title);
+            bodyText = UITheme.StyleText(CreateText(panelRect, "Body", new Vector2(0f, -16f), new Vector2(Width - 24f, 166f), UITheme.BodySize, UITheme.TextPrimary, TextAnchor.UpperLeft), UITheme.TextRole.Body);
             panel.SetActive(false);
         }
 
@@ -146,6 +146,7 @@ namespace CivilizationSim.UI
             text.color = color;
             text.alignment = alignment;
             text.raycastTarget = false;
+            UITheme.AddShadow(text);
             return text;
         }
     }

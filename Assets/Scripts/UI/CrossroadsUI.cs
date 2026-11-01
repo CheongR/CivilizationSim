@@ -225,9 +225,9 @@ namespace CivilizationSim.UI
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
             rect.sizeDelta = new Vector2(1180f, 700f);
-            UITheme.ApplyPanelStyle(panel, UITheme.PanelFillStrong);
+            UITheme.ApplyPanelStyle(panel, UITheme.ModalFill);
 
-            titleText = CreateText(rect, "Title", new Vector2(0f, 312f), new Vector2(1120f, 40f), 24, UITheme.TextAccent, TextAnchor.MiddleCenter);
+            titleText = CreateText(rect, "Title", new Vector2(0f, 312f), new Vector2(1120f, 40f), UITheme.HeadlineSize + 4, UITheme.TextPrimary, TextAnchor.MiddleCenter);
             subtitleText = CreateText(rect, "Subtitle", new Vector2(0f, 266f), new Vector2(1120f, 44f), 14, UITheme.TextSecondary, TextAnchor.MiddleCenter);
             chronicleText = CreateText(rect, "Chronicle", new Vector2(-290f, -20f), new Vector2(560f, 520f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
             beliefText = CreateText(rect, "Beliefs", new Vector2(290f, -20f), new Vector2(540f, 520f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
@@ -263,6 +263,7 @@ namespace CivilizationSim.UI
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
             text.raycastTarget = false;
+            UITheme.AddShadow(text);
             return text;
         }
     }

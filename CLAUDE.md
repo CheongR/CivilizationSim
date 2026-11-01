@@ -940,6 +940,34 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 > ⚠ 임시: 위의 수치·결정 전부(ReviewList). ⚠ 실제 키보드·마우스 입력, 위기 시계·게임 오버 화면 모습은 사람이 확인하지 않았다(게임 창 692px에서는 패널끼리 겹침). ⚠ 1단계 검증 플레이(설명 없이 2~3명 5분)는 아직.
 > 신규: `Simulation/TimeControl.cs`, `Simulation/CrisisSystem.cs`, `Simulation/CrisisConfig.cs`, `Unit/SurvivalConfig.cs`, `Unit/HumanActivityLabelManager.cs`, `UI/GameOverUI.cs`, `UI/CrisisClockUI.cs`, 에셋 `Assets/Config/SurvivalConfig.asset`, `CrisisConfig.asset`, `Beliefs/Belief_WolvesPassUsBy.asset`.
 > 수정: `Human.cs`, `HumanState.cs`, `HumanMovementSystem.cs`, `AnimalManager.cs`, `AnimalSpeciesConfig.cs`, `JobAssignmentSystem.cs`, `JobType.cs`, `TribeManager.cs`, `Tribe.cs`, `BeliefConfig.cs`(+에셋 목록), `BeliefContentDefinition.cs`, `BeliefTag.cs`, `SimulationEventType.cs`, `SimulationEventLog.cs`, `SimulationManager.cs`, `GodManager.cs`, `PossessionSystem.cs`, `WorldEffectsManager.cs`, `CrossroadsUI.cs`, `EventFeedUI.cs`, `UnitInfoUI.cs`, `GodUI.cs`, `ResourceBarUI.cs`, `MinimapUI.cs`, `DeliberationUI.cs`, `SimulationHud.cs`, `CameraController.cs`, `FogOfWar.cs`, 씬 `SampleScene.unity`.
+>
+> ✅ **UI 정보를 성격별 네 묶음으로, Play(MCP)+스크린샷 확인 (2026-11-02, 사용자 요청 "부족 현황 / 경제 현황 / 신의 권능 / 사건 정보처럼 묶기")**:
+> - **위 띠**(`ResourceBarUI`) — 한 줄 나열 → 세로선으로 나뉜 세 칸: [부족 현황] 인구·정착지 n곳·묶는 힘 │ [경제 현황] 식량·곡물·나무·돌·광석·부패 −n/일(왼쪽 위 HUD에서 옮김) │ [시간] 날·속도. `HorizontalLayoutGroup` + 칸마다 Text.
+> - **신의 권능**(`GodUI` 개입 바) — 바 맨 윗줄에 믿음 n/200·신격·믿음 내용 수·믿음을 나눈 사람(위 띠에서 옮김). 바 560×96 → 620×124(`GodUI.InterventionBarHeight`), 꿈·가호·신탁 고르기 창은 바 위로 같이 올림.
+> - **부족 현황**(`SimulationHud`, 왼쪽 위) — 영어 약어 한 줄(Sat/Ctrl/Mil…) → "우리 부족"(규모·정착지 좌표·지도자·권위·가호·씨족 불만·만족·통제·도구·성향·앓는 사람·짓는 것·갈림길)과 "이웃 부족"으로. "부족 수"와 "최근 사건"은 뺐다(최근 사건은 기록창과 겹침).
+> - **사건 정보**(오른쪽 열) — 맨 위에 "사건 정보" 머리 칸, 그 아래 시련 → 공통된 믿음, 오른쪽 아래 기록창 제목 "기록" → "사건 기록".
+> Play(MCP): 각 칸의 실제 텍스트와 화면 좌표를 읽어 확인(2560×1440, 겹침 없음), 스크린샷 `Captures/ui_grouped.png`. 컴파일·Console 에러 0. 씬 변경 없음(전부 코드로 만드는 UI).
+> ⚠ 임시: 묶음 이름·배치는 Claude 안. 위기 시계·큰 알림은 사건 정보지만 눈에 띄어야 해서 위 가운데에 그대로 둠. 작은 창(692px)에서의 겹침, 실제 마우스 입력은 사람이 확인하지 않았다.
+> 수정: `UI/ResourceBarUI.cs`, `UI/GodUI.cs`, `UI/SimulationHud.cs`, `UI/EventFeedUI.cs`, `Docs/Design/UIControls.md` 4.5.
+>
+> ✅ **패널 디자인 규칙 — 테두리 없음·반투명 배경·글자 단계, Play(MCP)+스크린샷 확인 (2026-11-02, 사용자 요청 "테두리 얇게/없게, 배경 투명하게, 중요한 것만 강조, 패널마다 같은 규칙")**:
+> 규칙은 `UI/UITheme.cs` 한 곳에 모았다 — ① 패널·버튼 스프라이트의 밝은 테두리 제거(모서리 8/6px) ② 배경 세 단계 `HudFill`(늘 떠 있는 패널, 알파 0.62) / `HudStripFill`(위 띠·묶음 머리·큰 알림, 0.76) / `ModalFill`(꿈·가호·신탁·권능 고르기, 갈림길·게임 오버·이벤트 모달, 0.92) — 옛 `PanelFill`/`PanelFillStrong` 삭제 ③ 글자 다섯 단계 `TextRole` Headline 18 / Title 14 / Value 15 / Body 13 / Caption 11 + `StyleText()`, 한 줄 안에서는 `Small()`/`Strong()`/`GroupLabel()` 리치 텍스트 ④ 모든 글자에 1px 그림자(`AddShadow`).
+> 강조 기준: 위 띠는 수치만 굵게(이름은 작게), 개입 바는 쓸 수 있는 믿음만 크게, 부족 현황은 규모·지도자·앓는 사람만 본문(씨족·만족·성향·갈림길은 작은 글씨 칸 `PlayerDetail`), 공통된 믿음은 이름만 본문(강도·날·이유는 작게), 위기 시계는 제목만 Headline.
+> Play(MCP): 패널 알파·글자 크기·그림자 컴포넌트를 코드로 읽어 확인, 2560×1440 원본 스크린샷을 잘라 글자가 읽히는지 확인(처음 알파 0.52·흐린 글자색은 밝은 풀밭 위에서 작은 글씨가 안 읽혀 0.62·더 밝은 `TextSecondary`로 올림). 컴파일·Console 에러 0. 씬 변경 없음.
+> ⚠ 임시: 알파·크기 값은 Claude 안(`UITheme` 상수만 바꾸면 전체에 적용). 고르기 창·모달은 화면에 띄워 보지 않았다(배경 값만 바꿈). 작은 창에서의 가독성은 사람이 확인하지 않았다.
+> 수정: `UI/UITheme.cs`, `GodUI.cs`, `ResourceBarUI.cs`, `SimulationHud.cs`, `UnitInfoUI.cs`, `EventFeedUI.cs`, `CrisisClockUI.cs`, `DeliberationUI.cs`, `MinimapUI.cs`, `CrossroadsUI.cs`, `EventModalUI.cs`, `GameOverUI.cs`.
+>
+> ✅ **사용자가 고친 `UIControls.md`(2장 UI 구성·2.1 디자인 원칙·2.2 목표 레이아웃·4.5.1 개선 과제·7장 미확정)를 코드에 반영, Play(MCP)+스크린샷 확인 (2026-11-02)**:
+> - **공통 규칙**(`UITheme`): 배경을 짙은 차콜 반투명으로, 경계는 가장자리 1px만 조금 진하게(바로 위 항목의 "테두리 없음" → 문서 "얇은 경계"), 금빛은 신성한 정보(신의 권능·시련·공통된 믿음)에만 — 묶음 이름은 밝은 회색 `TextTitle`, 위험 `TextDanger`, 증감 `TextGain/TextLoss` + `Delta()`, 여백 상수 `PanelPadding/RowSpacing/PanelGap`, 접기 문구 `FoldLabel()`.
+> - **위 띠**: 부족 이름 추가, 자원마다 지난 하루 증감(작은 글씨·부호·색, `SimulationClock.DayAdvanced`로 하루 시작 값을 기억), "부패" → "내일 썩음". 계절은 시스템이 없어 생략.
+> - **부족 현황**: 요약(이름·사람·지도자·앓는 사람)만 기본, "상세 펼치기 ▼"로 씨족·성향·상태·갈림길·이웃(아는 부족이 있을 때만). 기본 접힘 ⚠ 임시.
+> - **사건 정보 열**: 세로 레이아웃 `EventInfoColumn` — 시련이 없으면 시련 패널 숨김, 시련은 제목 굵게·설명 작게·5일 이하 남으면 적색 굵게, 공통된 믿음은 머리 줄 클릭으로 접기(기본 펼침 ⚠ 임시)·강한 믿음 5개 + "약한 믿음 n개 더", 패널 높이는 내용에 맞춤(본문 최대 200px).
+> - **개입 버튼**: 두 줄 규칙(이름 / 실제 비용 또는 상태), 사용 중 금빛 배경, 믿음 부족·잠김은 흐림 + 문구("잠김 · 신격 정령부터", "잠김 · 해석자 없음").
+> - 기타: 기록창 날짜 작은 글씨, 갈림길·게임 오버 제목 금빛 제거(게임 오버는 적색).
+> - 문서: `UIControls.md` 4.5에 2.1 원칙의 현재 구현값 표·바뀐 위치 기록, 4.5.1 아래 "반영 상태" 표(반영한 것 / 남은 것), 낡은 줄(시간 제어 키 미구현, 신력 소모) 정정. 사용자가 쓴 2·2.1·2.2·7장 본문은 고치지 않았다.
+> Play(MCP): 텍스트·레이아웃 값을 코드로 읽어 확인 — 접기 토글(상세 표시/숨김, 믿음 패널 57↔32px), 믿음을 2로 낮추면 빙의·꿈 "믿음 부족", 하루 증감 "식량 23 −2 · 나무 16 +8", 스크린샷 `Captures/ui_doc_sync.png`. 컴파일·Console 에러 0. 씬 변경 없음.
+> ⚠ 남은 것(4.5.1 "반영 상태" 표): 자원·개입 아이콘, 계절, 믿음 상세 보기(전체 목록·공유 범위), 비용이 달라진 이유 설명, 해상도별 배치. 실제 마우스 클릭으로 접기를 눌러 보지는 않았다(메서드 직접 호출).
+> 수정: `UI/UITheme.cs`, `ResourceBarUI.cs`, `SimulationHud.cs`, `GodUI.cs`, `EventFeedUI.cs`, `EventModalUI.cs`, `CrossroadsUI.cs`, `GameOverUI.cs`, `Docs/Design/UIControls.md` 4.5·4.5.1.
 
 ---
 

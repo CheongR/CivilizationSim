@@ -84,10 +84,12 @@ namespace CivilizationSim.UI
             root.anchoredPosition = new Vector2(0f, -(ResourceBarUI.Height + 8f));
             root.sizeDelta = new Vector2(760f, 72f);
 
-            background = UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFillStrong);
+            background = UITheme.ApplyPanelStyle(gameObject, UITheme.HudStripFill);
 
-            titleText = CreateText(root, "Title", new Vector2(0f, -8f), new Vector2(740f, 24f), 17, new Color(1f, 0.72f, 0.5f));
-            hintText = CreateText(root, "Hint", new Vector2(0f, -32f), new Vector2(740f, 20f), 13, UITheme.TextSecondary);
+            // 디자인 규칙 3: 위기 이름·남은 날은 Headline(위기 색), 막는 방법은 Caption
+            titleText = CreateText(root, "Title", new Vector2(0f, -8f), new Vector2(740f, 24f), UITheme.HeadlineSize, new Color(1f, 0.72f, 0.5f));
+            titleText.fontStyle = FontStyle.Bold;
+            hintText = CreateText(root, "Hint", new Vector2(0f, -32f), new Vector2(740f, 20f), UITheme.CaptionSize + 1, UITheme.TextSecondary);
 
             GameObject barGo = new GameObject("Bar", typeof(RectTransform));
             barGo.transform.SetParent(root, false);
@@ -128,6 +130,7 @@ namespace CivilizationSim.UI
             text.fontSize = fontSize;
             text.color = color;
             text.alignment = TextAnchor.MiddleCenter;
+            UITheme.AddShadow(text);
             return text;
         }
     }

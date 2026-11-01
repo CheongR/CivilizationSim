@@ -166,9 +166,9 @@ namespace CivilizationSim.UI
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
             rect.sizeDelta = new Vector2(620f, 260f);
-            UITheme.ApplyPanelStyle(panel, UITheme.PanelFillStrong);
+            UITheme.ApplyPanelStyle(panel, UITheme.ModalFill);
 
-            titleText = CreateText(rect, "Title", new Vector2(0f, 80f), new Vector2(580f, 44f), 26, UITheme.TextAccent);
+            titleText = CreateText(rect, "Title", new Vector2(0f, 80f), new Vector2(580f, 44f), UITheme.HeadlineSize + 4, UITheme.TextDanger);
             bodyText = CreateText(rect, "Body", new Vector2(0f, 10f), new Vector2(580f, 80f), 15, UITheme.TextPrimary);
 
             GameObject buttonGo = new GameObject("RestartButton", typeof(RectTransform));
@@ -198,6 +198,7 @@ namespace CivilizationSim.UI
             text.fontSize = fontSize;
             text.color = color;
             text.alignment = TextAnchor.MiddleCenter;
+            UITheme.AddShadow(text);
             return text;
         }
     }
