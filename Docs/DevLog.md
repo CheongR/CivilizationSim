@@ -926,3 +926,33 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 
 **막힌 점 / 해결**
 - 첫 확인에서 믿음 패널이 190px로 읽혔는데, 레이아웃이 다시 계산되기 전 프레임에 읽은 값이었다 — 다음 호출에서 57px로 맞았다. UI 레이아웃 값은 한 프레임 뒤에 읽어야 한다.
+
+## 2026-11-02 — 메인 화면 가독성 개선 (사용자 작업 지시 0~11단계)
+
+**한 일 (단계별)**
+- 0단계 조사: UI는 uGUI(Screen Space Overlay, Canvas Scaler는 Constant Pixel Size였음), Legacy Text + 내장 글꼴, 카메라는 이미 부족민 중심으로 시작(지시서의 "섬 바깥" 증상은 이 PC에서 재현 안 됨), 내부 값 범위(만족·통제·성향 0~100, 권위 상한 없음, 씨족 불만 0~100·분열 60).
+- 1단계: 시작 카메라를 첫 정착지 + 세로 24칸, 배경 `#16202A`. 2단계: 부족민 몸을 코드로 다시 그림(밝은 두 색 + 외곽선) + 그림자·선택 링·지도자 이름표. 3단계: 정착지 모닥불·부족 이름표·정착 범위 점선 원, 늑대 붉은 링·이름표. 4단계: 지형 색을 config 색 타일로. 5단계: `UIStyleConfig` + 96% 불투명·1px 테두리·글자 단계, Canvas Scaler 1920×1080. 6단계: 부족 현황(단계 문구·경고 줄·진행 막대) + 디버그 오버레이. 7단계: 위 띠(속도 버튼·얻은 적 없는 자원 숨김·54px). 8단계: 개입 버튼 4상태 + 아이콘 placeholder. 9단계: 시련 남은 날 박스, 빈 믿음 한 줄. 10단계: 기록창 증감 색·크기, 미니맵 확대. 11단계: 문서.
+- 건너뛴 것: 없음. 대신 단순화 — 아이콘·모닥불은 도형 placeholder, 적대 동물은 종(늑대)으로만 판정, 계절 표시는 계절 시스템이 없어 넣지 않음, TextMeshPro 전환은 지시대로 의견만(ReviewList).
+
+**왜 이렇게 했는가**
+- 값은 두 ScriptableObject에 나눴다: 월드 표시(`WorldVisualConfig`)와 UI(`UIStyleConfig`). 지시서의 "튜닝 수치는 config에" + 한 화면 요소의 값이 한 파일에 모이도록.
+- `UITheme`을 상수 → config 읽기로 바꾸되 속성 이름(`HudFill`, `TextPrimary` …)은 유지했다 — UI 파일 12개의 호출부를 거의 그대로 둘 수 있었다. config가 연결되지 않으면 `ScriptableObject.CreateInstance`로 기본값을 쓰므로 기본값이 한 곳(필드 초기값)에만 있다.
+- 부족민 몸·지형은 셰이더 대신 코드로 다시 그린 스프라이트 — 기존 프로젝트가 이미 쓰는 방식(ResourceOverlayManager 등)이고, 외곽선 셰이더는 URP 2D에서 머티리얼·배치까지 손대야 한다.
+- 갈림길 조건은 `CrossroadsSystem.GetConditions`(구조화 목록)를 새로 두고 판정(`ConditionsMet`)과 텍스트(`DescribeConditions`)를 모두 그 목록에서 만들게 했다 — HUD 막대와 실제 판정이 어긋날 수 없게.
+- 미니맵 "섬이 박스를 채우도록": 섬 생성 코드가 없어서, 탐색한 땅의 범위를 섬으로 보고 `RawImage.uvRect`로 확대했다(텍스처는 그대로, 클릭 좌표도 uvRect로 변환).
+
+**구현 방식 / 사용 기술**
+- 패널 테두리: 같은 둥근 모양의 1px 고리 스프라이트를 자식 Image로(`LayoutElement.ignoreLayout`으로 세로 레이아웃 패널에서 자리를 차지하지 않게). 패널을 숨길 때 배경만 끄면 테두리가 남아서 `UITheme.SetPanelVisible`로 같이 끈다.
+- 월드 이름표 `WorldNameplate`: 9-slice SpriteRenderer(알약) + TextMesh. TextMesh bounds가 한 프레임 늦게 갱신돼 LateUpdate에서 배경 폭을 맞춘다. 글자 크기는 "1080p·시작 줌에서의 픽셀"을 월드 단위로 바꾼다(`WorldVisualConfig.PixelsToWorld`).
+- 정렬 순서: 자원 타일맵(1) 위에 그림자·링(2), 몸(3) — 예전처럼 몸 뒤 요소를 1에 두면 숲의 나무 타일에 가려진다.
+- 실행 순서: `UIStyleProvider`에 `[DefaultExecutionOrder(-500)]` — 다른 UI가 Awake에서 패널을 만들기 전에 config를 연결.
+
+**막힌 점 / 해결**
+- 8~10단계 코드가 한동안 컴파일되지 않았다: 9단계 python 스크립트에서 `'\n'`을 실제 줄바꿈으로 써 넣었고(CS1010), 에러를 `%LOCALAPPDATA%\Unity\Editor\Editor.log`에서 찾았는데 이 PC는 **프로젝트 `Logs/Editor.log`**에 쓴다(전자는 02:37에 멈춘 파일). MCP `read_console`에도 컴파일 에러가 안 나왔다. execute_code로 새 필드가 어셈블리에 있는지 확인하다가 발견.
+- MCP 동기 스크린샷(`include_image: true`)이 Overlay UI를 빠뜨리는 일이 반복됐다(Canvas는 정상). 비동기(`include_image: false`) 파일 + PIL 자르기로 확인.
+- Play 모드가 켜진 채 씬 저장을 시도해 실패 / 플레이 중 재컴파일 후 상태가 깨짐 — 씬 연결은 Play를 끄고 한다.
+- 경고 줄 배경 알파 0.12가 더 진해 보임 — 프로젝트가 Linear 색 공간이라 UI 알파 섞임이 sRGB 기대보다 밝다. 값은 지시대로 두고 ReviewList에.
+
+**배운 점**
+- Unity 컴파일 확인은 "어셈블리 dll 시간 + `Logs/Editor.log`의 error CS" 두 가지로 한다. 로그 위치를 먼저 확인할 것.
+- python으로 C#을 고칠 때 이스케이프가 섞이는 줄은 스크립트 파일로, 문자열을 `"\\" + "n"`처럼 조립한다.

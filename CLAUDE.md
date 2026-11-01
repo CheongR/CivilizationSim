@@ -968,6 +968,24 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 > Play(MCP): 텍스트·레이아웃 값을 코드로 읽어 확인 — 접기 토글(상세 표시/숨김, 믿음 패널 57↔32px), 믿음을 2로 낮추면 빙의·꿈 "믿음 부족", 하루 증감 "식량 23 −2 · 나무 16 +8", 스크린샷 `Captures/ui_doc_sync.png`. 컴파일·Console 에러 0. 씬 변경 없음.
 > ⚠ 남은 것(4.5.1 "반영 상태" 표): 자원·개입 아이콘, 계절, 믿음 상세 보기(전체 목록·공유 범위), 비용이 달라진 이유 설명, 해상도별 배치. 실제 마우스 클릭으로 접기를 눌러 보지는 않았다(메서드 직접 호출).
 > 수정: `UI/UITheme.cs`, `ResourceBarUI.cs`, `SimulationHud.cs`, `GodUI.cs`, `EventFeedUI.cs`, `EventModalUI.cs`, `CrossroadsUI.cs`, `GameOverUI.cs`, `Docs/Design/UIControls.md` 4.5·4.5.1.
+>
+> ✅ **메인 화면 가독성 개선 — 사용자 작업 지시 0~11단계, 단계마다 Play(MCP, Game 뷰 1920×1080)+스크린샷 확인 (2026-11-02)**:
+> 기능 추가·삭제 없이 표시만 바꿨다. 튜닝 값은 새 ScriptableObject 두 개에 모았다 — `Assets/Config/WorldVisualConfig.asset`(월드), `Assets/Config/UIStyleConfig.asset`(UI). **전부 임시값.**
+> 1. **카메라** — `CameraController`가 시작 후 플레이어 부족의 첫 정착지로 이동 + 세로 24칸(사용자가 답하지 않아 Claude 제안값), 배경 `#16202A`. `M0ScenarioSetup`의 카메라 이동(부족민 중심)은 삭제(정착지 이동을 덮어써서).
+> 2. **부족민** — `WorldSprites.Unit`(코드로 그린 몸 `#5FB2F0`/머리 `#A8DBFF`/외곽선 2텍셀) + 발밑 그림자 + 선택 링(몸 색 바꾸기 대체) + 지도자 별·이름표(`WorldNameplate`). 정렬: 그림자·링 2 → 몸 3 → 꿈 빛 4 → 이름표.
+> 3. **정착지·동물** — 노란 사각형 → 모닥불(placeholder) + 부족 이름표(사용자 결정) + 정착 범위 점선 원(`SettlementManager.FoundingRadius` 4칸, 사용자 결정). 늑대(종 판정, ⚠ 임시)에 붉은 링 + 이름표, 신이 깃든 동안·6초 뒤까지 숨김(빙의 금빛 고리와 겹침 방지).
+> 4. **지형** — `WorldGenerator`가 config 색으로 코드에서 만든 타일을 깐다(`useStyledTerrain`, 원래 PNG는 그대로). 풀 위 노란 점 = 야생 식량 자원 아이콘(유지).
+> 5. **공통 스타일** — `UIStyleConfig` + `UIStyleProvider`(Canvas, 실행 순서 -500) → `UITheme`이 상수 대신 config를 읽는다. 패널 96% 불투명·1px 테두리(자식 Image `__Border`, `UITheme.SetPanelVisible`로 같이 끔)·모서리 10/8/4·여백 16/8·글자 20/18/18/14/12/30·글자색 4단계·금색은 신·믿음 정보만. Canvas Scaler = Scale With Screen Size 1920×1080 Match 0.5. `UIControls.md` 2.1 "반투명" 문장을 "거의 불투명"으로 고침(사용자 지시).
+> 6. **부족 현황** — 폭 320, 머리(이름·"부족 · n명"·접기) / 요약 라벨·값 2열(단계 문구: 0~100 3등분, 권위 0~10 3등분 — 사용자 결정) / 경고 줄(씨족 불만 40 이상) / 다음 단계까지(갈림길 조건 5개 진행 막대 — `CrossroadsSystem.GetConditions` 신설, 판정과 표시가 같은 목록) / 펼친 상태. 정확한 수치는 새 `DebugOverlayUI`(` 키, 에디터·개발 빌드, `Canvas/DebugOverlay`).
+> 7. **위 띠** — 높이 54 + 아래 1px 선, 라벨 14/값 18 굵게, 얻은 적 없는 자원 숨김, [정지][1×][2×][3×] 버튼(`TimeControl.SpeedIndex` 신설). `ResourceBarUI.Height`는 config 값(띠 아래 패널들이 따라 내려감).
+> 8. **개입 바** — 높이 160, 안내 문구를 버튼 위로, 같은 폭 버튼 4개(72px, 아이콘 placeholder `UIIcons` + 이름 15 + 비용 12), 상태 4가지(사용 가능/믿음 부족/잠김·클릭 불가/선택 중).
+> 9. **시련** — 열 폭 380, "시련" 라벨 + 제목 18 / 남은 날 박스(30) / 설명(줄간격 1.5). 공통된 믿음은 비어 있으면 한 줄로 접고 처음 생기면 펼침.
+> 10. **기록창·미니맵** — 증감 색 `#8FD89A`/`#F08377`, 칩·날짜 12·문장 14, 제목 겹침 수정. 미니맵은 탐색한 땅을 채우도록 `uvRect` 확대(클릭 위치도 같이 변환), 박스 크기는 config.
+> Play 확인: 카메라 (140.5, 76.5)=정착지·부족민 화면 가운데 / 숲·풀 위 부족민 구분(흑백 포함) / 모닥불·이름표·점선 원·늑대 링 / 유닛 → 정착지 → 지형 순서 / 패널 알파 0.96·테두리 / 부족 현황 단계 문구·경고 줄·막대 / 속도 버튼 timeScale 2→0→1 / 버튼 네 상태 색 값 / 시련 박스·믿음 한 줄 / 미니맵 uvRect (0.52, 0.20, 0.37) / 디버그 오버레이 수치. Console 에러 0(MCP 웹소켓 경고만).
+> ⚠ 함정 기록: 이 PC의 Unity 로그는 **`Logs/Editor.log`(프로젝트)**이고 `%LOCALAPPDATA%\Unity\Editor\Editor.log`는 오래된 파일이다 — 컴파일 에러를 후자에서 찾다가 8~10단계 코드가 한동안 컴파일되지 않은 것을 늦게 알았다. MCP `read_console`에도 컴파일 에러가 안 나온다. 또 MCP 동기 스크린샷(`include_image: true`)은 Overlay UI를 자주 빠뜨린다 — UI 확인은 `include_image: false`(비동기) 파일로.
+> ⚠ 임시·미확인: 모든 색·크기·구간 값, 아이콘·모닥불 아트(placeholder), 늑대=적대(종 판정), 믿음을 나눈 사람·앓는 사람의 몸 색 곱하기, 경고 줄 배경이 Linear 색 공간 때문에 알파 0.12보다 진해 보임, 미니맵 지형 색은 예전 팔레트, 실제 마우스 클릭(접기·속도 버튼)은 메서드 직접 호출로만 확인. 엣지 스크롤이 창 밖에서도 작동하는 버그(게임 플레이 전 필수 — `Docs/ReviewList.md`).
+> 신규: `World/WorldVisualConfig.cs`, `World/WorldSprites.cs`, `World/WorldNameplate.cs`, `UI/UIStyleConfig.cs`, `UI/UIStyleProvider.cs`, `UI/UIIcons.cs`, `UI/DebugOverlayUI.cs`, 에셋 `Assets/Config/WorldVisualConfig.asset`, `UIStyleConfig.asset`.
+> 수정: `World/CameraController.cs`, `World/WorldGenerator.cs`, `Simulation/M0ScenarioSetup.cs`, `Simulation/TimeControl.cs`, `Unit/HumanViewManager.cs`, `Unit/AnimalViewManager.cs`, `Society/SettlementViewManager.cs`, `Society/SettlementManager.cs`, `Society/CrossroadsSystem.cs`, `UI/UITheme.cs`, `UI/ResourceBarUI.cs`, `UI/SimulationHud.cs`, `UI/GodUI.cs`, `UI/EventFeedUI.cs`, `UI/MinimapUI.cs`, `UI/UnitInfoUI.cs`, `UI/CrisisClockUI.cs`, 씬 `SampleScene.unity`(config 연결, `UIStyleProvider`, Canvas Scaler, `Canvas/DebugOverlay`), `Docs/Design/UIControls.md` 2.1·4.5·4.5.1, `Docs/ReviewList.md`.
 
 ---
 

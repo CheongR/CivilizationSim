@@ -22,7 +22,6 @@ namespace CivilizationSim.Simulation
         [SerializeField] private AnimalManager animalManager;
         [SerializeField] private GodManager godManager;
         [SerializeField] private ResourceOverlayManager resourceOverlayManager;
-        [SerializeField] private CameraController cameraController;
         [SerializeField] private int randomSeed = 2026;
 
         private bool isSetUp;
@@ -35,7 +34,6 @@ namespace CivilizationSim.Simulation
             animalManager = animalManager != null ? animalManager : FindAnyObjectByType<AnimalManager>();
             godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
             resourceOverlayManager = resourceOverlayManager != null ? resourceOverlayManager : FindAnyObjectByType<ResourceOverlayManager>();
-            cameraController = cameraController != null ? cameraController : FindAnyObjectByType<CameraController>();
             random = new System.Random(randomSeed);
         }
 
@@ -53,7 +51,7 @@ namespace CivilizationSim.Simulation
             godManager?.SetSanctum(center);
             DepleteFood(center);
             SpawnAnimals(center);
-            cameraController?.FocusOn(new Vector2(center.x + 0.5f, center.y + 0.5f));
+            // 시작 카메라는 CameraController가 플레이어 부족의 첫 정착지로 맞춘다(2026-11-02, WorldVisualConfig)
             Debug.Log($"[M0ScenarioSetup] 신이 깃든 땅 {center}, 굶주림 반경 {config.FoodDepletionRadius}, 동물 {animalManager?.Animals.Count}마리 배치.");
         }
 

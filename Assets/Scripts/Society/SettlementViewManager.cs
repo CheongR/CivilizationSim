@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CivilizationSim.World;
 using UnityEngine;
 
 namespace CivilizationSim.Society
@@ -10,6 +11,8 @@ namespace CivilizationSim.Society
     /// 아이콘/아트로 바꾸기 전까지 쓸 자리표시자를 코드로 직접 그린다 — 이미지 파일이
     /// 따로 필요 없고, 그만큼 Tile Palette 같은 Editor 작업도 줄어든다.
     /// Settlement(순수 데이터)는 이 스크립트가 건드리지 않는다 — HumanViewManager와 같은 뷰 전용 패턴.
+    /// 2026-11-02 "메인 화면 가독성 개선" 3단계: visualConfig가 있으면 노란 사각형 대신 모닥불 + 부족 이름표 + 정착 범위 점선 원
+    /// (반지름 = 정착지 건설 반경 + 0.5칸 — 그 반경 안 칸의 중심을 덮는다). 없으면 예전 사각형.
     /// </summary>
     public class SettlementViewManager : MonoBehaviour
     {
@@ -18,6 +21,9 @@ namespace CivilizationSim.Society
         [SerializeField, Range(0.1f, 2f)] private float markerScale = 0.9f;
         [SerializeField] private string sortingLayerName = "Default";
         [SerializeField] private int sortingOrder = 1;
+        [Header("월드 표시 (2026-11-02)")]
+        [SerializeField] private WorldVisualConfig visualConfig;
+        [SerializeField] private TribeManager tribeManager;
 
         private readonly Dictionary<int, Transform> views = new Dictionary<int, Transform>();
         private Sprite markerSprite;
@@ -29,7 +35,12 @@ namespace CivilizationSim.Society
                 settlementManager = FindAnyObjectByType<SettlementManager>();
             }
 
-            markerSprite = CreateSquareSprite(markerColor);
+            if (tribeManager == null)
+            {
+                tribeManager = FindAnyObjectByType<TribeManager>();
+            }
+
+            markerSprite = visualConfig != null ? WorldSprites.Campfire() : CreateSquareSprite(markerColor);
         }
 
         private void LateUpdate()
@@ -59,16 +70,48 @@ namespace CivilizationSim.Society
             GameObject markerObject = new GameObject($"Settlement_{settlement.Id}_{settlement.Name}");
             markerObject.transform.SetParent(transform);
             markerObject.transform.position = new Vector3(settlement.Position.x + 0.5f, settlement.Position.y + 0.5f, 0f);
-            markerObject.transform.localScale = new Vector3(markerScale, markerScale, 1f);
-
             SpriteRenderer renderer = markerObject.AddComponent<SpriteRenderer>();
             renderer.sprite = markerSprite;
             renderer.sortingLayerName = sortingLayerName;
             renderer.sortingOrder = sortingOrder;
 
+            if (visualConfig != null)
+            {
+                // 모닥불은 1칸 크기 그대로, 자원 타일맵(1) 위에 — 이름표·범위 원은 자식
+                renderer.sortingOrder = sortingOrder + 1;
+                AddRangeCircle(markerObject.transform);
+                Tribe tribe = tribeManager != null ? tribeManager.GetTribe(settlement.TribeId) : null;
+                WorldNameplate plate = WorldNameplate.Create(markerObject.transform, "NamePlate", visualConfig.SettlementNameWorldHeight,
+                    visualConfig.NameplateTextColor, visualConfig.NameplateBackground, sortingOrder + 20);
+                plate.transform.localPosition = new Vector3(0f, visualConfig.SettlementNameOffsetY, 0f);
+                plate.SetText(tribe != null ? tribe.Name : settlement.Name); // 사용자 결정: 정착지 이름 대신 부족 이름
+            }
+            else
+            {
+                markerObject.transform.localScale = new Vector3(markerScale, markerScale, 1f);
+            }
+
             views[settlement.Id] = markerObject.transform;
 
             Debug.Log($"[SettlementViewManager] {settlement.Name} 정착지 마커 표시 at {settlement.Position}.");
+        }
+
+        private void AddRangeCircle(Transform parent)
+        {
+            if (settlementManager == null)
+            {
+                return;
+            }
+
+            GameObject circle = new GameObject("RangeCircle");
+            circle.transform.SetParent(parent, false);
+            float diameter = (settlementManager.FoundingRadius + 0.5f) * 2f;
+            circle.transform.localScale = new Vector3(diameter, diameter, 1f);
+            SpriteRenderer renderer = circle.AddComponent<SpriteRenderer>();
+            renderer.sprite = WorldSprites.DashedCircle();
+            renderer.color = visualConfig.SettlementRangeColor;
+            renderer.sortingLayerName = sortingLayerName;
+            renderer.sortingOrder = sortingOrder; // 자원 타일맵과 같은 층 — 사람·모닥불 아래
         }
 
         private static Sprite CreateSquareSprite(Color color)

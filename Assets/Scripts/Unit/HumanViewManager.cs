@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CivilizationSim.Society;
 using CivilizationSim.World;
 using UnityEngine;
 
@@ -15,6 +16,9 @@ namespace CivilizationSim.Unit
     /// 믿는 자는 몸 색을 바꿔 구분한다(임시 연출).
     /// 꿈의 효과를 받고 있는 사람(ActiveDream)은 머리 위에 감정 색의 빛이 깜빡이며 떠 있다(2026-10-20 사용자 요청).
     /// 가호를 받고 있는 사람(ActiveBlessing)은 몸 뒤로 가호 색의 빛무리가 천천히 숨 쉬듯 퍼진다(2026-10-28).
+    /// 2026-11-02 "메인 화면 가독성 개선" 2단계: visualConfig가 있으면 몸을 코드로 다시 그리고(밝은 두 색 + 어두운 외곽선),
+    /// 발밑 그림자, 선택 링(선택 표시를 몸 색 바꾸기에서 링으로), 지도자 별 + 이름표를 붙인다. 없으면 예전 방식(human.png + 색 바꾸기).
+    /// 그리는 순서: 그림자·링·가호 빛무리(sortingOrder) → 몸(+1) → 꿈 빛(+2) → 이름표(+3, +4). 자원 타일맵(1) 위라 숲에서도 그림자가 보인다.
     /// </summary>
     public class HumanViewManager : MonoBehaviour
     {
@@ -31,6 +35,11 @@ namespace CivilizationSim.Unit
         [Tooltip("앓는 사람(필수 25)은 푸르스름하게.")]
         [SerializeField] private Color sickColor = new Color(0.65f, 0.85f, 0.6f);
 
+        [Header("월드 표시 (2026-11-02)")]
+        [Tooltip("몸·그림자·선택 링·지도자 이름표 색과 크기. 비우면 예전 방식(human.png + 몸 색 바꾸기).")]
+        [SerializeField] private WorldVisualConfig visualConfig;
+        [SerializeField] private TribeManager tribeManager;
+
         [Header("꿈 표시")]
         [Tooltip("꿈의 효과를 받고 있는 사람 머리 위에 감정 색의 빛을 띄운다 — 꿈이 지금 적용 중임을 보여준다.")]
         [SerializeField] private Vector2 dreamMarkerOffset = new Vector2(0f, 0.7f);
@@ -41,6 +50,9 @@ namespace CivilizationSim.Unit
         private Sprite dreamMarkerSprite;
         private readonly Dictionary<int, SpriteRenderer> blessingAuras = new Dictionary<int, SpriteRenderer>();
         private Sprite blessingAuraSprite;
+        private readonly Dictionary<int, SpriteRenderer> shadows = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, SpriteRenderer> selectionRings = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, WorldNameplate> leaderPlates = new Dictionary<int, WorldNameplate>();
 
         private void Awake()
         {
@@ -62,6 +74,16 @@ namespace CivilizationSim.Unit
             if (fogOfWar == null)
             {
                 fogOfWar = FindAnyObjectByType<FogOfWar>();
+            }
+
+            if (tribeManager == null)
+            {
+                tribeManager = FindAnyObjectByType<TribeManager>();
+            }
+
+            if (visualConfig != null)
+            {
+                humanSprite = WorldSprites.Unit(visualConfig);
             }
         }
 
@@ -89,6 +111,12 @@ namespace CivilizationSim.Unit
                 marker.enabled = visible && human.ActiveDream != DreamEmotion.None;
                 SpriteRenderer aura = GetOrCreateBlessingAura(human.Id, view);
                 aura.enabled = visible && human.HasBlessing;
+                bool selected = unitSelector != null && unitSelector.IsSelected(human.Id);
+
+                if (visualConfig != null)
+                {
+                    SyncFeetAndPlate(human, view, visible, selected);
+                }
 
                 if (!visible)
                 {
@@ -96,8 +124,16 @@ namespace CivilizationSim.Unit
                 }
 
                 view.transform.position = ResolveWorldPosition(human);
-                bool selected = unitSelector != null && unitSelector.IsSelected(human.Id);
-                view.color = selected ? selectedColor : human.Sick ? sickColor : human.IsBeliever ? believerColor : normalColor;
+
+                if (visualConfig != null)
+                {
+                    // 선택은 발밑 링으로 보여 주므로 몸 색은 믿음·병만 나타낸다
+                    view.color = human.Sick ? visualConfig.SickTint : human.IsBeliever ? visualConfig.BelieverTint : Color.white;
+                }
+                else
+                {
+                    view.color = selected ? selectedColor : human.Sick ? sickColor : human.IsBeliever ? believerColor : normalColor;
+                }
 
                 if (marker.enabled)
                 {
@@ -120,6 +156,66 @@ namespace CivilizationSim.Unit
                     aura.transform.localScale = new Vector3(scale, scale, 1f);
                 }
             }
+        }
+
+        /// <summary>발밑 그림자·선택 링·지도자 별 + 이름표를 켜고 끈다. 안개로 안 보이는 사람은 전부 끈다.</summary>
+        private void SyncFeetAndPlate(Human human, SpriteRenderer view, bool visible, bool selected)
+        {
+            SpriteRenderer shadow = GetOrCreateFeetSprite(shadows, human.Id, view, "Shadow", WorldSprites.SoftEllipse(),
+                visualConfig.UnitShadowColor, visualConfig.UnitShadowSize);
+            shadow.enabled = visible;
+
+            SpriteRenderer ring = GetOrCreateFeetSprite(selectionRings, human.Id, view, "SelectionRing", WorldSprites.EllipseRing(),
+                visualConfig.SelectionRingColor, visualConfig.SelectionRingSize);
+            ring.enabled = visible && selected;
+
+            bool leader = tribeManager != null && tribeManager.IsLeader(human);
+
+            if (!leaderPlates.TryGetValue(human.Id, out WorldNameplate plate) || plate == null)
+            {
+                if (!leader)
+                {
+                    return;
+                }
+
+                plate = WorldNameplate.Create(view.transform, "LeaderPlate", visualConfig.NameplateWorldHeight, visualConfig.NameplateTextColor,
+                    visualConfig.NameplateBackground, sortingOrder + 3, WorldSprites.Star(), visualConfig.LeaderStarColor);
+                plate.transform.localPosition = new Vector3(0f, visualConfig.NameplateOffsetY, 0f);
+                leaderPlates[human.Id] = plate;
+            }
+
+            plate.gameObject.SetActive(visible && leader);
+
+            if (visible && leader)
+            {
+                plate.SetText(human.Name);
+            }
+        }
+
+        /// <summary>발밑에 까는 납작한 스프라이트(그림자·링). sprite는 가로 1칸이라 size(칸)를 그대로 크기로 쓴다.</summary>
+        private SpriteRenderer GetOrCreateFeetSprite(Dictionary<int, SpriteRenderer> map, int humanId, SpriteRenderer view, string name,
+            Sprite sprite, Color color, Vector2 size)
+        {
+            if (map.TryGetValue(humanId, out SpriteRenderer existing) && existing != null)
+            {
+                return existing;
+            }
+
+            GameObject feetObject = new GameObject(name);
+            feetObject.transform.SetParent(view.transform, false);
+            feetObject.transform.localPosition = new Vector3(0f, visualConfig.UnitFeetOffset, 0f);
+            float aspect = sprite.rect.height / sprite.rect.width;
+            feetObject.transform.localScale = new Vector3(size.x, size.y / aspect, 1f);
+
+            SpriteRenderer renderer = feetObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = color;
+            renderer.sortingLayerName = sortingLayerName;
+            renderer.sortingOrder = sortingOrder;
+            renderer.enabled = false;
+
+            map[humanId] = renderer;
+            return renderer;
         }
 
         /// <summary>감정별 색. 용기=금빛, 두려움=보라, 분노=붉은색, 평온=하늘색.</summary>
@@ -160,7 +256,7 @@ namespace CivilizationSim.Unit
             SpriteRenderer renderer = auraObject.AddComponent<SpriteRenderer>();
             renderer.sprite = GetBlessingAuraSprite();
             renderer.sortingLayerName = sortingLayerName;
-            renderer.sortingOrder = sortingOrder - 1; // 몸 뒤
+            renderer.sortingOrder = sortingOrder; // 몸 뒤(몸은 sortingOrder + 1)
             renderer.enabled = false;
 
             blessingAuras[humanId] = renderer;
@@ -220,7 +316,7 @@ namespace CivilizationSim.Unit
             SpriteRenderer renderer = markerObject.AddComponent<SpriteRenderer>();
             renderer.sprite = GetDreamMarkerSprite();
             renderer.sortingLayerName = sortingLayerName;
-            renderer.sortingOrder = sortingOrder + 1;
+            renderer.sortingOrder = sortingOrder + 2;
             renderer.enabled = false;
 
             dreamMarkers[humanId] = renderer;
@@ -281,7 +377,7 @@ namespace CivilizationSim.Unit
             SpriteRenderer renderer = viewObject.AddComponent<SpriteRenderer>();
             renderer.sprite = humanSprite;
             renderer.sortingLayerName = sortingLayerName;
-            renderer.sortingOrder = sortingOrder;
+            renderer.sortingOrder = sortingOrder + 1; // 그림자·링 위
 
             views[humanId] = renderer;
             return renderer;

@@ -220,7 +220,7 @@ public class UnitInfoUI : MonoBehaviour
     // 배경/글자만 껐다 켰다 한다.
     private void SetPanelVisible(bool visible)
     {
-        background.enabled = visible;
+        UITheme.SetPanelVisible(background, visible);
         bodyText.gameObject.SetActive(visible);
     }
 

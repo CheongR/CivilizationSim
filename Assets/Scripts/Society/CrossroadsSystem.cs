@@ -98,33 +98,57 @@ namespace CivilizationSim.Society
 
         // ---------- 조건 ----------
 
-        /// <summary>갈림길 조건을 사람이 읽는 줄로 — HUD에 보여 준다. 조건이 다 차면 true.</summary>
+        /// <summary>갈림길 조건 하나 — 이름, 지금 값, 목표 값, 단위. HUD가 진행 막대로 그린다(2026-11-02).</summary>
+        public struct Condition
+        {
+            public string Label;
+            public float Current;
+            public float Target;
+            public string Unit;
+            public bool Met => Current >= Target;
+        }
+
+        private readonly List<Condition> conditionBuffer = new List<Condition>();
+
+        /// <summary>갈림길 조건 목록을 채운다. 판정(ConditionsMet)과 HUD 표시가 같은 목록을 쓴다.</summary>
+        public void GetConditions(Tribe tribe, List<Condition> result)
+        {
+            result.Clear();
+
+            if (config == null || tribe == null)
+            {
+                return;
+            }
+
+            Human leader = tribeManager != null ? tribeManager.GetLeader(tribe) : null;
+            BeliefContent shared = FindStrongestTribeBelief(tribe);
+            result.Add(new Condition { Label = "잉여 식량", Current = GetSurplusStreak(tribe), Target = config.SurplusDays, Unit = "일" });
+            result.Add(new Condition { Label = "지도자 권위", Current = leader != null ? leader.Authority : 0f, Target = config.LeaderAuthority });
+            result.Add(new Condition { Label = "인구", Current = tribe.Population, Target = config.Population, Unit = "명" });
+            result.Add(new Condition { Label = "함께 믿는 것", Current = shared != null ? shared.Strength : 0f, Target = config.SharedBeliefStrength });
+            result.Add(new Condition { Label = "씨족마다 믿음 깊이", Current = MinClanDepth(tribe), Target = config.ClanDepth });
+        }
+
+        /// <summary>갈림길 조건을 사람이 읽는 줄로(디버그 등). 조건이 다 차면 true.</summary>
         public bool DescribeConditions(Tribe tribe, StringBuilder builder)
         {
-            if (config == null || tribe == null)
+            GetConditions(tribe, conditionBuffer);
+
+            if (conditionBuffer.Count == 0)
             {
                 return false;
             }
 
-            Human leader = tribeManager != null ? tribeManager.GetLeader(tribe) : null;
-            float authority = leader != null ? leader.Authority : 0f;
-            BeliefContent shared = FindStrongestTribeBelief(tribe);
-            float minDepth = MinClanDepth(tribe);
             bool all = true;
 
-            all &= Line(builder, GetSurplusStreak(tribe) >= config.SurplusDays, $"잉여 {GetSurplusStreak(tribe)}/{config.SurplusDays}일");
-            all &= Line(builder, authority >= config.LeaderAuthority, $"지도자 권위 {authority:0}/{config.LeaderAuthority:0}");
-            all &= Line(builder, tribe.Population >= config.Population, $"인구 {tribe.Population}/{config.Population}");
-            all &= Line(builder, shared != null && shared.Strength >= config.SharedBeliefStrength,
-                $"함께 믿는 것 {(shared != null ? shared.Strength : 0f):0}/{config.SharedBeliefStrength:0}");
-            all &= Line(builder, minDepth >= config.ClanDepth, $"씨족마다 믿음 깊이 {minDepth:0}/{config.ClanDepth:0}");
-            return all;
-        }
+            for (int i = 0; i < conditionBuffer.Count; i++)
+            {
+                Condition c = conditionBuffer[i];
+                all &= c.Met;
+                builder?.Append(c.Met ? " ✓" : " ·").Append(c.Label).Append(' ').Append(c.Current.ToString("0")).Append('/').Append(c.Target.ToString("0")).Append(c.Unit);
+            }
 
-        private static bool Line(StringBuilder builder, bool met, string text)
-        {
-            builder?.Append(met ? " ✓" : " ·").Append(text);
-            return met;
+            return all;
         }
 
         private bool ConditionsMet(Tribe tribe) => DescribeConditions(tribe, null);

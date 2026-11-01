@@ -327,6 +327,9 @@ MonoBehaviour:
   keyboardMoveSpeed: 5
   zoomSpeed: 5
   minOrthographicSize: 2
+  visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
+  simulationManager: {fileID: 0}
+  settlementManager: {fileID: 0}
 --- !u!1 &333964665
 GameObject:
   m_ObjectHideFlags: 0
@@ -957,7 +960,6 @@ MonoBehaviour:
   animalManager: {fileID: 0}
   godManager: {fileID: 0}
   resourceOverlayManager: {fileID: 0}
-  cameraController: {fileID: 0}
   randomSeed: 2026
 --- !u!114 &536374608
 MonoBehaviour:
@@ -1355,6 +1357,8 @@ MonoBehaviour:
   markerScale: 0.9
   sortingLayerName: Default
   sortingOrder: 1
+  visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
+  tribeManager: {fileID: 0}
 --- !u!4 &654541992
 Transform:
   m_ObjectHideFlags: 0
@@ -1505,6 +1509,59 @@ MonoBehaviour:
   tribeManager: {fileID: 0}
   clock: {fileID: 0}
   refreshInterval: 0.25
+--- !u!1 &823628591
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 823628592}
+  - component: {fileID: 823628593}
+  m_Layer: 0
+  m_Name: DebugOverlay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &823628592
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 823628591}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2095388377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &823628593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 823628591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: daf0a935fa8c5e147b60d56e8384271d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.DebugOverlayUI
+  simulationManager: {fileID: 0}
+  foodDecaySystem: {fileID: 0}
+  crossroadsSystem: {fileID: 0}
+  toggleKey: 96
+  refreshInterval: 0.25
 --- !u!1 &837841893
 GameObject:
   m_ObjectHideFlags: 0
@@ -1546,6 +1603,8 @@ MonoBehaviour:
   selectedColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   sickColor: {r: 0.65, g: 0.85, b: 0.6, a: 1}
+  visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
+  tribeManager: {fileID: 0}
   dreamMarkerOffset: {x: 0, y: 0.62}
   dreamMarkerPulseSpeed: 3
 --- !u!4 &837841895
@@ -1862,10 +1921,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.SimulationHud
   simulationManager: {fileID: 0}
-  foodDecaySystem: {fileID: 0}
+  settlementManager: {fileID: 0}
   crossroadsSystem: {fileID: 0}
   refreshInterval: 0.25
-  maxEventLines: 8
 --- !u!1 &1150441799
 GameObject:
   m_ObjectHideFlags: 0
@@ -2434,6 +2492,7 @@ MonoBehaviour:
   fogOfWar: {fileID: 0}
   sortingOrder: 2
   possessedTint: {r: 1, g: 0.85, b: 0.35, a: 1}
+  visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
 --- !u!114 &1398746418
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2849,9 +2908,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.ResourceBarUI
   simulationManager: {fileID: 0}
-  godManager: {fileID: 0}
   beliefSystem: {fileID: 0}
+  settlementManager: {fileID: 0}
+  foodDecaySystem: {fileID: 0}
   timeControl: {fileID: 0}
+  simulationClock: {fileID: 0}
   refreshInterval: 0.25
 --- !u!1 &1641457759
 GameObject:
@@ -2928,6 +2989,7 @@ MonoBehaviour:
   waterTile: {fileID: 11400000, guid: f3e4944cc4027c54fb843d969fdd2fec, type: 2}
   riverTile: {fileID: 11400000, guid: d12f879ef89fc9444adc8028833d9753, type: 2}
   coastTile: {fileID: 11400000, guid: 83fdfba38f9f21844918c725c14ff195, type: 2}
+  visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
 --- !u!483693784 &1641457762
 TilemapRenderer:
   serializedVersion: 2
@@ -3214,6 +3276,7 @@ GameObject:
   - component: {fileID: 2095388376}
   - component: {fileID: 2095388375}
   - component: {fileID: 2095388374}
+  - component: {fileID: 2095388378}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -3250,12 +3313,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
-  m_UiScaleMode: 0
+  m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 800, y: 600}
+  m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0
+  m_MatchWidthOrHeight: 0.5
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -3308,6 +3371,7 @@ RectTransform:
   - {fileID: 1409474380}
   - {fileID: 418164443}
   - {fileID: 1238450357}
+  - {fileID: 823628592}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -3315,6 +3379,19 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &2095388378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2095388373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b69337d71944504080a4d59a3d16140, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.UIStyleProvider
+  config: {fileID: 11400000, guid: 68b287f6c8d111947be5922911e7b18f, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -24,6 +24,7 @@ namespace CivilizationSim.Simulation
         public bool IsPlayerPaused => playerPaused;
         public bool IsHeld => holds.Count > 0;
         public float Speed => Speeds[speedIndex];
+        public int SpeedIndex => speedIndex;
 
         private void OnEnable()
         {

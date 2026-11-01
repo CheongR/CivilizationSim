@@ -1,3 +1,5 @@
+using CivilizationSim.Simulation;
+using CivilizationSim.Society;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -36,7 +38,15 @@ public class CameraController : MonoBehaviour
     [Tooltip("가장 가깝게 확대했을 때의 Orthographic Size (작을수록 더 가깝게 확대됨)")]
     [SerializeField, Min(0.1f)] private float minOrthographicSize = 2f;
 
+    [Header("시작 위치·배경 (2026-11-02)")]
+    [Tooltip("시작 줌·배경색. 비워두면 씬에 저장된 카메라 값을 그대로 쓴다.")]
+    [SerializeField] private WorldVisualConfig visualConfig;
+    [SerializeField] private SimulationManager simulationManager;
+    [SerializeField] private SettlementManager settlementManager;
+
     private Camera cam;
+    private bool startFocused;
+    private float startFocusTimer;
     private bool hasFollowTarget;
     private Vector2 followTarget;
 
@@ -61,6 +71,21 @@ public class CameraController : MonoBehaviour
     private void Awake()
     {
         cam = GetComponent<Camera>();
+
+        if (simulationManager == null)
+        {
+            simulationManager = FindAnyObjectByType<SimulationManager>();
+        }
+
+        if (settlementManager == null)
+        {
+            settlementManager = FindAnyObjectByType<SettlementManager>();
+        }
+
+        if (visualConfig != null)
+        {
+            cam.backgroundColor = visualConfig.CameraBackground;
+        }
     }
 
     private void Start()
@@ -79,6 +104,7 @@ public class CameraController : MonoBehaviour
 
     private void Update()
     {
+        TryStartFocus();
         HandleZoom();
 
         if (hasFollowTarget)
@@ -94,6 +120,45 @@ public class CameraController : MonoBehaviour
 
         ClampZoom();
         ClampPosition();
+    }
+
+    /// <summary>
+    /// 게임 시작 때 한 번 — 플레이어 부족의 첫 정착지로 카메라를 옮기고 시작 줌을 맞춘다.
+    /// 정착지는 시작 직후 몇 프레임 안에 생기므로(SimulationManager.TryFoundSettlements) 생길 때까지 기다린다.
+    /// </summary>
+    private void TryStartFocus()
+    {
+        if (startFocused || visualConfig == null || simulationManager == null || settlementManager == null || hasFollowTarget)
+        {
+            return;
+        }
+
+        startFocusTimer += Time.unscaledDeltaTime;
+
+        if (startFocusTimer > visualConfig.StartFocusTimeout)
+        {
+            startFocused = true;
+            return;
+        }
+
+        for (int i = 0; i < simulationManager.Tribes.Count; i++)
+        {
+            if (!simulationManager.Tribes[i].IsPlayerControlled)
+            {
+                continue;
+            }
+
+            Settlement settlement = settlementManager.GetSettlement(simulationManager.Tribes[i].SettlementId);
+
+            if (settlement != null)
+            {
+                FocusOn(new Vector2(settlement.Position.x + 0.5f, settlement.Position.y + 0.5f));
+                cam.orthographicSize = visualConfig.StartOrthographicSize;
+                startFocused = true;
+            }
+
+            return;
+        }
     }
 
     private void HandleZoom()

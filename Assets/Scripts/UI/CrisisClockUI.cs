@@ -69,7 +69,7 @@ namespace CivilizationSim.UI
         private void SetVisible(bool visible)
         {
             // 자기 오브젝트는 켜 둔다(Update가 멈추지 않게)
-            background.enabled = visible;
+            UITheme.SetPanelVisible(background, visible);
             fill.transform.parent.gameObject.SetActive(visible);
             titleText.gameObject.SetActive(visible);
             hintText.gameObject.SetActive(visible);

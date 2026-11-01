@@ -43,7 +43,7 @@ namespace CivilizationSim.UI
     public class EventFeedUI : MonoBehaviour
     {
         public const float Width = 420f;
-        private const float HeaderHeight = 30f;
+        private const float HeaderHeight = 36f;
         private const float FilterHeight = 28f;
 
         [SerializeField] private SimulationManager simulationManager;
@@ -408,14 +408,14 @@ namespace CivilizationSim.UI
             GameObject chip = new GameObject("Chip", typeof(RectTransform));
             chip.transform.SetParent(go.transform, false);
             Image chipImage = chip.AddComponent<Image>();
-            chipImage.sprite = UITheme.ButtonSprite;
+            chipImage.sprite = UITheme.ChipSprite;
             chipImage.type = Image.Type.Sliced;
             chipImage.color = CategoryColor(category);
             chipImage.raycastTarget = false;
             LayoutElement chipLayout = chip.AddComponent<LayoutElement>();
-            chipLayout.minWidth = chipLayout.preferredWidth = 34f;
-            chipLayout.minHeight = chipLayout.preferredHeight = 18f;
-            Text chipText = CreateText((RectTransform)chip.transform, "Label", 11, new Color(0.12f, 0.09f, 0.06f), TextAnchor.MiddleCenter);
+            chipLayout.minWidth = chipLayout.preferredWidth = 38f;
+            chipLayout.minHeight = chipLayout.preferredHeight = 20f;
+            Text chipText = CreateText((RectTransform)chip.transform, "Label", UITheme.CaptionSize, new Color(0.08f, 0.08f, 0.09f), TextAnchor.MiddleCenter);
             Stretch((RectTransform)chipText.transform);
             chipText.text = CategoryLabel(category);
 
@@ -476,7 +476,8 @@ namespace CivilizationSim.UI
                     continue;
                 }
 
-                string color = change.Delta > 0f ? "9FD98A" : "E79A7E";
+                // 증가·감소 색은 UITheme(UIStyleConfig) — 부호(+/−)를 같이 써서 색만으로 구분하지 않는다
+                string color = ColorUtility.ToHtmlStringRGB(change.Delta > 0f ? UITheme.TextGain : UITheme.TextLoss);
                 builder.Append(first ? "  " : " · ")
                     .Append("<color=#").Append(color).Append('>')
                     .Append(label).Append(' ')
@@ -571,7 +572,7 @@ namespace CivilizationSim.UI
             root.sizeDelta = new Vector2(Width, expanded ? expandedHeight : compactHeight);
             filterBar.gameObject.SetActive(expanded);
             scrollArea.offsetMax = new Vector2(-8f, -(HeaderHeight + (expanded ? FilterHeight : 0f)));
-            toggleLabel.text = expanded ? "접기 ▼" : "펼치기 ▲";
+            toggleLabel.text = UITheme.FoldLabel(expanded, false); // 위로 펼쳐지는 패널
 
             for (int i = 0; i < filterButtons.Count; i++)
             {
@@ -605,10 +606,10 @@ namespace CivilizationSim.UI
 
             // 머리: 제목 + 안내 + 펼치기
             Text title = UITheme.StyleText(CreateText(root, "Title", UITheme.TitleSize, UITheme.TextAccent, TextAnchor.MiddleLeft), UITheme.TextRole.Title);
-            Place((RectTransform)title.transform, new Vector2(0f, 1f), new Vector2(12f, -HeaderHeight), new Vector2(80f, HeaderHeight));
+            Place((RectTransform)title.transform, new Vector2(0f, 1f), new Vector2(UITheme.PanelPadding, -HeaderHeight), new Vector2(96f, HeaderHeight));
             title.text = "사건 기록"; // 사건 정보 묶음(오른쪽 열)의 아래 칸 (2026-11-02)
             Text hint = UITheme.StyleText(CreateText(root, "Hint", UITheme.CaptionSize, UITheme.TextSecondary, TextAnchor.MiddleLeft), UITheme.TextRole.Caption);
-            Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(86f, -HeaderHeight), new Vector2(220f, HeaderHeight));
+            Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(UITheme.PanelPadding + 96f, -HeaderHeight), new Vector2(190f, HeaderHeight));
             hint.text = "F4 · 줄을 누르면 그곳으로";
 
             GameObject toggle = new GameObject("Toggle", typeof(RectTransform));
@@ -619,7 +620,7 @@ namespace CivilizationSim.UI
             Button toggleButton = toggle.AddComponent<Button>();
             toggleButton.targetGraphic = toggleImage;
             toggleButton.onClick.AddListener(ToggleExpanded);
-            toggleLabel = CreateText((RectTransform)toggle.transform, "Label", 12, UITheme.ButtonText, TextAnchor.MiddleCenter);
+            toggleLabel = CreateText((RectTransform)toggle.transform, "Label", UITheme.CaptionSize, UITheme.ButtonText, TextAnchor.MiddleCenter);
             Stretch((RectTransform)toggleLabel.transform);
 
             // 걸러 보기 (펼쳤을 때만)

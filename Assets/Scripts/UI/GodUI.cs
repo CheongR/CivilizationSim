@@ -49,13 +49,13 @@ namespace CivilizationSim.UI
         [SerializeField, Min(1f)] private float bannerSeconds = 5f;
 
         /// <summary>아래 가운데 개입 바(신의 권능)의 높이. 꿈·가호·신탁 고르기 창은 이 위에 뜬다.</summary>
-        public const float InterventionBarHeight = 124f;
+        public const float InterventionBarHeight = 160f;
 
         private Font font;
-        private Text possessButtonText;
-        private Text dreamButtonText;
-        private Text blessingButtonText;
-        private Text oracleButtonText;
+        private InterventionButton possessButton;
+        private InterventionButton dreamButton;
+        private InterventionButton blessingButton;
+        private InterventionButton oracleButton;
         private GameObject powerPopup;
         private readonly List<KeyValuePair<Button, Text>> powerButtons = new List<KeyValuePair<Button, Text>>();
         private GameObject oraclePopup;
@@ -69,8 +69,11 @@ namespace CivilizationSim.UI
         private Text powerHeaderText;
         private GameObject dreamPopup;
         private Text dreamPopupTitle;
+        private Text trialKindText;
         private Text trialTitleText;
+        private Text trialDaysText;
         private Text trialBodyText;
+        private int lastBeliefCount;
         private Text beliefTitleText;
         private Text beliefBodyText;
         private GameObject bannerPanel;
@@ -80,21 +83,37 @@ namespace CivilizationSim.UI
         private readonly System.Text.StringBuilder trialBuilder = new System.Text.StringBuilder();
         private readonly List<BeliefContent> sortedBeliefs = new List<BeliefContent>();
         private static readonly System.Comparison<BeliefContent> ByStrength = (a, b) => b.Strength.CompareTo(a.Strength);
-        private Image possessButtonImage;
-        private Image dreamButtonImage;
-        private Image blessingButtonImage;
-        private Image oracleButtonImage;
+
+        /// <summary>개입 버튼 상태(2026-11-02 8단계) — 사용 가능 / 믿음 부족 / 잠김 / 선택 중.</summary>
+        private enum InterventionState
+        {
+            Available,
+            Unaffordable,
+            Locked,
+            Selected,
+        }
+
+        private class InterventionButton
+        {
+            public Button Button;
+            public Image Background;
+            public Image Border;
+            public Image Icon;
+            public Sprite IconSprite;
+            public Text Name;
+            public Text Cost;
+        }
         private GameObject trialPanel;
         private LayoutElement trialLayout;
         private LayoutElement beliefLayout;
         private Text beliefFoldText;
-        // ⚠ 임시: 공통된 믿음은 기본 펼침(UIControls 7 "접기·펼치기 기본 상태" 미확정)
-        private bool beliefsExpanded = true;
+        // 공통된 믿음: 내용이 없으면 한 줄로 접어 두고, 처음 생기면 펼친다(2026-11-02 9단계). ⚠ 임시(UIControls 7 미확정)
+        private bool beliefsExpanded;
 
         // 오른쪽 사건 정보 열 — 폭을 제한하고(UIControls 2.1 "좌우 패널은 월드를 침범하지 않게"), 넘치면 줄여 보여 준다
-        private const float EventColumnWidth = 330f;
-        private const float InnerWidth = EventColumnWidth - UITheme.PanelPadding * 2f;
-        private const float PanelHeaderHeight = 32f;
+        private const float EventColumnWidth = 380f;
+        private static float InnerWidth => EventColumnWidth - UITheme.PanelPadding * 2f;
+        private const float PanelHeaderHeight = 38f;
         private const float MaxBodyHeight = 200f;
         private const int MaxShownBeliefs = 5;
         private const int UrgentDays = 5; // ⚠ 임시: 남은 날이 이 이하면 위험 색 + "남음"을 굵게
@@ -861,20 +880,24 @@ namespace CivilizationSim.UI
         /// </summary>
         private void RefreshPowerHeader()
         {
-            // 디자인 규칙 3: 쓸 수 있는 믿음만 크게, 나머지는 작은 글씨
+            // 디자인 규칙: 라벨은 라벨색, 값은 강조색 — 쓸 수 있는 믿음은 금빛(신·믿음 정보)
             Tribe tribe = godManager != null ? godManager.PlayerTribe : null;
             var header = new System.Text.StringBuilder();
-            header.Append(UITheme.GroupLabel("신의 권능", true)).Append("   ");
+            header.Append(UITheme.GroupLabel("신의 권능", true)).Append("    ");
 
             if (godManager != null)
             {
-                header.Append(UITheme.Small("믿음 ")).Append("<size=").Append(UITheme.ValueSize + 1).Append('>')
-                    .Append(UITheme.Strong(godManager.Belief.ToString())).Append("</size>").Append(UITheme.Small(" / " + godManager.MaxBelief));
+                header.Append(UITheme.Small("믿음 ")).Append("<size=").Append(UITheme.ValueSize).Append('>')
+                    .Append(UITheme.Colored("<b>" + godManager.Belief + "</b>", UITheme.TextAccent)).Append("</size>").Append(UITheme.Small(" / " + godManager.MaxBelief));
             }
 
-            string rest = divinitySystem != null ? DivinityText.Rank(divinitySystem.Rank) + "  ·  " : "";
-            rest += $"믿음 내용 {(tribe != null ? tribe.BeliefContents.Count : 0)}  ·  나눈 사람 {CountBelievers()}";
-            header.Append("     ").Append(UITheme.Small(rest));
+            if (divinitySystem != null)
+            {
+                header.Append(UITheme.Small("    신격 ")).Append(UITheme.Strong(DivinityText.Rank(divinitySystem.Rank)));
+            }
+
+            header.Append(UITheme.Small("    믿음 내용 ")).Append(UITheme.Strong((tribe != null ? tribe.BeliefContents.Count : 0).ToString()));
+            header.Append(UITheme.Small("    나눈 사람 ")).Append(UITheme.Strong(CountBelievers().ToString()));
             powerHeaderText.text = header.ToString();
         }
 
@@ -898,37 +921,43 @@ namespace CivilizationSim.UI
             return count;
         }
 
-        // 개입 버튼 규칙(UIControls 2.1 "이름·현재 비용·사용 가능 여부"): 윗줄 이름, 아랫줄 작은 글씨로 실제 비용 또는 상태.
-        // 상태 — 사용 중(금빛 배경) / 쓸 수 있음 / 믿음 부족(흐림 + "믿음 부족") / 잠김(흐림 + "잠김 · 이유").
-        // 색만으로 구분하지 않게 항상 문구를 같이 쓴다.
+        // 개입 버튼 규칙(UIControls 2.1 "이름·현재 비용·사용 가능 여부", 2026-11-02 8단계): 1줄 아이콘 + 이름, 2줄 비용 또는 상태.
+        // 상태 네 가지 — 사용 가능(금빛 테두리·금색 비용) / 믿음 부족(기본 테두리·붉은 비용) / 잠김(더 어두운 배경·비활성 글자·자물쇠·"잠김 · 이유", 클릭 불가) /
+        // 선택 중(밝은 배경 + 금빛 테두리). 색만으로 구분하지 않게 항상 문구를 같이 쓴다.
         private void RefreshButtons()
         {
             if (possessionSystem != null)
             {
                 bool active = possessionSystem.IsPossessing || possessionSystem.IsTargeting;
-                string detail = possessionSystem.IsPossessing ? "해제" : possessionSystem.IsTargeting ? "취소" : $"믿음 {possessionSystem.StartCost}+";
-                SetButtonState(possessButtonImage, possessButtonText, "빙의", detail, active, false, !active && !CanAfford(possessionSystem.StartCost));
+                int cost = possessionSystem.StartCost;
+                string text = possessionSystem.IsPossessing ? "누르면 해제" : possessionSystem.IsTargeting ? "누르면 취소" : $"믿음 {cost}+";
+                SetButtonState(possessButton, text, active ? InterventionState.Selected : CanAfford(cost) ? InterventionState.Available : InterventionState.Unaffordable);
             }
 
             if (dreamSystem != null)
             {
-                SetButtonState(dreamButtonImage, dreamButtonText, "꿈", $"믿음 {dreamSystem.Cost}", dreamPopup.activeSelf, false, !CanAfford(dreamSystem.Cost));
+                int cost = dreamSystem.Cost;
+                SetButtonState(dreamButton, $"믿음 {cost}",
+                    dreamPopup.activeSelf ? InterventionState.Selected : CanAfford(cost) ? InterventionState.Available : InterventionState.Unaffordable);
             }
 
             if (blessingSystem != null && blessingSystem.Config != null)
             {
-                bool unlocked = blessingSystem.IsUnlocked;
                 int cost = blessingSystem.GetCost(BlessingKind.Vitality);
-                SetButtonState(blessingButtonImage, blessingButtonText, "가호", unlocked ? $"믿음 {cost}~" : "잠김 · 신격 정령부터",
-                    blessingPopup.activeSelf, !unlocked, unlocked && !CanAfford(cost));
+                SetButtonState(blessingButton, blessingSystem.IsUnlocked ? $"믿음 {cost}~" : "잠김 · 신격 정령부터",
+                    !blessingSystem.IsUnlocked ? InterventionState.Locked
+                    : blessingPopup.activeSelf ? InterventionState.Selected
+                    : CanAfford(cost) ? InterventionState.Available : InterventionState.Unaffordable);
             }
 
             if (oracleSystem != null && godManager != null)
             {
                 bool unlocked = oracleSystem.GetInterpreter(godManager.PlayerTribe) != null;
                 int cost = oracleSystem.Config != null ? oracleSystem.Config.Cost : 0;
-                SetButtonState(oracleButtonImage, oracleButtonText, "신탁", unlocked ? $"믿음 {cost}~" : "잠김 · 해석자 없음",
-                    oraclePopup.activeSelf, !unlocked, unlocked && !CanAfford(cost));
+                SetButtonState(oracleButton, unlocked ? $"믿음 {cost}~" : "잠김 · 해석자 없음",
+                    !unlocked ? InterventionState.Locked
+                    : oraclePopup.activeSelf ? InterventionState.Selected
+                    : CanAfford(cost) ? InterventionState.Available : InterventionState.Unaffordable);
             }
         }
 
@@ -937,12 +966,18 @@ namespace CivilizationSim.UI
             return godManager == null || godManager.CanAfford(cost);
         }
 
-        private static void SetButtonState(Image image, Text label, string name, string detail, bool active, bool locked, bool unaffordable)
+        private static void SetButtonState(InterventionButton button, string costText, InterventionState state)
         {
-            image.color = active ? UITheme.ButtonSelected : locked || unaffordable ? UITheme.ButtonLocked : UITheme.ButtonNormal;
-            label.color = locked || unaffordable ? UITheme.ButtonTextLocked : UITheme.ButtonText;
-            string state = unaffordable ? detail + " · 믿음 부족" : detail;
-            label.text = UITheme.Strong(name) + "\n<size=" + UITheme.CaptionSize + ">" + state + "</size>";
+            bool locked = state == InterventionState.Locked;
+            bool gold = state == InterventionState.Available || state == InterventionState.Selected;
+            button.Background.color = state == InterventionState.Selected ? UITheme.ButtonSelected : locked ? UITheme.ButtonLocked : UITheme.ButtonNormal;
+            button.Border.color = gold ? UITheme.ButtonAvailableBorder : UITheme.PanelBorder;
+            button.Icon.sprite = locked ? UIIcons.Locked : button.IconSprite;
+            button.Icon.color = locked ? UITheme.TextDisabled : gold ? UITheme.DivineBorder : UITheme.TextSecondary;
+            button.Name.color = locked ? UITheme.TextDisabled : UITheme.TextStrong;
+            button.Cost.color = locked ? UITheme.TextDisabled : state == InterventionState.Unaffordable ? UITheme.TextDanger : UITheme.TextAccent;
+            button.Cost.text = state == InterventionState.Unaffordable ? costText + " · 부족" : costText;
+            button.Button.interactable = !locked;
         }
 
         private void RefreshStatus()
@@ -981,62 +1016,108 @@ namespace CivilizationSim.UI
         }
 
         /// <summary>
-        /// 시련 — 기한과 진행을 강조하고(UIControls 4.5.1), 시련이 없으면 패널을 숨긴다(2.2 "빈 패널을 상시 노출하지 않음").
+        /// 시련 — 2026-11-02 9단계: "시련" 라벨 + 제목(18 굵게) / 오른쪽 남은 날 박스(숫자 30 굵게 + "남은 날") / 설명(14, 줄간격 넓게).
+        /// 시련판(관문·위기·선택)이면 남은 날이 가장 적은 시련을 크게, 나머지는 설명 자리에 한 줄씩. 시련이 없으면 패널을 숨긴다(2.2).
         /// </summary>
         private void RefreshTrial()
         {
             trialBuilder.Clear();
-            string title = "시련";
+            string kind = "시련";
+            string title = null;
+            int days = 0;
 
             // 첫 시련(M0)을 넘긴 뒤에는 시련판(관문·위기·선택)을 보여준다
-            if (trialSystem != null && trialSystem.IsCompleted && trialBoardSystem != null)
+            if (trialSystem != null && trialSystem.IsCompleted && trialBoardSystem != null && trialBoardSystem.Trials.Count > 0)
             {
-                if (divinitySystem != null)
-                {
-                    title += "  " + UITheme.Small("신격 " + DivinityText.Rank(divinitySystem.Rank));
-                }
-
                 int today = FindAnyObjectByType<SimulationClock>()?.CurrentDay ?? 0;
+                Trial primary = null;
 
                 for (int i = 0; i < trialBoardSystem.Trials.Count; i++)
                 {
                     Trial trial = trialBoardSystem.Trials[i];
-                    string kind = trial.Kind == TrialKind.Gate ? "관문" : trial.Kind == TrialKind.Crisis ? "위기" : "선택";
-                    trialBuilder.Append(UITheme.Small($"[{kind}] ")).Append(trial.Title);
+
+                    if (primary == null || trial.DeadlineDay < primary.DeadlineDay)
+                    {
+                        primary = trial;
+                    }
+                }
+
+                kind = "시련 · " + TrialKindText(primary.Kind) + (divinitySystem != null ? "   신격 " + DivinityText.Rank(divinitySystem.Rank) : "");
+                title = primary.Title;
+                days = Mathf.Max(0, primary.DeadlineDay - today);
+
+                if (primary.Target > 1)
+                {
+                    trialBuilder.Append("진행 ").Append(UITheme.Strong($"{primary.Progress}/{primary.Target}")).Append('\n');
+                }
+
+                for (int i = 0; i < trialBoardSystem.Trials.Count; i++)
+                {
+                    Trial trial = trialBoardSystem.Trials[i];
+
+                    if (trial == primary)
+                    {
+                        continue;
+                    }
+
+                    trialBuilder.Append(UITheme.Small($"[{TrialKindText(trial.Kind)}] ")).Append(trial.Title);
 
                     if (trial.Target > 1)
                     {
-                        trialBuilder.Append(' ').Append(UITheme.Strong($"{trial.Progress}/{trial.Target}"));
+                        trialBuilder.Append(' ').Append(trial.Progress).Append('/').Append(trial.Target);
                     }
 
-                    trialBuilder.Append("  ").Append(DaysLeftText(Mathf.Max(0, trial.DeadlineDay - today))).Append('\n');
+                    trialBuilder.Append(UITheme.Small($"  ·  {Mathf.Max(0, trial.DeadlineDay - today)}일")).Append('\n');
                 }
             }
             else if (trialSystem != null && trialSystem.HasTrial && !trialSystem.IsCompleted)
             {
-                trialBuilder.Append(UITheme.Strong(trialSystem.Title)).Append('\n')
-                    .Append(UITheme.Small(trialSystem.Description)).Append('\n')
-                    .Append(DaysLeftText(trialSystem.DaysLeft));
+                title = trialSystem.Title;
+                days = trialSystem.DaysLeft;
+                trialBuilder.Append(trialSystem.Description);
             }
 
-            bool show = trialBuilder.Length > 0;
-            trialPanel.SetActive(show);
+            trialPanel.SetActive(title != null);
 
-            if (!show)
+            if (title == null)
             {
                 return;
             }
 
+            trialKindText.text = kind;
+            trialDaysText.text = days.ToString();
+            trialDaysText.color = days <= UrgentDays ? UITheme.TextDanger : UITheme.TextStrong; // 기한이 가까우면 위험색(+ 숫자 자체가 보인다)
+
+            // 제목은 남은 날 박스 왼쪽 폭에서 줄바꿈 — 높이를 재서 설명을 그 아래에 둔다
+            float titleWidth = InnerWidth - 88f;
             trialTitleText.text = title;
-            SetBodyText(trialBodyText, trialBuilder.ToString());
-            trialLayout.preferredHeight = PanelHeaderHeight + trialBodyText.rectTransform.sizeDelta.y + 10f;
+            PlaceTopLeft(trialTitleText.rectTransform, UITheme.PanelPadding, -32f, titleWidth, 60f);
+            float titleHeight = Mathf.Min(Mathf.Ceil(trialTitleText.preferredHeight), 60f);
+            PlaceTopLeft(trialTitleText.rectTransform, UITheme.PanelPadding, -32f, titleWidth, titleHeight);
+
+            float bodyTop = -Mathf.Max(32f + titleHeight, 14f + 64f) - 10f;
+            string body = trialBuilder.ToString().TrimEnd('\n');
+            trialBodyText.gameObject.SetActive(body.Length > 0);
+            trialBodyText.text = body;
+            PlaceTopLeft(trialBodyText.rectTransform, UITheme.PanelPadding, bodyTop, InnerWidth, 200f);
+            float bodyHeight = body.Length > 0 ? Mathf.Min(Mathf.Ceil(trialBodyText.preferredHeight), MaxBodyHeight) : 0f;
+            PlaceTopLeft(trialBodyText.rectTransform, UITheme.PanelPadding, bodyTop, InnerWidth, bodyHeight);
+            trialLayout.preferredHeight = -bodyTop + bodyHeight + UITheme.PanelPadding;
         }
 
-        private static string DaysLeftText(int days)
+        private static string TrialKindText(TrialKind kind)
         {
-            return days <= UrgentDays
-                ? UITheme.Colored(UITheme.Strong($"{days}일 남음"), UITheme.TextDanger)
-                : UITheme.Small($"{days}일 남음");
+            return kind == TrialKind.Gate ? "관문" : kind == TrialKind.Crisis ? "위기" : "선택";
+        }
+
+        /// <summary>패널 왼쪽 위 기준(x, y는 패널 왼쪽 위에서의 거리).</summary>
+        private static void PlaceTopLeft(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
         }
 
         /// <summary>
@@ -1048,7 +1129,15 @@ namespace CivilizationSim.UI
         {
             Tribe tribe = godManager != null ? godManager.PlayerTribe : null;
             int count = tribe != null ? tribe.BeliefContents.Count : 0;
-            beliefTitleText.text = count > 0 ? "공통된 믿음  " + UITheme.Small(count + "개") : "공통된 믿음";
+
+            if (lastBeliefCount == 0 && count > 0)
+            {
+                beliefsExpanded = true; // 첫 믿음이 생기면 펼쳐 보인다
+            }
+
+            lastBeliefCount = count;
+            // 내용이 없으면 한 줄로 접어 둔다 — 빈 큰 패널은 두지 않는다(9단계)
+            beliefTitleText.text = "공통된 믿음  " + UITheme.Small(count > 0 ? count + "개" : "·  아직 없음");
             beliefFoldText.text = UITheme.FoldLabel(beliefsExpanded, true);
             beliefBodyText.gameObject.SetActive(beliefsExpanded);
 
@@ -1157,23 +1246,21 @@ namespace CivilizationSim.UI
             root.offsetMin = Vector2.zero;
             root.offsetMax = Vector2.zero;
 
-            // 아래 가운데: 신의 권능 — 윗줄 믿음·신격, 가운데 개입 수단, 아랫줄 상태
-            RectTransform bar = CreatePanel(root, "InterventionBar", new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(620f, InterventionBarHeight));
-            powerHeaderText = CreateRoleText(bar, "PowerHeader", new Vector2(0f, 44f), new Vector2(600f, 26f), UITheme.TextRole.Body, TextAnchor.MiddleCenter);
+            // 아래 가운데: 신의 권능 — 윗줄 믿음·신격, 그 아래 안내 문구, 아래 개입 버튼 넷(같은 폭, 높이 72)
+            const float barWidth = 620f;
+            float half = InterventionBarHeight * 0.5f;
+            RectTransform bar = CreatePanel(root, "InterventionBar", new Vector2(0.5f, 0f), new Vector2(0f, UITheme.ScreenEdge), new Vector2(barWidth, InterventionBarHeight));
+            powerHeaderText = CreateRoleText(bar, "PowerHeader", new Vector2(0f, half - 25f), new Vector2(barWidth - 32f, 26f), UITheme.TextRole.Body, TextAnchor.MiddleCenter);
             powerHeaderText.supportRichText = true;
-            Button possess = CreateButton(bar, "PossessButton", new Vector2(-204f, 6f), new Vector2(128f, 40f), out possessButtonText);
-            possess.onClick.AddListener(OnPossessClicked);
-            Button dream = CreateButton(bar, "DreamButton", new Vector2(-68f, 6f), new Vector2(128f, 40f), out dreamButtonText);
-            dream.onClick.AddListener(OnDreamClicked);
-            Button blessing = CreateButton(bar, "BlessingButton", new Vector2(68f, 6f), new Vector2(128f, 40f), out blessingButtonText);
-            blessing.onClick.AddListener(OnBlessingClicked);
-            Button oracle = CreateButton(bar, "OracleButton", new Vector2(204f, 6f), new Vector2(128f, 40f), out oracleButtonText);
-            oracle.onClick.AddListener(OnOracleClicked);
-            possessButtonImage = (Image)possess.targetGraphic;
-            dreamButtonImage = (Image)dream.targetGraphic;
-            blessingButtonImage = (Image)blessing.targetGraphic;
-            oracleButtonImage = (Image)oracle.targetGraphic;
-            statusText = CreateRoleText(bar, "Status", new Vector2(0f, -40f), new Vector2(600f, 30f), UITheme.TextRole.Caption, TextAnchor.MiddleCenter);
+            statusText = CreateRoleText(bar, "Status", new Vector2(0f, half - 50f), new Vector2(barWidth - 32f, 20f), UITheme.TextRole.Caption, TextAnchor.MiddleCenter);
+            statusText.fontSize = UITheme.CaptionSize + 1;
+            const float gap = 8f;
+            float buttonWidth = (barWidth - UITheme.PanelPadding * 2f - gap * 3f) / 4f;
+            float buttonY = -half + 12f + 36f;
+            possessButton = CreateInterventionButton(bar, "PossessButton", "빙의", UIIcons.Possession, -1.5f * (buttonWidth + gap), buttonY, buttonWidth, OnPossessClicked);
+            dreamButton = CreateInterventionButton(bar, "DreamButton", "꿈", UIIcons.Dream, -0.5f * (buttonWidth + gap), buttonY, buttonWidth, OnDreamClicked);
+            blessingButton = CreateInterventionButton(bar, "BlessingButton", "가호", UIIcons.Blessing, 0.5f * (buttonWidth + gap), buttonY, buttonWidth, OnBlessingClicked);
+            oracleButton = CreateInterventionButton(bar, "OracleButton", "신탁", UIIcons.Oracle, 1.5f * (buttonWidth + gap), buttonY, buttonWidth, OnOracleClicked);
             float popupY = 16f + InterventionBarHeight + 10f;
 
             // 개입 바 위: 꿈 고르기
@@ -1265,17 +1352,35 @@ namespace CivilizationSim.UI
             ContentSizeFitter columnFitter = columnObject.AddComponent<ContentSizeFitter>();
             columnFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            RectTransform eventHeader = CreateColumnPanel(column, "EventInfoHeader", 28f, UITheme.HudStripFill, out _);
-            Text eventHeaderText = CreateRoleText(eventHeader, "Title", Vector2.zero, new Vector2(InnerWidth, 28f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
+            RectTransform eventHeader = CreateColumnPanel(column, "EventInfoHeader", 34f, UITheme.HudStripFill, out _);
+            Text eventHeaderText = CreateRoleText(eventHeader, "Title", Vector2.zero, new Vector2(InnerWidth, 34f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
             eventHeaderText.text = "사건 정보";
 
-            RectTransform trial = CreateColumnPanel(column, "TrialPanel", 100f, UITheme.HudFill, out trialLayout);
+            // 시련: "시련" 라벨 + 제목 / 오른쪽 남은 날 박스 / 설명
+            RectTransform trial = CreateColumnPanel(column, "TrialPanel", 140f, UITheme.HudFill, out trialLayout);
             trialPanel = trial.gameObject;
-            trialTitleText = CreateRoleText(trial, "TrialTitle", Vector2.zero, Vector2.zero, UITheme.TextRole.Title, TextAnchor.MiddleLeft);
-            trialTitleText.color = UITheme.TextAccent; // 시련은 신에게 주어진 것 — 신성한 정보(금빛)
-            PlaceTop(trialTitleText.rectTransform, -6f, 24f);
+            trialKindText = CreateRoleText(trial, "TrialKind", Vector2.zero, Vector2.zero, UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            trialKindText.color = UITheme.TextAccent; // 시련은 신에게 주어진 것 — 신성한 정보(금빛)
+            PlaceTopLeft(trialKindText.rectTransform, UITheme.PanelPadding, -12f, InnerWidth - 88f, 18f);
+            trialTitleText = CreateRoleText(trial, "TrialTitle", Vector2.zero, Vector2.zero, UITheme.TextRole.Title, TextAnchor.UpperLeft);
+            trialTitleText.verticalOverflow = VerticalWrapMode.Truncate;
+
+            GameObject daysBox = new GameObject("DaysBox", typeof(RectTransform));
+            daysBox.transform.SetParent(trial, false);
+            RectTransform daysRect = (RectTransform)daysBox.transform;
+            daysRect.anchorMin = new Vector2(1f, 1f);
+            daysRect.anchorMax = new Vector2(1f, 1f);
+            daysRect.pivot = new Vector2(1f, 1f);
+            daysRect.anchoredPosition = new Vector2(-UITheme.PanelPadding, -14f);
+            daysRect.sizeDelta = new Vector2(76f, 64f);
+            UITheme.ApplyButtonStyle(daysBox.AddComponent<Image>(), UITheme.ButtonNormal);
+            UITheme.ButtonBorder(daysBox);
+            trialDaysText = CreateRoleText(daysRect, "Days", new Vector2(0f, 7f), new Vector2(76f, 38f), UITheme.TextRole.Emphasis, TextAnchor.MiddleCenter);
+            Text daysLabel = CreateRoleText(daysRect, "DaysLabel", new Vector2(0f, -20f), new Vector2(76f, 16f), UITheme.TextRole.Caption, TextAnchor.MiddleCenter);
+            daysLabel.text = "남은 날";
+
             trialBodyText = CreateRoleText(trial, "TrialBody", Vector2.zero, Vector2.zero, UITheme.TextRole.Body, TextAnchor.UpperLeft);
-            PlaceTop(trialBodyText.rectTransform, -PanelHeaderHeight + 2f, 60f);
+            trialBodyText.lineSpacing = UITheme.Style.descriptionLineSpacing;
 
             // 시련 아래: 공통된 믿음 — 머리 줄 전체가 접기·펼치기 버튼
             RectTransform beliefs = CreateColumnPanel(column, "BeliefPanel", 190f, UITheme.HudFill, out beliefLayout);
@@ -1290,9 +1395,9 @@ namespace CivilizationSim.UI
             beliefToggle.onClick.AddListener(ToggleBeliefs);
             beliefTitleText = CreateRoleText(beliefs, "BeliefTitle", Vector2.zero, Vector2.zero, UITheme.TextRole.Title, TextAnchor.MiddleLeft);
             beliefTitleText.color = UITheme.TextAccent; // 믿음 — 신성한 정보(금빛)
-            PlaceTop(beliefTitleText.rectTransform, -6f, 24f);
+            PlaceTop(beliefTitleText.rectTransform, -8f, 24f);
             beliefFoldText = CreateRoleText(beliefs, "BeliefFold", Vector2.zero, Vector2.zero, UITheme.TextRole.Caption, TextAnchor.MiddleRight);
-            PlaceTop(beliefFoldText.rectTransform, -6f, 24f);
+            PlaceTop(beliefFoldText.rectTransform, -8f, 24f);
             beliefBodyText = CreateRoleText(beliefs, "BeliefBody", Vector2.zero, Vector2.zero, UITheme.TextRole.Body, TextAnchor.UpperLeft);
             PlaceTop(beliefBodyText.rectTransform, -PanelHeaderHeight + 2f, 120f);
 
@@ -1351,6 +1456,61 @@ namespace CivilizationSim.UI
             text.raycastTarget = false;
             UITheme.AddShadow(text);
             return text;
+        }
+
+        /// <summary>개입 버튼 — 배경 + 1px 테두리 + 1줄(아이콘 + 이름 15 굵게) + 2줄(비용 12). 색은 상태마다 SetButtonState가 정한다.</summary>
+        private InterventionButton CreateInterventionButton(RectTransform parent, string name, string label, Sprite icon, float x, float y, float width,
+            UnityEngine.Events.UnityAction onClick)
+        {
+            var result = new InterventionButton { IconSprite = icon };
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, 72f);
+            result.Background = go.AddComponent<Image>();
+            UITheme.ApplyButtonStyle(result.Background, UITheme.ButtonNormal);
+            result.Border = UITheme.ButtonBorder(go);
+            result.Button = go.AddComponent<Button>();
+            result.Button.transition = Selectable.Transition.None; // 상태 색은 직접 정한다
+            result.Button.targetGraphic = result.Background;
+            result.Button.onClick.AddListener(onClick);
+
+            // 1줄: 아이콘 + 이름(가운데 정렬)
+            GameObject row = new GameObject("TitleRow", typeof(RectTransform));
+            row.transform.SetParent(go.transform, false);
+            RectTransform rowRect = (RectTransform)row.transform;
+            rowRect.anchoredPosition = new Vector2(0f, 11f);
+            rowRect.sizeDelta = new Vector2(width - 8f, 24f);
+            HorizontalLayoutGroup rowLayout = row.AddComponent<HorizontalLayoutGroup>();
+            rowLayout.spacing = 6f;
+            rowLayout.childAlignment = TextAnchor.MiddleCenter;
+            rowLayout.childControlWidth = true;
+            rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = false;
+            rowLayout.childForceExpandHeight = false;
+
+            GameObject iconObject = new GameObject("Icon", typeof(RectTransform));
+            iconObject.transform.SetParent(row.transform, false);
+            result.Icon = iconObject.AddComponent<Image>();
+            result.Icon.sprite = icon;
+            result.Icon.raycastTarget = false;
+            LayoutElement iconLayout = iconObject.AddComponent<LayoutElement>();
+            iconLayout.preferredWidth = iconLayout.minWidth = 18f;
+            iconLayout.preferredHeight = iconLayout.minHeight = 18f;
+
+            GameObject nameObject = new GameObject("Name", typeof(RectTransform));
+            nameObject.transform.SetParent(row.transform, false);
+            result.Name = UITheme.StyleText(nameObject.AddComponent<Text>(), UITheme.TextRole.Value);
+            result.Name.fontSize = 15;
+            result.Name.alignment = TextAnchor.MiddleLeft;
+            result.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            result.Name.raycastTarget = false;
+            result.Name.text = label;
+
+            // 2줄: 비용 또는 상태
+            result.Cost = CreateRoleText((RectTransform)go.transform, "Cost", new Vector2(0f, -15f), new Vector2(width - 8f, 20f), UITheme.TextRole.Caption, TextAnchor.MiddleCenter);
+            return result;
         }
 
         private Button CreateButton(RectTransform parent, string name, Vector2 position, Vector2 size, out Text label)

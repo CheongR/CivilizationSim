@@ -10,6 +10,8 @@ namespace CivilizationSim.Unit
     ///
     /// 안개(FogOfWar)로 지금 보이지 않는 칸의 동물은 그리지 않는다 — 신은 믿는 자·빙의 동물·성소를 통해서만 본다.
     /// 빙의 중인 동물은 금빛으로 빛나고 조금 크게 그린다.
+    /// 2026-11-02 "메인 화면 가독성 개선" 3단계: 적대 동물(visualConfig.IsHostile)은 발밑 붉은 링 + 종 이름표.
+    /// 신이 깃든 짐승은 HuntSignViewManager의 금빛 고리와 겹치지 않게 그동안(+떠난 뒤 잠시) 붉은 링·이름표를 숨긴다.
     /// </summary>
     public class AnimalViewManager : MonoBehaviour
     {
@@ -17,9 +19,12 @@ namespace CivilizationSim.Unit
         [SerializeField] private FogOfWar fogOfWar;
         [SerializeField] private int sortingOrder = 2;
         [SerializeField] private Color possessedTint = new Color(1f, 0.85f, 0.35f);
+        [SerializeField] private WorldVisualConfig visualConfig;
 
         private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
         private readonly Dictionary<AnimalShape, Sprite> sprites = new Dictionary<AnimalShape, Sprite>();
+        private readonly Dictionary<int, SpriteRenderer> hostileRings = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, WorldNameplate> hostilePlates = new Dictionary<int, WorldNameplate>();
 
         private void Awake()
         {
@@ -57,6 +62,13 @@ namespace CivilizationSim.Unit
                 bool visible = animal.IsAlive && (fogOfWar == null || fogOfWar.IsVisible(animal.Tile));
                 view.enabled = visible;
 
+                if (visualConfig != null && visualConfig.IsHostile(species.Shape))
+                {
+                    bool godTouched = animal.IsPossessed
+                        || (animal.LastPossessedTime > 0f && Time.time - animal.LastPossessedTime < visualConfig.HostileRingHideAfterPossess);
+                    SyncHostileMarks(animal, species, view, visible && !godTouched);
+                }
+
                 if (!visible)
                 {
                     continue;
@@ -74,6 +86,33 @@ namespace CivilizationSim.Unit
                     view.flipX = dx < 0f;
                 }
             }
+        }
+
+        private void SyncHostileMarks(Animal animal, AnimalSpecies species, SpriteRenderer view, bool show)
+        {
+            if (!hostileRings.TryGetValue(animal.Id, out SpriteRenderer ring) || ring == null)
+            {
+                GameObject ringObject = new GameObject("HostileRing");
+                ringObject.transform.SetParent(view.transform, false);
+                ringObject.transform.localPosition = new Vector3(0f, visualConfig.UnitFeetOffset, 0f);
+                Sprite sprite = WorldSprites.EllipseRing();
+                float aspect = sprite.rect.height / sprite.rect.width;
+                ringObject.transform.localScale = new Vector3(visualConfig.HostileRingSize.x, visualConfig.HostileRingSize.y / aspect, 1f);
+                ring = ringObject.AddComponent<SpriteRenderer>();
+                ring.sprite = sprite;
+                ring.color = visualConfig.HostileRingColor;
+                ring.sortingOrder = sortingOrder - 1 < 2 ? 2 : sortingOrder - 1; // 자원 타일맵(1) 위, 몸 아래
+                hostileRings[animal.Id] = ring;
+
+                WorldNameplate plate = WorldNameplate.Create(view.transform, "HostilePlate", visualConfig.HostileNameWorldHeight,
+                    visualConfig.HostileNameColor, visualConfig.NameplateBackground, sortingOrder + 20);
+                plate.transform.localPosition = new Vector3(0f, visualConfig.HostileNameOffsetY, 0f);
+                plate.SetText(species.DisplayName);
+                hostilePlates[animal.Id] = plate;
+            }
+
+            ring.enabled = show;
+            hostilePlates[animal.Id].gameObject.SetActive(show);
         }
 
         private SpriteRenderer GetOrCreateView(Animal animal, AnimalSpecies species)

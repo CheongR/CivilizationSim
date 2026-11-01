@@ -10,6 +10,9 @@ namespace CivilizationSim.Society
         [SerializeField, Min(1)] private int minFounders = 3;
         [SerializeField, Min(1)] private int foundingRadius = 4;
         [SerializeField, Min(1)] private int resourceScanRadius = 5;
+
+        /// <summary>정착지를 세울 때 사람들이 모여 있어야 하는 거리(맨해튼). 월드 표시의 "정착 범위" 원에도 쓴다(2026-11-02).</summary>
+        public int FoundingRadius => foundingRadius;
         [SerializeField, Min(0)] private int requiredNearbyFood = 16;
         [SerializeField, Min(0)] private int requiredNearbyWood = 10;
 

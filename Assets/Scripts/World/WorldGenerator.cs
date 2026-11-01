@@ -47,6 +47,9 @@ public class WorldGenerator : MonoBehaviour
     [SerializeField] private TileBase waterTile = null;
     [SerializeField] private TileBase riverTile = null;
     [SerializeField] private TileBase coastTile = null;
+    [Tooltip("2026-11-02 가독성 개선: 연결하고 UseStyledTerrain이 켜져 있으면 위 타일 대신 config 색으로 코드에서 만든 타일을 깐다.")]
+    [SerializeField] private WorldVisualConfig visualConfig;
+    private readonly Dictionary<TileType, TileBase> styledTiles = new Dictionary<TileType, TileBase>();
 
     private TileType[] generatedTiles = Array.Empty<TileType>();
     private TileData[] generatedTileData = Array.Empty<TileData>();
@@ -525,6 +528,20 @@ public class WorldGenerator : MonoBehaviour
 
     private TileBase GetTileAsset(TileType tileType)
     {
+        if (visualConfig != null && visualConfig.UseStyledTerrain)
+        {
+            if (!styledTiles.TryGetValue(tileType, out TileBase styled))
+            {
+                Tile tile = ScriptableObject.CreateInstance<Tile>();
+                tile.sprite = WorldSprites.Terrain(tileType, visualConfig.GetTerrainColor(tileType), visualConfig.TerrainNoise);
+                tile.name = $"Styled_{tileType}";
+                styled = tile;
+                styledTiles[tileType] = styled;
+            }
+
+            return styled;
+        }
+
         switch (tileType)
         {
             case TileType.Plain:
