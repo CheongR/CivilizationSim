@@ -11,8 +11,10 @@ namespace CivilizationSim.UI
 /// <summary>
 /// UnitSelector가 선택한 유닛의 정보를 화면에 보여주는 패널.
 ///
-/// - 선택 인원 0명: 패널을 숨긴다.
+/// - 선택 인원 0명: 동물을 골랐으면 그 동물(종·무리·상태), 아니면 패널을 숨긴다.
 /// - 선택 인원 1명: 그 사람의 상세 정보(체력/배고픔/상태/소속 부족/현재 작업)를 보여준다.
+///   정보 공개 규칙(CLAUDE.md 6.1): 이름·체력·상태 수치는 누구나, 현재 작업은 플레이어 부족 사람만,
+///   신뢰·권위·재능은 믿는 자·지도자만 보인다.
 /// - 선택 인원 2명 이상: "N명 선택됨"만 보여준다 — 여러 명을 한꺼번에 자세히 보여주는 건
 ///   지금 범위 밖(4번 스펙에 없음). 필요해지면 나중에 목록 형태로 확장한다.
 ///
@@ -26,6 +28,8 @@ public class UnitInfoUI : MonoBehaviour
     [SerializeField] private HumanManager humanManager;
     [SerializeField] private JobManager jobManager;
     [SerializeField] private TribeManager tribeManager;
+    [SerializeField] private AnimalManager animalManager;
+    [SerializeField] private FogOfWar fogOfWar;
 
     private Image background;
     private Text bodyText;
@@ -52,6 +56,16 @@ public class UnitInfoUI : MonoBehaviour
             tribeManager = FindAnyObjectByType<TribeManager>();
         }
 
+        if (animalManager == null)
+        {
+            animalManager = FindAnyObjectByType<AnimalManager>();
+        }
+
+        if (fogOfWar == null)
+        {
+            fogOfWar = FindAnyObjectByType<FogOfWar>();
+        }
+
         BuildUi();
     }
 
@@ -72,7 +86,22 @@ public class UnitInfoUI : MonoBehaviour
 
         if (count <= 0)
         {
-            SetPanelVisible(false);
+            Animal animal = unitSelector.HasSelectedAnimal && animalManager != null ? animalManager.GetAnimal(unitSelector.SelectedAnimalId) : null;
+
+            // 고른 동물이 죽었거나 안개 속으로 사라지면 선택을 푼다(신은 보이는 것만 안다 — 3번 원칙 4).
+            if (animal == null || !animal.IsAlive || (fogOfWar != null && !fogOfWar.IsVisible(animal.Tile)))
+            {
+                if (unitSelector.HasSelectedAnimal)
+                {
+                    unitSelector.ClearAnimalSelection();
+                }
+
+                SetPanelVisible(false);
+                return;
+            }
+
+            SetPanelVisible(true);
+            bodyText.text = BuildAnimalText(animal);
             return;
         }
 
@@ -104,12 +133,14 @@ public class UnitInfoUI : MonoBehaviour
     {
         string tribeName = "없음";
         bool isLeader = false;
+        bool isPlayerMember = false;
 
         if (tribeManager != null && human.HasTribe)
         {
             Tribe tribe = tribeManager.GetTribe(human.TribeId);
             tribeName = tribe != null ? tribe.Name : "없음";
             isLeader = tribe != null && tribe.LeaderId == human.Id;
+            isPlayerMember = tribe != null && tribe.IsPlayerControlled;
         }
 
         // 숨은 재능은 마음의 해상도가 깊을 때만 보인다(GameConcept.md 7.9). ⚠ 임시: 지금은 "믿는 자이거나 지도자"면 보인다 —
@@ -143,8 +174,39 @@ public class UnitInfoUI : MonoBehaviour
             + $"상태: {GetStateDisplayName(human.State)}\n"
             + $"체력: {human.Health} / 100\n"
             + $"배고픔: {human.Hunger} / 100   피로: {human.Fatigue:0} / 100\n"
-            + $"소속 부족: {tribeName}{GetClanText(human)}{(human.Sick ? $"  · 앓는 중({human.SickDaysLeft}일)" : "")}\n"
-            + $"현재 작업: {jobText}";
+            + $"소속 부족: {tribeName}{GetClanText(human)}{(human.Sick ? $"  · 앓는 중({human.SickDaysLeft}일)" : "")}"
+            + (isPlayerMember ? $"\n현재 작업: {jobText}" : "");
+    }
+
+    /// <summary>
+    /// 동물 정보 — 이름(종 + 번호)·무리·상태. 동물에는 체력 값이 없어서 체력 줄은 없다.
+    /// </summary>
+    private string BuildAnimalText(Animal animal)
+    {
+        AnimalSpecies species = animalManager.GetSpecies(animal);
+        string name = species != null ? species.DisplayName : "동물";
+        string state;
+
+        if (animal.IsPossessed)
+        {
+            state = "신이 깃들어 있음";
+        }
+        else if (animal.IsFleeing)
+        {
+            state = "달아나는 중";
+        }
+        else if (animal.HasTarget)
+        {
+            state = "움직이는 중";
+        }
+        else
+        {
+            state = "머무는 중";
+        }
+
+        return $"{name} (#{animal.Id})\n"
+            + $"무리: #{animal.HerdId}\n"
+            + $"상태: {state}";
     }
 
     private string GetClanText(Human human)

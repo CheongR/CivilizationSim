@@ -9,10 +9,12 @@ namespace CivilizationSim.Unit
     /// 유닛별 작업 텍스트(구현 계획 1단계 "표시: 유닛별 작업 텍스트") — 보이는 사람마다 발밑에 지금 하는 일을 짧게 쓴다.
     /// 머리 위는 꿈 표시(HumanViewManager)와 사냥 표시(HuntSignViewManager)가 쓰고 있어서 발밑에 둔다.
     /// HumanViewManager처럼 데이터(Human)를 읽기만 한다. 안개로 안 보이는 사람의 글자는 숨긴다.
+    /// 작업은 플레이어 부족 사람만 보인다(정보 공개 규칙, CLAUDE.md 6.1).
     /// </summary>
     public class HumanActivityLabelManager : MonoBehaviour
     {
         [SerializeField] private HumanManager humanManager;
+        [SerializeField] private CivilizationSim.Society.TribeManager tribeManager;
         [SerializeField] private HumanMovementSystem movementSystem;
         [SerializeField] private JobManager jobManager;
         [SerializeField] private FogOfWar fogOfWar;
@@ -33,6 +35,7 @@ namespace CivilizationSim.Unit
             movementSystem = movementSystem != null ? movementSystem : FindAnyObjectByType<HumanMovementSystem>();
             jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
             fogOfWar = fogOfWar != null ? fogOfWar : FindAnyObjectByType<FogOfWar>();
+            tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<CivilizationSim.Society.TribeManager>();
         }
 
         private void LateUpdate()
@@ -43,11 +46,13 @@ namespace CivilizationSim.Unit
             }
 
             IReadOnlyList<Human> humans = humanManager.Humans;
+            CivilizationSim.Society.Tribe playerTribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
 
             for (int i = 0; i < humans.Count; i++)
             {
                 Human human = humans[i];
-                bool visible = human.IsAlive && (fogOfWar == null || fogOfWar.IsVisible(human.Position));
+                bool isPlayerMember = playerTribe == null || human.TribeId == playerTribe.Id;
+                bool visible = human.IsAlive && isPlayerMember && (fogOfWar == null || fogOfWar.IsVisible(human.Position));
                 TextMesh label = GetOrCreate(labels, human.Id, textColor, sortingOrder + 1);
                 TextMesh shadow = GetOrCreate(shadows, human.Id, new Color(0.08f, 0.06f, 0.04f, 0.85f), sortingOrder);
                 label.gameObject.SetActive(visible);

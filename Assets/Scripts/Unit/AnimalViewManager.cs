@@ -20,8 +20,10 @@ namespace CivilizationSim.Unit
         [SerializeField] private int sortingOrder = 2;
         [SerializeField] private Color possessedTint = new Color(1f, 0.85f, 0.35f);
         [SerializeField] private WorldVisualConfig visualConfig;
+        [SerializeField] private UnitSelector unitSelector;
 
         private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, SpriteRenderer> selectionRings = new Dictionary<int, SpriteRenderer>();
         private readonly Dictionary<AnimalShape, Sprite> sprites = new Dictionary<AnimalShape, Sprite>();
         private readonly Dictionary<int, SpriteRenderer> hostileRings = new Dictionary<int, SpriteRenderer>();
         private readonly Dictionary<int, WorldNameplate> hostilePlates = new Dictionary<int, WorldNameplate>();
@@ -36,6 +38,11 @@ namespace CivilizationSim.Unit
             if (fogOfWar == null)
             {
                 fogOfWar = FindAnyObjectByType<FogOfWar>();
+            }
+
+            if (unitSelector == null)
+            {
+                unitSelector = FindAnyObjectByType<UnitSelector>();
             }
         }
 
@@ -68,6 +75,8 @@ namespace CivilizationSim.Unit
                         || (animal.LastPossessedTime > 0f && Time.time - animal.LastPossessedTime < visualConfig.HostileRingHideAfterPossess);
                     SyncHostileMarks(animal, species, view, visible && !godTouched);
                 }
+
+                SyncSelectionRing(animal, view, visible && unitSelector != null && unitSelector.SelectedAnimalId == animal.Id);
 
                 if (!visible)
                 {
@@ -113,6 +122,37 @@ namespace CivilizationSim.Unit
 
             ring.enabled = show;
             hostilePlates[animal.Id].gameObject.SetActive(show);
+        }
+
+        /// <summary>클릭으로 고른 동물 발밑에 사람과 같은 선택 링을 그린다(정보 보기용 선택).</summary>
+        private void SyncSelectionRing(Animal animal, SpriteRenderer view, bool show)
+        {
+            if (visualConfig == null)
+            {
+                return;
+            }
+
+            if (!selectionRings.TryGetValue(animal.Id, out SpriteRenderer ring) || ring == null)
+            {
+                if (!show)
+                {
+                    return;
+                }
+
+                GameObject ringObject = new GameObject("SelectionRing");
+                ringObject.transform.SetParent(view.transform, false);
+                ringObject.transform.localPosition = new Vector3(0f, visualConfig.UnitFeetOffset, 0f);
+                Sprite sprite = WorldSprites.EllipseRing();
+                float aspect = sprite.rect.height / sprite.rect.width;
+                ringObject.transform.localScale = new Vector3(visualConfig.SelectionRingSize.x, visualConfig.SelectionRingSize.y / aspect, 1f);
+                ring = ringObject.AddComponent<SpriteRenderer>();
+                ring.sprite = sprite;
+                ring.color = visualConfig.SelectionRingColor;
+                ring.sortingOrder = sortingOrder - 1 < 2 ? 2 : sortingOrder - 1;
+                selectionRings[animal.Id] = ring;
+            }
+
+            ring.enabled = show;
         }
 
         private SpriteRenderer GetOrCreateView(Animal animal, AnimalSpecies species)
