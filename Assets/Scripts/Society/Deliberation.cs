@@ -37,6 +37,20 @@ namespace CivilizationSim.Society
     /// 부족의 숙고 하나 — 사건이 일어나면 부족이 믿음·성향·지도자에 따라 기본 결정으로 기울고, 숙고 기간 동안 신이 개입할 수 있다.
     /// 기간이 끝나면 부족이 정한다(DeliberationSystem). 플레이어가 선택지를 누르는 경로는 없다(3번 원칙 3).
     /// </summary>
+    /// <summary>신의 개입이 숙고를 기울인 순간의 정보 — 화면 연출(맵·숙고 창·알림)이 읽는다.</summary>
+    public class DeliberationTiltInfo
+    {
+        /// <summary>무엇이 기울였나("○○은 용기의 꿈 이야기를 했다").</summary>
+        public string Note;
+        /// <summary>기울인 사람(꿈을 꾼 사람·가호를 받은 사람·신탁을 전한 해석자). 없으면 null.</summary>
+        public Unit.Human Source;
+        public Core.DivineInterventionType Via;
+        /// <summary>기울인 뒤 앞선 선택지.</summary>
+        public DeliberationOption Leading;
+        /// <summary>앞선 선택지가 바뀌었는가(부족의 뜻이 돌아섬).</summary>
+        public bool Flipped;
+    }
+
     public class Deliberation
     {
         public int Id;

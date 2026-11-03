@@ -27,7 +27,13 @@ namespace CivilizationSim.UI
         [SerializeField] private HumanManager humanManager;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
+        [Tooltip("신의 개입이 숙고를 기울이면 이 시간(초, 실제 시간) 동안 '방금:' 줄을 금빛으로 보여 준다.")]
+        [SerializeField, Min(0.5f)] private float recentTiltSeconds = 6f;
+
         private readonly StringBuilder builder = new StringBuilder();
+        private string recentTiltNote;
+        private float recentTiltUntil = float.NegativeInfinity;
+        private int recentTiltDeliberationId = -1;
         private GameObject panel;
         private Text titleText;
         private Text bodyText;
@@ -41,6 +47,35 @@ namespace CivilizationSim.UI
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
             BuildUi();
+        }
+
+        private void OnEnable()
+        {
+            if (deliberationSystem != null)
+            {
+                deliberationSystem.TiltApplied += HandleTiltApplied;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (deliberationSystem != null)
+            {
+                deliberationSystem.TiltApplied -= HandleTiltApplied;
+            }
+        }
+
+        private void HandleTiltApplied(Tribe tribe, Deliberation deliberation, DeliberationTiltInfo info)
+        {
+            if (!tribe.IsPlayerControlled)
+            {
+                return;
+            }
+
+            recentTiltNote = info.Flipped ? $"{info.Note} — 뜻이 돌아섰다" : info.Note;
+            recentTiltUntil = Time.unscaledTime + recentTiltSeconds;
+            recentTiltDeliberationId = deliberation.Id;
+            refreshTimer = 0f; // 바로 다시 그린다
         }
 
         private void Update()
@@ -85,6 +120,11 @@ namespace CivilizationSim.UI
 
             builder.Clear();
             builder.Append(deliberation.Description).Append("\n\n");
+
+            if (recentTiltDeliberationId == deliberation.Id && Time.unscaledTime < recentTiltUntil && !string.IsNullOrEmpty(recentTiltNote))
+            {
+                builder.Append(UITheme.Colored("방금: " + recentTiltNote, UITheme.TextAccent)).Append("\n\n");
+            }
 
             if (clearView)
             {

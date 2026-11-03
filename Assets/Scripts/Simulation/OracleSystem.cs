@@ -189,7 +189,8 @@ namespace CivilizationSim.Simulation
                 changes: new[] { new SimulationEventChange("Belief", -cost) }));
 
             deliberationSystem?.AddTilt(tribe, OracleText.IntentLean(intent), config.DeliberationTilt * strength,
-                $"{OracleText.Style(interpreter.InterpreterStyle)} {KoreanText.IGa(interpreter.Name)} \"{OracleText.Intent(intent)}\"라고 전했다");
+                $"{OracleText.Style(interpreter.InterpreterStyle)} {KoreanText.IGa(interpreter.Name)} \"{OracleText.Intent(intent)}\"라고 전했다",
+                interpreter, DivineInterventionType.Oracle);
 
             OracleInterpreted?.Invoke(tribe, interpreter, intent, why);
             return true;

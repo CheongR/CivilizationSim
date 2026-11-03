@@ -272,6 +272,7 @@ namespace CivilizationSim.UI
 
                 case SimulationEventType.DeliberationStarted:
                 case SimulationEventType.DeliberationResolved:
+                case SimulationEventType.DeliberationTilted:
                 case SimulationEventType.CrossroadsOpened:
                 case SimulationEventType.SocialSystemChosen:
                     return FeedCategory.Council;

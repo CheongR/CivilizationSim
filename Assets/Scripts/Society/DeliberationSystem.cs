@@ -39,6 +39,11 @@ namespace CivilizationSim.Society
         public event Action<Tribe, Deliberation> Started;
         /// <summary>신의 개입이 숙고를 기울임 (부족, 숙고, 설명 문장).</summary>
         public event Action<Tribe, Deliberation, string> Tilted;
+        /// <summary>
+        /// 신의 개입이 숙고를 기울임 — 화면 연출용 자세한 정보(부족, 숙고, 기울기 정보).
+        /// 꿈이 다음날 아침에 숙고를 바꾸는 순간을 플레이어가 놓치지 않게 맵·숙고 창·알림이 이 이벤트를 받는다.
+        /// </summary>
+        public event Action<Tribe, Deliberation, DeliberationTiltInfo> TiltApplied;
         /// <summary>부족이 정함 (부족, 숙고, 고른 선택지, 결과 문장 — 지도자가 밀어붙였는지/부족이 따르지 않았는지 포함).</summary>
         public event Action<Tribe, Deliberation, DeliberationOption, string> Resolved;
 
@@ -169,7 +174,8 @@ namespace CivilizationSim.Society
         /// 신의 개입이 숙고를 기울인다 — leans 방향과 겹치는 선택지마다 amount를 더한다. 숙고 중이 아니면 아무 일도 없다.
         /// 해석자의 신탁(해석 결과의 방향)도 이 경로로 들어온다.
         /// </summary>
-        public bool AddTilt(Tribe tribe, DeliberationLean leans, float amount, string note)
+        public bool AddTilt(Tribe tribe, DeliberationLean leans, float amount, string note,
+            Human source = null, DivineInterventionType via = DivineInterventionType.None)
         {
             Deliberation deliberation = GetActive(tribe);
 
@@ -178,6 +184,7 @@ namespace CivilizationSim.Society
                 return false;
             }
 
+            DeliberationOption leadingBefore = deliberation.GetLeading(naturalOnly: false);
             bool any = false;
 
             for (int i = 0; i < deliberation.Options.Count; i++)
@@ -197,6 +204,7 @@ namespace CivilizationSim.Society
             deliberation.TiltNotes.Add(note);
             DeliberationOption leading = deliberation.GetLeading(naturalOnly: false);
             Tilted?.Invoke(tribe, deliberation, $"{note} — 이제 '{leading.Label}' 쪽으로 기운다.");
+            NotifyTilt(tribe, deliberation, note, source, via, leadingBefore, leading);
             return true;
         }
 
@@ -211,13 +219,14 @@ namespace CivilizationSim.Society
                 return;
             }
 
-            TiltCandidate(tribe, human, config.DreamTilt * config.LeaderTiltMultiplier, $"{KoreanText.EunNeun(human.Name)} 꿈에서 본 것을 이야기했다");
+            TiltCandidate(tribe, human, config.DreamTilt * config.LeaderTiltMultiplier, $"{KoreanText.EunNeun(human.Name)} 꿈에서 본 것을 이야기했다", DivineInterventionType.Dream);
             DeliberationLean lean = DreamToLean(human.ActiveDream);
             float strength = tribeManager != null && behaviorConfig != null ? tribeManager.GetDreamStrength(human, behaviorConfig) : 1f;
             bool leader = tribeManager != null && tribeManager.IsLeader(human);
             float amount = config.DreamTilt * strength * (leader ? config.LeaderTiltMultiplier : 1f);
             AddTilt(tribe, lean, amount,
-                $"{KoreanText.EunNeun(human.Name)} {DreamEmotionText.DisplayName(human.ActiveDream)}의 꿈 이야기를 했다{(leader ? " (지도자의 말은 무겁다)" : "")}");
+                $"{KoreanText.EunNeun(human.Name)} {DreamEmotionText.DisplayName(human.ActiveDream)}의 꿈 이야기를 했다{(leader ? " (지도자의 말은 무겁다)" : "")}",
+                human, DivineInterventionType.Dream);
         }
 
         private void HandleBlessingGranted(Human human)
@@ -230,15 +239,16 @@ namespace CivilizationSim.Society
             }
 
             TiltCandidate(tribe, human, config.BlessingTilt * config.LeaderTiltMultiplier * human.BlessingStrength,
-                $"{BlessingKindText.DisplayName(human.ActiveBlessing)}의 기운을 입은 {KoreanText.IGa(human.Name)} 사람들 앞에 섰다");
+                $"{BlessingKindText.DisplayName(human.ActiveBlessing)}의 기운을 입은 {KoreanText.IGa(human.Name)} 사람들 앞에 섰다", DivineInterventionType.Blessing);
             bool leader = tribeManager != null && tribeManager.IsLeader(human);
             float amount = config.BlessingTilt * human.BlessingStrength * (leader ? config.LeaderTiltMultiplier : 1f);
             AddTilt(tribe, BlessingToLean(human.ActiveBlessing), amount,
-                $"{BlessingKindText.DisplayName(human.ActiveBlessing)}의 기운을 입은 {KoreanText.IGa(human.Name)} 목소리를 높였다");
+                $"{BlessingKindText.DisplayName(human.ActiveBlessing)}의 기운을 입은 {KoreanText.IGa(human.Name)} 목소리를 높였다",
+                human, DivineInterventionType.Blessing);
         }
 
         /// <summary>사람을 고르는 숙고(계승)에서, 신이 꿈·가호를 내린 후보의 선택지를 기울인다.</summary>
-        private void TiltCandidate(Tribe tribe, Human human, float amount, string note)
+        private void TiltCandidate(Tribe tribe, Human human, float amount, string note, DivineInterventionType via)
         {
             Deliberation deliberation = GetActive(tribe);
 
@@ -251,11 +261,42 @@ namespace CivilizationSim.Society
             {
                 if (deliberation.Options[i].CandidateHumanId == human.Id)
                 {
+                    DeliberationOption leadingBefore = deliberation.GetLeading(false);
                     deliberation.Options[i].Tilt += amount;
                     deliberation.TiltNotes.Add(note);
-                    Tilted?.Invoke(tribe, deliberation, $"{note} — 이제 '{deliberation.GetLeading(false).Label}' 쪽으로 기운다.");
+                    DeliberationOption leading = deliberation.GetLeading(false);
+                    Tilted?.Invoke(tribe, deliberation, $"{note} — 이제 '{leading.Label}' 쪽으로 기운다.");
+                    NotifyTilt(tribe, deliberation, note, human, via, leadingBefore, leading);
                 }
             }
+        }
+
+        /// <summary>
+        /// 기울기를 화면에 알리고 기록한다. 앞선 선택지가 바뀌었으면(Flipped) 큰 알림 대상이다.
+        /// </summary>
+        private void NotifyTilt(Tribe tribe, Deliberation deliberation, string note, Human source, DivineInterventionType via,
+            DeliberationOption leadingBefore, DeliberationOption leading)
+        {
+            var info = new DeliberationTiltInfo
+            {
+                Note = note,
+                Source = source,
+                Via = via,
+                Leading = leading,
+                Flipped = leadingBefore != null && leading != null && leadingBefore != leading,
+            };
+
+            string message = info.Flipped
+                ? $"{note} — 부족의 뜻이 '{leadingBefore.Label}'에서 '{leading.Label}' 쪽으로 돌아섰다."
+                : $"{note} — 부족은 '{leading.Label}' 쪽으로 더 기울었다.";
+
+            simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.DeliberationTilted, message,
+                tribeId: tribe.Id, humanId: source != null ? source.Id : SimulationIds.None,
+                intervention: via, interventionTargetId: source != null ? source.Id : SimulationIds.None,
+                interpretation: deliberation.Title,
+                decision: leading != null ? leading.Key : null));
+
+            TiltApplied?.Invoke(tribe, deliberation, info);
         }
 
         /// <summary>지금 사람을 고르는 숙고의 후보인가(계승) — 가호는 지도자 대신 후보에게도 내릴 수 있다.</summary>

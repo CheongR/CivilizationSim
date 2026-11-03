@@ -499,7 +499,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1 | 초반 시나리오(성소, 시작 지점 식량 희소, 동물 배치) | `Simulation/M0ScenarioSetup` (`M0ScenarioConfig`) | 상시 굶주림 압박. 시간 제한 위기와는 별개 |
 | 2 | 믿음 내용 30종(행동 효과·충돌·확산·망각·확인), 계보(`BeliefContent.Id/ParentId`), 개입 태그 일치 할인·어긋난 개입 벌칙 | `Society/BeliefSystem`, `BeliefContent*` (`BeliefConfig`, `Assets/Config/Beliefs/`) | 변형(메아리)은 없음 |
 | 2 | 알아차림 → 첫 믿음, 첫 시련 | `Simulation/AwarenessSystem`, `TrialSystem` | 첫 시련 기한 40일 |
-| 2 | 부족의 숙고(신은 꿈·가호·신탁으로 기울이고, 지도자 권위로 강행) — 곡물 발견·질병·계승·도전·관계·분열·갈림길 | `Society/DeliberationSystem`, `UI/DeliberationUI` (`DeliberationConfig`) | 숙고 중 자동 일시정지 없음 |
+| 2 | 부족의 숙고(신은 꿈·가호·신탁으로 기울이고, 지도자 권위로 강행) — 곡물 발견·질병·계승·도전·관계·분열·갈림길 | `Society/DeliberationSystem`, `UI/DeliberationUI` (`DeliberationConfig`) | 숙고 중 자동 일시정지 없음. 기울기는 `TiltApplied` 이벤트로 맵·숙고 창·알림·기록(`DeliberationTilted`)에 보인다 |
 | 2 | 해석자·신탁·해석 테이블·예언 실현 | `Simulation/OracleSystem` (`OracleConfig`) | |
 | 2 | 믿음 기반 시야(안개 3단계) | `World/FogOfWar` | 2단계 이후 선택 항목인데 켜져 있음 |
 | 3 | 부족 자율 건설(창고·거주지·작업장·밭) | `Society/BuildingPlannerSystem`, `BuildingManager` (`BuildingPlannerConfig`) | 한 번에 하나만 지음 |

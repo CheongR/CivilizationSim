@@ -209,6 +209,7 @@ namespace CivilizationSim.UI
             {
                 deliberationSystem.Started += HandleDeliberationStarted;
                 deliberationSystem.Tilted += HandleDeliberationTilted;
+                deliberationSystem.TiltApplied += HandleDeliberationTiltApplied;
                 deliberationSystem.Resolved += HandleDeliberationResolved;
             }
 
@@ -309,6 +310,7 @@ namespace CivilizationSim.UI
             {
                 deliberationSystem.Started -= HandleDeliberationStarted;
                 deliberationSystem.Tilted -= HandleDeliberationTilted;
+                deliberationSystem.TiltApplied -= HandleDeliberationTiltApplied;
                 deliberationSystem.Resolved -= HandleDeliberationResolved;
             }
 
@@ -682,6 +684,15 @@ namespace CivilizationSim.UI
             if (tribe.IsPlayerControlled)
             {
                 ShowTransientStatus(message);
+            }
+        }
+
+        /// <summary>신의 개입으로 부족의 뜻이 돌아섰을 때만 큰 알림 — 그냥 더 기운 것은 상태 줄·숙고 창·맵 연출로 충분하다.</summary>
+        private void HandleDeliberationTiltApplied(Tribe tribe, Deliberation deliberation, DeliberationTiltInfo info)
+        {
+            if (tribe.IsPlayerControlled && info.Flipped && info.Leading != null)
+            {
+                Banner($"{info.Note}\n부족의 뜻이 '{info.Leading.Label}' 쪽으로 돌아섰다 — {deliberation.Title}");
             }
         }
 

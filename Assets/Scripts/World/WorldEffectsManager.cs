@@ -147,7 +147,7 @@ namespace CivilizationSim.World
             if (diseaseSystem != null) { diseaseSystem.FellSick += HandleFellSick; diseaseSystem.DiedOfSickness += HandleDiedOfSickness; }
             if (leadershipSystem != null) leadershipSystem.LeaderChanged += HandleLeaderChanged;
             if (figureSystem != null) figureSystem.FigureRecognized += HandleFigureRecognized;
-            if (deliberationSystem != null) { deliberationSystem.Started += HandleDeliberationStarted; deliberationSystem.Resolved += HandleDeliberationResolved; }
+            if (deliberationSystem != null) { deliberationSystem.Started += HandleDeliberationStarted; deliberationSystem.Resolved += HandleDeliberationResolved; deliberationSystem.TiltApplied += HandleDeliberationTilt; }
             if (crossroadsSystem != null) crossroadsSystem.SystemChosen += HandleSystemChosen;
             if (rivalTribeSystem != null) { rivalTribeSystem.Discovered += HandleRivalDiscovered; rivalTribeSystem.Absorbed += HandleAbsorbed; }
             if (splitSystem != null) splitSystem.ClanLeft += HandleClanLeft;
@@ -171,7 +171,7 @@ namespace CivilizationSim.World
             if (diseaseSystem != null) { diseaseSystem.FellSick -= HandleFellSick; diseaseSystem.DiedOfSickness -= HandleDiedOfSickness; }
             if (leadershipSystem != null) leadershipSystem.LeaderChanged -= HandleLeaderChanged;
             if (figureSystem != null) figureSystem.FigureRecognized -= HandleFigureRecognized;
-            if (deliberationSystem != null) { deliberationSystem.Started -= HandleDeliberationStarted; deliberationSystem.Resolved -= HandleDeliberationResolved; }
+            if (deliberationSystem != null) { deliberationSystem.Started -= HandleDeliberationStarted; deliberationSystem.Resolved -= HandleDeliberationResolved; deliberationSystem.TiltApplied -= HandleDeliberationTilt; }
             if (crossroadsSystem != null) crossroadsSystem.SystemChosen -= HandleSystemChosen;
             if (rivalTribeSystem != null) { rivalTribeSystem.Discovered -= HandleRivalDiscovered; rivalTribeSystem.Absorbed -= HandleAbsorbed; }
             if (splitSystem != null) splitSystem.ClanLeft -= HandleClanLeft;
@@ -458,6 +458,34 @@ namespace CivilizationSim.World
 
             Ring(at, Council, 0.3f, 2.4f, 1f, ground: true);
             Announce(at, $"'{chosen.Label}'", Council, "부족이 정했다");
+        }
+
+        /// <summary>
+        /// 꿈·가호·신탁이 숙고를 기울인 순간 — 이야기한 사람 자리에 금빛 고리와 "어느 쪽으로" 말을 띄운다.
+        /// 그 사람이 안 보이면 지도자나 정착지 자리에 띄운다. 뜻이 돌아섰으면 더 크게.
+        /// </summary>
+        private void HandleDeliberationTilt(Tribe tribe, Deliberation deliberation, DeliberationTiltInfo info)
+        {
+            if (!tribe.IsPlayerControlled || info.Leading == null)
+            {
+                return;
+            }
+
+            Vector3 at;
+
+            if (info.Source == null || !TryHuman(info.Source, out at))
+            {
+                if (!TryLeaderOrSettlement(tribe, out at)) return;
+            }
+
+            string what = info.Via == DivineInterventionType.Dream ? "꿈 이야기"
+                : info.Via == DivineInterventionType.Blessing ? "가호받은 목소리"
+                : info.Via == DivineInterventionType.Oracle ? "신탁"
+                : "신의 손길";
+
+            Ring(at, Gold, 0.3f, info.Flipped ? 3f : 1.8f, info.Flipped ? 1.6f : 1f, ground: true);
+            Motes(at, PaleGold, info.Flipped ? 16 : 8, rising: true);
+            Announce(at, $"{what} → '{info.Leading.Label}' 쪽으로", Gold, info.Flipped ? "부족의 뜻이 돌아섰다" : "숙고가 기울었다");
         }
 
         private void HandleSystemChosen(Tribe tribe, SocialSystem system)
