@@ -1050,3 +1050,20 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 
 **막힌 점 / 해결**
 - 숙고 기울기 확인 중 두 번째 시도부터 아무 일도 일어나지 않았다 — MCP 호출 사이에 날짜가 지나 지도자의 꿈이 끝나 있었다(기울기 방향이 None). 테스트마다 꿈을 다시 넣어 해결. 짧게 떴다 사라지는 표시(6초·2.6초)는 같은 호출 안에서 읽어 확인했다.
+
+## 2026-11-04 — 긴급 이벤트: 멈추고 카메라를 사건 자리로
+
+**한 일** (커밋 `1fb52c6`)
+- 신규 `Simulation/UrgentEventSystem.cs`(`SimulationManager` GameObject) + `UrgentEventConfig`(`Assets/Config/UrgentEventConfig.asset`). 위기 예고(`CrisisSystem.CrisisWarned`), 습격 하루 전(`CrisisApproached`의 남은 날 = `pauseDaysBeforeStrike`, 위기마다 한 번), 큰 숙고 시작(`DeliberationSystem.Started`, 주제 succession·challenge·split·crossroads·rival)에서 `TimeControl.Pause()`(신규)로 멈추고 카메라를 옮긴다.
+- 카메라 대상: 위기는 늑대 무리가 보이면 무리(`CrisisSystem.TryGetHerdPosition` 신규), 아니면 정착지. 숙고는 당사자(`Deliberation.SubjectHumanId`)가 보이면 그 사람, 아니면 정착지. 빙의 중에는 옮기지 않는다.
+- `GodUI` 상태 줄: 긴급 이벤트로 멈춘 동안 "긴급 — 이유. 멈춤 · Space나 속도 버튼으로 계속"이 다른 안내보다 먼저 나온다(`UrgentEventSystem.ActiveReason`, 플레이어가 풀면 지워짐).
+
+**왜 이렇게 했는가**
+- 사용자 결정: 범위 = 위기 예고·습격 직전, 큰 숙고의 시작 / 멈춤 = 플레이어가 풀 때까지. 플레이어의 멈춤(`playerPaused`)을 그대로 써서 Space·속도 버튼이 별도 처리 없이 멈춤을 푼다. 화면이 거는 멈춤(`AddHold`, 갈림길·게임 오버)과 섞지 않았다 — 그쪽은 화면을 닫아야 풀린다.
+- 빙의 중 카메라를 옮기면 플레이어가 조종하던 동물에서 시선이 떨어지고, 카메라 추적이 곧 다시 덮어쓴다. 그래서 멈춤만 건다.
+- 숙고 주제 목록을 Config 배열로 둬서 "어떤 숙고가 큰 숙고인가"를 코드 수정 없이 바꿀 수 있다.
+
+**확인** (Play, MCP)
+- 예고 → timeScale 0, 카메라 (20,20) → 정착지(무리는 34칸이라 시야 밖), 상태 줄 문장 확인 → 속도 버튼으로 풀면 이유가 지워짐.
+- 남은 날 2에서는 멈추지 않고 1에서 멈춤, 같은 위기에서 다시 오면 안 멈춤.
+- 분열 숙고는 멈춤 / 곡물 발견 숙고는 안 멈춤. Console 에러 0.
