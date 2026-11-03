@@ -1,8 +1,8 @@
 # CivilizationSim
 
-작은 부족에서 시작해 추장사회를 거쳐 국가로 전환하기까지의 인류사 발전을 재연하는 2D 문명 시뮬레이션 게임 (개인 게임 프로젝트).
+사람들에게 직접 명령하지 못하는 신이, 한 문명이 함께 믿는 것을 자원 삼아 꿈과 빙의와 신탁과 가호로 그 문명을 이끄는 2D 문명 시뮬레이션 게임 (개인 게임 프로젝트).
 
-> "내가 이런 선택들을 해왔더니 이런 문명이 되었다" — 플레이어의 선택이 성향으로 쌓이고, 쌓인 성향이 이후 선택지를 바꾼다.
+> "이 사람들이 믿는 것을 이렇게 써왔더니, 이런 문명이 되었다" — 신의 개입은 사람들의 해석을 거쳐 그들 스스로의 결정이 되고, 그 결과가 믿음으로 쌓여 다음 결정을 바꾼다.
 
 ## Unity 버전
 
@@ -13,72 +13,70 @@
 1. 저장소를 Clone한다.
 2. Unity Hub에서 "프로젝트 추가" → Clone한 폴더를 선택해 연다.
 3. Unity가 자동으로 지정된 에디터 버전을 설치하거나 찾도록 한다.
+4. `Assets/Scenes/SampleScene.unity`를 열고 Play.
+
+## 조작
+
+| 입력 | 동작 |
+|---|---|
+| WASD / 방향키, 화면 가장자리, 휠 | 카메라 이동·줌 |
+| Space / 1·2·3 | 일시정지 / 속도 1×·2×·3× |
+| 화면 아래 개입 바 | 빙의(동물 클릭) · 꿈(사람 클릭 → 감정) · 가호 · 신탁 |
+| 빙의 중 WASD, 오른쪽 클릭·Esc | 동물 이동, 빙의 해제 |
+| F4 | 기록창 펼치기 |
 
 ## 구현 범위
 
-`부족 → 추장사회 → 국가 전환(종료)` — 국가 이후(제국·문명권)는 구현하지 않는다.
-각 마일스톤 끝에서 처음부터 끝까지 플레이 가능한 빌드를 유지한다.
+기획은 부족에서 세계적 영향력까지이고, 구현은 **구현 계획 0~6단계**로 나눠 단계마다 가설 하나를 플레이로 검증한다.
 
-| 마일스톤 | 목표 | 종료 시 플레이 가능한 상태 | 상태 |
-|---|---|---|---|
-| **M1 부족 완성** | 부족 한 판이 사회 체제 선택까지 돌아간다 | 부족 성장 → 정복/흡수 → 사회 체제 선택 화면 | 🟡 진행 중 |
-| **M2 추장사회** | 고른 체제로 정착지를 넓힌다 | 추장사회 운영 → 정착지 확장 | ⬜ |
-| **M3 LOD 전환** | 개별 유닛과 통계가 섞여도 끊기지 않는다 | 개별 유닛 → 통계 혼합 운영 | ⬜ |
-| **M4 국가 전환** | 국가가 되고, 그 문명의 역사를 읽는다 | 국가 체제 선택 + 문명의 연대기 | ⬜ |
+| 단계 | 이름 | 상태 |
+|---|---|---|
+| 0 | 기존 프로토타입 점검 | 완료 |
+| **1** | 부족이 살아 움직이는 최소 순환 | 구현 완료 — 사람 검증 플레이 전 |
+| 2 | 믿음과 현실의 상호작용 (핵심 재미 검증) | 일부 구현 |
+| 3 | 가시적 성장 | 일부 구현 |
+| 4 | 지도자와 집단 운영 | 일부 구현 |
+| 5 | 다른 집단과의 교류와 갈등 | 일부 구현 |
+| 6 | 국가 이후 | 일부(갈림길·신격) 구현 |
 
-## 현재 개발 단계 (2026-10-07)
+모든 수치는 임시값이고, 지금까지의 확인은 Unity MCP로 한 Play 확인이다.
 
-**M1 진행 중.** 유닛이 스스로 일하는 기반은 완성됐고, 이제 이 게임의 핵심인 성향·권위·이벤트와 생계(수렵채집/농경) 시스템을 올리는 단계다.
-
-**완료 (씬 연결 + Play 확인)**
-- 타일 기반 랜덤 맵 (지형 7종), 자원 4종(식량/나무/돌/광석) 분포와 아이콘 표시
-- Tick 기반 자율 작업 AI + 작업 우선순위 UI
-- 부족 우선 구조 (부족 → 유닛 소속 → 정착지), 채집 자원의 부족 창고 적립
-- 건물 3종(거주지/창고/작업장) 배치 · 공사 · 완공
-- 유닛 선택 · 직접 명령, 배회 구역 지정, 카메라 엣지 스크롤/줌
-
-**다음 순서**
-구조화된 이벤트 로그 → 성향 3축 + 권위 → 생계 구분(수렵채집/농경) + 잉여 → 권위 → 식량 부패 → 도구 3단계 → 이벤트 발생기 → …
-
-👉 전체 체크리스트: [`Docs/Progress.md`](Docs/Progress.md)
+👉 체크리스트: [`Docs/Progress.md`](Docs/Progress.md)
 
 ## 문서
 
 | 문서 | 내용 |
 |---|---|
-| [`Docs/Progress.md`](Docs/Progress.md) | 마일스톤별 진행 체크리스트, 다음 할 일, 결정이 필요한 것 |
+| [`Docs/Design/CivilizationVision.md`](Docs/Design/CivilizationVision.md) | 게임 기획서 v3 — 무엇을 만드는가 (최상위 기준) |
+| [`Docs/Design/StateTransitionPlan.md`](Docs/Design/StateTransitionPlan.md) | 구현 계획 — 0~6단계, 단계별 검증 질문 |
+| [`Docs/Design/GameConcept.md`](Docs/Design/GameConcept.md) | 세부 설계 보관 (v2) |
+| [`Docs/Design/UIControls.md`](Docs/Design/UIControls.md) | UI 구성 · 단축키 설계, 현재 화면 배치 |
+| [`Docs/Progress.md`](Docs/Progress.md) | 단계별 체크리스트, 다음 할 일 |
+| [`Docs/ReviewList.md`](Docs/ReviewList.md) | 임시안·임시값 확인 목록 |
 | [`Docs/TechNotes.md`](Docs/TechNotes.md) | 개발 철학, 시스템별 설계 의도 · 구현 방식 · 사용 기술 |
 | [`Docs/DevLog.md`](Docs/DevLog.md) | 개발 로그(시간순) — 왜 이 구조를 택했는가, 무엇이 안 돼서 바꿨는가 |
-| [`Docs/Design/StateTransitionPlan.md`](Docs/Design/StateTransitionPlan.md) | 국가 전환까지의 시스템 설계 (M1~M4) |
-| [`Docs/Design/CivilizationVision.md`](Docs/Design/CivilizationVision.md) | 장기 비전과 설계 철학 |
-| [`Docs/Design/UIControls.md`](Docs/Design/UIControls.md) | UI 구성 · 단축키 설계 |
-| `CLAUDE.md` | 개발 규칙, 범위 정의, 상세 진행 기록 |
+| `CLAUDE.md` | 개발 규칙, 범위, 현재 상태(씬 구성·구현된 시스템) |
 
 ## 폴더 구조 요약
 
 ```
 프로젝트루트/
-├── Docs/
-│   ├── DevLog.md
-│   ├── Progress.md
-│   ├── TechNotes.md
-│   └── Design/        CivilizationVision, StateTransitionPlan, UIControls
+├── Docs/              DevLog, Progress, ReviewList, TechNotes, Design/
 └── Assets/
-    ├── Scenes/
+    ├── Scenes/        SampleScene.unity
+    ├── Config/        ScriptableObject 튜닝 값 (+ Beliefs/ 믿음 내용)
     ├── Scripts/
-    │   ├── Core/         이벤트 로그, ID
-    │   ├── Simulation/   SimulationClock, SimulationManager
-    │   ├── Jobs/         Job, JobManager, JobAssignmentSystem, WorkPriorityManager
-    │   ├── Society/      Tribe, Settlement, Building 계열 (+ 휴면 중인 Federation)
-    │   ├── Unit/         Human, HumanManager, HumanMovementSystem, HumanViewManager
-    │   ├── World/        WorldGenerator, TileData, ResourceOverlayManager,
-    │   │                 CameraController, UnitSelector, UnitCommandController,
-    │   │                 WanderAreaDesignator, BuildingPlacementController
-    │   └── UI/           WorkPriorityUI, UnitInfoUI, BuildMenuUI, MapModeToggleUI, SimulationHud
+    │   ├── Core/        이벤트 로그, 믿음 태그, ID
+    │   ├── Simulation/  시계·속도, 신의 개입(빙의·꿈·가호·신탁), 위기, 시련·신격
+    │   ├── Jobs/        작업 AI (Utility 점수)
+    │   ├── Society/     Tribe·정착지·건물, 믿음, 지도자·숙고, 씨족·인구·인물, 타 부족, 갈림길
+    │   ├── Unit/        사람·동물 (데이터 / 이동 / 뷰)
+    │   ├── World/       맵 생성, 안개, 카메라, A*, 월드 연출
+    │   └── UI/          패널, 공통 스타일
     ├── Sprites/
-    ├── Palletes/         (타일 팔레트 및 타일 에셋)
-    ├── Settings/         (URP 설정 — Unity 템플릿 생성물, 건드리지 않음)
+    ├── Palletes/      (타일 팔레트 및 타일 에셋)
+    ├── Settings/      (URP 설정)
     └── Tilemap/
 ```
 
-> 2026-07-25 이전에 존재했던 `Assets/_Project/` 구조는 폐기됐다. 새 스크립트는 위 7개 폴더(`Core`/`Simulation`/`Jobs`/`Society`/`Unit`/`World`/`UI`) 중 성격에 맞는 곳에 만든다. 자세한 규칙은 `CLAUDE.md` 13번 참고.
+새 스크립트는 위 7개 폴더 중 성격에 맞는 곳에 만든다. 자세한 규칙은 `CLAUDE.md` 13번.
