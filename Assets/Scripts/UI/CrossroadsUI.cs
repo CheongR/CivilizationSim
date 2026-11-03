@@ -93,8 +93,18 @@ namespace CivilizationSim.UI
                 clock.SetRunning(false);
             }
 
-            // 날짜뿐 아니라 이동·작업도 멈춘다(2026-10-30, TimeControl)
+            // 날짜뿐 아니라 이동·작업도 멈춘다(TimeControl)
             FindAnyObjectByType<TimeControl>()?.AddHold("crossroads");
+
+            // 사건이 일어난 자리(정착지)를 보여 준다(사용자 결정 — CLAUDE.md 6.1 "화면 정지").
+            CivilizationSim.World.CameraController cameraController = FindAnyObjectByType<CivilizationSim.World.CameraController>();
+
+            if (cameraController != null && CivilizationSim.Core.SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                cameraController.ClearFollowTarget();
+                cameraController.FocusOn(new Vector2(tribe.SettlementPosition.x + 0.5f, tribe.SettlementPosition.y + 0.5f));
+            }
+
             panel.SetActive(true);
         }
 
