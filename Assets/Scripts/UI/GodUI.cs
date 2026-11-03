@@ -25,6 +25,7 @@ namespace CivilizationSim.UI
     {
         [SerializeField] private GodManager godManager;
         [SerializeField] private PossessionSystem possessionSystem;
+        [SerializeField] private UrgentEventSystem urgentEventSystem;
         [SerializeField] private DreamSystem dreamSystem;
         [SerializeField] private TrialSystem trialSystem;
         [SerializeField] private AwarenessSystem awarenessSystem;
@@ -128,6 +129,7 @@ namespace CivilizationSim.UI
         {
             godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
             possessionSystem = possessionSystem != null ? possessionSystem : FindAnyObjectByType<PossessionSystem>();
+            urgentEventSystem = urgentEventSystem != null ? urgentEventSystem : FindAnyObjectByType<UrgentEventSystem>();
             dreamSystem = dreamSystem != null ? dreamSystem : FindAnyObjectByType<DreamSystem>();
             trialSystem = trialSystem != null ? trialSystem : FindAnyObjectByType<TrialSystem>();
             awarenessSystem = awarenessSystem != null ? awarenessSystem : FindAnyObjectByType<AwarenessSystem>();
@@ -993,6 +995,13 @@ namespace CivilizationSim.UI
 
         private void RefreshStatus()
         {
+            // 긴급 이벤트로 멈춘 동안은 왜 멈췄는지와 푸는 방법을 먼저 보여 준다.
+            if (urgentEventSystem != null && urgentEventSystem.ActiveReason != null)
+            {
+                statusText.text = $"{UITheme.Colored("긴급", UITheme.TextDanger)} — {urgentEventSystem.ActiveReason}. 멈춤 · Space나 속도 버튼으로 계속";
+                return;
+            }
+
             if (transientStatusTimer > 0f)
             {
                 transientStatusTimer -= Time.unscaledDeltaTime;

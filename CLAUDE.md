@@ -336,7 +336,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 정보 공개 | 모든 유닛(사람·동물)은 이름·체력·상태 수치가 보인다. **작업(지금 하는 일)은 플레이어 부족 사람만** 보인다. 신뢰·권위·재능은 믿는 자·지도자만. 동물은 클릭하면 이름(종 + 번호)·무리·상태가 보인다(동물에는 체력 값이 없음) |
 | 게임 오버 | 플레이어 부족에 살아 있는 사람 0명. 화면으로 알리고, "처음부터"는 같은 시드로 다시 시작 |
 | 화면 정지 | 갈림길·게임 오버 화면이 떠 있는 동안 월드 전체가 멈춘다. 갈림길 화면이 뜨면 카메라가 그 사건의 자리(정착지)를 보여 준다 |
-| 숙고와 일시정지 | 숙고는 자동으로 멈추지 않는다. **긴급 이벤트**(플레이어에게 영향이 큰 사건, 위기)는 게임을 잠시 멈추고 카메라를 그쪽으로 돌린다 — 구현 대기 |
+| 숙고와 일시정지 | 숙고는 자동으로 멈추지 않는다. **긴급 이벤트**는 게임을 멈추고 카메라를 그쪽으로 돌린다. 범위 = 위기 예고·습격 하루 전, 큰 숙고(계승·도전·분열·갈림길·관계)의 시작. 멈춤은 플레이어가 Space나 속도 버튼으로 풀 때까지 이어진다 |
 | 숙고 창 | 마음의 해상도를 적용한다 — 비율·점수·권위 수치를 보여 주지 않고 말로만 보여 준다. 믿음을 나눈 사람이 많을수록 자세히 보인다 |
 | 수렵채집을 고른 뒤 | 재발견 사건("다시 본 이삭" 숙고)으로 농경이 다시 열린다 |
 | 옛 선택지 모달 | `EventQueueManager`/`EventModalUI`는 지우지 않고 둔다 |
@@ -350,7 +350,6 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 **단계 진행에 필요한 결정**
 - **위기 설계** — 위기의 종류와 반복(지금은 늑대 위기 하나가 20일마다 반복), 막는 방법, 막았을 때 믿음이 생기는 조건(사람들이 본 호의적인 사건 — 우두머리 개체, 상위 포식자의 해석)
 - **사람(인간형 유닛)의 상호작용 알고리즘** — **별도 심화 작업**으로 진행한다(1단계 마무리와 분리, 사용자 결정). 지금은 징조 짐승이 가까이 오래 있으면 관심을 갖는 정도다. 플레이어가 관심을 끌려면 특수한 행동을 해야 하는 식으로, 사람이 신호를 알아채고 반응하는 규칙을 설계해야 한다. 그 전까지는 지금 방식으로 1단계 검증을 한다
-- 긴급 이벤트의 범위 — 어떤 사건이 게임을 멈추고 카메라를 돌릴 만큼 "영향이 큰" 사건인지
 - 2단계 믿음 쌍: ① 나눔 / ② 늑대 금기 / ③ 땅
 - 자립도의 계산 방식과 개입 빈도와의 관계 (기획서 5.8, 4단계)
 - 메아리가 생기는 규칙 (기획서 5.6, 3단계에 1~2개)
@@ -460,7 +459,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | GameObject | 컴포넌트 |
 |---|---|
 | `SimulationClock` | `SimulationClock`, `TimeControl` |
-| `SimulationManager` | `SimulationManager`, `GodManager`, `PossessionSystem`, `DreamSystem`, `BlessingSystem`, `OracleSystem`, `AwarenessSystem`, `TrialSystem`, `TrialBoardSystem`, `DivinitySystem`, `CrisisSystem`, `M0ScenarioSetup`, `EventQueueManager` |
+| `SimulationManager` | `SimulationManager`, `GodManager`, `PossessionSystem`, `DreamSystem`, `BlessingSystem`, `OracleSystem`, `AwarenessSystem`, `TrialSystem`, `TrialBoardSystem`, `DivinitySystem`, `CrisisSystem`, `UrgentEventSystem`, `M0ScenarioSetup`, `EventQueueManager` |
 | `SocietySystem` | `TribeManager`, `SettlementManager`, `BuildingManager`, `BuildingPlannerSystem`, `BeliefSystem`, `LeadershipSystem`, `SuccessionSystem`, `DeliberationSystem`, `ClanSystem`, `DiseaseSystem`, `PopulationGrowthSystem`, `FigureSystem`, `RivalTribeSystem`, `SplitSystem`, `CrossroadsSystem`, `FarmProductionSystem`, `FoodDecaySystem`, `ToolProgressionSystem` |
 | `JobSystem` | `JobManager`, `JobAssignmentSystem`, `WorkPriorityManager` |
 | `HumanManager` / `HumanMovementSystem` | 같은 이름의 컴포넌트 |
@@ -496,6 +495,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1 | 감정의 꿈 4종 | `Simulation/DreamSystem` (`BehaviorConfig`) | |
 | 1 | 믿음 자원(부족의 믿음을 신이 빌려 씀) | `Simulation/GodManager`, `Society/BeliefSystem` (`BeliefConfig`, `GodConfig`) | 정착지 시야 30칸·지도자 시야 8칸도 `GodConfig` |
 | 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |
+| 1 | 긴급 이벤트: 위기 예고·습격 하루 전·큰 숙고 시작에 멈춤(플레이어가 풀 때까지) + 카메라를 사건 자리로(빙의 중이면 카메라는 그대로), 개입 바 상태 줄에 "긴급 — 이유" | `Simulation/UrgentEventSystem` (`UrgentEventConfig`) | |
 | 1 | 초반 시나리오(성소, 시작 지점 식량 희소, 동물 배치) | `Simulation/M0ScenarioSetup` (`M0ScenarioConfig`) | 상시 굶주림 압박. 시간 제한 위기와는 별개 |
 | 2 | 믿음 내용 30종(행동 효과·충돌·확산·망각·확인), 계보(`BeliefContent.Id/ParentId`), 개입 태그 일치 할인·어긋난 개입 벌칙 | `Society/BeliefSystem`, `BeliefContent*` (`BeliefConfig`, `Assets/Config/Beliefs/`) | 변형(메아리)은 없음 |
 | 2 | 알아차림 → 첫 믿음, 첫 시련 | `Simulation/AwarenessSystem`, `TrialSystem` | 첫 시련 기한 40일 |

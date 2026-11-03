@@ -361,6 +361,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.UnitSelector
   humanManager: {fileID: 0}
+  animalManager: {fileID: 0}
   modeController: {fileID: 0}
   fogOfWar: {fileID: 0}
   minDragTiles: 1
@@ -868,6 +869,7 @@ GameObject:
   - component: {fileID: 536374615}
   - component: {fileID: 536374614}
   - component: {fileID: 536374616}
+  - component: {fileID: 536374617}
   m_Layer: 0
   m_Name: SimulationManager
   m_TagString: Untagged
@@ -1140,6 +1142,26 @@ MonoBehaviour:
   worldGenerator: {fileID: 0}
   beliefSystem: {fileID: 0}
   seed: 5150
+--- !u!114 &536374617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd25f8bb8f8bf994da027802e59406d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.UrgentEventSystem
+  config: {fileID: 11400000, guid: 9222dd708ab432642a8c5d509fa6bac3, type: 2}
+  timeControl: {fileID: 0}
+  cameraController: {fileID: 0}
+  crisisSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  humanManager: {fileID: 0}
+  possessionSystem: {fileID: 0}
+  fogOfWar: {fileID: 0}
 --- !u!1 &592972868
 GameObject:
   m_ObjectHideFlags: 0
@@ -1508,7 +1530,9 @@ MonoBehaviour:
   godManager: {fileID: 0}
   tribeManager: {fileID: 0}
   clock: {fileID: 0}
+  humanManager: {fileID: 0}
   refreshInterval: 0.25
+  recentTiltSeconds: 6
 --- !u!1 &823628591
 GameObject:
   m_ObjectHideFlags: 0
@@ -1635,6 +1659,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.HumanActivityLabelManager
   humanManager: {fileID: 0}
+  tribeManager: {fileID: 0}
   movementSystem: {fileID: 0}
   jobManager: {fileID: 0}
   fogOfWar: {fileID: 0}
@@ -2419,6 +2444,8 @@ MonoBehaviour:
   humanManager: {fileID: 0}
   jobManager: {fileID: 0}
   tribeManager: {fileID: 0}
+  animalManager: {fileID: 0}
+  fogOfWar: {fileID: 0}
 --- !u!114 &1314106178
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2493,6 +2520,7 @@ MonoBehaviour:
   sortingOrder: 2
   possessedTint: {r: 1, g: 0.85, b: 0.35, a: 1}
   visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
+  unitSelector: {fileID: 0}
 --- !u!114 &1398746418
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2837,6 +2865,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.GodUI
   godManager: {fileID: 0}
   possessionSystem: {fileID: 0}
+  urgentEventSystem: {fileID: 0}
   dreamSystem: {fileID: 0}
   trialSystem: {fileID: 0}
   awarenessSystem: {fileID: 0}

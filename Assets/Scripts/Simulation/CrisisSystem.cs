@@ -94,6 +94,13 @@ namespace CivilizationSim.Simulation
             return animal != null && config != null && config.AllowPossessionRegardlessOfRank && IsCrisisHerd(animal.HerdId);
         }
 
+        /// <summary>위기 무리의 중심 자리. 위기가 없으면 false.</summary>
+        public bool TryGetHerdPosition(out Vector2Int position)
+        {
+            position = Vector2Int.zero;
+            return CurrentPhase == Phase.Approaching && animalManager != null && animalManager.TryGetHerdAnchor(herdId, out position);
+        }
+
         /// <summary>무리와 정착지 사이 거리(타일). 위기가 없으면 -1.</summary>
         public int GetDistance()
         {

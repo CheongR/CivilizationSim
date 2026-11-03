@@ -62,6 +62,13 @@ namespace CivilizationSim.Simulation
             Apply();
         }
 
+        /// <summary>플레이어가 멈춘 것과 같은 멈춤 — Space나 속도 버튼으로 풀린다(긴급 이벤트가 쓴다).</summary>
+        public void Pause()
+        {
+            playerPaused = true;
+            Apply();
+        }
+
         /// <summary>속도를 고르면 일시정지도 풀린다(UIControls.md 1번 — 숫자키는 "그 속도로 진행").</summary>
         public void SetSpeed(int index)
         {
