@@ -76,6 +76,8 @@
 
 ## 부족의 숙고
 
+- [ ] **[결정]** 숙고 창 마음의 해상도 기준 = 부족 어른 가운데 믿음을 나눈 사람(`Human.IsBeliever`, 공유 깊이 > 0) 비율 0.5 이상이면 선택지마다 보임 — `DeliberationConfig.clearViewBelieverShare`
+- [ ] **[문구]** 숙고 창 기울기 네 단계(몫 0.6 / 0.4 / 0.2 기준): "대부분이 이쪽으로 기울었다 / 많은 이가 이쪽을 말한다 / 몇몇이 이쪽을 말한다 / 거의 말하지 않는다", 팽팽함 기준 몫 차이 0.08, 흐릿할 때 "부족은 ○○ 쪽으로 기울고 있는 것 같다" — `DeliberationUI.DescribeShare`, `DeliberationConfig.closeRaceShare`
 - [ ] **[수치]** 지도자 꿈·가호 기울기 x2.5, 꿈 1.0, 가호 1.5 — `DeliberationConfig`
 - [ ] **[수치]** 지도자 강행 권위 비용 3 (권위는 하루 약 0.25 + 잉여 시 +1, 가호 성공 +5) — `DeliberationConfig.overrideAuthorityCost`
 

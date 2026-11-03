@@ -37,6 +37,15 @@ namespace CivilizationSim.Society
         [Tooltip("농경을 받아들이지 않았으면 이 날 수가 지난 뒤 다시 야생 곡물을 눈여겨본다 — 한 번의 결정으로 농경이 영영 닫히지 않게(필수 20 '둘 다 끝까지 유효한 길').")]
         [SerializeField, Min(1)] private int grainRediscoveryDays = 30;
 
+        [Header("숙고 창 — 마음의 해상도")]
+        [Tooltip("부족 어른 가운데 믿음을 나눈 사람(Human.IsBeliever)이 이 비율 이상이면 선택지마다 기울기를 말로 보여 준다. " +
+                 "모자라면 가장 기운 쪽만 흐릿하게 보인다. 정확한 비율(%)은 어느 경우에도 보여 주지 않는다.")]
+        [SerializeField, Range(0f, 1f)] private float clearViewBelieverShare = 0.5f;
+        [Tooltip("1·2위 선택지의 몫 차이가 이보다 작으면 '의견이 팽팽하다'로 보여 준다.")]
+        [SerializeField, Range(0f, 0.5f)] private float closeRaceShare = 0.08f;
+
+        public float ClearViewBelieverShare => clearViewBelieverShare;
+        public float CloseRaceShare => closeRaceShare;
         public int DefaultDays => defaultDays;
         public float BeliefTagWeight => beliefTagWeight;
         public float BeliefLeanWeight => beliefLeanWeight;
