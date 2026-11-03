@@ -25,7 +25,7 @@ namespace CivilizationSim.Simulation
 
         [Header("꿈")]
         [SerializeField, Min(0)] private int dreamCost = 8;
-        [Tooltip("꿈의 효과가 이어지는 날 수. 2026-10-19 Play 확인: 1일(실제 5초)은 하던 일을 끝내기도 전에 꿈이 끝나 효과가 거의 안 보였다.")]
+        [Tooltip("꿈의 효과가 이어지는 날 수. 하루가 짧으면 하던 일을 끝내기도 전에 꿈이 끝나 효과가 거의 안 보인다(하루 5초·1일에서 확인).")]
         [SerializeField, Min(1)] private int dreamDurationDays = 3;
 
         [Header("시야 (안개)")]
@@ -58,7 +58,7 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0f)] private float possessionAttributionSeconds = 25f;
 
         [Header("첫 시련")]
-        [Tooltip("⚠ 결정은 '5일 안에'였지만 하루 = 실제 5초라 5일은 25초다 — 플레이가 불가능해서 기한만 늘렸다(v2 '첫 알아차림은 5분 안에'에 맞춤).")]
+        [Tooltip("첫 시련 기한(날). 하루 = SimulationClock.realSecondsPerDay. '첫 알아차림은 5분 안에'(보관 문서 4.7)를 기준으로 잡는다.")]
         [SerializeField, Min(1)] private int trialDurationDays = 40;
         [FormerlySerializedAs("trialRewardPower")]
         [SerializeField, Min(0)] private int trialRewardBelief = 20;

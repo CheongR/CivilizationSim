@@ -28,7 +28,7 @@ namespace CivilizationSim.Society
         [Header("상한·나이")]
         [Tooltip("개별 유닛 상한(6번 확정값 100). 넘는 인구의 통계 처리는 M3 LOD.")]
         [SerializeField, Min(1)] private int maxIndividuals = 100;
-        [Tooltip("이 날 수가 지나야 어른 — 그 전에는 일하지 않는다(하루 = 5초).")]
+        [Tooltip("이 날 수가 지나야 어른 — 그 전에는 일하지 않는다(하루 = 15초).")]
         [SerializeField, Min(0)] private int adultAgeDays = 20;
         [Tooltip("시작 사람들의 나이(일) 범위 — 연장자 계승에 쓴다.")]
         [SerializeField, Min(0)] private int startAgeMin = 200;

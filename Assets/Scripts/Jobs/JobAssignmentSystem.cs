@@ -618,7 +618,9 @@ namespace CivilizationSim.Jobs
                 return null;
             }
 
-            Job job = jobManager.CreateJob(type, bestPosition, jobWorkRequired);
+            // 야생 식량 채집만 작업량을 따로 둔다(채집 난이도 — BehaviorConfig.GatherFoodWorkRequired).
+            int workRequired = type == JobType.GatherFood && behaviorConfig != null ? behaviorConfig.GatherFoodWorkRequired : jobWorkRequired;
+            Job job = jobManager.CreateJob(type, bestPosition, workRequired);
             Debug.Log($"[JobAssignmentSystem] Created job {job.Id} ({type}) at {bestPosition} (distance {bestDistance} from {origin}).");
 
             if (worldGenerator.TryGetTileData(bestPosition, out TileData reservedTile))

@@ -2350,7 +2350,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82d1eec0e4cb1594d94a9922b413d4a9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.SimulationClock
-  realSecondsPerDay: 5
+  realSecondsPerDay: 15
   runOnStart: 1
 --- !u!114 &1262614151
 MonoBehaviour:
@@ -3154,7 +3154,6 @@ MonoBehaviour:
   animalManager: {fileID: 0}
   simulationManager: {fileID: 0}
   cameraController: {fileID: 0}
-  mapSize: 240
   refreshInterval: 0.25
 --- !u!1 &1760872500
 GameObject:

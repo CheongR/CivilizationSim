@@ -11,7 +11,7 @@ namespace CivilizationSim.Simulation
     ///
     /// 흐름: 신이 꿈을 보낸다(믿음 소모 — "꿈은 뜻이 있다"를 믿는 부족이면 싸다) → 그날 밤 <see cref="Human.PendingDream"/> → 다음날 아침
     /// <see cref="Human.ActiveDream"/>이 되어 DreamDurationDays 동안 행동 점수에 가중치를 얹는다(JobAssignmentSystem).
-    /// "꿈은 다음날 결과가 보인다"(4.3) — 하루가 실제 5초라 개입 후 30초 안에 변화가 보인다(M0 위험 신호 기준).
+    /// "꿈은 다음날 결과가 보인다"(4.3) — 하루가 실제 15초라 개입 후 30초 안에 변화가 보인다(공통 위험 신호 기준).
     ///
     /// 꿈은 명령이 아니다. 꾼 사람은 자기 상황대로 행동한다 — 용기의 꿈을 꿔도 근처에 사냥감이 없으면 사냥하지 않는다.
     /// 그 결과가 좋았는지는 AwarenessSystem이 본다.

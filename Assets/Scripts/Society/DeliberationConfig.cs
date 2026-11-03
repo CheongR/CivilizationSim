@@ -10,7 +10,7 @@ namespace CivilizationSim.Society
     public class DeliberationConfig : ScriptableObject
     {
         [Header("숙고 기간")]
-        [Tooltip("사건이 일어나고 부족이 정하기까지의 날 수(하루 = 실제 5초).")]
+        [Tooltip("사건이 일어나고 부족이 정하기까지의 날 수(하루 = SimulationClock.realSecondsPerDay, 15초).")]
         [SerializeField, Min(1)] private int defaultDays = 3;
 
         [Header("자연 점수")]

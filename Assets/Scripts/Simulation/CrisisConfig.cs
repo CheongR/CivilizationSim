@@ -5,7 +5,7 @@ namespace CivilizationSim.Simulation
     /// <summary>
     /// 1단계 시간 제한 위기 "맹수(늑대) 무리의 습격" 수치(구현 계획 1단계 "위기 1종, 시간 제한 + 예고").
     /// **위기 종류(늑대/첫 겨울)는 사용자 결정 사항 — 지금은 Claude 임시안 "늑대 무리"**(Docs/ReviewList.md "1단계").
-    /// 하루 = 5초(SimulationClock). 전부 임시값.
+    /// 하루 = SimulationClock.realSecondsPerDay(15초). 전부 임시값.
     /// </summary>
     [CreateAssetMenu(fileName = "CrisisConfig", menuName = "CivilizationSim/Config/Crisis")]
     public class CrisisConfig : ScriptableObject

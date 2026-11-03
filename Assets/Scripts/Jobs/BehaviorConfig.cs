@@ -22,6 +22,11 @@ namespace CivilizationSim.Jobs
         [SerializeField] private float hungerFoodBonus = 2f;
         [SerializeField, Min(0f)] private float starvingFoodPerPerson = 2f;
 
+        [Header("채집 난이도")]
+        [Tooltip("야생 식량 채집 한 번에 드는 작업량(Tick당 도구 단계만큼 진척 — 석기 1). 나무·돌·광석은 JobAssignmentSystem.jobWorkRequired(3)를 쓴다. " +
+                 "하루가 길수록(SimulationClock.realSecondsPerDay) 하루에 할 수 있는 채집 횟수가 늘어 굶주림 압박이 약해지므로, 하루 길이와 함께 맞춘다.")]
+        [SerializeField, Min(1)] private int gatherFoodWorkRequired = 15;
+
         [Header("짓기 (부족 자율 건설, 2026-10-28)")]
         [Tooltip("부족이 무언가를 짓기로 정했는데 나무가 모자라면 나무 베기에 더하는 점수. 나무 베기(2점)가 굶주리지 않을 때의 채집(3점)을 넘게.")]
         [SerializeField] private float plannedBuildingWoodBonus = 1.5f;
@@ -100,6 +105,7 @@ namespace CivilizationSim.Jobs
         public float SignReconsiderSeconds => signReconsiderSeconds;
         public float HungerFoodBonus => hungerFoodBonus;
         public float StarvingFoodPerPerson => starvingFoodPerPerson;
+        public int GatherFoodWorkRequired => gatherFoodWorkRequired;
         public int HuntDetectRadius => huntDetectRadius;
         public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;
         public float CourageHuntBonus => courageHuntBonus;

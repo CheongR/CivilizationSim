@@ -326,7 +326,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 문구 | 담담한 연대기체, `Human`에 이름 필드 |
 | 지도자 선정 | 집단 내 신뢰도가 가장 높은 사람. 플레이어의 개입은 결과를 통해서만 신뢰를 올린다 — 직접 지정 없음 |
 | 엣지 스크롤 | 마우스가 게임 창 밖으로 나가도 그 방향으로 계속 스크롤한다 |
-| 하루 길이 | **하루 15초**, 숙고 기간 3일(45초) — 구현 대기 |
+| 하루 길이 | **하루 15초**, 숙고 기간 3일(45초). 하루가 길어진 만큼 **채집 난이도를 높인다**(야생 식량 채집 한 번의 작업량 3 → 15) |
 | 1단계 위기 | **늑대 무리의 습격.** 막는 방법 = 위기 늑대에 깃들어 무리를 데려간다(위기 늑대는 신격과 상관없이 깃들 수 있음). 같은 위기가 반복되는 문제와 위기 전체 구조는 따로 설계한다(6.2) |
 | 두려움의 꿈과 습격 | 두려움의 꿈을 꾼 사람이 있으면 습격 피해가 없다(사람·식량 모두). 대가는 꿈을 보낼 때 쓴 믿음뿐 — 구현 대기 |
 | 위기를 막았을 때 생기는 믿음 | 사람들이 **보는 앞에서** 일어난 호의적인 사건일 때만 믿음이 생긴다(예: 우두머리 늑대에 깃들어 무리가 정착지 앞에서 비켜 감). 해석은 "상위 포식자(호랑이 등)가 늑대를 막아 줬다" 같은 방향 — 구체적인 규칙은 위기 설계에서 정한다(6.2) |
@@ -450,6 +450,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 ### 8.1 요약
 
 - **현재 단계: 1단계.** 1단계 항목은 전부 구현돼 있고 결정도 정해졌다. 남은 것은 결정에 맞춘 수정(6.1의 "구현 대기")과 사람 검증 플레이다.
+- **시간 기준**: 하루 15초. 날짜로 세는 것(식량 소비·숙고·위기·시련·출생·건설)과 Tick(0.5초)으로 도는 것(작업·피로·이동)이 섞여 있어, 하루 길이를 바꾸면 하루 동안의 일의 양이 달라진다 — 바꿀 때는 채집 작업량(`BehaviorConfig.gatherFoodWorkRequired`)을 같이 본다.
 - **확인 수준**: 모든 기능은 Play(MCP — 코드 호출·리플렉션·스크린샷)로만 확인했다. **사람이 실제 키보드·마우스로 처음부터 끝까지 플레이한 적은 없다.**
 - 뒤 단계(2~6단계) 기능도 상당수가 임시값으로 이미 구현돼 켜져 있다(8.3). 구현 계획 원칙 2에 따라 지우지 않는다.
 - 저장·불러오기는 없다.
@@ -483,11 +484,11 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 단계 | 시스템 | 주요 파일 (Config) | 메모 |
 |---|---|---|---|
 | 기반 | 맵 생성(지형 7종, 광맥·숲은 노이즈 영역 + 타일 해시), 자원 아이콘, 야생 식량 재생 | `World/WorldGenerator`, `ResourceOverlayManager`, `WildFoodRegenSystem` (`WildFoodConfig`) | 지형은 코드로 그린 타일(`WorldVisualConfig.useStyledTerrain`) |
-| 기반 | 시간: 하루 5초(결정은 15초 — 구현 대기), 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼 | `Simulation/SimulationClock`, `TimeControl` | |
+| 기반 | 시간: 하루 15초, 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼 | `Simulation/SimulationClock`, `TimeControl` | |
 | 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
 | 기반 | 경로 탐색 A*, 데이터/뷰 분리 | `World/AStarPathfinder`, `Unit/HumanMovementSystem`, `HumanViewManager` | |
 | 기반 | 구조화 이벤트 로그 + 연대기용 큰 사건 목록 | `Core/SimulationEvent*` (`SimulationEventLogConfig`) | |
-| 1 | 자율 작업(Utility): 채집·나무·돌·광석·사냥·농사·건설·징조 따라가기·휴식 | `Jobs/JobAssignmentSystem`, `WorkPriorityManager` (`BehaviorConfig`) | 운반은 "채집 즉시 창고 적립". `JobType.Haul`은 쓰지 않음 |
+| 1 | 자율 작업(Utility): 채집·나무·돌·광석·사냥·농사·건설·징조 따라가기·휴식 | `Jobs/JobAssignmentSystem`, `WorkPriorityManager` (`BehaviorConfig`) | 운반은 "채집 즉시 창고 적립". `JobType.Haul`은 쓰지 않음. 식량 채집 작업량 15, 나무·돌·광석 3 |
 | 1 | 굶주림·피로·휴식·굶어 죽음 | `TribeManager`, `JobAssignmentSystem` (`SurvivalConfig`) | |
 | 1 | 전멸 게임 오버 | `UI/GameOverUI` | "처음부터" = 같은 시드로 씬 다시 열기 |
 | 1 | 유닛별 작업 텍스트 | `Unit/HumanActivityLabelManager` | |
