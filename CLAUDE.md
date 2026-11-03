@@ -983,9 +983,15 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 > 10. **기록창·미니맵** — 증감 색 `#8FD89A`/`#F08377`, 칩·날짜 12·문장 14, 제목 겹침 수정. 미니맵은 탐색한 땅을 채우도록 `uvRect` 확대(클릭 위치도 같이 변환), 박스 크기는 config.
 > Play 확인: 카메라 (140.5, 76.5)=정착지·부족민 화면 가운데 / 숲·풀 위 부족민 구분(흑백 포함) / 모닥불·이름표·점선 원·늑대 링 / 유닛 → 정착지 → 지형 순서 / 패널 알파 0.96·테두리 / 부족 현황 단계 문구·경고 줄·막대 / 속도 버튼 timeScale 2→0→1 / 버튼 네 상태 색 값 / 시련 박스·믿음 한 줄 / 미니맵 uvRect (0.52, 0.20, 0.37) / 디버그 오버레이 수치. Console 에러 0(MCP 웹소켓 경고만).
 > ⚠ 함정 기록: 이 PC의 Unity 로그는 **`Logs/Editor.log`(프로젝트)**이고 `%LOCALAPPDATA%\Unity\Editor\Editor.log`는 오래된 파일이다 — 컴파일 에러를 후자에서 찾다가 8~10단계 코드가 한동안 컴파일되지 않은 것을 늦게 알았다. MCP `read_console`에도 컴파일 에러가 안 나온다. 또 MCP 동기 스크린샷(`include_image: true`)은 Overlay UI를 자주 빠뜨린다 — UI 확인은 `include_image: false`(비동기) 파일로.
-> ⚠ 임시·미확인: 모든 색·크기·구간 값, 아이콘·모닥불 아트(placeholder), 늑대=적대(종 판정), 믿음을 나눈 사람·앓는 사람의 몸 색 곱하기, 경고 줄 배경이 Linear 색 공간 때문에 알파 0.12보다 진해 보임, 미니맵 지형 색은 예전 팔레트, 실제 마우스 클릭(접기·속도 버튼)은 메서드 직접 호출로만 확인. 엣지 스크롤이 창 밖에서도 작동하는 버그(게임 플레이 전 필수 — `Docs/ReviewList.md`).
+> ⚠ 임시·미확인: 모든 색·크기·구간 값, 아이콘·모닥불 아트(placeholder), 늑대=적대(종 판정), 믿음을 나눈 사람·앓는 사람의 몸 색 곱하기, 경고 줄 배경이 Linear 색 공간 때문에 알파 0.12보다 진해 보임, 미니맵 지형 색은 예전 팔레트, 실제 마우스 클릭(접기·속도 버튼)은 메서드 직접 호출로만 확인. ~~엣지 스크롤이 창 밖에서도 작동하는 버그~~ → 반대로 적은 기록이었다(2026-11-03 사용자 정정, 아래 항목).
 > 신규: `World/WorldVisualConfig.cs`, `World/WorldSprites.cs`, `World/WorldNameplate.cs`, `UI/UIStyleConfig.cs`, `UI/UIStyleProvider.cs`, `UI/UIIcons.cs`, `UI/DebugOverlayUI.cs`, 에셋 `Assets/Config/WorldVisualConfig.asset`, `UIStyleConfig.asset`.
 > 수정: `World/CameraController.cs`, `World/WorldGenerator.cs`, `Simulation/M0ScenarioSetup.cs`, `Simulation/TimeControl.cs`, `Unit/HumanViewManager.cs`, `Unit/AnimalViewManager.cs`, `Society/SettlementViewManager.cs`, `Society/SettlementManager.cs`, `Society/CrossroadsSystem.cs`, `UI/UITheme.cs`, `UI/ResourceBarUI.cs`, `UI/SimulationHud.cs`, `UI/GodUI.cs`, `UI/EventFeedUI.cs`, `UI/MinimapUI.cs`, `UI/UnitInfoUI.cs`, `UI/CrisisClockUI.cs`, 씬 `SampleScene.unity`(config 연결, `UIStyleProvider`, Canvas Scaler, `Canvas/DebugOverlay`), `Docs/Design/UIControls.md` 2.1·4.5·4.5.1, `Docs/ReviewList.md`.
+
+>
+> ✅ **엣지 스크롤 — 마우스가 창 밖으로 나가도 계속 스크롤, Play(MCP) 확인 (2026-11-03, 사용자 정정 "플레이할 때는 마우스가 창 밖으로 나가도 카메라가 움직여야 한다")**:
+> `CameraController.HandleEdgeScroll` — 포인터가 게임 화면 밖이면 `return`하던 것을 **가장 가까운 가장자리로 클램프**하도록 바꿨다(창 밖으로 밀면 그 방향으로 계속 스크롤). UI 위 판정은 화면 안일 때만. 대신 `Application.isFocused`가 false(다른 프로그램·Editor의 다른 창으로 포커스가 넘어감)면 움직이지 않는다 — 창을 내려 두었을 때 카메라가 혼자 흘러가는 것을 막으려고(⚠ Claude 판단, `Docs/ReviewList.md`).
+> Play(MCP): 포커스 있음 + 포인터 x = −490(창 왼쪽 밖) → 3초 동안 카메라 x 112.9 → 21.3. 컴파일 에러·게임 코드 에러 0. ⚠ 실제 마우스로는 사람이 확인하지 않았다. ⚠ 빌드(Windows 창 모드)에서는 포인터가 창 밖이면 Unity가 마지막 위치를 유지할 수 있어 가장자리 근처 값으로 계속 스크롤될 것으로 예상 — 빌드 확인 필요.
+> 수정: `World/CameraController.cs`.
 
 ---
 

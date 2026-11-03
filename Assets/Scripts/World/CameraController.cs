@@ -176,16 +176,23 @@ public class CameraController : MonoBehaviour
 
     private void HandleEdgeScroll()
     {
-        Vector3 mouse = Input.mousePosition;
-
-        // 마우스가 게임 화면 자체를 벗어났으면(창 밖 등) 반응하지 않는다.
-        if (mouse.x < 0f || mouse.x > Screen.width || mouse.y < 0f || mouse.y > Screen.height)
+        // 다른 창(다른 프로그램, Editor의 다른 창)으로 포커스가 넘어갔으면 움직이지 않는다 —
+        // 창을 내려 두었는데 카메라가 혼자 흘러가는 것을 막는다.
+        if (!Application.isFocused)
         {
             return;
         }
 
-        // UI(버튼 등) 위에 있을 때는 가장자리 스크롤이 끼어들지 않게 한다.
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        Vector3 mouse = Input.mousePosition;
+
+        // 마우스가 게임 화면 밖(창 밖)으로 나가면 가장 가까운 가장자리에 있는 것으로 본다 —
+        // 가장자리를 넘어 밀어도 그 방향으로 계속 스크롤된다. (2026-11-03 사용자 결정)
+        bool outsideScreen = mouse.x < 0f || mouse.x > Screen.width || mouse.y < 0f || mouse.y > Screen.height;
+        mouse.x = Mathf.Clamp(mouse.x, 0f, Screen.width);
+        mouse.y = Mathf.Clamp(mouse.y, 0f, Screen.height);
+
+        // UI(버튼 등) 위에 있을 때는 가장자리 스크롤이 끼어들지 않게 한다. 창 밖이면 UI 위일 수 없다.
+        if (!outsideScreen && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
         {
             return;
         }
