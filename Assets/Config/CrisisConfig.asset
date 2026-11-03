@@ -23,7 +23,7 @@ MonoBehaviour:
   fearDreamPreventsDeath: 1
   deathsOnStrike: 1
   foodLossOnStrike: 0.5
-  foodLossWhenGuarded: 0.25
+  foodLossWhenGuarded: 0
   retreatDistance: 50
   despawnAfterDays: 6
   avertedBelief: 10

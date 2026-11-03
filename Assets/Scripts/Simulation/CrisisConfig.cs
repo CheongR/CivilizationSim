@@ -32,13 +32,13 @@ namespace CivilizationSim.Simulation
         [SerializeField] private bool allowPossessionRegardlessOfRank = true;
 
         [Header("습격")]
-        [Tooltip("두려움의 꿈을 꾼 사람이 하나라도 있으면 사람들이 불가에 모여 있어 아무도 죽지 않는다.")]
+        [Tooltip("두려움의 꿈을 꾼 사람이 하나라도 있으면 사람들이 불가에 모여 있어 아무도 죽지 않는다(식량 손실은 foodLossWhenGuarded). 대가는 꿈을 보낼 때 쓴 믿음뿐이다.")]
         [SerializeField] private bool fearDreamPreventsDeath = true;
         [SerializeField, Min(0)] private int deathsOnStrike = 1;
         [Tooltip("습격 때 잃는 창고 식량(야생·곡물 각각) 비율.")]
         [SerializeField, Range(0f, 1f)] private float foodLossOnStrike = 0.5f;
-        [Tooltip("두려움의 꿈으로 막은 습격에서 잃는 식량 비율.")]
-        [SerializeField, Range(0f, 1f)] private float foodLossWhenGuarded = 0.25f;
+        [Tooltip("두려움의 꿈으로 막은 습격에서 잃는 식량 비율. 0 = 피해 없음(사용자 결정).")]
+        [SerializeField, Range(0f, 1f)] private float foodLossWhenGuarded = 0f;
         [Tooltip("습격·회피 뒤 무리가 물러가는 거리.")]
         [SerializeField, Min(5)] private int retreatDistance = 50;
         [Tooltip("물러간 무리가 이 날 수 뒤에 사라진다(위기마다 늑대가 쌓이지 않게).")]

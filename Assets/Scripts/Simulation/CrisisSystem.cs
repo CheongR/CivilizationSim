@@ -299,9 +299,21 @@ namespace CivilizationSim.Simulation
             tribe.StoredFood -= lostFood;
             tribe.StoredGrain -= lostGrain;
 
-            string message = victim != null
-                ? $"늑대 무리가 마을을 덮쳤다. {KoreanText.EunNeun(victim.Name)} 돌아오지 못했고, 창고의 먹을 것도 흩어졌다."
-                : "늑대 무리가 마을을 덮쳤지만 사람들은 불가에 모여 있었다. 다친 사람은 없고, 창고의 먹을 것만 흩어졌다.";
+            int totalLost = lostFood + lostGrain;
+            string message;
+
+            if (victim != null)
+            {
+                message = $"늑대 무리가 마을을 덮쳤다. {KoreanText.EunNeun(victim.Name)} 돌아오지 못했고, 창고의 먹을 것도 흩어졌다.";
+            }
+            else if (totalLost > 0)
+            {
+                message = "늑대 무리가 마을을 덮쳤지만 사람들은 불가에 모여 있었다. 다친 사람은 없고, 창고의 먹을 것만 흩어졌다.";
+            }
+            else
+            {
+                message = "늑대 무리가 마을까지 왔지만 사람들은 불가에 모여 있었다. 늑대들은 아무것도 얻지 못하고 물러갔다.";
+            }
 
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.CrisisStruck, message,
                 tribeId: tribe.Id, humanId: victim != null ? victim.Id : SimulationIds.None,

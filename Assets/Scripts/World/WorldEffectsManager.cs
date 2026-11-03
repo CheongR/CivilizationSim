@@ -501,6 +501,12 @@ namespace CivilizationSim.World
             if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
 
             Motes(at, Ash, 18, rising: true);
+            if (victim == null && lostFood <= 0)
+            {
+                Announce(at, "늑대가 왔지만 불가를 지켰다", Outside, "피해 없음");
+                return;
+            }
+
             Announce(at, victim != null ? $"늑대가 덮쳤다 — {victim.Name}" : "늑대가 덮쳤다", Outside, $"식량 −{lostFood}");
         }
 
