@@ -31,6 +31,8 @@ namespace CivilizationSim.Unit
         [SerializeField] private Color huntColor = new Color(0.95f, 0.3f, 0.22f);
         [SerializeField] private Color successColor = new Color(0.55f, 0.95f, 0.45f);
         [SerializeField] private Color failColor = new Color(0.75f, 0.75f, 0.75f);
+        [Tooltip("짐승의 움직임을 이상하게 보기 시작한 사람 머리 위 '?'의 색.")]
+        [SerializeField] private Color suspectColor = new Color(0.82f, 0.82f, 0.78f);
         [SerializeField, Min(0.01f)] private float lineWidth = 0.08f;
         [SerializeField] private Vector2 iconOffset = new Vector2(0.42f, 0.62f);
         [SerializeField, Min(0.1f)] private float floatSeconds = 1.8f;
@@ -42,6 +44,7 @@ namespace CivilizationSim.Unit
         private Sprite auraSprite;
         private Sprite signIconSprite;
         private Sprite huntIconSprite;
+        private Sprite suspectIconSprite;
         private SpriteRenderer aura;
         private int lastSignAnimalId = -1;
         private readonly List<LineRenderer> linePool = new List<LineRenderer>();
@@ -71,6 +74,7 @@ namespace CivilizationSim.Unit
         {
             if (jobAssignmentSystem != null)
             {
+                jobAssignmentSystem.SignNoticed += HandleSignNoticed;
                 jobAssignmentSystem.FollowStarted += HandleFollowStarted;
                 jobAssignmentSystem.SignLedToPrey += HandleSignLedToPrey;
                 jobAssignmentSystem.HuntStarted += HandleHuntStarted;
@@ -83,6 +87,7 @@ namespace CivilizationSim.Unit
         {
             if (jobAssignmentSystem != null)
             {
+                jobAssignmentSystem.SignNoticed -= HandleSignNoticed;
                 jobAssignmentSystem.FollowStarted -= HandleFollowStarted;
                 jobAssignmentSystem.SignLedToPrey -= HandleSignLedToPrey;
                 jobAssignmentSystem.HuntStarted -= HandleHuntStarted;
@@ -172,15 +177,16 @@ namespace CivilizationSim.Unit
                 SpriteRenderer icon = GetOrCreateIcon(human.Id);
                 icon.enabled = false;
 
-                if (!human.IsAlive || !human.HasJob || (fogOfWar != null && !fogOfWar.IsVisible(human.Position)))
+                if (!human.IsAlive || (fogOfWar != null && !fogOfWar.IsVisible(human.Position)))
                 {
                     continue;
                 }
 
-                Job job = jobManager.GetJob(human.CurrentJobId);
+                Job job = human.HasJob ? jobManager.GetJob(human.CurrentJobId) : null;
 
                 if (job == null || (job.Type != JobType.FollowSign && job.Type != JobType.Hunt))
                 {
+                    ShowSuspicion(human, icon);
                     continue;
                 }
 
@@ -223,6 +229,26 @@ namespace CivilizationSim.Unit
             }
         }
 
+        /// <summary>
+        /// 짐승의 움직임을 이상하게 보기 시작한 사람(이상함 값 ≥ 의심 임계값) 머리 위의 회색 "?" — "눈길을 끎" 단계(SignPerception.md 8장).
+        /// 알아챘지만 따라가지 않기로 한 사람도 계속 "?"로 보인다.
+        /// </summary>
+        private void ShowSuspicion(Human human, SpriteRenderer icon)
+        {
+            if (jobAssignmentSystem == null
+                || !jobAssignmentSystem.SignPerception.TryGetStrongest(human.Id, out _, out float value)
+                || value < (behaviorConfig != null ? behaviorConfig.SignSuspectThreshold : 30f))
+            {
+                return;
+            }
+
+            icon.enabled = true;
+            icon.sprite = suspectIconSprite;
+            icon.color = suspectColor;
+            float bob = Mathf.Sin(Time.time * 3f + human.Id) * 0.03f;
+            icon.transform.position = GetHumanWorldPosition(human) + new Vector3(iconOffset.x, iconOffset.y + bob, 0f);
+        }
+
         private Vector3 GetHumanWorldPosition(Human human)
         {
             if (movementSystem != null && movementSystem.TryGetPrecisePosition(human.Id, out Vector2 precise))
@@ -235,10 +261,21 @@ namespace CivilizationSim.Unit
 
         // ---------- 떠오르는 말 ----------
 
-        private void HandleFollowStarted(Human human, Animal sign)
+        /// <summary>알아챈 순간 — 어떤 움직임을 보았는지 말로 띄운다. 플레이어가 어떤 움직임이 통했는지 배우는 수단이다.</summary>
+        private void HandleSignNoticed(Human human, Animal sign, SignCue cue)
         {
             AnimalSpecies species = animalManager.GetSpecies(sign);
-            Say(human, $"…저 {CivilizationSim.Core.KoreanText.EunNeun(species != null ? species.DisplayName : "짐승")}?", signColor);
+            string name = species != null ? species.DisplayName : "짐승";
+            string copula = CivilizationSim.Core.KoreanText.HasFinalConsonant(name) ? "이다" : "다";
+            string message = cue == SignCue.Trail
+                ? $"{CivilizationSim.Core.KoreanText.IGa(name)} 따라온다"
+                : $"사람을 피하지 않는 {name}{copula}";
+            Say(human, message, signColor);
+        }
+
+        private void HandleFollowStarted(Human human, Animal sign)
+        {
+            Say(human, "따라가 본다", signColor);
         }
 
         private void HandleSignLedToPrey(Human human, Animal sign, Animal prey)
@@ -425,6 +462,18 @@ namespace CivilizationSim.Unit
                 bool dot = x >= 4 && x <= 7 && y >= 0 && y <= 2;
                 bool outline = (x >= 3 && x <= 8 && ((y >= 3 && y <= 11) || (y >= 0 && y <= 3))) && !bar && !dot;
                 return bar || dot ? Color.white : outline ? new Color(0.12f, 0.1f, 0.08f, 1f) : Color.clear;
+            });
+
+            // 회색 "?" — 짐승의 움직임을 이상하게 보기 시작함
+            suspectIconSprite = MakeSprite(12, (x, y, c) =>
+            {
+                bool top = y >= 10 && y <= 11 && x >= 4 && x <= 7;
+                bool left = x >= 2 && x <= 3 && y >= 8 && y <= 9;
+                bool right = x >= 8 && x <= 9 && y >= 6 && y <= 9;
+                bool middle = y >= 5 && y <= 6 && x >= 6 && x <= 7;
+                bool stem = x >= 5 && x <= 6 && y >= 3 && y <= 5;
+                bool dot = x >= 5 && x <= 6 && y >= 0 && y <= 1;
+                return top || left || right || middle || stem || dot ? Color.white : Color.clear;
             });
 
             // 붉은 창끝(위를 향한 삼각형) — 사냥 중

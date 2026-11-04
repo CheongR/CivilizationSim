@@ -88,7 +88,8 @@ namespace CivilizationSim.Unit
             new AnimalSpecies
             {
                 DisplayName = "새", Shape = AnimalShape.Bird, Color = new Color(0.92f, 0.92f, 0.88f),
-                TilesPerSecond = 1.6f, FleeSpeedMultiplier = 1.5f, PossessedTilesPerSecond = 4f,
+                // 빙의 중에도 평소 속도 — 사람은 움직임만 보고 알아챈다, 속도가 단서가 되면 안 된다(Docs/Design/SignPerception.md 1장)
+                TilesPerSecond = 1.6f, FleeSpeedMultiplier = 1.5f, PossessedTilesPerSecond = 1.6f,
                 SightRadius = 9, FleeRadius = 2, WanderRadius = 6, Huntable = false, Meat = 0, CanFly = true, LeadsPeople = true,
             },
         };

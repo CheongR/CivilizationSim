@@ -41,20 +41,41 @@ namespace CivilizationSim.Jobs
         [Tooltip("이만큼(틱) 쫓아도 못 잡으면 포기한다. 틱 = JobAssignmentSystem.tickInterval(0.5초).")]
         [SerializeField, Min(1)] private int huntChaseTimeoutTicks = 40;
 
-        [Header("징조 — 신이 깃든 짐승을 따라감 (2026-10-21)")]
-        [Tooltip("사람이 이 거리(타일) 안에 신이 깃든 짐승이 오면 알아챈다. 신은 사람을 움직이지 못한다 — 알아챈 사람이 따라갈지는 자기 점수로 정한다.")]
-        [SerializeField, Min(1)] private int signNoticeRadius = 5;
+        [Header("징조 알아채기 — 사람은 움직임만 본다 (Docs/Design/SignPerception.md)")]
+        [Tooltip("사람이 길잡이 종 짐승(새)의 움직임을 지켜보는 반경(타일). 이 밖의 짐승은 이상함 값이 줄기만 한다.")]
+        [SerializeField, Min(1)] private int signObserveRadius = 8;
+        [Tooltip("다가옴: 짐승이 그 종의 도주 거리(FleeRadius) 안에 달아나지 않고 있으면 Tick(0.5초)마다 더한다. 보통 새는 그 거리에서 달아난다.")]
+        [SerializeField, Min(0f)] private float signApproachScore = 7f;
+        [Tooltip("따라붙음: 사람이 걷는 동안 짐승이 이 반경 안에서 함께 움직이면 Tick마다 더한다.")]
+        [SerializeField, Min(0f)] private float signTrailScore = 6f;
+        [SerializeField, Min(1f)] private float signTrailRadius = 4f;
+        [Tooltip("따라붙음을 보는 구간(Tick). 4 = 2초.")]
+        [SerializeField, Min(1)] private int signTrailWindowTicks = 4;
+        [Tooltip("따라붙음 구간 동안 사람이 이만큼(타일) 넘게 움직여야 '걷는 중'이다. 짐승은 그 절반 이상을 같은 쪽으로 움직여야 한다.")]
+        [SerializeField, Min(0.5f)] private float signTrailMinMove = 2f;
+        [Tooltip("신호가 보이지 않은 Tick마다 뺀다.")]
+        [SerializeField, Min(0f)] private float signSuspicionDecay = 4f;
+        [Tooltip("이 값 이상이면 의심 — 머리 위 '?'. 따라가던 사람은 이 아래로 떨어지면 그만둔다.")]
+        [SerializeField, Min(0f)] private float signSuspectThreshold = 30f;
+        [Tooltip("이 값 이상이면 알아챔 — 그 짐승 따라가기가 작업 후보에 오른다. 따라갈지는 작업 점수가 정한다(신은 사람을 움직이지 못한다).")]
+        [SerializeField, Min(1f)] private float signNoticeThreshold = 100f;
+        [Tooltip("굶주린 부족 사람의 이상함 배율 — 먹을 것으로 이끄는 무언가를 찾는다.")]
+        [SerializeField, Min(0f)] private float signStarvingMultiplier = 1.5f;
+        [Tooltip("믿음을 나눈 사람(Human.IsBeliever)의 이상함 배율 — 이상한 일을 겪은 사람은 다음 징조를 더 빨리 본다.")]
+        [SerializeField, Min(0f)] private float signBelieverMultiplier = 1.5f;
+
+        [Header("징조 — 알아챈 짐승을 따라감 (2026-10-21)")]
         [Tooltip("징조를 따라가는 일의 기본 점수. 먹을 것을 구하는 일로 쳐서 굶주리면 HungerFoodBonus가 붙는다 — 배고픈 사람일수록 '저 짐승이 먹을 것으로 이끈다'고 읽는다. " +
                  "2026-10-21 Play 확인: 2.5였을 때는 굶주려도 채집(3+2=5)이 이겨 아무도 따라가지 않았다 — 사냥과 같은 3.5.")]
         [SerializeField] private float followSignBaseScore = 3.5f;
         [Tooltip("용기의 꿈을 꾼 사람은 따라가기 쉽고, 두려움의 꿈을 꾼 사람은 피한다.")]
         [SerializeField] private float courageFollowBonus = 2f;
         [SerializeField] private float fearFollowPenalty = 3f;
-        [Tooltip("짐승과 이 거리까지 다가가면 멈춰서 지켜본다(짐승을 덮치지 않는다).")]
+        [Tooltip("짐승과 이 직선 거리까지 다가가면 멈춰서 지켜본다(짐승을 덮치지 않는다). 새의 도주 거리(2)와 같게 둔다 — 그 거리에서 달아나지 않는 새는 '다가옴' 신호를 계속 주고, 달아나는 보통 새는 신호를 잃는다.")]
         [SerializeField, Min(1)] private int followKeepDistance = 2;
         [Tooltip("따라가는 사람이 자기 주변 이 거리 안에서 다른 사냥감을 보면 사냥에 나선다.")]
         [SerializeField, Min(1)] private int followPreyDetectRadius = 7;
-        [Tooltip("신이 짐승에서 떠난 뒤에도 이 초 동안은 그 자리를 둘러본다. 지나면 돌아간다.")]
+        [Tooltip("신이 짐승에서 떠난 뒤 그 짐승 발밑의 빛이 사그라드는 시간(신의 화면 표시, HuntSignViewManager). 사람이 따라가기를 그만두는 때는 이상함 값이 정한다.")]
         [SerializeField, Min(0f)] private float followLingerSeconds = 6f;
         [Tooltip("신이 떠난 짐승도 이 초 동안은 사냥하지 않는다 — 방금까지 징조였다. 2026-10-21 Play 확인: 빙의가 끝나자마자 그 사슴이 사냥당해 '신의 사슴을 잡았다'로 보였다.")]
         [SerializeField, Min(0f)] private float signSparedSeconds = 20f;
@@ -93,7 +114,17 @@ namespace CivilizationSim.Jobs
         public float HuntBaseScore => huntBaseScore;
         public float PlannedBuildingWoodBonus => plannedBuildingWoodBonus;
         public float BuildWorkBonus => buildWorkBonus;
-        public int SignNoticeRadius => signNoticeRadius;
+        public int SignObserveRadius => signObserveRadius;
+        public float SignApproachScore => signApproachScore;
+        public float SignTrailScore => signTrailScore;
+        public float SignTrailRadius => signTrailRadius;
+        public int SignTrailWindowTicks => signTrailWindowTicks;
+        public float SignTrailMinMove => signTrailMinMove;
+        public float SignSuspicionDecay => signSuspicionDecay;
+        public float SignSuspectThreshold => signSuspectThreshold;
+        public float SignNoticeThreshold => signNoticeThreshold;
+        public float SignStarvingMultiplier => signStarvingMultiplier;
+        public float SignBelieverMultiplier => signBelieverMultiplier;
         public float FollowSignBaseScore => followSignBaseScore;
         public float CourageFollowBonus => courageFollowBonus;
         public float FearFollowPenalty => fearFollowPenalty;

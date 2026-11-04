@@ -79,8 +79,23 @@ namespace CivilizationSim.Jobs
         /// <summary>징조를 따라가던 사람이 사냥감을 보고 사냥에 나섬 (사람, 이끈 짐승, 사냥감).</summary>
         public event Action<Human, Animal, Animal> SignLedToPrey;
 
+        /// <summary>
+        /// 사람이 길잡이 짐승의 움직임에서 신호를 보고 이상함 값이 알아챔 임계값을 넘은 순간 (사람, 짐승, 그때 본 신호).
+        /// 알아챘다고 바로 따라가지는 않는다 — 따라갈지는 작업 점수가 정한다.
+        /// </summary>
+        public event Action<Human, Animal, SignCue> SignNoticed;
+
         // 다른 일을 하던 사람이 징조를 다시 고민할 수 있는 시각(사람 id → Time.time)
         private readonly Dictionary<int, float> nextSignConsiderTime = new Dictionary<int, float>();
+
+        // 사람이 짐승의 움직임을 보고 쌓는 이상함 값 (Docs/Design/SignPerception.md) — 사람은 IsPossessed를 읽지 않는다
+        private readonly SignPerception signPerception = new SignPerception();
+        private Func<Animal, AnimalSpecies> getSpeciesFunc;
+        private Func<Human, AnimalSpecies, float> perceptionMultiplierFunc;
+        private Action<Human, Animal, SignCue> signNoticedFunc;
+
+        /// <summary>사람마다 짐승별 이상함 값 — 뷰(머리 위 "?")가 읽는다.</summary>
+        public SignPerception SignPerception => signPerception;
         /// <summary>지친 사람이 쉬러 감 (사람, 탈진해서 하던 일을 내려놓았나).</summary>
         public event Action<Human, bool> RestStarted;
         /// <summary>자원 채집 완료: (사람, 작업 종류, 얻은 양). 식량 채집·농경 결과를 알아차림 판정에 쓴다.</summary>
@@ -158,6 +173,15 @@ namespace CivilizationSim.Jobs
         private void Tick()
         {
             IReadOnlyList<Human> humans = humanManager.Humans;
+
+            // 먼저 사람들이 본 것을 갱신한다 — 이번 Tick의 일 고르기가 그 결과를 쓴다
+            if (animalManager != null && behaviorConfig != null)
+            {
+                getSpeciesFunc ??= animalManager.GetSpecies;
+                perceptionMultiplierFunc ??= GetSignPerceptionMultiplier;
+                signNoticedFunc ??= HandleSignNoticed;
+                signPerception.Tick(humans, animalManager.Animals, behaviorConfig, getSpeciesFunc, perceptionMultiplierFunc, signNoticedFunc);
+            }
 
             for (int i = 0; i < humans.Count; i++)
             {
@@ -837,8 +861,41 @@ namespace CivilizationSim.Jobs
         }
 
         // ---------- 징조 따라가기 (2026-10-21) ----------
-        // 신은 사람을 움직이지 못한다. 신이 깃든 짐승이 가까이 오면 사람이 그것을 "알아채고", 따라갈지는 자기 점수로 정한다
-        // (배고픔·꿈·부족의 믿음). 따라가다 사냥감을 보면 스스로 사냥에 나선다 — 그게 "신이 이끈 사냥"이다(GameConcept.md 4.3).
+        // 신은 사람을 움직이지 못한다. 사람은 짐승의 움직임이 그 종답지 않을 때 그것을 "알아채고"(SignPerception),
+        // 따라갈지는 자기 점수로 정한다(배고픔·꿈·부족의 믿음). 따라가다 사냥감을 보면 스스로 사냥에 나선다 —
+        // 그게 "신이 이끈 사냥"이다(GameConcept.md 4.3). 사람은 짐승에 신이 깃들었는지(IsPossessed)를 읽지 않는다.
+        // 예외: 신이 깃든 짐승을 사냥하지 않는 것(IsSign)과 "신이 이끈 사냥"의 기록(LastFollowedSignTime)은 게임 규칙·판정이라 그대로 읽는다.
+
+        /// <summary>이 사람이 이 종의 신호를 쌓는 배율 — 굶주림, 믿음을 나눈 사람, 그 종에 맞는 믿음 내용 (SignPerception.md 5.3).</summary>
+        private float GetSignPerceptionMultiplier(Human human, AnimalSpecies species)
+        {
+            float multiplier = 1f;
+
+            if (IsTribeStarving(human))
+            {
+                multiplier *= behaviorConfig.SignStarvingMultiplier;
+            }
+
+            if (human.IsBeliever)
+            {
+                multiplier *= behaviorConfig.SignBelieverMultiplier;
+            }
+
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+
+            if (tribe != null && species != null)
+            {
+                multiplier *= tribe.GetEffectMultiplier(species.BeliefTags);
+            }
+
+            return multiplier;
+        }
+
+        private void HandleSignNoticed(Human human, Animal animal, SignCue cue)
+        {
+            Debug.Log($"[JobAssignmentSystem] Human {human.Id} noticed animal {animal.Id} ({cue}).");
+            SignNoticed?.Invoke(human, animal, cue);
+        }
 
         /// <summary>징조인 짐승 — 신이 지금 깃들어 있거나 떠난 지 SignSparedSeconds가 안 됐다. 사냥하지 않는다.</summary>
         private bool IsSign(Animal animal)
@@ -848,37 +905,20 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>
-        /// 이 사람 주변(SignNoticeRadius)에 있는, 신이 지금 깃든 길잡이 짐승(AnimalSpecies.LeadsPeople — 지금은 새). 없으면 null.
+        /// 이 사람이 알아챈 길잡이 짐승(AnimalSpecies.LeadsPeople — 지금은 새) — 이상함 값이 알아챔 임계값 이상인 것 가운데 가장 큰 것. 없으면 null.
         /// 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 신이 깃든 사슴은 따라가지 않는다(무리만 뒤따른다).
         /// </summary>
         private Animal FindNoticedSign(Human human)
         {
-            if (animalManager == null || behaviorConfig == null)
+            if (animalManager == null || behaviorConfig == null
+                || !signPerception.TryGetStrongest(human.Id, out int animalId, out float value)
+                || value < behaviorConfig.SignNoticeThreshold)
             {
                 return null;
             }
 
-            int radius = behaviorConfig.SignNoticeRadius;
-            IReadOnlyList<Animal> animals = animalManager.Animals;
-
-            for (int i = 0; i < animals.Count; i++)
-            {
-                Animal animal = animals[i];
-
-                if (!animal.IsAlive || !animal.IsPossessed || (animal.Tile - human.Position).sqrMagnitude > radius * radius)
-                {
-                    continue;
-                }
-
-                AnimalSpecies species = animalManager.GetSpecies(animal);
-
-                if (species != null && species.LeadsPeople)
-                {
-                    return animal;
-                }
-            }
-
-            return null;
+            Animal animal = animalManager.GetAnimal(animalId);
+            return animal != null && animal.IsAlive ? animal : null;
         }
 
         /// <summary>징조를 따라갈 점수 = 기본 + 굶주림·꿈 보정, 그 짐승에 맞는 믿음 내용("사슴이 굶주린 사람을 이끈다")이 있으면 배율.</summary>
@@ -1021,17 +1061,17 @@ namespace CivilizationSim.Jobs
 
         /// <summary>
         /// 징조를 따라간다: 짐승 쪽으로 걷되 FollowKeepDistance까지만 다가가고, 주변에 다른 사냥감이 보이면 그쪽을 사냥한다.
-        /// 신이 짐승을 떠나면 FollowLingerSeconds 동안 그 자리를 둘러보다 돌아간다.
+        /// 그 짐승의 이상함 값이 의심 임계값 아래로 떨어지면(보통 짐승처럼 움직이면 — 신이 떠난 새는 따라오는 사람에게서 달아난다) 그만둔다.
         /// </summary>
         private void ProcessFollowSign(Human human, Job job)
         {
             Animal sign = animalManager != null ? animalManager.GetAnimal(job.TargetAnimalId) : null;
             job.ChaseTicks++;
 
-            bool lingerOver = sign == null || !sign.IsAlive
-                || (!sign.IsPossessed && Time.time - sign.LastPossessedTime > behaviorConfig.FollowLingerSeconds);
+            bool lostInterest = sign == null || !sign.IsAlive
+                || signPerception.Get(human.Id, sign.Id) < behaviorConfig.SignSuspectThreshold;
 
-            if (lingerOver || job.ChaseTicks > behaviorConfig.FollowMaxTicks)
+            if (lostInterest || job.ChaseTicks > behaviorConfig.FollowMaxTicks)
             {
                 CancelJob(human, job);
                 return;
@@ -1058,7 +1098,8 @@ namespace CivilizationSim.Jobs
             }
 
             Vector2Int signTile = sign.Tile;
-            int distance = Mathf.Abs(signTile.x - human.Position.x) + Mathf.Abs(signTile.y - human.Position.y);
+            // 직선 거리 — SignPerception의 다가옴(도주 거리)과 같은 잣대여야 멈춘 자리에서 신호가 이어지거나 끊긴다
+            float distance = (sign.Position - (Vector2)human.Position).magnitude;
 
             if (distance <= behaviorConfig.FollowKeepDistance)
             {

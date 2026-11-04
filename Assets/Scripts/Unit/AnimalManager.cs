@@ -361,6 +361,9 @@ namespace CivilizationSim.Unit
 
         private void MovePossessed(Animal animal, AnimalSpecies species, float deltaTime)
         {
+            // 신이 깃든 짐승은 달아나지 않는다 — 달아나던 중에 깃들어도 그 상태를 지운다(사람은 "달아나는 중"을 보고 보통 짐승으로 여긴다)
+            animal.IsFleeing = false;
+
             if (animal.PossessInput.sqrMagnitude < 0.01f)
             {
                 return;

@@ -20,7 +20,17 @@ MonoBehaviour:
   buildWorkBonus: 1.5
   huntDetectRadius: 12
   huntChaseTimeoutTicks: 40
-  signNoticeRadius: 5
+  signObserveRadius: 8
+  signApproachScore: 7
+  signTrailScore: 6
+  signTrailRadius: 4
+  signTrailWindowTicks: 4
+  signTrailMinMove: 2
+  signSuspicionDecay: 4
+  signSuspectThreshold: 30
+  signNoticeThreshold: 100
+  signStarvingMultiplier: 1.5
+  signBelieverMultiplier: 1.5
   followSignBaseScore: 3.5
   courageFollowBonus: 2
   fearFollowPenalty: 3

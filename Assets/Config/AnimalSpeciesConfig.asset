@@ -46,7 +46,7 @@ MonoBehaviour:
     Color: {r: 0.92, g: 0.92, b: 0.88, a: 1}
     TilesPerSecond: 1.6
     FleeSpeedMultiplier: 1.5
-    PossessedTilesPerSecond: 4
+    PossessedTilesPerSecond: 1.6
     SightRadius: 9
     FleeRadius: 2
     WanderRadius: 6
