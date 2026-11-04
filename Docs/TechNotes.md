@@ -118,10 +118,10 @@
 ### 2.10 빙의 — 동물 AI를 플레이어 입력으로 갈아끼우기
 - **설계 의도**: 유일한 직접 조작이자 즉시 결과가 보이는 개입. 사람에게는 이런 입력 경로를 만들지 않는다.
 - **구현 방식**: `Animal`은 `Human`과 같은 데이터/뷰 분리. `AnimalManager`가 배회·무리·도주 AI를 돌리다가 빙의 중인 동물만 AI 대신 WASD 입력으로 움직이고, 같은 무리는 빙의된 동물을 따라온다. `PossessionSystem`이 시작 비용·시간당 소모·종료 조건(시간·믿음 부족·우클릭/Esc)을 맡는다. "이 사냥이 신 덕분인가"는 빙의 기록(`WasPossessedWithin`)을 `AwarenessSystem`이 읽어 판단한다.
-- **징조 따라가기**: 신이 깃든(·떠난 지 20초 안 된) 짐승은 사냥하지 않는다. 길잡이는 **새**(`AnimalSpecies.LeadsPeople`) — 사슴·늑대에 깃들면 사람은 따라오지 않고 무리만 뒤따른다. 새가 5칸 안에 오면 사람이 알아채 자기 Utility 점수(`FollowSign`: 기본 + 굶주림 + 꿈, 짐승 믿음 배율)로 따라갈지 정하고, 따라가다 7칸 안 사냥감을 보면 스스로 사냥한다. 이 사냥은 사람 쪽 기억(`Human.LastFollowedSignTime`)으로 "신이 이끈 사냥"이 된다. 뷰 `HuntSignViewManager`가 고리·점선·머리 위 표시·떠오르는 말로 "알아챔 → 따라감 → 발견 → 사냥 → 결과"를 단계마다 보여준다.
+- **징조 따라가기**: 신이 깃든(·떠난 지 20초 안 된) 짐승은 사냥하지 않는다. 길잡이는 **새**(`AnimalSpecies.LeadsPeople`) — 사슴·늑대에 깃들면 사람은 따라오지 않고 무리만 뒤따른다. 사람은 짐승에 신이 깃들었는지(`IsPossessed`)를 읽지 않는다 — `SignPerception`이 사람마다 짐승별 이상함 값을 두고 눈에 보이는 움직임(다가옴: 도주 거리 안에서 달아나지 않음 / 따라붙음: 걷는 사람 곁에서 함께 움직임)으로 쌓으며, 알아챔 임계값을 넘은 사람만 자기 Utility 점수(`FollowSign`: 기본 + 굶주림 + 꿈, 짐승 믿음 배율)로 따라갈지 정하고(`Docs/Design/SignPerception.md`), 따라가다 7칸 안 사냥감을 보면 스스로 사냥한다. 이 사냥은 사람 쪽 기억(`Human.LastFollowedSignTime`)으로 "신이 이끈 사냥"이 된다. 뷰 `HuntSignViewManager`가 고리·점선·머리 위 표시·떠오르는 말로 "알아챔 → 따라감 → 발견 → 사냥 → 결과"를 단계마다 보여준다.
 - **사용 기술**: 직선 이동(동물은 A* 없음 — 막히면 다음 판단에 다른 목적지), `MapInteractionMode.Possess`, `CameraController` 추적, `LineRenderer`(흐르는 점선), `TextMesh`(떠오르는 말)
-- **관련 파일**: `Unit/Animal.cs`, `Unit/AnimalManager.cs`, `Unit/AnimalSpeciesConfig.cs`, `Simulation/PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`(FollowSign), `Unit/HuntSignViewManager.cs`
-- **DevLog**: 2026-10-19
+- **관련 파일**: `Unit/Animal.cs`, `Unit/AnimalManager.cs`, `Unit/AnimalSpeciesConfig.cs`, `Simulation/PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`(FollowSign), `Jobs/SignPerception.cs`, `Unit/HuntSignViewManager.cs`
+- **DevLog**: 2026-10-19, 2026-11-04
 
 ### 2.11 결과 기반 알아차림 → 첫 믿음 + 첫 시련
 - **설계 의도**: 믿음은 개입 횟수가 아니라 결과로 얻는다(원칙 13). 시련의 조건은 사람들이 스스로 하는 일이다(원칙 14).
