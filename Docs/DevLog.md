@@ -1133,3 +1133,122 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 
 **확인** (MCP)
 - 컴파일 에러 0(`Logs/Editor.log`). Play에서 빙의 → 빙의 끝 → 꿈 보내기: 기록 "당신은 새에게 깃들었다." / "당신은 새에게서 떠났다." / "당신은 오늘 밤 다온의 꿈에 용기를 심었다. 내일 아침 깨어난다.", 분류 칩 "당신". Console 에러 0.
+
+## 2026-11-06 — 0단계 점검을 3계층 기준으로 (코드 읽기만)
+
+**한 일**
+- `Assets/Scripts/` 141개 스크립트를 `Docs/3계층_개발_세부내역.md`의 모듈 ID(N1~N13, H1~H9, S1~S8, D1~D13)에 대응시키고, 모듈마다 재사용 / 수정 / 신규 / 확인 필요를 판정했다. 층 사이 의존 방향(문서 "층 사이의 약속", 코드 구조 규칙 1~4)을 어기는 곳을 찾았다.
+- 코드는 고치지 않았다. **이번 점검은 grep·파일 읽기로만 했고 실행하지 않았다.** 아래 "있음"은 코드에 있다는 뜻이다(이전 세션의 MCP Play 확인 기록은 CLAUDE.md 8.3).
+- 판정 기준: **재사용** = 문서의 최소 형태를 이미 갖춤 / **수정** = 뼈대는 있으나 문서 구조(Outcome·Clue·슬롯·층 경계)와 다름 / **신규** = 해당 코드 없음 / **확인 필요** = 뒤 단계 범위라 지금 판정하지 않음.
+
+**모듈 대응과 판정** — 1층
+
+| ID | 스크립트 | 판정 | 근거 |
+|---|---|---|---|
+| N1 지형·맵 | `World/WorldGenerator`, `TileData`, `TileType`, `WorldSprites`, `ResourceOverlayManager`(표시), `AStarPathfinder`(경로) | 재사용 | 200×200, 지형 7종(`TileType` — 강·해안 포함), 시드 사용(`WorldGenerator`) |
+| N2 눈에 띄는 장소 | 없음 | 신규 | 샘·동굴·큰 나무 배치·이름이 없음(grep 0건). 지금 장소는 `GodManager.SanctumPosition`(시작 지점) 한 곳뿐 |
+| N3 시간·계절 | `Simulation/SimulationClock`, `TimeControl` | 수정 | 하루 15초·Tick 0.5초·멈춤/배속 있음. 계절·낮밤 없음(grep `Season`/`Night` 0건) |
+| N4 자원 | `World/WildFoodRegenSystem`, `WildFoodConfig`, `Tribe.StoredFood/Grain/Wood/Stone/Ore`, `Society/FoodDecaySystem`(3단계) | 수정 | 고기가 야생 식량에 합쳐짐(`AnimalSpecies.Meat` "고기(=야생 식량)"), 계절별 재생 없음 |
+| N5 동물 | `Unit/Animal`, `AnimalManager`, `AnimalSpeciesConfig`, `AnimalViewManager` | 수정 | 도주 거리(`FleeRadius`)·배회 반경·속도 있음. 무리 크기·활동 시간·먹이 관계·위험도 없음. 종 데이터에 `BeliefTags`(2층)와 `MinDivinityRank`(3층)가 섞임. 종은 사슴·늑대·새 |
+| N6 위협·재해 | `Simulation/CrisisSystem`, `CrisisConfig` | 수정 | 예고 → 6일 접근 → 습격 있음. 막는 판정(`Avert`)이 믿음을 직접 쓰고(아래 3-2), 3층 빙의 판정과 한 클래스에 있음 |
+| N7 사람: 필요와 행동 | `Jobs/JobAssignmentSystem`, `Job`, `JobManager`, `JobType`, `JobStatus`, `BehaviorConfig`, `Unit/Human`(몸), `HumanManager`, `HumanMovementSystem`, `HumanState`, `SurvivalConfig`, `HumanActivityLabelManager`, `HumanViewManager`, `Society/TribeManager`(식량 소비·굶주림) | 수정 | Utility 점수·피로·굶주림 있음. 사냥 실패는 추격 시간 초과뿐(`ProcessHunt` — 확률 없음), 채집 실패 없음. 2층 가중치를 슬롯이 아니라 직접 읽음(3-1). `WorkPriorityManager`는 옛 방식이라 확인 필요 |
+| N8 생애·친족 | `Unit/Human`(`MotherId`/`FatherId`), `Society/PopulationGrowthSystem`, `Unit/HumanNames` | 수정 | 부모·출생 있음. 배우자 없음. 죽은 사람은 `HumanManager.Humans`에 `IsAlive == false`로 남지만 따로 기록하는 구조는 없음 |
+| N9 질병 | `Society/DiseaseSystem`, `DiseasePolicy` | 수정 | 감염·회복·죽음(확률) 있음. 원인(상한 고기) 없음. 숙고·믿음을 직접 호출(3-1) |
+| N10 지각·목격 | `Jobs/SignPerception`, `AwarenessSystem.ForEachWitness`(목격자 반경) | 수정 | 종 규칙 위반(도주 거리 안 접근·따라붙음)을 보는 구조는 문서와 같음. 그러나 `SignPerception.Observe`가 **작업 Tick마다** 판정해, 짐승이 도주 거리 안에 머문 시간만큼 이상함 값이 쌓임(문서가 피하려는 체류 시간 방식). 쿨다운·습관화 없음. 처음 들어간 장소·위기 중 시점 없음 |
+| N11 사건 기록 | `Core/SimulationEvent`, `SimulationEventLog`, `SimulationEventType`, `SimulationEventLogConfig` | 수정 | 구조화 로그(날·종류·부족·인물·개입·해석·변화) 있음. `Outcome`(영역·좋음/나쁨·중요도·목격자)·`Clue` 구조와 `OnOutcomeRecorded`/`OnClueRecorded` 이벤트 없음 |
+| N12 정착지·건물 | `Society/Settlement`, `SettlementManager`, `SettlementViewManager`, `Building`, `BuildingManager`, `BuildingType`, `BuildingMaterial`, `BuildingMaterialCatalog`, `BuildingPlannerSystem`, `BuildingPlannerConfig`, `BuildingViewManager` | 재사용 | Tribe가 소유(`TribeManager.AttachSettlement`), 자율 건설. 문서 최소형(고정 배치)보다 앞서 있음 |
+| N13 계산·표현 분리 | 없음 | 신규(3단계) | 타 부족 수치 운영(`RivalTribeSystem`)이 비슷한 형태로만 있음 |
+
+**모듈 대응과 판정** — 2A 구조
+
+| ID | 스크립트 | 판정 | 근거 |
+|---|---|---|---|
+| H1 생계 방식 | `Society/DeliberationSystem`(곡물 발견 숙고), `FarmProductionSystem`, `FarmingConfig` | 수정 | 숙고(선택지·기한) 있음. 슬롯의 질문·답 구조와 1층 조건(강가 평지·사냥감 감소) 판정 없음 |
+| H2 정주 | 없음 | 신규(3단계) | |
+| H3 잉여와 분배 | `BeliefSystem.CheckPlenty`(잉여 → 믿음), `TribeManager.ApplyAuthorityGain`(잉여 → 권위) | 신규 | 잉여 판정만 있고 분배 규칙(나눔·축적·바침) 없음 |
+| H4 권위와 지도자 | `Society/LeadershipSystem`, `SuccessionSystem`, `TrustConfig`, `TraitsAuthorityConfig`, `FigureSystem`, `FigureConfig`, `Unit/Human`(Trust·Authority·Role·Figure), `HumanRole`, `HumanTalent` | 수정 | 신뢰로 선정·도전·계승·인물 출현 있음. 정당성 근거를 슬롯 답으로 두는 구조 없음 — 계승은 `SuccessionByStrength/Age/Omen` 믿음 강도로 판정 |
+| H5 집단 상태 | `Tribe.Satisfaction`, 성향 3축 | 신규 | 자립도·권력 집중도·결정 실행도·집단 협력도 없음(grep `Autonomy` 0건) |
+| H6 씨족 통합 | `Society/Clan`, `ClanSystem`, `ClanConfig`, `SplitSystem` | 확인 필요(6단계) | 씨족·불만·분열 있음 |
+| H7 가문과 신분 | `FigureSystem`(`BirthRight`·`MeritRecognized` 믿음) | 확인 필요(6단계) | |
+| H8 외부 집단 | `Society/RivalTribeSystem`, `RivalConfig`, `RivalTribeViewManager`, `TribeRelationState` | 수정 | 같은 Tribe 구조·관계·회유·정복·흡수 있음. "그들은 우리인가" 슬롯 없음 |
+| H9 국가 | `Society/CrossroadsSystem`, `CrossroadsConfig`, `SocialSystem`, `Federation`·`FederationManager`(휴면) | 수정 | 사회 체제 갈림길(임시 4체제) 있음. 체제 지도(권력 분산 × 정당성 근거) 없음 |
+
+**모듈 대응과 판정** — 2B 의미
+
+| ID | 스크립트 | 판정 | 근거 |
+|---|---|---|---|
+| S1 기대 | 없음 | 신규 | `foodHope` 같은 기대 값 없음 |
+| S2 믿음 형성 | `Society/BeliefSystem.BirthOrConfirm`, `BeliefConfig.FindByOrigin`, `BeliefContentDefinition`(`BeliefOrigin`), `Simulation/AwarenessSystem`(이상한 경험 → 알아차림 → 첫 믿음) | 수정 | 믿음이 "계기(`BeliefOrigin`) + 개입 태그" 표로 정해짐. 기대 위반 × 중요도, Clue의 salience × 해석 틀로 공을 고르는 구조 없음 — 공이 갈 대상이 개입 종류로 고정됨 |
+| S3 공유·승격 | `BeliefSystem.SpreadSharing`, `Human.Belief`, `BeliefContent.Scope`/`ClanId` | 수정 | 공유 깊이 확산 있음. 목격자 수를 강도에 곱하지 않음. 부족 범위 믿음이 바로 생김(승격 단계 없음) |
+| S4 규범 | `BeliefContentDefinition.jobBonusType/jobBonus`, `Tribe.GetBeliefJobBonus` | 수정 | 믿음 → 행동 가중치 있음. "해치지 않음 / 피함" 규범 형태 없고, 2A를 거치지 않고 N7이 직접 읽음 |
+| S5 믿음의 시험 | `BeliefSystem`(확인·망각·충돌·`Betray`) | 수정 | 확인·배신 있음. 각 시스템이 계기별로 호출함 — Clue로 들어온 Outcome 경로가 아님 |
+| S6 숙고 | `Society/Deliberation`, `DeliberationSystem`, `DeliberationConfig`, `Core/DeliberationLean`, `UI/DeliberationUI` | 수정 | 선택지·자연 점수·기울기·기한·권위 강행 있음. S8 위로 옮길 후보 |
+| S7 계보와 메아리 | `BeliefContent.Id/ParentId`, `SimulationEvent` | 재사용(기록) / 메아리 신규 | 흡수·분열로 옮긴 믿음이 부모 ID를 남김. 메아리 없음 |
+| S8 의미 슬롯 | 없음 | 신규 | `Deliberation`(질문·후보·점수·시한)이 가장 가까운 구조 — 재사용 검토 대상 |
+
+**모듈 대응과 판정** — 3층
+
+| ID | 스크립트 | 판정 | 근거 |
+|---|---|---|---|
+| D1 믿음 자원 | `Simulation/GodManager`, `GodConfig`, `Tribe.BeliefPool`, `BeliefConfig.baseBeliefPerDay` | 재사용 | 하루 회복·개입 소모 있음. 시련 보상이 직접 더하는 부분은 3-2 |
+| D2 빙의 | `Simulation/PossessionSystem`, `AnimalManager`(빙의 이동·무리 따라감), `Unit/HuntSignViewManager`, `World/UnitSelector`, `MapInteractionModeController` | 수정 | 이동 조작·신격 제한·사냥당하면 손실 있음. 몸짓 없음. 빙의 여부가 Clue 표시(`divineInvolved`)가 아니라 1층 판정·귀인에서 숨은 값으로 읽힘(3-2) |
+| D3 꿈 | `Simulation/DreamSystem`, `Unit/DreamEmotion`, `JobAssignmentSystem` 꿈 가중치 | 수정 | 감정 4종·다음날 효과 있음. "꿈에서 본 대상"을 Clue 후보로 넣는 경로 없음 |
+| D4 효율 보정 | `GodManager.GetCost`, `Tribe.GetEffectMultiplier`, `BeliefContentDefinition.matching*` | 재사용 | 믿음 태그를 읽기만 함 |
+| D5 위기 UI | `UI/CrisisClockUI`, `Simulation/UrgentEventSystem`, `UrgentEventConfig`, `World/WorldEffectsManager`, `UI/GameOverUI` | 재사용 / 슬롯 시한 표시 신규 | 위기 시계·긴급 멈춤·맵 연출 있음 |
+| D6 플레이어의 시야 | `World/FogOfWar`, 안개 필터(`UnitSelector`·`MinimapUI`·`AnimalViewManager`·`HumanViewManager`), `DeliberationUI` 마음의 해상도 | 재사용 | 2단계 이후 선택 항목인데 켜져 있음. 마음의 해상도는 숙고 창만 |
+| D7 가호 | `Simulation/BlessingSystem`, `BlessingConfig`, `Unit/BlessingKind` | 수정 | 능력 상승·결과 판정 있음. 성공·실패 때 믿음을 직접 생성·배신(3-2) |
+| D8 응답과 침묵 | 없음 | 신규(4단계) | |
+| D9 신탁 | `Simulation/OracleSystem`, `OracleConfig`, `OracleTypes` | 수정 | 해석 테이블·실현 판정 있음. 믿음·신뢰·권위·공유 깊이를 직접 바꿈(3-2) |
+| D10 대가와 방관 | `SimulationEvent.Intervention`(개입 기록) | 확인 필요 | 기록은 있음. 시대 넘기기·회고 없음 |
+| D11 목표·시련 | `Simulation/TrialSystem`, `TrialBoardSystem`, `DivinitySystem`, `DivinityConfig` | 수정 | 시련·신격·권능 있음. 보상이 `GodManager.AddBelief`로 믿음을 직접 더함 |
+| D12 읽기 도구 | `UI/GodUI`(공통된 믿음 창), `EventFeedUI`, `CrossroadsUI`(연대기·그 문명이 믿은 것), `UnitInfoUI` | 수정 | 믿음 목록·출처·연대기 있음. 계보를 거슬러 가는 기원 추적 UI 없음 |
+| D13 국가 이후 수단 | 없음 | 신규(6단계) | |
+
+**모듈에 들지 않는 스크립트**: `Core/KoreanText`, `SimulationIds`, `BeliefTag`(2B 공유 타입), `DivineInterventionType`(3층 타입인데 1층 로그가 씀), `PendingEvent` / `Simulation/SimulationManager`(시작 부족 생성·배선 — 세 층이 섞임), `M0ScenarioSetup`·`M0ScenarioConfig`(초기 배치 — N1·N4·N5 + D1 거점), `EventQueueManager`·`UI/EventModalUI`(쓰지 않음), `Jobs/WorkPriorityManager`(옛 우선순위, 확인 필요) / `UI/SimulationHud`, `ResourceBarUI`, `DebugOverlayUI`, `UITheme`, `UIStyleConfig`, `UIStyleProvider`, `UIIcons` / `World/CameraController`, `MapInteractionMode`, `WorldNameplate`, `WorldVisualConfig`.
+
+**여러 층에 걸친 스크립트**
+
+| 스크립트 | 걸친 모듈 |
+|---|---|
+| `Jobs/JobAssignmentSystem` | N7 + S4(믿음 가중치) + D2·D3·D7·D9(빙의·꿈·가호·신탁 효과) |
+| `Unit/Human` | N7·N8(몸·친족) + H4(신뢰·권위·역할·인물) + S3(공유 깊이·이상한 경험) |
+| `Society/Tribe` | N4(자원) + H4·H5(지도자·성향·만족) + S2·S3(믿음 내용) + D1(믿음 자원) |
+| `Society/TribeManager` | N7(굶주림) + H4(권위 증가) + D3(꿈 배율·지도자 여부) |
+| `Simulation/AwarenessSystem` | N10(목격) + S2(알아차림 → 믿음) + D2·D3(귀인) |
+| `Simulation/CrisisSystem` | N6 + D2(막는 판정) + S2(믿음 생성) |
+| `Unit/AnimalSpeciesConfig` | N5 + S2(믿음 태그) + D2(빙의 신격) |
+| `Society/DiseaseSystem` | N9 + S6(숙고) + S2(믿음) + H4(권위) |
+| `Society/BeliefSystem` | S2·S3·S5 + H3(잉여 판정) + D1(믿음 자원) |
+| `Society/DeliberationSystem` | S6 + H1(곡물 숙고) + H4(권위 강행) |
+| `Simulation/OracleSystem` | D9 + H4(해석자 역할) + S2·S5 |
+| `Simulation/BlessingSystem` | D7 + H4(신뢰·권위) + S2·S5 |
+| `Society/RivalTribeSystem` | H8 + S2·S5 |
+| `Simulation/SimulationManager` | 시작 부족·사람·믿음 생성 |
+
+**판정 합계** (43개 모듈): 재사용 7(N1, N12, S7 기록, D1, D4, D5, D6) / 수정 24 / 신규 9(N2, N13, H2, H3, H5, S1, S8, D8, D13) / 확인 필요 3(H6, H7, D10).
+
+**3-1. 1층이 2층을 직접 참조하는 곳** (문서 규칙 2 "1층은 2층을 참조하지 않는다")
+- `JobAssignmentSystem` 일 점수: `Tribe.GetBeliefJobBonus`(믿음 내용), `Tribe.ActiveOracle`/`OracleStrength`(신탁), `GetSignPerceptionMultiplier`의 `Human.IsBeliever`·`Tribe.GetEffectMultiplier`, `GetDreamStrength` → `TribeManager.GetDreamStrength`(지도자 여부·꿈 믿음 배율). `IBehaviorModifier` 같은 인터페이스는 프로젝트에 하나도 없다.
+- `TribeManager.ApplyAuthorityGain`: 식량·굶주림(1층) 처리 안에서 지도자 권위(2층)를 올린다.
+- `DiseaseSystem`: 질병(1층)이 `DeliberationSystem.TryStart`, `BeliefSystem.BirthOrConfirm`, `ChangeAuthority`를 이벤트 없이 직접 호출한다.
+- `HumanViewManager`: 표시 색에 `IsBeliever`(뷰라 영향 작음).
+- 구조: `Human`에 몸과 2층 값이 함께 있다(CLAUDE.md 7절이 의도한 개인 값). `AnimalSpeciesConfig`에 믿음 태그·신격이 있다.
+- 2층을 참조하지 않는 1층 코드: `WorldGenerator`, `WildFoodRegenSystem`, `HumanManager`, `HumanMovementSystem`, `AnimalManager`, `FarmProductionSystem`, `FoodDecaySystem`, `ToolProgressionSystem`, `PopulationGrowthSystem`, `BuildingPlannerSystem`, `BuildingManager`, `SettlementManager`(grep 기준).
+
+**3-2. 플레이어 개입 코드가 믿음·인식 값을 직접 바꾸는 곳** (문서 규칙 1 "3층은 후보만 넣고 믿음 쓰기 API는 열지 않는다")
+- **빙의 → 인식 경로 (문서가 찾으라고 한 근접 시간 방식)**: 근접 시간으로 플레이어 인식(`Human.Belief`·`StrangeExperience`)을 **바로** 올리는 코드는 없다. 대신 다음 사슬이 있다. ① `SignPerception.Observe`가 도주 거리 안에 머문 Tick마다 이상함 값을 올린다(체류 시간) → ② 알아채면 따라간다 → ③ `JobAssignmentSystem.ProcessFollowSign`(1080행)이 따라가는 짐승이 **빙의 중일 때만**(`sign.IsPossessed`) `LastFollowedSignTime`을 기록한다 → ④ 그 뒤 사냥하면 `AwarenessSystem.ClassifyHunt`가 "이끈 사냥"으로 보고 이상한 경험·알아차림을 올린다. ③은 사람이 볼 수 없는 값으로 1층이 판정하는 곳이다.
+- `AwarenessSystem.ClassifyHunt` 116행: 잡힌 짐승의 무리가 최근 빙의됐는지(`WasHerdPossessedWithin`)로 사냥꾼·목격자의 이상한 경험을 올린다 — 숨은 값으로 귀인한다.
+- `CrisisSystem.Avert`(258~262행): 늑대가 40칸 밖으로 나가는 순간 `AddBelief` + `BirthOrConfirm`. 사람들이 봤는지 보지 않는다(6.1 결정과도 다름, CLAUDE.md 8.3에 기록됨).
+- `BlessingSystem.Succeed/Fail`: 결과(식량을 거둬 옴·실패)가 있을 때만 바뀌어 순서는 맞지만, 3층 코드가 `BirthOrConfirm`/`Betray`/`ChangeTrust`/`ChangeAuthority`를 직접 부른다.
+- `OracleSystem`: 실현·빗나감 때 `AddBelief`·`BirthOrConfirm`·`Betray`·`ChangeTrust`·`ChangeAuthority` 직접 호출(447~496행). 해석자 탄생 때 공유 깊이를 60으로 직접 설정(381행).
+- `TrialSystem`(120행), `TrialBoardSystem`(257행), `DivinitySystem`(185행): 시련 보상으로 `GodManager.AddBelief` — 부족 믿음을 직접 더한다(`GodManager.AddBelief`가 쓰기 API를 3층에 열어 둔 곳).
+- `PossessionSystem`(272행): 빙의한 동물이 사냥당하면 `TrySpend`로 믿음 차감 — 개입 비용 성격이라 확인 필요.
+- 위반이 아닌 것: `DreamSystem`(보낼 때 비용만 씀, 인식은 결과 뒤 `AwarenessSystem`), `SignPerception`(`IsPossessed`를 읽지 않음), `GodManager.GetCost`(읽기만).
+
+**왜 이렇게 했는가**
+- 모듈 판정은 문서 "처음 만들 것(최소 형태)" 칸과 코드에 있는 것을 대조했다. 이미 뒤 단계까지 있는 것(N12 자율 건설 등)은 재사용으로 두었다(구현 원칙 2 "지우지 않는다").
+- 숙고(`Deliberation`)를 S8 의미 슬롯의 재사용 후보로 적었다 — 질문·후보·점수·시한·기울기가 이미 있어서, 처음부터 만들기보다 옮기는 쪽이 적게 든다. 다만 답이 굳어 2A에 값을 남기는 구조는 없다.
+
+**확인할 것 (사용자)**
+- 문서 코드 구조 규칙 6의 namespace(`CivSim.Nature` 등)는 CLAUDE.md 13절 "`CivilizationSim.<폴더명>`"과 다르다 — 어느 쪽을 따를지.
+- 다음 작업(문서 "작업 순서" 2번 — 층 사이 약속의 뼈대)은 CLAUDE.md 4절의 현재 단계(1단계: 결정 반영 수정 → 검증 플레이)와 순서를 정해야 한다.

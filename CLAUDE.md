@@ -43,6 +43,7 @@
 | **세부 설계 보관 (v2)** | `Docs/Design/GameConcept.md` | 세부 시스템 전체. "보관 문서 N.N" = 이 파일 절 번호. 필요한 단계에서 **최소 형태로만** 꺼낸다 |
 | UI·단축키 설계 | `Docs/Design/UIControls.md` | 화면 구성 원칙, 목표 레이아웃, 현재 구현 위치 |
 | 징조 알아채기 | `Docs/Design/SignPerception.md` | 사람이 플레이어가 빙의한 길잡이 짐승을 움직임으로 알아채는 규칙 (사람 상호작용 알고리즘의 첫 부분) |
+| 3계층 개발 세부내역 | `Docs/3계층_개발_세부내역.md` | 층별로 무엇을 만드는가 — 모듈 ID(1층 N1~N13, 2A H1~H9, 2B S1~S8, 3층 D1~D13)와 층 사이 약속(주고받는 것·의존 방향). 점검 결과는 8.5 |
 
 RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬레이션 미션(간접 개입하는 신)의 영향을 받은 2D 문명 시뮬레이션.
 
@@ -529,7 +530,17 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 - 아트는 전부 placeholder(코드로 그린 스프라이트·아이콘). 글꼴은 Legacy Text + OS 대체 한글 글꼴.
 - 작은 Game 창(약 700px)에서는 패널끼리 겹친다.
 
-### 8.5 작업 함정 (실제로 겪은 것)
+### 8.5 3계층 기준 점검 (코드 읽기만, 실행하지 않음)
+
+기준 문서는 `Docs/3계층_개발_세부내역.md`(모듈 ID N·H·S·D)다. 스크립트별 대응표와 근거는 `Docs/DevLog.md` 2026-11-06 "0단계 점검을 3계층 기준으로"에 있다.
+
+- **판정**(43개 모듈): 재사용 7(N1 지형, N12 정착지·건물, S7 계보 기록, D1 믿음 자원, D4 효율, D5 위기 UI, D6 시야) / 수정 24 / 신규 9(N2 눈에 띄는 장소, N13, H2 정주, H3 분배, H5 집단 상태·자립도, S1 기대, S8 의미 슬롯, D8, D13) / 확인 필요 3(H6, H7, D10).
+- **없는 구조**: `Outcome`·`Clue` 사건 기록, `IBehaviorModifier`(인터페이스가 프로젝트에 하나도 없음), 의미 슬롯, 계절·낮밤, 사냥·채집 성공 확률(사냥 실패는 추격 시간 초과뿐).
+- **1층 → 2층 직접 참조**: `JobAssignmentSystem`이 믿음 내용 보너스·신탁·꿈 배율·지도자 여부·`IsBeliever`를 직접 읽음. `TribeManager`(굶주림 + 권위 증가), `DiseaseSystem`(숙고·믿음·권위 직접 호출).
+- **3층 → 믿음·인식 직접 쓰기**: `CrisisSystem.Avert`, `BlessingSystem.Succeed/Fail`, `OracleSystem`(실현·빗나감·해석자 탄생 시 공유 깊이 60), 시련 보상(`TrialSystem`·`TrialBoardSystem`·`DivinitySystem` → `GodManager.AddBelief`).
+- **빙의 → 인식 사슬**: 근접 시간으로 인식을 바로 올리는 코드는 없다. 다만 `SignPerception.Observe`가 짐승이 도주 거리 안에 머문 Tick마다 이상함 값을 쌓고(체류 시간), `JobAssignmentSystem.ProcessFollowSign`이 숨은 값 `IsPossessed`로 "이끈 사냥" 기록을 정하고, `AwarenessSystem.ClassifyHunt`가 무리의 빙의 여부(`WasHerdPossessedWithin`)로 이상한 경험을 올린다.
+
+### 8.6 작업 함정 (실제로 겪은 것)
 
 - **컴파일 에러는 프로젝트 `Logs/Editor.log`에서 `error CS`로 찾는다.** MCP `read_console`에는 컴파일 에러가 나오지 않는다. `%LOCALAPPDATA%\Unity\Editor\Editor.log`는 이 PC에서 오래된 파일이다. 새 코드가 안 보이거나 Play가 안 들어가면 컴파일 실패부터 의심한다.
 - **씬·에셋 저장값 함정**: `[SerializeField]` 기본값이나 Config 코드 기본값을 바꿔도 씬·에셋에 저장된 값이 그대로 쓰인다. 값을 바꿀 때는 저장된 쪽도 같이 고친다.
@@ -638,6 +649,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 │   ├── Progress.md    (단계별 체크리스트)
 │   ├── ReviewList.md  (사용자 확인 목록 — 임시안·임시값)
 │   ├── TechNotes.md   (시스템별 설계 의도·구현 방식·기술)
+│   ├── 3계층_개발_세부내역.md  (층별 모듈 ID N·H·S·D, 층 사이 약속)
 │   └── Design/
 │       ├── CivilizationVision.md   (게임 기획서 v3 — 최상위 기준)
 │       ├── StateTransitionPlan.md  (구현 계획 0~6단계)
