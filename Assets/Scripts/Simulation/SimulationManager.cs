@@ -32,6 +32,10 @@ namespace CivilizationSim.Simulation
         private static readonly Tribe[] EmptyTribes = new Tribe[0];
 
         private readonly SimulationEventLog eventLog = new SimulationEventLog();
+        private readonly OutcomeLog outcomeLog = new OutcomeLog();
+
+        /// <summary>1층 사건 기록(Outcome·Clue) — 1층이 넣고 2층이 구독한다(3계층 개발 세부내역 N11). 연대기 로그(Events)와 따로다.</summary>
+        public OutcomeLog Outcomes => outcomeLog;
 
         public IReadOnlyList<Human> Humans => humanManager != null ? humanManager.Humans : EmptyHumans;
         public IReadOnlyList<Tribe> Tribes => tribeManager != null ? tribeManager.Tribes : EmptyTribes;
@@ -61,6 +65,8 @@ namespace CivilizationSim.Simulation
             if (eventLogConfig != null)
             {
                 eventLog.MaxEntries = eventLogConfig.MaxEntries;
+                outcomeLog.MaxEntries = eventLogConfig.MaxEntries;
+                outcomeLog.LogToConsole = eventLogConfig.LogOutcomesToConsole;
             }
         }
 

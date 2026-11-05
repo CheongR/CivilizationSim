@@ -157,7 +157,8 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 
 ### 현재 단계: 1단계 — 부족이 살아 움직이는 최소 순환
 
-1단계 항목은 전부 구현돼 있고, 1단계 결정도 정해졌다(6.1). **남은 것: 결정에 맞춘 수정(`Docs/Progress.md` "다음 할 일") → 1단계 검증 플레이(사람).**
+1단계 항목은 전부 구현돼 있고, 1단계 결정도 정해졌다(6.1). 결정에 맞춘 수정(`Docs/Progress.md` "다음 할 일" 1~6)도 끝났다.
+**지금 하는 일: 3계층 기준 재정비** (사용자 결정, `Docs/3계층_개발_세부내역.md` "개발 순서") — ① 층 사이 약속의 뼈대 → ② **1층 계열부터 완성**(N1~N8, N10~N12, 위기 N6) → 이후 3층 시험용·2층. 1단계 검증 플레이(사람)는 1층을 마친 뒤로 둔다.
 
 | 영역 | 최소 형태 (구현 계획 1단계) | 지금 구현 |
 |---|---|---|
@@ -344,6 +345,9 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 숙고 창 | 마음의 해상도를 적용한다 — 비율·점수·권위 수치를 보여 주지 않고 말로만 보여 준다. 믿음을 나눈 사람이 많을수록 자세히 보인다 |
 | 수렵채집을 고른 뒤 | 재발견 사건("다시 본 이삭" 숙고)으로 농경이 다시 열린다 |
 | 옛 선택지 모달 | `EventQueueManager`/`EventModalUI`는 지우지 않고 둔다 |
+| 작업 순서 (3계층) | 층 사이 약속의 뼈대 → 1층 계열 완성 → 3층 시험용 → 2층 (`Docs/3계층_개발_세부내역.md` "개발 순서") |
+| namespace | `CivilizationSim.<폴더명>` 그대로 둔다. 3계층 문서 코드 구조 규칙 6의 층별 namespace(`CivSim.Nature` 등)는 쓰지 않는다 — namespace는 의존을 막지 못하고, 141개 파일 이름 변경이 필요하며, 여러 층에 걸친 스크립트는 하나의 층 이름을 붙일 수 없다. 층은 클래스 요약 주석의 모듈 ID(N·H·S·D)로 적고, 의존 방향은 점검(grep)으로 확인한다. asmdef로 강제할지는 미정(3계층 문서 미정 항목) |
+| 층 사이 약속의 자리 | 1층이 내보내는 형식 `Outcome`·`Clue`와 창구 `OutcomeLog`는 `Core`(모든 층이 공유), 2층이 1층에 거는 슬롯 `IBehaviorModifier`는 받는 쪽인 `Jobs`(1층)에 둔다 — 2층이 1층 인터페이스를 구현하므로 의존은 2층 → 1층 방향이다 |
 | 국가 이후 플레이어의 결정 방식 | 끝까지 간접 + 제도화된 신탁 (기획서 5.5) |
 | 민족 | 문화적 정체성, 생물학적 인종 값 없음 (기획서 5.7) |
 
@@ -491,6 +495,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
 | 기반 | 경로 탐색 A*, 데이터/뷰 분리 | `World/AStarPathfinder`, `Unit/HumanMovementSystem`, `HumanViewManager` | |
 | 기반 | 구조화 이벤트 로그 + 연대기용 큰 사건 목록 | `Core/SimulationEvent*` (`SimulationEventLogConfig`) | |
+| 3계층 뼈대 (1층 쪽) | 1층 사건 기록 `Outcome`·`Clue` + 창구 `OutcomeLog`(`OutcomeRecorded`·`ClueRecorded` 이벤트, `SimulationManager.Outcomes`), 행동 가중치 슬롯 `IBehaviorModifier`(`JobAssignmentSystem.AddBehaviorModifier`) | `Core/Outcome`, `Core/OutcomeLog`, `Jobs/IBehaviorModifier` (`BehaviorConfig` 사건 기록 칸, `SimulationEventLogConfig.logOutcomesToConsole`) | Outcome을 내는 곳은 사냥 성공·실패뿐. Clue를 내는 곳·구독자·등록된 가중치는 아직 없음. 개입 관여 표시(`DivineInvolved`)는 임시로 1층이 판정 |
 | 1 | 자율 작업(Utility): 채집·나무·돌·광석·사냥·농사·건설·징조 따라가기·휴식 | `Jobs/JobAssignmentSystem`, `WorkPriorityManager` (`BehaviorConfig`) | 운반은 "채집 즉시 창고 적립". `JobType.Haul`은 쓰지 않음. 식량 채집 작업량 15, 나무·돌·광석 3 |
 | 1 | 굶주림·피로·휴식·굶어 죽음 | `TribeManager`, `JobAssignmentSystem` (`SurvivalConfig`) | |
 | 1 | 전멸 게임 오버 | `UI/GameOverUI` | "처음부터" = 같은 시드로 씬 다시 열기 |
@@ -535,7 +540,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 기준 문서는 `Docs/3계층_개발_세부내역.md`(모듈 ID N·H·S·D)다. 스크립트별 대응표와 근거는 `Docs/DevLog.md` 2026-11-06 "0단계 점검을 3계층 기준으로"에 있다.
 
 - **판정**(43개 모듈): 재사용 7(N1 지형, N12 정착지·건물, S7 계보 기록, D1 믿음 자원, D4 효율, D5 위기 UI, D6 시야) / 수정 24 / 신규 9(N2 눈에 띄는 장소, N13, H2 정주, H3 분배, H5 집단 상태·자립도, S1 기대, S8 의미 슬롯, D8, D13) / 확인 필요 3(H6, H7, D10).
-- **없는 구조**: `Outcome`·`Clue` 사건 기록, `IBehaviorModifier`(인터페이스가 프로젝트에 하나도 없음), 의미 슬롯, 계절·낮밤, 사냥·채집 성공 확률(사냥 실패는 추격 시간 초과뿐).
+- **없는 구조**: 의미 슬롯, 계절·낮밤, 사냥·채집 성공 확률(사냥 실패는 추격 시간 초과뿐). `Outcome`·`Clue`·`IBehaviorModifier`는 뼈대만 생겼다(8.3 "3계층 뼈대") — 기존 시스템은 아직 이 경로로 옮기지 않았다.
 - **1층 → 2층 직접 참조**: `JobAssignmentSystem`이 믿음 내용 보너스·신탁·꿈 배율·지도자 여부·`IsBeliever`를 직접 읽음. `TribeManager`(굶주림 + 권위 증가), `DiseaseSystem`(숙고·믿음·권위 직접 호출).
 - **3층 → 믿음·인식 직접 쓰기**: `CrisisSystem.Avert`, `BlessingSystem.Succeed/Fail`, `OracleSystem`(실현·빗나감·해석자 탄생 시 공유 깊이 60), 시련 보상(`TrialSystem`·`TrialBoardSystem`·`DivinitySystem` → `GodManager.AddBelief`).
 - **빙의 → 인식 사슬**: 근접 시간으로 인식을 바로 올리는 코드는 없다. 다만 `SignPerception.Observe`가 짐승이 도주 거리 안에 머문 Tick마다 이상함 값을 쌓고(체류 시간), `JobAssignmentSystem.ProcessFollowSign`이 숨은 값 `IsPossessed`로 "이끈 사냥" 기록을 정하고, `AwarenessSystem.ClassifyHunt`가 무리의 빙의 여부(`WasHerdPossessedWithin`)로 이상한 경험을 올린다.

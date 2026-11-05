@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: SimulationEventLogConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Core.SimulationEventLogConfig
   maxEntries: 100
+  logOutcomesToConsole: 1

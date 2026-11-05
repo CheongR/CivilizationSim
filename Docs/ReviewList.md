@@ -49,6 +49,12 @@
 - [ ] **[문구]** 알아챔 떠오르는 말 "사람을 피하지 않는 새다"(다가옴) / "새가 따라온다"(따라붙음), 따라가기 시작 "따라가 본다" — `HuntSignViewManager`. (이끎 "새가 기다리는 것 같다", 기록창 문장은 미구현)
 - [ ] **[아트]** 머리 위 회색 `?` (12px 코드 그림, 테두리 없음) — 풀밭 위에서 잘 보이는지
 
+## 3계층 뼈대 — 1층 사건 기록 (`Docs/3계층_개발_세부내역.md` N11)
+
+- [ ] **[수치]** 목격자 반경 6칸(알아차림 `GodConfig.witnessRadius`와 같은 값으로 시작), 사냥 Outcome 중요도 0.4 / 굶주릴 때 0.8 — `BehaviorConfig` "사건 기록(Outcome)"
+- [ ] **[결정]** 개입 관여 표시(`Outcome.DivineInvolved`)를 임시로 1층이 정한다: 사냥꾼이 꿈을 꾸는 중이거나, 잡힌 짐승·그 무리·따라간 징조 짐승이 최근 20초(`BehaviorConfig.signSparedSeconds`) 안에 빙의됐으면 관여. 문서는 3층이 남기는 표시로 둔다 — 3층 쪽 경로를 만들 때 옮김 — `JobAssignmentSystem.IsDivineInvolvedInHunt`
+- [ ] **[결정]** Outcome·Clue를 Console에 한 줄씩 남기는 설정이 켜져 있다(1층 점검용) — 점검이 끝나면 끈다 — `SimulationEventLogConfig.logOutcomesToConsole`
+
 ## 긴급 이벤트
 
 - [ ] **[결정]** 카메라 대상: 위기는 늑대 무리가 보이면 무리, 아니면 정착지 / 숙고는 당사자(계승·도전·분열의 그 사람)가 보이면 그 사람, 아니면 정착지. 빙의 중에는 카메라를 옮기지 않는다 — `UrgentEventSystem`

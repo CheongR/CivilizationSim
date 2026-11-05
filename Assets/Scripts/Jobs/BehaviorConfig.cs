@@ -111,6 +111,17 @@ namespace CivilizationSim.Jobs
         [Tooltip("지도자가 꾼 꿈은 효과가 이 배율만큼 세다(GameConcept.md 4.13 '꿈과 가호의 효과가 일반 부족민보다 크다'). 1이면 차이 없음. ⚠ 임시값")]
         [SerializeField, Min(1f)] private float leaderDreamMultiplier = 1.5f;
 
+        [Header("사건 기록(Outcome) — 1층 N11 ⚠ 임시값")]
+        [Tooltip("일이 일어난 자리에서 이 거리(직선) 안에 있던 같은 부족 사람을 목격자로 센다. GodConfig.witnessRadius(알아차림용)와 같은 값으로 시작했다.")]
+        [SerializeField, Min(0)] private int outcomeWitnessRadius = 6;
+        [Tooltip("사냥 Outcome의 중요도(0~1) — 부족이 굶주리지 않을 때.")]
+        [SerializeField, Range(0f, 1f)] private float huntStakes = 0.4f;
+        [Tooltip("사냥 Outcome의 중요도(0~1) — 부족이 굶주릴 때.")]
+        [SerializeField, Range(0f, 1f)] private float huntStakesStarving = 0.8f;
+
+        public int OutcomeWitnessRadius => outcomeWitnessRadius;
+        public float GetHuntStakes(bool starving) => starving ? huntStakesStarving : huntStakes;
+
         public float HuntBaseScore => huntBaseScore;
         public float PlannedBuildingWoodBonus => plannedBuildingWoodBonus;
         public float BuildWorkBonus => buildWorkBonus;

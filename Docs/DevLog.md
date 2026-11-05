@@ -1252,3 +1252,35 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 **확인할 것 (사용자)**
 - 문서 코드 구조 규칙 6의 namespace(`CivSim.Nature` 등)는 CLAUDE.md 13절 "`CivilizationSim.<폴더명>`"과 다르다 — 어느 쪽을 따를지.
 - 다음 작업(문서 "작업 순서" 2번 — 층 사이 약속의 뼈대)은 CLAUDE.md 4절의 현재 단계(1단계: 결정 반영 수정 → 검증 플레이)와 순서를 정해야 한다.
+
+## 2026-11-06 — 3계층 순서 결정, 층 사이 약속의 뼈대(1층 쪽)
+
+**결정** (사용자)
+- 작업 순서: 층 사이 약속의 뼈대 → **1층 계열부터 완성** → 3층 시험용 → 2층. 1단계 검증 플레이(사람)는 1층을 마친 뒤로.
+- namespace는 "더 좋은 쪽으로" 맡김 → `CivilizationSim.<폴더명>`을 그대로 두기로 했다.
+
+**왜 namespace를 바꾸지 않았는가**
+- 3계층 문서 규칙 6의 층별 namespace(`CivSim.Nature` 등)는 층을 이름으로 표시할 뿐 의존을 막지 못한다 — 다른 namespace도 `using` 한 줄이면 참조된다. 막으려면 asmdef가 필요하다(문서 미정 항목).
+- 141개 파일이 모두 지금 규칙을 지키고 있고, 바꾸려면 전부 고쳐야 한다. `JobAssignmentSystem`·`Human`·`Tribe`처럼 여러 층에 걸친 스크립트는 하나의 층 이름을 붙일 수도 없다 — 쪼개기 전까지 이름이 실제와 어긋난다.
+- 대신 층은 클래스 요약 주석의 모듈 ID로 적고, 의존 방향은 0단계 점검처럼 grep으로 확인한다.
+
+**한 일**
+- 신규 `Core/Outcome.cs`: `OutcomeDomain`(Food·Health·Safety), `ClueKind`(Animal·Place·Dead·Object), `Clue`(struct), `Outcome`(class — 목록 필드가 있어 struct 대신).
+- 신규 `Core/OutcomeLog.cs`: `Record`/`RecordClue` → `OutcomeRecorded`/`ClueRecorded` 이벤트, 최근 기록 보관, Console 한 줄 출력. `SimulationManager.Outcomes`가 하나 가짐(씬 배선 없음).
+- 신규 `Jobs/IBehaviorModifier.cs`: `GetWeight(사람, 일, 대상)`. `JobAssignmentSystem.AddBehaviorModifier/RemoveBehaviorModifier`, `GetScoreModifier` 끝에서 합산. 등록된 것이 없으면 0 — 기존 점수는 그대로.
+- `JobAssignmentSystem`: 사냥 성공(`CompleteHunt`)·실패(추격 시간 초과) 때 `RecordHuntOutcome` — 겪은 사람, 목격자(반경 6칸 같은 부족), 중요도(굶주림 0.8 / 평소 0.4), 개입 관여 표시.
+- Config: `BehaviorConfig` "사건 기록(Outcome)" 칸 3개, `SimulationEventLogConfig.logOutcomesToConsole`(코드 기본값·에셋 둘 다).
+
+**왜 이렇게 했는가**
+- `Outcome`·`Clue`·`OutcomeLog`는 모든 층이 쓰는 형식이라 `Core`에, `IBehaviorModifier`는 받는 쪽인 1층(`Jobs`)에 뒀다 — 2층이 1층 인터페이스를 구현하게 되어 의존이 2층 → 1층으로만 생긴다.
+- `OutcomeLog`를 MonoBehaviour로 만들지 않았다 — 씬 배선이 늘지 않고, 이미 모든 시스템이 찾는 `SimulationManager`에서 얻을 수 있다.
+- 연대기 로그(`SimulationEventLog`)에 필드를 더하지 않고 따로 뒀다 — 연대기 문장은 플레이어가 읽는 것이고 Outcome은 2층 입력이라, 한쪽을 바꿀 때 다른 쪽이 흔들리지 않게.
+- `DivineInvolved`는 문서상 3층이 남기는 표시지만 그 경로가 아직 없어 임시로 1층이 판정한다(ReviewList [결정]). 1층 판단에는 쓰지 않는다.
+
+**확인** (Play, MCP)
+- 컴파일 에러 0. 새 형식 로드, Config 값(목격 6, 중요도 0.4/0.8, Console 켜짐) 에디터에서 읽힘. 등록된 행동 가중치 0개.
+- 사슴 무리 중심을 정착지 옆으로 옮기고 3배속: 9일째 사냥 1건 → 사건 로그 사냥 1건과 Outcome 1건이 일치. Console `[Outcome] 9일째, 미르가 사슴 사냥에 성공했다(식량 +25). [Food 좋음, 중요도 0.4, 목격 2명] 직전에 본 것: 없음`.
+- 실패 문장은 추격 시간 초과를 기다리지 않고 `RecordHuntOutcome`을 직접 불러 확인: `13일째, 다온이 사슴 사냥에 실패했다. [Food 나쁨, 중요도 0.8, …]`. **실제 추격 시간 초과로 실패 Outcome이 나는 것은 아직 보지 않았다.** Console 에러 0.
+
+**막힌 점·해결**
+- 처음 40초 동안 사냥이 없었다 — 위기 예고 긴급 이벤트가 게임을 멈춰 두었고(`timeScale 0`), 옮긴 사슴은 무리 중심(`AnimalManager.herdAnchors`)으로 돌아갔다. 중심까지 옮기고 `TimeControl.SetSpeed`로 풀어 해결.

@@ -50,3 +50,6 @@ MonoBehaviour:
   fedHungerRecovery: 30
   calmHungerMultiplier: 0.5
   leaderDreamMultiplier: 1.5
+  outcomeWitnessRadius: 6
+  huntStakes: 0.4
+  huntStakesStarving: 0.8

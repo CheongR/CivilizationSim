@@ -45,6 +45,11 @@ namespace CivilizationSim.Jobs
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
         [Tooltip("피로·휴식 수치(1단계, 2026-10-30). 비어 있으면 피로가 쌓이지 않는다.")]
         [SerializeField] private SurvivalConfig survivalConfig;
+        [Tooltip("1층 사건 기록(Outcome)을 넣을 곳. 비어 있으면 찾고, 없으면 기록하지 않는다.")]
+        [SerializeField] private SimulationManager simulationManager;
+
+        /// <summary>2층이 등록하는 행동 가중치(IBehaviorModifier). 비어 있으면 기본 점수로 돈다.</summary>
+        private readonly List<IBehaviorModifier> behaviorModifiers = new List<IBehaviorModifier>();
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -150,6 +155,38 @@ namespace CivilizationSim.Jobs
             {
                 populationGrowthSystem = FindAnyObjectByType<PopulationGrowthSystem>();
             }
+
+            if (simulationManager == null)
+            {
+                simulationManager = FindAnyObjectByType<SimulationManager>();
+            }
+        }
+
+        /// <summary>2층이 행동 가중치를 건다(3계층 "2A → 1층"). 같은 것을 두 번 걸지 않는다.</summary>
+        public void AddBehaviorModifier(IBehaviorModifier modifier)
+        {
+            if (modifier != null && !behaviorModifiers.Contains(modifier))
+            {
+                behaviorModifiers.Add(modifier);
+            }
+        }
+
+        public void RemoveBehaviorModifier(IBehaviorModifier modifier)
+        {
+            behaviorModifiers.Remove(modifier);
+        }
+
+        /// <summary>등록된 행동 가중치의 합. 등록된 것이 없으면 0.</summary>
+        private float GetBehaviorModifierWeight(Human human, JobType type, int targetId)
+        {
+            float sum = 0f;
+
+            for (int i = 0; i < behaviorModifiers.Count; i++)
+            {
+                sum += behaviorModifiers[i].GetWeight(human, type, targetId);
+            }
+
+            return sum;
         }
 
         private void Update()
@@ -492,6 +529,9 @@ namespace CivilizationSim.Jobs
                     modifier -= behaviorConfig.FearFollowPenalty * GetDreamStrength(human);
                 }
             }
+
+            // 2층이 건 행동 가중치(IBehaviorModifier) — 등록된 것이 없으면 0
+            modifier += GetBehaviorModifierWeight(human, type, SimulationIds.None);
 
             return modifier;
         }
@@ -838,6 +878,7 @@ namespace CivilizationSim.Jobs
                 if (timedOut && animal != null && animal.IsAlive)
                 {
                     HuntFailed?.Invoke(human, animal);
+                    RecordHuntOutcome(human, animal, false, 0);
                 }
 
                 return;
@@ -1176,6 +1217,88 @@ namespace CivilizationSim.Jobs
             human.ClearMoveTarget();
             Debug.Log($"[JobAssignmentSystem] Human {human.Id} hunted animal {animal.Id} (+{meat} food).");
             HuntSucceeded?.Invoke(human, animal, meat);
+            RecordHuntOutcome(human, animal, true, meat);
+        }
+
+        // ---------- 1층 사건 기록 (3계층 N11) ----------
+
+        /// <summary>
+        /// 사냥 성공·실패를 Outcome으로 남긴다 — 의미는 붙이지 않는다(누가 겪었고 누가 봤고 얼마나 중요했나만).
+        /// 직전에 본 것(Clue)은 지각(N10)이 발행하게 되면 채운다. 지금은 비어 있다.
+        /// </summary>
+        private void RecordHuntOutcome(Human hunter, Animal animal, bool good, int meat)
+        {
+            OutcomeLog log = simulationManager != null ? simulationManager.Outcomes : null;
+
+            if (log == null || behaviorConfig == null)
+            {
+                return;
+            }
+
+            AnimalSpecies species = animalManager != null ? animalManager.GetSpecies(animal) : null;
+            string animalName = species != null ? species.DisplayName : "짐승";
+            int day = simulationManager.CurrentDay;
+            bool starving = IsTribeStarving(hunter);
+
+            Outcome outcome = new Outcome
+            {
+                Domain = OutcomeDomain.Food,
+                Good = good,
+                Stakes = behaviorConfig.GetHuntStakes(starving),
+                TribeId = hunter.TribeId,
+                DivineInvolved = IsDivineInvolvedInHunt(hunter, animal),
+                Day = day,
+                Time = Time.time,
+                Summary = good
+                    ? $"{day}일째, {KoreanText.IGa(hunter.Name)} {animalName} 사냥에 성공했다(식량 +{meat})."
+                    : $"{day}일째, {KoreanText.IGa(hunter.Name)} {animalName} 사냥에 실패했다.",
+            };
+            outcome.Involved.Add(hunter.Id);
+            AddWitnesses(outcome, hunter, animal.Tile);
+            log.Record(outcome);
+        }
+
+        /// <summary>그 자리에서 OutcomeWitnessRadius 안에 있던 같은 부족 사람(겪은 사람 제외).</summary>
+        private void AddWitnesses(Outcome outcome, Human actor, Vector2Int at)
+        {
+            IReadOnlyList<Human> humans = humanManager.Humans;
+            int radius = behaviorConfig.OutcomeWitnessRadius;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human other = humans[i];
+
+                if (other == actor || !other.IsAlive || other.TribeId != actor.TribeId)
+                {
+                    continue;
+                }
+
+                if (Vector2Int.Distance(other.Position, at) <= radius)
+                {
+                    outcome.Witnesses.Add(other.Id);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 빙의 동물·꿈이 이 사냥에 관여했는가 — 2층에 넘기는 표시일 뿐 1층 판단에는 쓰지 않는다.
+        /// ⚠ 임시: 3계층 문서는 이 표시를 3층이 남기는 것으로 둔다(D2·D10). 그 경로가 생기면 여기서 판정하지 않고 3층 표시를 읽는다.
+        /// </summary>
+        private bool IsDivineInvolvedInHunt(Human hunter, Animal animal)
+        {
+            float window = behaviorConfig.SignSparedSeconds;
+
+            if (hunter.ActiveDream != DreamEmotion.None || animal.WasPossessedWithin(window))
+            {
+                return true;
+            }
+
+            if (animalManager != null && animalManager.WasHerdPossessedWithin(animal.HerdId, window))
+            {
+                return true;
+            }
+
+            return SimulationIds.IsAssigned(hunter.LastSignAnimalId) && Time.time - hunter.LastFollowedSignTime <= window;
         }
     }
 }
