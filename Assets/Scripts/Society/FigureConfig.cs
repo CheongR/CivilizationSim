@@ -21,8 +21,6 @@ namespace CivilizationSim.Society
         [Header("인정")]
         [Tooltip("명성이 이만큼 넘으면 사회가 인정한다(주요 인물).")]
         [SerializeField, Min(1f)] private float recognitionFame = 35f;
-        [Tooltip("'공을 세운 자가 높아진다'(강도 100)면 기준이 이만큼 낮아지고, '신분은 타고난다'면 이만큼 높아진다 — 출세 난이도는 믿음이 정한다.")]
-        [SerializeField, Min(0f)] private float beliefThresholdShift = 15f;
         [Tooltip("부족에 동시에 있을 수 있는 주요 인물 수(지도자 제외, 임시 3~5).")]
         [SerializeField, Min(1)] private int maxFigures = 3;
         [Tooltip("주요 인물의 아이가 처음부터 갖는 명성 — 기대를 안고 태어난다.")]
@@ -36,7 +34,6 @@ namespace CivilizationSim.Society
         public float TalentMatchMultiplier => talentMatchMultiplier;
         public float DailyDecay => dailyDecay;
         public float RecognitionFame => recognitionFame;
-        public float BeliefThresholdShift => beliefThresholdShift;
         public int MaxFigures => maxFigures;
         public float HeirStartFame => heirStartFame;
     }

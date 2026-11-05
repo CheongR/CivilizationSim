@@ -280,12 +280,17 @@ namespace CivilizationSim.Society
                 for (int i = 0; i < locked.Count; i++)
                 {
                     SocialSystemDefinition definition = locked[i];
-                    description.Append(i > 0 ? " / " : "").Append(SocialSystemText.Name(definition.system))
-                        .Append("(\"").Append(definition.basisText).Append("\"");
+                    bool hasBasis = definition.basisOrigins.Count > 0;
+                    description.Append(i > 0 ? " / " : "").Append(SocialSystemText.Name(definition.system)).Append('(');
+
+                    if (hasBasis)
+                    {
+                        description.Append('"').Append(definition.basisText).Append('"');
+                    }
 
                     if (definition.trait != TraitAxis.None)
                     {
-                        description.Append(" 또는 ").Append(SocialSystemText.Trait(definition.trait)).Append(' ').Append(config.TraitUnlock);
+                        description.Append(hasBasis ? " 또는 " : "").Append(SocialSystemText.Trait(definition.trait)).Append(' ').Append(config.TraitUnlock);
                     }
 
                     if (definition.requiresInterpreter)
@@ -335,11 +340,10 @@ namespace CivilizationSim.Society
             }
 
             // 체제는 바탕 믿음 위에 선다 — 그 믿음이 확인된다(없던 경우엔 첫 계기의 믿음이 생긴다)
-            BeliefContent basis = GetBasis(tribe, definition);
-            BeliefOrigin origin = basis != null ? basis.Definition.Origin : definition.basisOrigins.Count > 0 ? definition.basisOrigins[0] : BeliefOrigin.CrisisOvercome;
-
             if (definition.basisOrigins.Count > 0)
             {
+                BeliefContent basis = GetBasis(tribe, definition);
+                BeliefOrigin origin = basis != null ? basis.Definition.Origin : definition.basisOrigins[0];
                 beliefSystem?.BirthOrConfirm(tribe, origin, $"{KoreanText.EulReul(SocialSystemText.Name(definition.system))} 세웠다", tribeManager?.GetLeader(tribe));
             }
 

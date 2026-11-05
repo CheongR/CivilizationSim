@@ -19,7 +19,9 @@ namespace CivilizationSim.Society
     ///   (새를 따라가 찾은 사냥 → "새가 사냥감 있는 곳을 알려준다", 플레이어가 몰고 온 사슴 무리 사냥 → "사슴이 굶주린 사람을 이끈다",
     ///   꿈 → "꿈은 뜻이 있다").
     ///   무엇이 생길지는 개입의 종류가 정한다 — 해석 테이블(M1)이 생기면 해석자·문화·상황 가중치로 바뀐다.
-    /// - 며칠 동안의 굶주림을 함께 넘김 → "함께 견디면 굶주림도 지나간다". **플레이어가 개입하지 않아도 생긴다.**
+    /// - 부족이 숙고로 고른 결정(농경·병 대처·계승·분열) → 그 결정의 믿음.
+    /// 어떤 일이 생기기만 하면 자동으로 붙던 이정표형 믿음(곳간·거처·도구·씨족·첫 죽음·잉여·지도자 교체·인물·굶주림 넘김·정복·흡수)은
+    /// 없앴다(2026-11-06 사용자 결정). 플레이어가 개입하지 않아도 생기는 믿음은 2층 믿음 형성(3계층 S2)에서 다시 만든다.
     /// 같은 일이 다시 일어나면 그 믿음이 확인된다(강도 ↑, 믿음 ↑). 오래 확인되지 않으면 잊힌다.
     ///
     /// 믿음(자원)이 오르는 것: 플레이어 거점의 기운(임시 안전장치), 믿음 내용 하나하나(강도 비례, 전승),
@@ -36,13 +38,6 @@ namespace CivilizationSim.Society
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
         [SerializeField] private HumanManager humanManager;
-        [SerializeField] private BuildingPlannerSystem buildingPlannerSystem;
-        [SerializeField] private ToolProgressionSystem toolProgressionSystem;
-        [SerializeField] private LeadershipSystem leadershipSystem;
-
-        // 부족별 살아 있는 사람 수(죽음 감지)와 잉여가 이어진 날 수
-        private readonly Dictionary<int, int> aliveCount = new Dictionary<int, int>();
-        private readonly Dictionary<int, int> plentyStreak = new Dictionary<int, int>();
 
         // 부족별 연속으로 굶주린 날 수
         private readonly Dictionary<int, int> starvingDays = new Dictionary<int, int>();
@@ -54,6 +49,8 @@ namespace CivilizationSim.Society
         public event Action<Tribe, BeliefContent> BeliefConfirmed;
         /// <summary>오래 확인되지 않아 잊힘.</summary>
         public event Action<Tribe, BeliefContent> BeliefForgotten;
+        /// <summary>며칠 이어진 굶주림을 벗어남(부족, 굶주린 날 수) — "함께 넘긴 위기"로 믿음(자원)이 오른 뒤. 시련판이 받는다.</summary>
+        public event Action<Tribe, int> HungerOvercome;
 
         public BeliefConfig Config => config;
         private int Day => simulationManager != null ? simulationManager.CurrentDay : 0;
@@ -65,9 +62,6 @@ namespace CivilizationSim.Society
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
-            buildingPlannerSystem = buildingPlannerSystem != null ? buildingPlannerSystem : FindAnyObjectByType<BuildingPlannerSystem>();
-            toolProgressionSystem = toolProgressionSystem != null ? toolProgressionSystem : FindAnyObjectByType<ToolProgressionSystem>();
-            leadershipSystem = leadershipSystem != null ? leadershipSystem : FindAnyObjectByType<LeadershipSystem>();
         }
 
         private void OnEnable()
@@ -81,21 +75,6 @@ namespace CivilizationSim.Society
             {
                 awarenessSystem.ExperienceGained += HandleExperienceGained;
             }
-
-            if (buildingPlannerSystem != null)
-            {
-                buildingPlannerSystem.BuildingCompleted += HandleBuildingCompleted;
-            }
-
-            if (toolProgressionSystem != null)
-            {
-                toolProgressionSystem.ToolTierAdvanced += HandleToolTierAdvanced;
-            }
-
-            if (leadershipSystem != null)
-            {
-                leadershipSystem.LeaderChanged += HandleLeaderChanged;
-            }
         }
 
         private void OnDisable()
@@ -108,21 +87,6 @@ namespace CivilizationSim.Society
             if (awarenessSystem != null)
             {
                 awarenessSystem.ExperienceGained -= HandleExperienceGained;
-            }
-
-            if (buildingPlannerSystem != null)
-            {
-                buildingPlannerSystem.BuildingCompleted -= HandleBuildingCompleted;
-            }
-
-            if (toolProgressionSystem != null)
-            {
-                toolProgressionSystem.ToolTierAdvanced -= HandleToolTierAdvanced;
-            }
-
-            if (leadershipSystem != null)
-            {
-                leadershipSystem.LeaderChanged -= HandleLeaderChanged;
             }
         }
 
@@ -179,7 +143,7 @@ namespace CivilizationSim.Society
             return count > 0 ? total / count : 100f;
         }
 
-        /// <summary>계기만으로 믿음을 낳거나 확인한다(태그로 고를 필요가 없는 계기 — 숙고 결과, 건물, 죽음 등).</summary>
+        /// <summary>계기만으로 믿음을 낳거나 확인한다(태그로 고를 필요가 없는 계기 — 숙고 결과 등).</summary>
         public void BirthOrConfirm(Tribe tribe, BeliefOrigin origin, string reason, Human by = null)
         {
             BeliefContentDefinition definition = config != null ? config.FindByOrigin(origin) : null;
@@ -198,33 +162,6 @@ namespace CivilizationSim.Society
             else
             {
                 Birth(tribe, definition, reason, by);
-            }
-        }
-
-        // ---------- 사건 → 믿음 (2026-10-28) ----------
-
-        private void HandleBuildingCompleted(Tribe tribe, Building building)
-        {
-            if (building.Type == BuildingType.Warehouse)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.StorehouseBuilt, "첫 곳간을 채웠다");
-            }
-            else if (building.Type == BuildingType.Residence)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.HearthBuilt, "한 지붕 아래 불을 피웠다");
-            }
-        }
-
-        private void HandleToolTierAdvanced(Tribe tribe, ToolTier tier)
-        {
-            BirthOrConfirm(tribe, BeliefOrigin.ToolAdvanced, $"{ToolTierText.Name(tier)} 도구를 처음 만들었다");
-        }
-
-        private void HandleLeaderChanged(Tribe tribe, Human newLeader, Human previous)
-        {
-            if (previous != null && previous.IsAlive)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.LeaderReplaced, $"사람들이 {KoreanText.EulReul(previous.Name)} 두고 {KoreanText.EulReul(newLeader.Name)} 따랐다", newLeader);
             }
         }
 
@@ -255,51 +192,6 @@ namespace CivilizationSim.Society
                 {
                     human.ChangeBelief(Mathf.Min(gain, cap - human.Belief));
                 }
-            }
-        }
-
-        /// <summary>처음 죽음 → "죽은 자는 지켜본다"(조상 믿음의 시작), 그 뒤의 죽음은 확인.</summary>
-        private void CheckDeaths(Tribe tribe)
-        {
-            if (humanManager == null)
-            {
-                return;
-            }
-
-            // 죽은 사람 수로 센다 — 분열로 떠난 사람(Departed)은 죽음이 아니다(2026-10-28)
-            int dead = 0;
-            IReadOnlyList<Human> humans = humanManager.Humans;
-
-            for (int i = 0; i < humans.Count; i++)
-            {
-                if (humans[i].Health <= 0 && humans[i].TribeId == tribe.Id)
-                {
-                    dead++;
-                }
-            }
-
-            if (aliveCount.TryGetValue(tribe.Id, out int before) && dead > before)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.FirstDeath, "처음으로 함께 살던 사람을 땅에 묻었다");
-            }
-
-            aliveCount[tribe.Id] = dead;
-        }
-
-        private void CheckPlenty(Tribe tribe)
-        {
-            if (tribe.IsNumeric)
-            {
-                return; // 수치 부족의 곳간은 실제로 먹고 남는 양이 아니다 — 같은 날 네 부족이 한꺼번에 "넉넉함"을 믿게 되던 문제(2026-10-28 M1 빌드 검증)
-            }
-
-            plentyStreak.TryGetValue(tribe.Id, out int streak);
-            streak = tribe.TotalFood >= tribe.Population * config.PlentyFoodPerPerson ? streak + 1 : 0;
-            plentyStreak[tribe.Id] = streak;
-
-            if (streak == config.PlentyDays)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.PlentyShared, $"{config.PlentyDays}일 동안 곳간이 넉넉했고, 사람들은 나누어 먹었다");
             }
         }
 
@@ -501,8 +393,6 @@ namespace CivilizationSim.Society
                 AddBelief(tribe, gain);
                 UpdateCrisis(tribe, day);
                 SpreadSharing(tribe);
-                CheckDeaths(tribe);
-                CheckPlenty(tribe);
             }
         }
 
@@ -528,7 +418,7 @@ namespace CivilizationSim.Society
             BeliefForgotten?.Invoke(tribe, content);
         }
 
-        /// <summary>며칠 굶주리다 벗어나면 "함께 넘긴 위기"(4.6) — 믿음이 오르고, 처음이면 믿음 내용이 생긴다.</summary>
+        /// <summary>며칠 굶주리다 벗어나면 "함께 넘긴 위기"(4.6) — 믿음(자원)이 오른다. 믿음 내용은 생기지 않는다.</summary>
         private void UpdateCrisis(Tribe tribe, int day)
         {
             if (behaviorConfig == null)
@@ -557,24 +447,7 @@ namespace CivilizationSim.Society
                 $"{days}일의 굶주림이 지나갔다. 사람들은 함께 견뎌냈다.",
                 tribeId: tribe.Id,
                 changes: new[] { new SimulationEventChange("Belief", Mathf.RoundToInt(config.CrisisOvercomeBelief)) }));
-
-            BeliefContentDefinition definition = config.FindByOrigin(BeliefOrigin.CrisisOvercome);
-
-            if (definition == null)
-            {
-                return;
-            }
-
-            BeliefContent existing = tribe.FindBelief(definition);
-
-            if (existing != null)
-            {
-                Confirm(tribe, existing);
-            }
-            else
-            {
-                Birth(tribe, definition, $"{days}일의 굶주림을 함께 넘겼다", null);
-            }
+            HungerOvercome?.Invoke(tribe, days);
         }
 
         // ---------- 탄생 · 확인 ----------

@@ -56,14 +56,15 @@ namespace CivilizationSim.Society
             new SocialSystemDefinition
             {
                 system = SocialSystem.WarriorChiefdom, label = "가장 강한 자가 이끈다 (전사 추장제)",
-                basisOrigins = new List<BeliefOrigin> { BeliefOrigin.SuccessionByStrength, BeliefOrigin.ConquestVictory },
+                basisOrigins = new List<BeliefOrigin> { BeliefOrigin.SuccessionByStrength },
                 basisText = "강한 자가 다스린다", trait = TraitAxis.Militancy, leans = DeliberationLean.Aggressive | DeliberationLean.Bold,
             },
             new SocialSystemDefinition
             {
                 system = SocialSystem.ClanConfederacy, label = "씨족들이 함께 정한다 (씨족 연합)",
-                basisOrigins = new List<BeliefOrigin> { BeliefOrigin.ClanBond, BeliefOrigin.FirstDeath },
-                basisText = "씨족은 피로 묶인다 / 죽은 자는 지켜본다", trait = TraitAxis.Cohesion, leans = DeliberationLean.Tradition | DeliberationLean.Peaceful,
+                // 바탕 믿음 없음 — 결속 성향으로만 열린다("씨족은 피로 묶인다"·"죽은 자는 지켜본다"는 이정표형 믿음이라 없앴다)
+                basisOrigins = new List<BeliefOrigin>(),
+                basisText = "", trait = TraitAxis.Cohesion, leans = DeliberationLean.Tradition | DeliberationLean.Peaceful,
             },
             new SocialSystemDefinition
             {

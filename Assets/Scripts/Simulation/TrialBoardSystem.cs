@@ -94,7 +94,7 @@ namespace CivilizationSim.Simulation
             if (clock != null) clock.DayAdvanced += HandleDayAdvanced;
             if (blessingSystem != null) blessingSystem.BlessingSucceeded += HandleBlessingSucceeded;
             if (oracleSystem != null) oracleSystem.ProphecyResolved += HandleProphecy;
-            if (beliefSystem != null) { beliefSystem.BeliefBorn += HandleBeliefBorn; beliefSystem.BeliefConfirmed += HandleBeliefConfirmed; }
+            if (beliefSystem != null) { beliefSystem.HungerOvercome += HandleHungerOvercome; }
             if (diseaseSystem != null) diseaseSystem.DiedOfSickness += HandleSicknessDeath;
             if (figureSystem != null) figureSystem.FigureRecognized += HandleFigure;
             if (rivalTribeSystem != null) rivalTribeSystem.Absorbed += HandleAbsorbed;
@@ -105,7 +105,7 @@ namespace CivilizationSim.Simulation
             if (clock != null) clock.DayAdvanced -= HandleDayAdvanced;
             if (blessingSystem != null) blessingSystem.BlessingSucceeded -= HandleBlessingSucceeded;
             if (oracleSystem != null) oracleSystem.ProphecyResolved -= HandleProphecy;
-            if (beliefSystem != null) { beliefSystem.BeliefBorn -= HandleBeliefBorn; beliefSystem.BeliefConfirmed -= HandleBeliefConfirmed; }
+            if (beliefSystem != null) { beliefSystem.HungerOvercome -= HandleHungerOvercome; }
             if (diseaseSystem != null) diseaseSystem.DiedOfSickness -= HandleSicknessDeath;
             if (figureSystem != null) figureSystem.FigureRecognized -= HandleFigure;
             if (rivalTribeSystem != null) rivalTribeSystem.Absorbed -= HandleAbsorbed;
@@ -134,12 +134,9 @@ namespace CivilizationSim.Simulation
             if (fulfilled && tribe.IsPlayerControlled) Report(TrialGoal.ProphecyFulfilled);
         }
 
-        private void HandleBeliefBorn(Tribe tribe, BeliefContent content, Human by) => CheckCrisisBelief(tribe, content);
-        private void HandleBeliefConfirmed(Tribe tribe, BeliefContent content) => CheckCrisisBelief(tribe, content);
-
-        private void CheckCrisisBelief(Tribe tribe, BeliefContent content)
+        private void HandleHungerOvercome(Tribe tribe, int days)
         {
-            if (tribe.IsPlayerControlled && content.Definition.Origin == BeliefOrigin.CrisisOvercome) Report(TrialGoal.CrisisOvercome);
+            if (tribe.IsPlayerControlled) Report(TrialGoal.CrisisOvercome);
         }
 
         private void HandleSicknessDeath(Tribe tribe, Human human)
@@ -226,7 +223,7 @@ namespace CivilizationSim.Simulation
             // 선택 — ≤2
             if (Count(TrialKind.Choice) < 2)
             {
-                bool warlike = tribe.Militancy >= 50 || tribe.FindBeliefByOrigin(BeliefOrigin.ConquestVictory) != null;
+                bool warlike = tribe.Militancy >= 50;
 
                 if (warlike && HasKnownRival() && Find(TrialGoal.PeacefulAbsorption) == null)
                 {

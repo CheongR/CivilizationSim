@@ -3,44 +3,33 @@ using UnityEngine;
 
 namespace CivilizationSim.Society
 {
-    /// <summary>믿음 내용이 생겨나는 계기. M0는 세 가지, M1 가호에서 하나 더 — M1에서 질병·전승·외부 접촉 등이 붙는다.</summary>
+    /// <summary>
+    /// 믿음 내용이 생겨나는 계기 — 플레이어 개입의 결과, 또는 부족이 숙고로 고른 결정.
+    /// 어떤 일이 생기기만 하면 자동으로 붙던 이정표형 계기(건물·도구·씨족·첫 죽음·잉여·지도자 교체·인물·굶주림 넘김·정복·흡수)는 없앴다.
+    /// ⚠ 번호는 에셋(Assets/Config/Beliefs/)에 정수로 저장된다 — 항목을 빼거나 끼워 넣어도 남은 항목의 번호를 바꾸지 않는다.
+    /// </summary>
     public enum BeliefOrigin
     {
         /// <summary>플레이어가 빙의한 무리를 따라간 사냥이 누군가의 "알아차림"으로 이어짐.</summary>
-        PossessionLedHunt,
+        PossessionLedHunt = 0,
         /// <summary>꿈을 꾼 사람이 좋은 결과를 내고 "알아차림"으로 이어짐.</summary>
-        DreamPaidOff,
-        /// <summary>부족이 며칠 동안의 굶주림을 함께 넘김 — 플레이어가 개입하지 않아도 생긴다.</summary>
-        CrisisOvercome,
+        DreamPaidOff = 1,
         /// <summary>가호를 받은 지도자가 눈에 띄게 성공함 — "하늘이 그를 택했다"(4.3, 2026-10-28).</summary>
-        BlessedLeaderSucceeded,
+        BlessedLeaderSucceeded = 3,
         /// <summary>해석자가 전한 신탁이 이루어짐 — 무당이면 "영이 무당의 입을 빌려 말한다", 점술가면 "징후를 읽으면 길이 보인다".</summary>
-        OracleFulfilled,
-        // ---- 2026-10-28 믿음 내용 확장(M1 30개 안팎). 각 계기는 그 시스템이 BeliefSystem.BirthOrConfirm으로 부른다 ----
-        FarmingChosen,        // 숙고에서 농경을 택함
-        ForagingChosen,       // 숙고에서 수렵채집을 지킴
-        StorehouseBuilt,      // 첫 창고가 섬
-        HearthBuilt,          // 첫 거주지가 섬
-        FirstDeath,           // 부족에서 처음 사람이 죽음 (이후 죽음은 확인)
-        ToolAdvanced,         // 도구 단계가 오름
-        LeaderReplaced,       // 지도자가 바뀜(신뢰 역전)
-        DiseaseIsolated,      // 질병 숙고 — 격리
-        DiseaseRitual,        // 질병 숙고 — 의식
-        DiseaseEndured,       // 질병 숙고 — 견딘다
-        SuccessionByStrength, // 계승 — 힘겨루기
-        SuccessionByAge,      // 계승 — 연장자
-        SuccessionByOmen,     // 계승 — 징조
-        ClanBond,             // 씨족이 생김
-        ConquestVictory,      // 정복에 이김
-        PeacefulAbsorption,   // 회유로 흡수
-        ForeignBelief,        // 흡수한 사람들이 가져온 생각
-        MeritRecognized,      // 평민이 공을 세워 인정받음
-        BirthRight,           // 인물의 자식이 지위를 이음
-        SplitPrevented,       // 분열 숙고 — 막음
-        SplitAllowed,         // 분열 숙고 — 보내 줌
-        InterpreterTrusted,   // 해석자의 신탁이 거듭 이루어짐
-        PlentyShared,         // 잉여가 며칠 이어짐
-        WolvesTurnedAway,     // 다가오던 늑대 무리가 마을을 비켜 감(1단계 위기를 막음, 2026-10-30)
+        OracleFulfilled = 4,
+        FarmingChosen = 5,         // 숙고에서 농경을 택함
+        ForagingChosen = 6,        // 숙고에서 수렵채집을 지킴
+        DiseaseIsolated = 12,      // 질병 숙고 — 격리
+        DiseaseRitual = 13,        // 질병 숙고 — 의식
+        DiseaseEndured = 14,       // 질병 숙고 — 견딘다
+        SuccessionByStrength = 15, // 계승 — 힘겨루기
+        SuccessionByAge = 16,      // 계승 — 연장자
+        SuccessionByOmen = 17,     // 계승 — 징조
+        SplitPrevented = 24,       // 분열 숙고 — 막음
+        SplitAllowed = 25,         // 분열 숙고 — 보내 줌
+        InterpreterTrusted = 26,   // 해석자의 신탁이 거듭 이루어짐
+        WolvesTurnedAway = 28,     // 다가오던 늑대 무리가 마을을 비켜 감(1단계 위기를 막음)
     }
 
     /// <summary>

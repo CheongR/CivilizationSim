@@ -18,11 +18,7 @@ MonoBehaviour:
   distanceMin: 38
   distanceMax: 70
   beliefPool:
-  - {fileID: 11400000, guid: c6f5ae467a6794747a4d3dfea0878aa1, type: 2}
-  - {fileID: 11400000, guid: 9e77a5450f0fc0e4ea6edca3b41c7f39, type: 2}
   - {fileID: 11400000, guid: 04161872acdc9e14eac6816474c4280f, type: 2}
-  - {fileID: 11400000, guid: db2a6d63fdb807d429ff7aca29b033ab, type: 2}
-  - {fileID: 11400000, guid: 4e0ea4766f6e60641b14dd01c2a3c87f, type: 2}
   - {fileID: 11400000, guid: 9afbd9178218a7648a93fe7bb3cac911, type: 2}
   - {fileID: 11400000, guid: a1666814f8da0164fbd7024acb12c687, type: 2}
   - {fileID: 11400000, guid: b4f8ccae7f09523418328cf55a142d77, type: 2}

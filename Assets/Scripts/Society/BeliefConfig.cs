@@ -39,9 +39,6 @@ namespace CivilizationSim.Society
         [SerializeField, Min(0.1f)] private float bindingCommonBeliefPerPerson = 6f;
         [Tooltip("묶는 힘: 공통된 믿음 없이도 서로 얼굴을 알아 묶이는 사람 수. 이보다 큰 무리는 믿음이 있어야 묶인다. ⚠ 임시값(2026-10-30)")]
         [SerializeField, Min(0f)] private float bindingKinshipPeople = 8f;
-        [Tooltip("식량이 인구 x 이 값 이상인 날이 PlentyDays 이어지면 '나누는 자가 존경받는다'.")]
-        [SerializeField, Min(0f)] private float plentyFoodPerPerson = 4f;
-        [SerializeField, Min(1)] private int plentyDays = 5;
 
         [Header("어긋난 개입 (4.2, 2026-10-30)")]
         [Tooltip("부족이 다른 짐승을 믿는데 그와 맞지 않는 짐승에 깃들 때 비용 배율. ⚠ 임시값")]
@@ -61,8 +58,6 @@ namespace CivilizationSim.Society
         public float SpreadPerDay => spreadPerDay;
         public float BindingCommonBeliefPerPerson => bindingCommonBeliefPerPerson;
         public float BindingKinshipPeople => bindingKinshipPeople;
-        public float PlentyFoodPerPerson => plentyFoodPerPerson;
-        public int PlentyDays => plentyDays;
 
         /// <summary>이 계기로 생겨날 믿음 내용. 없으면 null.</summary>
         public BeliefContentDefinition FindByOrigin(BeliefOrigin origin)

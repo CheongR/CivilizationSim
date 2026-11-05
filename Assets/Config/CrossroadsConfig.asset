@@ -27,7 +27,7 @@ MonoBehaviour:
   - system: 1
     label: "\uAC00\uC7A5 \uAC15\uD55C \uC790\uAC00 \uC774\uB048\uB2E4 (\uC804\uC0AC
       \uCD94\uC7A5\uC81C)"
-    basisOrigins: 0f00000013000000
+    basisOrigins: 0f000000
     basisText: "\uAC15\uD55C \uC790\uAC00 \uB2E4\uC2A4\uB9B0\uB2E4"
     trait: 1
     leans: 5
@@ -35,9 +35,8 @@ MonoBehaviour:
   - system: 2
     label: "\uC528\uC871\uB4E4\uC774 \uD568\uAED8 \uC815\uD55C\uB2E4 (\uC528\uC871
       \uC5F0\uD569)"
-    basisOrigins: 1200000009000000
-    basisText: "\uC528\uC871\uC740 \uD53C\uB85C \uBB36\uC778\uB2E4 / \uC8FD\uC740
-      \uC790\uB294 \uC9C0\uCF1C\uBCF8\uB2E4"
+    basisOrigins:
+    basisText:
     trait: 2
     leans: 40
     requiresInterpreter: 0

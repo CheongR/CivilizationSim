@@ -16,7 +16,7 @@ namespace CivilizationSim.Society
     ///   AutoContactDay가 지나면 가장 가까운 부족이 먼저 찾아온다.
     /// - **관계 숙고**: 알게 된 부족과 InteractionIntervalDays마다 부족이 숙고한다 — 선물로 달랜다 / 쳐들어간다 / 지켜본다.
     ///   플레이어는 꿈·가호·신탁으로 기울일 뿐, 결정은 지도자와 부족이 한다(8장).
-    /// - **정복**: 수치 비교(어른 수 x 도구 x 무력 x 전쟁을 정당화하는 믿음 x 용맹의 가호 x 거리). 이기면 그 부족 사람 중 **도주 여지**(BFS)만큼은
+    /// - **정복**: 수치 비교(어른 수 x 도구 x 무력 x 용맹의 가호 x 거리). 이기면 그 부족 사람 중 **도주 여지**(BFS)만큼은
     ///   달아나고 나머지는 **새 씨족**으로 흡수된다. 지면 사람을 잃는다. 어느 쪽이든 지도자 권위를 쓴다.
     /// - **회유**: 선물로 관계를 올리고, 관계가 JoinRelation 이상이고 그 부족이 작으면 스스로 합류한다(달아나는 사람 없음).
     /// - **흡수**: 들어온 사람들은 다른 믿음 내용을 가져온다(공유 범위 = 그 씨족, 강도 x0.6). 믿음(자원)은 사람 수만큼 줄고("다른 믿음을 가진 사람들의 대거 흡수"),
@@ -29,7 +29,6 @@ namespace CivilizationSim.Society
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private WorldGenerator worldGenerator;
         [SerializeField] private FogOfWar fogOfWar;
-        [SerializeField] private BeliefSystem beliefSystem;
         [SerializeField] private DeliberationSystem deliberationSystem;
         [SerializeField] private ClanSystem clanSystem;
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
@@ -59,7 +58,6 @@ namespace CivilizationSim.Society
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
             worldGenerator = worldGenerator != null ? worldGenerator : FindAnyObjectByType<WorldGenerator>();
             fogOfWar = fogOfWar != null ? fogOfWar : FindAnyObjectByType<FogOfWar>();
-            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
             deliberationSystem = deliberationSystem != null ? deliberationSystem : FindAnyObjectByType<DeliberationSystem>();
             clanSystem = clanSystem != null ? clanSystem : FindAnyObjectByType<ClanSystem>();
             populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
@@ -399,8 +397,7 @@ namespace CivilizationSim.Society
             // 먹을 것(인구 x 2)은 남기고 나눈다 — 굶으면서 선물하다 잉여가 영영 생기지 않던 문제(2026-10-28 M1 빌드 검증)
             int gift = Mathf.Clamp(player.StoredFood - player.Population * 2, 0, config.GiftFood);
             player.StoredFood -= gift;
-            BeliefContent guests = player.FindBeliefByOrigin(BeliefOrigin.PeacefulAbsorption);
-            int gain = Mathf.RoundToInt(config.GiftRelation * (gift > 0 ? 1f : 0.4f) * (1f + (guests != null ? guests.Strength / 100f : 0f)));
+            int gain = Mathf.RoundToInt(config.GiftRelation * (gift > 0 ? 1f : 0.4f));
             player.ChangeRelationTo(rival.Id, gain);
             rival.ChangeRelationTo(player.Id, gain);
             int relation = player.GetRelationTo(rival.Id);
@@ -448,7 +445,6 @@ namespace CivilizationSim.Society
                 player.ChangeMilitancy(5);
                 message = $"{KoreanText.EulReul(rival.Name)} 쳤다. {dead}명을 잃고 이겼다. {absorbed}명을 데려왔고 {fled}명은 달아났다.";
                 Record(player, SimulationEventType.Conquest, message, "win");
-                beliefSystem?.BirthOrConfirm(player, BeliefOrigin.ConquestVictory, $"{KoreanText.EulReul(rival.Name)} 쳐서 이겼다", leader);
                 Absorb(player, rival, absorbed, peaceful: false);
             }
             else
@@ -456,9 +452,6 @@ namespace CivilizationSim.Society
                 rival.ChangeMilitancy(5);
                 message = $"{KoreanText.EulReul(rival.Name)} 쳤으나 밀려났다. {dead}명이 돌아오지 못했다.";
                 Record(player, SimulationEventType.Conquest, message, "lose");
-
-                // 전쟁 믿음의 배신 — 잠금 방지 탈출구 4
-                beliefSystem?.Betray(player, BeliefOrigin.ConquestVictory, 20f, 5f, $"{rival.Name}에게 졌다. \"강한 자가 먼저 갖는다\"는 말이 흔들렸다.", leader);
             }
 
             Outcome?.Invoke(rival, message);
@@ -567,14 +560,6 @@ namespace CivilizationSim.Society
                     Scope = BeliefScope.Clan,
                     ClanId = clan != null ? clan.Id : SimulationIds.None,
                 });
-            }
-
-            beliefSystem?.BirthOrConfirm(player, peaceful ? BeliefOrigin.PeacefulAbsorption : BeliefOrigin.ForeignBelief,
-                peaceful ? $"{rival.Name} 사람들을 손님으로 받아들였다" : $"{rival.Name}에서 데려온 사람들이 낯선 것을 가르쳤다");
-
-            if (peaceful)
-            {
-                beliefSystem?.BirthOrConfirm(player, BeliefOrigin.ForeignBelief, $"{rival.Name}에서 온 사람들이 낯선 것을 가르쳤다");
             }
 
             Record(player, SimulationEventType.ClanFormed, $"{count}명이 {(clan != null ? clan.Name : "새 씨족")}으로 들어왔다.", rival.Name);

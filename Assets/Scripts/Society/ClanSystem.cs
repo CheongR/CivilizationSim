@@ -21,8 +21,6 @@ namespace CivilizationSim.Society
         [SerializeField] private BehaviorConfig behaviorConfig;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private HumanManager humanManager;
-        [SerializeField] private BeliefSystem beliefSystem;
-        [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
 
@@ -35,8 +33,6 @@ namespace CivilizationSim.Society
         {
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
-            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
-            populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
         }
@@ -47,11 +43,6 @@ namespace CivilizationSim.Society
             {
                 clock.DayAdvanced += HandleDayAdvanced;
             }
-
-            if (populationGrowthSystem != null)
-            {
-                populationGrowthSystem.Born += HandleBorn;
-            }
         }
 
         private void OnDisable()
@@ -59,11 +50,6 @@ namespace CivilizationSim.Society
             if (clock != null)
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
-            }
-
-            if (populationGrowthSystem != null)
-            {
-                populationGrowthSystem.Born -= HandleBorn;
             }
         }
 
@@ -213,15 +199,6 @@ namespace CivilizationSim.Society
             }
 
             return count > 0 ? total / count : 0f;
-        }
-
-        private void HandleBorn(Tribe tribe, Human child, Human mother)
-        {
-            if (child.HasClan && tribe.Clans.Count > 0)
-            {
-                Clan clan = tribe.GetClan(child.ClanId);
-                beliefSystem?.BirthOrConfirm(tribe, BeliefOrigin.ClanBond, $"{clan?.Name}의 피가 {child.Name}에게 이어졌다", child);
-            }
         }
     }
 }
