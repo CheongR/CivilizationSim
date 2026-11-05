@@ -23,7 +23,7 @@ namespace CivilizationSim.Jobs
     /// v2 M0 (2026-10-19): 일을 고르는 방식을 "우선순위 순서대로"에서 **가벼운 Utility**로 바꿨다 —
     /// 작업 종류마다 점수(기본 + 굶주림 보정 + 꿈 가중치)를 매겨 높은 순으로 시도한다(<see cref="BehaviorConfig"/>).
     /// 사냥(Hunt)은 움직이는 동물을 쫓는 Job이라 매 틱 목표 칸을 갱신하고, 잡으면 <see cref="HuntSucceeded"/>를 알린다.
-    /// "이 사냥이 신의 개입 덕분이었나"(해석·알아차림)는 여기서 판단하지 않는다 — AwarenessSystem이 이벤트를 받아 판단한다.
+    /// "이 사냥이 플레이어의 개입 덕분이었나"(해석·알아차림)는 여기서 판단하지 않는다 — AwarenessSystem이 이벤트를 받아 판단한다.
     /// </summary>
     public class JobAssignmentSystem : MonoBehaviour
     {
@@ -72,7 +72,7 @@ namespace CivilizationSim.Jobs
         public event Action<Human, Animal, int> HuntSucceeded;
         /// <summary>사냥 실패: 쫓던 사냥감을 추격 시간 안에 못 잡음 (사냥한 사람, 놓친 동물). 다른 이유로 사냥감이 사라진 경우는 아니다.</summary>
         public event Action<Human, Animal> HuntFailed;
-        /// <summary>누군가 신이 깃든 짐승(징조)을 알아채고 따라가기 시작함 (사람, 그 짐승).</summary>
+        /// <summary>누군가 플레이어가 빙의한 짐승(징조)을 알아채고 따라가기 시작함 (사람, 그 짐승).</summary>
         public event Action<Human, Animal> FollowStarted;
         /// <summary>스스로 사냥감을 보고 사냥에 나섬 (사람, 사냥감). 징조를 따라가다 찾은 경우는 <see cref="SignLedToPrey"/>.</summary>
         public event Action<Human, Animal> HuntStarted;
@@ -340,7 +340,7 @@ namespace CivilizationSim.Jobs
         /// <summary>
         /// 가벼운 Utility(M0 확정 사항 1번): 작업 종류마다 점수를 매겨 높은 것부터 시도한다.
         /// 기본 점수는 WorkPriorityManager 우선순위(1→3점, 2→2점, 3→1점, 0=안 함)를 그대로 쓰고,
-        /// 굶주림과 꿈(신의 가중치)이 그 위에 더해진다 — 자세한 수치는 BehaviorConfig.
+        /// 굶주림과 꿈(플레이어의 가중치)이 그 위에 더해진다 — 자세한 수치는 BehaviorConfig.
         /// 점수가 같으면 원래 목록 순서를 유지한다.
         /// </summary>
         private void TryAssignJob(Human human)
@@ -500,7 +500,7 @@ namespace CivilizationSim.Jobs
         /// 채집할 곳을 찾는 기준점. 정착지가 있으면 정착지(마을에서 나갔다 돌아오는 채집), 없으면 지금 위치.
         /// 2026-10-19 Play 확인: 예전처럼 "지금 위치" 기준이면 채집할 때마다 조금씩 밖으로 밀려나
         /// 15초 만에 마을에서 20칸 가까이 퍼졌다 — 굶주림(마을 주변 식량 부족)이 성립하지 않고,
-        /// 사람들이 신의 시야(신이 깃든 땅) 밖으로 사라졌다. 먼 곳으로 나서는 건 용기의 꿈(반경 +)이 할 일이다.
+        /// 사람들이 플레이어의 시야(플레이어의 거점) 밖으로 사라졌다. 먼 곳으로 나서는 건 용기의 꿈(반경 +)이 할 일이다.
         /// </summary>
         private Vector2Int GetForageOrigin(Human human)
         {
@@ -758,7 +758,7 @@ namespace CivilizationSim.Jobs
 
         /// <summary>
         /// 감지 반경 안의 가장 가까운 사냥감을 쫓는 Job을 만든다. 같은 동물을 여러 명이 쫓을 수 있다(무리 사냥).
-        /// 사냥꾼은 신과 달리 자기 눈으로 본다 — 안개(신의 시야)와 무관하게 반경 안이면 알아챈다.
+        /// 사냥꾼은 플레이어와 달리 자기 눈으로 본다 — 안개(플레이어의 시야)와 무관하게 반경 안이면 알아챈다.
         /// </summary>
         private bool TryAssignHuntJob(Human human)
         {
@@ -768,7 +768,7 @@ namespace CivilizationSim.Jobs
             }
 
             // 채집과 같은 기준점(정착지)에서 직선 거리로 잰다 — 사람 위치 기준이면 나무하러 멀리 나간 사람이
-            // 거기서 또 반경만큼 더 봐서, 신이 이끌지 않아도 먼 사슴 무리에 닿았다(2026-10-20 Play 확인).
+            // 거기서 또 반경만큼 더 봐서, 플레이어가 이끌지 않아도 먼 사슴 무리에 닿았다(2026-10-20 Play 확인).
             Vector2Int origin = GetForageOrigin(human);
             int radius = Mathf.Max(2, behaviorConfig.HuntDetectRadius + GetRadiusBonus(human, forHunt: true));
             Animal best = null;
@@ -780,7 +780,7 @@ namespace CivilizationSim.Jobs
                 Animal animal = animals[i];
                 AnimalSpecies species = animalManager.GetSpecies(animal);
 
-                // 신이 깃든(또는 방금 떠난) 짐승은 사냥하지 않는다 — 사람들에게 그것은 사냥감이 아니라 징조다(2026-10-21 사용자 피드백).
+                // 플레이어가 빙의한(또는 빙의가 방금 끝난) 짐승은 사냥하지 않는다 — 사람들에게 그것은 사냥감이 아니라 징조다(2026-10-21 사용자 피드백).
                 if (!animal.IsAlive || species == null || !species.Huntable || IsSign(animal))
                 {
                     continue;
@@ -828,7 +828,7 @@ namespace CivilizationSim.Jobs
             float chaseMultiplier = blessingConfig != null ? blessingConfig.GetChaseMultiplier(human) : 1f;
             bool timedOut = behaviorConfig != null && job.ChaseTicks > behaviorConfig.HuntChaseTimeoutTicks * chaseMultiplier;
 
-            // 쫓던 짐승에 신이 깃들면 사냥을 멈춘다 — 징조를 해치지 않는다.
+            // 쫓던 짐승에 플레이어가 빙의하면 사냥을 멈춘다 — 징조를 해치지 않는다.
             if (animal == null || !animal.IsAlive || timedOut || IsSign(animal))
             {
                 job.Cancel();
@@ -861,10 +861,10 @@ namespace CivilizationSim.Jobs
         }
 
         // ---------- 징조 따라가기 (2026-10-21) ----------
-        // 신은 사람을 움직이지 못한다. 사람은 짐승의 움직임이 그 종답지 않을 때 그것을 "알아채고"(SignPerception),
+        // 플레이어는 사람을 움직이지 못한다. 사람은 짐승의 움직임이 그 종답지 않을 때 그것을 "알아채고"(SignPerception),
         // 따라갈지는 자기 점수로 정한다(배고픔·꿈·부족의 믿음). 따라가다 사냥감을 보면 스스로 사냥에 나선다 —
-        // 그게 "신이 이끈 사냥"이다(GameConcept.md 4.3). 사람은 짐승에 신이 깃들었는지(IsPossessed)를 읽지 않는다.
-        // 예외: 신이 깃든 짐승을 사냥하지 않는 것(IsSign)과 "신이 이끈 사냥"의 기록(LastFollowedSignTime)은 게임 규칙·판정이라 그대로 읽는다.
+        // 그게 "플레이어가 이끈 사냥"이다(GameConcept.md 4.3). 사람은 짐승에 플레이어가 빙의했는지(IsPossessed)를 읽지 않는다.
+        // 예외: 플레이어가 빙의한 짐승을 사냥하지 않는 것(IsSign)과 "플레이어가 이끈 사냥"의 기록(LastFollowedSignTime)은 게임 규칙·판정이라 그대로 읽는다.
 
         /// <summary>이 사람이 이 종의 신호를 쌓는 배율 — 굶주림, 믿음을 나눈 사람, 그 종에 맞는 믿음 내용 (SignPerception.md 5.3).</summary>
         private float GetSignPerceptionMultiplier(Human human, AnimalSpecies species)
@@ -897,7 +897,7 @@ namespace CivilizationSim.Jobs
             SignNoticed?.Invoke(human, animal, cue);
         }
 
-        /// <summary>징조인 짐승 — 신이 지금 깃들어 있거나 떠난 지 SignSparedSeconds가 안 됐다. 사냥하지 않는다.</summary>
+        /// <summary>징조인 짐승 — 플레이어가 지금 빙의하고 있거나 빙의가 끝난 지 SignSparedSeconds가 안 됐다. 사냥하지 않는다.</summary>
         private bool IsSign(Animal animal)
         {
             return animal.IsPossessed
@@ -906,7 +906,7 @@ namespace CivilizationSim.Jobs
 
         /// <summary>
         /// 이 사람이 알아챈 길잡이 짐승(AnimalSpecies.LeadsPeople — 지금은 새) — 이상함 값이 알아챔 임계값 이상인 것 가운데 가장 큰 것. 없으면 null.
-        /// 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 신이 깃든 사슴은 따라가지 않는다(무리만 뒤따른다).
+        /// 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 플레이어가 빙의한 사슴은 따라가지 않는다(무리만 뒤따른다).
         /// </summary>
         private Animal FindNoticedSign(Human human)
         {
@@ -1061,7 +1061,7 @@ namespace CivilizationSim.Jobs
 
         /// <summary>
         /// 징조를 따라간다: 짐승 쪽으로 걷되 FollowKeepDistance까지만 다가가고, 주변에 다른 사냥감이 보이면 그쪽을 사냥한다.
-        /// 그 짐승의 이상함 값이 의심 임계값 아래로 떨어지면(보통 짐승처럼 움직이면 — 신이 떠난 새는 따라오는 사람에게서 달아난다) 그만둔다.
+        /// 그 짐승의 이상함 값이 의심 임계값 아래로 떨어지면(보통 짐승처럼 움직이면 — 빙의가 끝난 새는 따라오는 사람에게서 달아난다) 그만둔다.
         /// </summary>
         private void ProcessFollowSign(Human human, Job job)
         {
@@ -1119,7 +1119,7 @@ namespace CivilizationSim.Jobs
             }
         }
 
-        /// <summary>이 위치 주변 반경 안에서 가장 가까운 사냥감(신이 깃든 짐승 제외).</summary>
+        /// <summary>이 위치 주변 반경 안에서 가장 가까운 사냥감(플레이어가 빙의한 짐승 제외).</summary>
         private Animal FindPreyNear(Vector2Int center, int radius, Human human)
         {
             Animal best = null;

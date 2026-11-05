@@ -29,7 +29,7 @@ namespace CivilizationSim.Unit
         public float FleeSpeedMultiplier = 1.3f;
         [Tooltip("빙의 중 이동 속도(타일/초).")]
         public float PossessedTilesPerSecond = 2.5f;
-        [Tooltip("빙의 중 신이 보는 시야 반경(타일).")]
+        [Tooltip("빙의 중 플레이어가 보는 시야 반경(타일).")]
         public int SightRadius = 5;
         [Tooltip("이 거리 안에 사람이 있으면 도망친다. 0이면 도망치지 않는다.")]
         public int FleeRadius = 4;
@@ -40,7 +40,7 @@ namespace CivilizationSim.Unit
         public int Meat = 25;
         [Tooltip("물·산 위로도 움직일 수 있다(새).")]
         public bool CanFly;
-        [Tooltip("신이 깃들면 사람이 알아채고 따라가는 길잡이(징조)인가. 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 새만 켠다.")]
+        [Tooltip("플레이어가 빙의하면 사람이 알아채고 따라가는 길잡이(징조)인가. 2026-10-21 사용자 결정: 사슴이 아니라 새가 사슴이 있는 곳을 알려준다 — 새만 켠다.")]
         public bool LeadsPeople;
         [Tooltip("이 짐승에 깃들려면 필요한 신격(0 = 이름 없는 존재, 1 = 정령 …). 큰 짐승은 정령부터(4.9).")]
         public int MinDivinityRank;

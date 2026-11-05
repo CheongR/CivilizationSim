@@ -69,7 +69,7 @@ namespace CivilizationSim.World
         [SerializeField] private Color hostileNameColor = new Color32(0xF0, 0x83, 0x77, 0xFF);
         [SerializeField, Min(6)] private int hostileNameFontPixels = 12;
         [SerializeField] private float hostileNameOffsetY = 0.8f;
-        [Tooltip("신이 깃든 짐승은 HuntSignViewManager의 금빛 고리가 보이므로, 깃들어 있는 동안과 떠난 뒤 이 시간(초) 동안 붉은 링을 숨긴다.")]
+        [Tooltip("플레이어가 빙의한 짐승은 HuntSignViewManager의 금빛 고리가 보이므로, 빙의 중일 때와 빙의가 끝난 뒤 이 시간(초) 동안 붉은 링을 숨긴다.")]
         [SerializeField, Min(0f)] private float hostileRingHideAfterPossess = 6f;
 
         [Header("지형 색 — 코드로 그리는 32x32 타일 (4단계)")]

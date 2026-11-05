@@ -32,8 +32,8 @@ namespace CivilizationSim.Society
         [Tooltip("위 '굶주릴 때 채집'으로 하루에 오를 수 있는 최대치(한 사람당). 잦은 채집 한 번 한 번이 사냥만큼 크지 않게.")]
         [SerializeField, Min(0f)] private float feedWhileStarvingDailyCap = 3f;
 
-        [Header("행적 — 신의 개입이 만든 결과 (신이 지도자를 기울이는 길)")]
-        [Tooltip("신이 깃들었던(빙의) 무리를 그 사람이 사냥하면 추가로. 사람들은 '짐승이 그를 이끌었다'고 본다.")]
+        [Header("행적 — 플레이어의 개입이 만든 결과 (플레이어가 지도자를 기울이는 길)")]
+        [Tooltip("플레이어가 빙의했던 무리를 그 사람이 사냥하면 추가로. 사람들은 '짐승이 그를 이끌었다'고 본다.")]
         [SerializeField, Min(0f)] private float ledByGodHuntBonus = 8f;
         [Tooltip("용기의 꿈을 꾼 사람이 사냥에 성공하면 추가로. '꿈을 따라 멀리 가서 해냈다'.")]
         [SerializeField, Min(0f)] private float courageDreamHuntBonus = 5f;

@@ -118,7 +118,7 @@ namespace CivilizationSim.Simulation
             EnsureWorldGenerated();
             EnsureStartingHumans();
             EnsurePlayerTribe();
-            // 시작 부족에 시작 믿음(작은 부족이 공유하는 몇 가지 생각 정도)을 준다 — 신은 이걸 빌려 개입한다.
+            // 시작 부족에 시작 믿음(작은 부족이 공유하는 몇 가지 생각 정도)을 준다 — 플레이어는 이걸 빌려 개입한다.
             if (beliefSystem != null)
             {
                 for (int i = 0; i < Tribes.Count; i++)
@@ -235,8 +235,8 @@ namespace CivilizationSim.Simulation
             }
 
             Tribe playerTribe = tribeManager.CreateTribe(isPlayerControlled: true);
-            // 플레이어 부족은 플레이어 신을 섬긴다(5번 "섬기는 대상"). 섬긴다고 믿는 건 아니다 —
-            // 개인의 믿음(Human.Belief)은 0에서 시작하고, 사람들은 아직 신을 모른다.
+            // 플레이어 부족은 플레이어를 섬긴다(5번 "섬기는 대상"). 섬긴다고 믿는 건 아니다 —
+            // 개인의 믿음(Human.Belief)은 0에서 시작하고, 사람들은 아직 플레이어를 모른다.
             playerTribe.WorshipTargetId = GodManager.PlayerGodId;
 
             for (int i = 0; i < humans.Count; i++)

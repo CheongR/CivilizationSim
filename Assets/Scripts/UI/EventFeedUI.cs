@@ -36,8 +36,8 @@ namespace CivilizationSim.UI
     /// - 접힌 상태: 최근 사건 몇 줄(사소한 것 제외). 새 줄은 잠깐 분류 색으로 빛난다.
     /// - 펼친 상태(F4 또는 [펼치기]): 지난 기록 전부 + 분류별 걸러 보기. UIControls.md의 "F4 연대기" 자리.
     /// - 줄을 누르면 카메라가 그 일이 일어난 곳(사람·건물·정착지)으로 간다 — 카메라 조작일 뿐 사람에게 명령하는 경로가 아니다.
-    /// 신의 개입은 쓴 믿음까지 함께 적힌다("믿음 −8") — 개입이 들어갔다는 확인.
-    /// 보이는 범위: 플레이어 부족의 일 + 신 자신의 일 + 알고 있는 타 부족과의 일(원칙 4 — 모르는 부족의 일은 없다).
+    /// 플레이어의 개입은 쓴 믿음까지 함께 적힌다("믿음 −8") — 개입이 들어갔다는 확인.
+    /// 보이는 범위: 플레이어 부족의 일 + 플레이어 자신의 일 + 알고 있는 타 부족과의 일(원칙 4 — 모르는 부족의 일은 없다).
     /// ⚠ 임시: 마음의 해상도(믿음이 얕은 사람의 일은 흐릿하게)는 아직 적용하지 않는다.
     /// </summary>
     public class EventFeedUI : MonoBehaviour
@@ -191,7 +191,7 @@ namespace CivilizationSim.UI
         }
 
         /// <summary>
-        /// 신이 알 수 있는 일인가 — 플레이어 부족의 일, 부족이 없는 일(신 자신의 개입·시련·신격), 알고 있는 타 부족과의 일.
+        /// 플레이어가 알 수 있는 일인가 — 플레이어 부족의 일, 부족이 없는 일(플레이어 자신의 개입·시련·신격), 알고 있는 타 부족과의 일.
         /// </summary>
         private bool IsRelevant(SimulationEvent simulationEvent, FeedCategory category)
         {
@@ -303,7 +303,7 @@ namespace CivilizationSim.UI
                     return FeedImportance.Minor;
 
                 case SimulationEventType.Hunt:
-                    // 신이 이끈 사냥은 개입의 결과라 드러내고, 사람들 스스로 한 사냥은 접힌 기록창에서 뺀다
+                    // 플레이어가 이끈 사냥은 개입의 결과라 드러내고, 사람들 스스로 한 사냥은 접힌 기록창에서 뺀다
                     return simulationEvent.Intervention != DivineInterventionType.None ? FeedImportance.Normal : FeedImportance.Minor;
 
                 case SimulationEventType.BeliefBorn:
@@ -345,7 +345,7 @@ namespace CivilizationSim.UI
         {
             switch (category)
             {
-                case FeedCategory.God: return "신";
+                case FeedCategory.God: return "당신";
                 case FeedCategory.Belief: return "믿음";
                 case FeedCategory.People: return "사람";
                 case FeedCategory.Village: return "마을";

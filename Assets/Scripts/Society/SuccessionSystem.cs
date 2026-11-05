@@ -12,7 +12,7 @@ namespace CivilizationSim.Society
     /// "강한 자가 다스린다" → 힘(사냥·싸움 재능, 무력), "나이 든 자가 길을 안다" → 나이, "하늘이 징조로 다스릴 자를 고른다"·"하늘이 지도자를 택한다" → 징조(공유 깊이·이상한 경험).
     /// 그런 믿음이 없으면 신뢰. 씨족이 크면 그 씨족 후보가 유리하다.
     ///
-    /// 신은 계승자를 정할 수 없다 — 후보에게 꿈·가호를 내려 기울일 뿐이다(DeliberationSystem.TiltCandidate, BlessingSystem 후보 허용).
+    /// 플레이어는 계승자를 정할 수 없다 — 후보에게 꿈·가호를 내려 기울일 뿐이다(DeliberationSystem.TiltCandidate, BlessingSystem 후보 허용).
     /// 지도자가 없는 숙고라 권위 판정 없이 기울기까지 더한 1위가 된다(<see cref="Deliberation.TiltDecidesDirectly"/>).
     /// 결정되면 그 방식의 믿음이 생기거나 확인된다(첫 계승이 계승 방식을 굳힌다).
     /// </summary>
@@ -114,7 +114,7 @@ namespace CivilizationSim.Society
 
         /// <summary>
         /// 도전 사건 (GameConcept.md 4.14 ① 경쟁자를 키운다). 신뢰가 지도자를 넘어선 사람이 나서면 부족이 누구를 따를지 숙고한다.
-        /// 신은 도전자(또는 지도자)에게 꿈·가호로 기울일 뿐이다. 판정 방식은 계승과 같은 믿음(힘·나이·징조·신뢰)이고, 지도자는 권위만큼 자리를 지키는 힘을 더 가진다.
+        /// 플레이어는 도전자(또는 지도자)에게 꿈·가호로 기울일 뿐이다. 판정 방식은 계승과 같은 믿음(힘·나이·징조·신뢰)이고, 지도자는 권위만큼 자리를 지키는 힘을 더 가진다.
         /// 지면 도전자 씨족에 불만이 쌓이고(추방·분열의 씨앗), 이기면 쫓겨난 지도자 씨족에 원한이 남는다. 새 지도자는 권위 없이 시작한다(권위는 사람의 것).
         /// </summary>
         private bool StartChallenge(Tribe tribe, Human leader, Human challenger)

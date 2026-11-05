@@ -2,7 +2,7 @@ namespace CivilizationSim.Unit
 {
     /// <summary>
     /// 특수 유닛의 역할 (GameConcept.md 4.13 "특수 유닛은 역할이다", CLAUDE.md 7번). 지도자는 부족당 한 자리라 Tribe.LeaderId에 두고,
-    /// 여러 명일 수 있는 역할은 여기 둔다. 신이 역할을 지정하는 입력 경로는 없다(3번 원칙 5) — 사회가 정한다.
+    /// 여러 명일 수 있는 역할은 여기 둔다. 플레이어가 역할을 지정하는 입력 경로는 없다(3번 원칙 5) — 사회가 정한다.
     /// </summary>
     public enum HumanRole
     {

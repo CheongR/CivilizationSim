@@ -57,13 +57,13 @@ namespace CivilizationSim.Society
         /// 잡(Job)이 없는 유휴 인원이 자유롭게 돌아다닐 수 있는 사각 구역(타일 좌표).
         /// 정착지가 생기면 TribeManager.AttachSettlement가 자동으로 정착지 중심 사각형을 잡아준다
         /// (<see cref="SetAutoWanderArea"/>). 아직 한 번도 안 정해졌으면(width/height 0) "구역 제한 없음"으로 취급한다.
-        /// (2026-10-19 v2: 플레이어가 직접 구역을 지정하던 기능은 제거 — 사람의 활동 범위를 신이 정하지 않는다)
+        /// (2026-10-19 v2: 플레이어가 직접 구역을 지정하던 기능은 제거 — 사람의 활동 범위를 플레이어가 정하지 않는다)
         /// </summary>
         public RectInt WanderArea;
 
         /// <summary>
-        /// 이 부족이 섬기는 대상(신)의 id. 플레이어 부족은 플레이어 신(<c>GodManager.PlayerGodId</c>),
-        /// 타 부족은 비어 있거나(SimulationIds.None) 다른 대상. 분열로 떠난 부족이 신을 계속 믿는지도 이 값으로 표현한다.
+        /// 이 부족이 섬기는 대상(신)의 id. 플레이어 부족은 플레이어(<c>GodManager.PlayerGodId</c>),
+        /// 타 부족은 비어 있거나(SimulationIds.None) 다른 대상. 분열로 떠난 부족이 플레이어를 계속 믿는지도 이 값으로 표현한다.
         /// (GameConcept.md 5장 "섬기는 대상" — 다른 신의 존재 여부는 미확정이라 필드만 먼저 둔다)
         /// </summary>
         public int WorshipTargetId = SimulationIds.None;
@@ -125,8 +125,8 @@ namespace CivilizationSim.Society
         public float OracleStrength = 1f;
 
         /// <summary>
-        /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 신의 행동 자원이지만 **신의 것이 아니라
-        /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어 신은 GodManager를 통해 빌려 쓴다.
+        /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 플레이어의 행동 자원이지만 **플레이어의 것이 아니라
+        /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어는 GodManager를 통해 빌려 쓴다.
         /// 하루 몇 분의 1씩 움직여서 float. 증감 규칙은 BeliefSystem.
         /// </summary>
         public float BeliefPool;

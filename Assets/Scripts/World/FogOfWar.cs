@@ -8,10 +8,10 @@ using UnityEngine;
 namespace CivilizationSim.World
 {
     /// <summary>
-    /// 필수 2 "안개"의 v2 버전 — 신은 믿는 자를 통해서만 본다 (CLAUDE.md 3번 원칙 4, M0 확정 사항 9번).
+    /// 필수 2 "안개"의 v2 버전 — 플레이어는 믿는 자를 통해서만 본다 (CLAUDE.md 3번 원칙 4, M0 확정 사항 9번).
     ///
     /// 칸마다 3단계: 미탐색(검정) / 본 적 있음(어둡게) / 지금 보임(투명).
-    /// 시야 근원: 신이 깃든 땅(GodManager.SanctumPosition) + 플레이어 부족 정착지(GodConfig.SettlementSightRadius, 늘 넓게)
+    /// 시야 근원: 플레이어의 거점(GodManager.SanctumPosition) + 플레이어 부족 정착지(GodConfig.SettlementSightRadius, 늘 넓게)
     /// + 빙의 중인 동물(종별 시야) + 믿는 자(믿음이 깊을수록 넓게) + 지도자(믿든 안 믿든 항상, GodConfig.LeaderSightRadius — 2026-10-21).
     /// **믿지 않는 부족민 개인은 시야를 주지 않는다** — 정착지 밖으로 멀리 나가면 보이지 않는다(2026-10-20 사용자 결정).
     ///

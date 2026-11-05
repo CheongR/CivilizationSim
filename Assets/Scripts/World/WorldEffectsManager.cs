@@ -193,7 +193,7 @@ namespace CivilizationSim.World
             Ring(at, Gold, 0.3f, 2.4f, 0.9f, ground: true);
             Sparkle(at, Gold, 10, 2.2f);
             int cost = possessionSystem != null ? possessionSystem.GetStartCost(animal) : 0;
-            Announce(at, "신이 깃들었다", Gold, cost > 0 ? $"믿음 −{cost}" : null);
+            Announce(at, "당신이 깃들었다", Gold, cost > 0 ? $"믿음 −{cost}" : null);
         }
 
         private void HandlePossessionEnded(Animal animal, bool killed)
@@ -207,8 +207,8 @@ namespace CivilizationSim.World
             }
             else
             {
-                Ring(at, PaleGold, 2.2f, 0.3f, 0.7f, ground: true); // 오그라드는 고리 — 신이 빠져나감
-                Announce(at, "신이 떠났다", PaleGold);
+                Ring(at, PaleGold, 2.2f, 0.3f, 0.7f, ground: true); // 오그라드는 고리 — 빙의가 끝남
+                Announce(at, "당신이 떠났다", PaleGold);
             }
         }
 
@@ -347,7 +347,7 @@ namespace CivilizationSim.World
             Pillar(at, PaleGold, height: 1.6f);
             Ring(at, PaleGold, 0.5f, 8f, 2.4f, ground: true);
             Sparkle(at, Gold, 20, 3.2f);
-            Announce(at, $"신은 {KoreanText.IGa(DivinityText.Rank(rank))} 되었다", Gold);
+            Announce(at, $"당신은 {KoreanText.IGa(DivinityText.Rank(rank))} 되었다", Gold);
         }
 
         private void HandleFirstTrialSucceeded()

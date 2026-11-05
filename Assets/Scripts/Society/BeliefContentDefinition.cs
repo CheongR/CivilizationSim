@@ -6,11 +6,11 @@ namespace CivilizationSim.Society
     /// <summary>믿음 내용이 생겨나는 계기. M0는 세 가지, M1 가호에서 하나 더 — M1에서 질병·전승·외부 접촉 등이 붙는다.</summary>
     public enum BeliefOrigin
     {
-        /// <summary>신이 빙의한 무리를 따라간 사냥이 누군가의 "알아차림"으로 이어짐.</summary>
+        /// <summary>플레이어가 빙의한 무리를 따라간 사냥이 누군가의 "알아차림"으로 이어짐.</summary>
         PossessionLedHunt,
         /// <summary>꿈을 꾼 사람이 좋은 결과를 내고 "알아차림"으로 이어짐.</summary>
         DreamPaidOff,
-        /// <summary>부족이 며칠 동안의 굶주림을 함께 넘김 — 신이 없어도 생긴다.</summary>
+        /// <summary>부족이 며칠 동안의 굶주림을 함께 넘김 — 플레이어가 개입하지 않아도 생긴다.</summary>
         CrisisOvercome,
         /// <summary>가호를 받은 지도자가 눈에 띄게 성공함 — "하늘이 그를 택했다"(4.3, 2026-10-28).</summary>
         BlessedLeaderSucceeded,
@@ -56,7 +56,7 @@ namespace CivilizationSim.Society
         [SerializeField] private string displayName = "믿음";
         [SerializeField] private BeliefTag tags;
         [SerializeField] private BeliefOrigin origin;
-        [Tooltip("신의 개입에서 생긴 믿음인가. 첫 시련('사람들이 처음으로 무언가를 함께 믿게 하라')은 이런 믿음만 센다 — 신이 없어도 생기는 믿음으로 시련이 저절로 끝나지 않게.")]
+        [Tooltip("플레이어의 개입에서 생긴 믿음인가. 첫 시련('사람들이 처음으로 무언가를 함께 믿게 하라')은 이런 믿음만 센다 — 플레이어가 개입하지 않아도 생기는 믿음으로 시련이 저절로 끝나지 않게.")]
         [SerializeField] private bool bornFromIntervention = true;
 
         [Header("강도 (0~100)")]

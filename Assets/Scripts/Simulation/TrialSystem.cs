@@ -6,14 +6,14 @@ using UnityEngine;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// 시련 — 신에게 주어지는 기한 있는 과제 (GameConcept.md 4.11). M0는 관문 시련 하나뿐:
+    /// 시련 — 플레이어에게 주어지는 기한 있는 과제 (GameConcept.md 4.11). M0는 관문 시련 하나뿐:
     /// "사람들이 처음으로 무언가를 함께 믿게 하라"(2026-10-21 v2.3 — 이전 "누군가 당신을 알아차리게 하라").
     /// 조건은 사람들이 스스로 하는 일(원칙 15)이고, 판정은 믿음 내용의 탄생(BeliefSystem.BeliefBorn)으로 한다.
-    /// 신의 개입에서 생긴 믿음만 센다(BeliefContentDefinition.BornFromIntervention) — 굶주림을 넘겨 저절로 생긴 믿음으로는 끝나지 않는다.
+    /// 플레이어의 개입에서 생긴 믿음만 센다(BeliefContentDefinition.BornFromIntervention) — 굶주림을 넘겨 저절로 생긴 믿음으로는 끝나지 않는다.
     ///
     /// - 성공: 믿음 보상, 기록. M0의 종료 조건(첫 믿음)이기도 하다(M0 확정 사항 10번).
     /// - 실패(기한 초과): 믿음을 조금 잃고, 같은 시련이 다른 형태로 다시 주어진다 — 실패해도 게임은 끝나지 않는다.
-    /// 시련의 출처(누가 신을 시험하는가)는 미확정이라 "세계가 묻는다"로만 표현한다.
+    /// 시련의 출처(누가 플레이어를 시험하는가)는 미확정이라 "세계가 묻는다"로만 표현한다.
     /// </summary>
     public class TrialSystem : MonoBehaviour
     {

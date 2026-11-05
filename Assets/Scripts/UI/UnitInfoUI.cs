@@ -88,7 +88,7 @@ public class UnitInfoUI : MonoBehaviour
         {
             Animal animal = unitSelector.HasSelectedAnimal && animalManager != null ? animalManager.GetAnimal(unitSelector.SelectedAnimalId) : null;
 
-            // 고른 동물이 죽었거나 안개 속으로 사라지면 선택을 푼다(신은 보이는 것만 안다 — 3번 원칙 4).
+            // 고른 동물이 죽었거나 안개 속으로 사라지면 선택을 푼다(플레이어는 보이는 것만 안다 — 3번 원칙 4).
             if (animal == null || !animal.IsAlive || (fogOfWar != null && !fogOfWar.IsVisible(animal.Tile)))
             {
                 if (unitSelector.HasSelectedAnimal)
@@ -189,7 +189,7 @@ public class UnitInfoUI : MonoBehaviour
 
         if (animal.IsPossessed)
         {
-            state = "신이 깃들어 있음";
+            state = "당신이 깃들어 있음";
         }
         else if (animal.IsFleeing)
         {

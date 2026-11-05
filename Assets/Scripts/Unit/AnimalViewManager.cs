@@ -8,10 +8,10 @@ namespace CivilizationSim.Unit
     /// AnimalManager의 데이터를 읽어 동물을 그린다(HumanViewManager와 같은 뷰 전용 구조).
     /// 스프라이트는 이미지 파일 없이 코드로 만든 16x16 픽셀아트다(ResourceOverlayManager와 같은 방식, 임시 아트).
     ///
-    /// 안개(FogOfWar)로 지금 보이지 않는 칸의 동물은 그리지 않는다 — 신은 믿는 자·빙의 동물·성소를 통해서만 본다.
+    /// 안개(FogOfWar)로 지금 보이지 않는 칸의 동물은 그리지 않는다 — 플레이어는 믿는 자·빙의 동물·성소를 통해서만 본다.
     /// 빙의 중인 동물은 금빛으로 빛나고 조금 크게 그린다.
     /// 2026-11-02 "메인 화면 가독성 개선" 3단계: 적대 동물(visualConfig.IsHostile)은 발밑 붉은 링 + 종 이름표.
-    /// 신이 깃든 짐승은 HuntSignViewManager의 금빛 고리와 겹치지 않게 그동안(+떠난 뒤 잠시) 붉은 링·이름표를 숨긴다.
+    /// 플레이어가 빙의한 짐승은 HuntSignViewManager의 금빛 고리와 겹치지 않게 그동안(+빙의가 끝난 뒤 잠시) 붉은 링·이름표를 숨긴다.
     /// </summary>
     public class AnimalViewManager : MonoBehaviour
     {

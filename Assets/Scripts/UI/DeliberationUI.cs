@@ -9,12 +9,12 @@ namespace CivilizationSim.UI
 {
     /// <summary>
     /// 숙고 창 — 플레이어 부족이 지금 무엇을 의논하고 어느 쪽으로 기울고 있는지 보여준다(GameConcept.md 4.4).
-    /// 선택지는 **누를 수 없다** — 신은 꿈·가호·신탁으로 기울일 뿐이다(3번 원칙 3). 오른쪽 위 공통된 믿음 창 아래에 뜬다.
+    /// 선택지는 **누를 수 없다** — 플레이어는 꿈·가호·신탁으로 기울일 뿐이다(3번 원칙 3). 오른쪽 위 공통된 믿음 창 아래에 뜬다.
     ///
     /// 마음의 해상도(3번 원칙 4, 사용자 결정): 정확한 비율(%)·점수·권위 수치는 보여 주지 않는다.
     /// - 믿음을 나눈 어른이 DeliberationConfig.ClearViewBelieverShare 이상: 선택지마다 기울기를 네 단계 말로 보여 준다.
     /// - 그보다 적으면: 가장 기운 쪽만 "부족은 ○○ 쪽으로 기울고 있다"로 보이고 나머지는 이름만.
-    /// 신이 기울인 선택지에는 금빛 "◆ 신의 손길"을 붙인다.
+    /// 플레이어가 기울인 선택지에는 금빛 "◆ 신의 손길"을 붙인다.
     /// </summary>
     public class DeliberationUI : MonoBehaviour
     {
@@ -27,7 +27,7 @@ namespace CivilizationSim.UI
         [SerializeField] private HumanManager humanManager;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
-        [Tooltip("신의 개입이 숙고를 기울이면 이 시간(초, 실제 시간) 동안 '방금:' 줄을 금빛으로 보여 준다.")]
+        [Tooltip("플레이어의 개입이 숙고를 기울이면 이 시간(초, 실제 시간) 동안 '방금:' 줄을 금빛으로 보여 준다.")]
         [SerializeField, Min(0.5f)] private float recentTiltSeconds = 6f;
 
         private readonly StringBuilder builder = new StringBuilder();

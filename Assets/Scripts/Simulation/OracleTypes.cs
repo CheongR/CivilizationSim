@@ -13,7 +13,7 @@ namespace CivilizationSim.Simulation
     }
 
     /// <summary>
-    /// 해석자가 상징 조합에서 읽어내는 뜻. 신은 뜻을 고르지 못한다 — 상징을 보낼 뿐이고, 무엇으로 읽힐지는 해석 테이블이 정한다(4.5).
+    /// 해석자가 상징 조합에서 읽어내는 뜻. 플레이어는 뜻을 고르지 못한다 — 상징을 보낼 뿐이고, 무엇으로 읽힐지는 해석 테이블이 정한다(4.5).
     /// </summary>
     public enum OracleIntent
     {
@@ -64,7 +64,7 @@ namespace CivilizationSim.Simulation
             }
         }
 
-        /// <summary>상징이 신의 개입 태그로서 갖는 것 — 부족이 이런 태그를 믿으면 신탁이 싸진다(4.2).</summary>
+        /// <summary>상징이 플레이어의 개입 태그로서 갖는 것 — 부족이 이런 태그를 믿으면 신탁이 싸진다(4.2).</summary>
         public static BeliefTag SymbolTags(OracleSymbol symbol)
         {
             switch (symbol)

@@ -17,7 +17,7 @@ namespace CivilizationSim.Jobs
 
     /// <summary>
     /// 사람이 길잡이 짐승을 "보통 짐승과 다르다"고 알아채는 규칙 (Docs/Design/SignPerception.md).
-    /// 사람은 짐승에 신이 깃들었는지(Animal.IsPossessed)를 읽지 않는다 — 위치·달아나는 중인지처럼 눈에 보이는 것만 쓴다.
+    /// 사람은 짐승에 플레이어가 빙의했는지(Animal.IsPossessed)를 읽지 않는다 — 위치·달아나는 중인지처럼 눈에 보이는 것만 쓴다.
     /// 사람마다 짐승별 이상함 값을 두고, 작업 Tick마다 신호가 보이면 올리고 안 보이면 줄인다.
     /// MonoBehaviour가 아니다 — JobAssignmentSystem이 갖고 같은 Tick에서 돌린다(씬 배선 없음).
     /// </summary>

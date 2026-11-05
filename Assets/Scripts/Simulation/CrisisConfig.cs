@@ -26,7 +26,7 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(1)] private int wolfCount = 4;
 
         [Header("막기")]
-        [Tooltip("신이 무리의 늑대에 깃들어 무리를 정착지에서 이 거리 이상 데려가면 무리는 마을을 비켜 간다.")]
+        [Tooltip("플레이어가 무리의 늑대에 빙의해 무리를 정착지에서 이 거리 이상 데려가면 무리는 마을을 비켜 간다.")]
         [SerializeField, Min(1)] private int avertDistance = 40;
         [Tooltip("위기의 늑대에는 신격과 상관없이 깃들 수 있다(평소 늑대는 정령부터). 끄면 신격 규칙을 그대로 따른다.")]
         [SerializeField] private bool allowPossessionRegardlessOfRank = true;

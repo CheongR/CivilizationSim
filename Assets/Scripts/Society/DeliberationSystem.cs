@@ -12,9 +12,9 @@ namespace CivilizationSim.Society
     /// 부족의 숙고 (GameConcept.md 4.4) — v1의 "플레이어가 선택지를 누르는 모달"을 대체한다.
     ///
     /// 흐름: 사건 → 부족이 자연 점수(기본 + 성향 + 믿음 내용)로 기본 결정에 기운다("부족은 '견디자'로 기울고 있다")
-    /// → 숙고 기간 동안 신이 개입한다(꿈 → 감정 방향, 지도자에게 가호, 해석자에게 신탁) → 기간이 끝나면 부족이 정한다.
-    /// 신의 기울기 때문에 결과가 부족의 자연스러운 뜻과 달라지면 **지도자가 권위를 써서 밀어붙인다** — 권위가 모자라면
-    /// 부족은 따르지 않고 원래 뜻대로 정한다(6.2 "권위가 부족하면 신이 지도자를 통해 기울여도 부족은 따르지 않는다").
+    /// → 숙고 기간 동안 플레이어가 개입한다(꿈 → 감정 방향, 지도자에게 가호, 해석자에게 신탁) → 기간이 끝나면 부족이 정한다.
+    /// 플레이어의 기울기 때문에 결과가 부족의 자연스러운 뜻과 달라지면 **지도자가 권위를 써서 밀어붙인다** — 권위가 모자라면
+    /// 부족은 따르지 않고 원래 뜻대로 정한다(6.2 "권위가 부족하면 플레이어가 지도자를 통해 기울여도 부족은 따르지 않는다").
     ///
     /// 부족마다 한 번에 하나만 숙고한다. 다른 사건은 줄을 서서 기다린다. 자동 일시정지는 하지 않는다(DeliberationConfig).
     /// 주제(선택지 묶음)는 각 시스템이 만들어 <see cref="TryStart"/>로 넣는다 — 이 시스템은 "어떻게 정하는가"만 맡는다.
@@ -37,10 +37,10 @@ namespace CivilizationSim.Society
 
         /// <summary>숙고 시작 (부족, 숙고).</summary>
         public event Action<Tribe, Deliberation> Started;
-        /// <summary>신의 개입이 숙고를 기울임 (부족, 숙고, 설명 문장).</summary>
+        /// <summary>플레이어의 개입이 숙고를 기울임 (부족, 숙고, 설명 문장).</summary>
         public event Action<Tribe, Deliberation, string> Tilted;
         /// <summary>
-        /// 신의 개입이 숙고를 기울임 — 화면 연출용 자세한 정보(부족, 숙고, 기울기 정보).
+        /// 플레이어의 개입이 숙고를 기울임 — 화면 연출용 자세한 정보(부족, 숙고, 기울기 정보).
         /// 꿈이 다음날 아침에 숙고를 바꾸는 순간을 플레이어가 놓치지 않게 맵·숙고 창·알림이 이 이벤트를 받는다.
         /// </summary>
         public event Action<Tribe, Deliberation, DeliberationTiltInfo> TiltApplied;
@@ -171,7 +171,7 @@ namespace CivilizationSim.Society
         }
 
         /// <summary>
-        /// 신의 개입이 숙고를 기울인다 — leans 방향과 겹치는 선택지마다 amount를 더한다. 숙고 중이 아니면 아무 일도 없다.
+        /// 플레이어의 개입이 숙고를 기울인다 — leans 방향과 겹치는 선택지마다 amount를 더한다. 숙고 중이 아니면 아무 일도 없다.
         /// 해석자의 신탁(해석 결과의 방향)도 이 경로로 들어온다.
         /// </summary>
         public bool AddTilt(Tribe tribe, DeliberationLean leans, float amount, string note,
@@ -208,7 +208,7 @@ namespace CivilizationSim.Society
             return true;
         }
 
-        // ---------- 신의 개입 → 기울기 ----------
+        // ---------- 플레이어의 개입 → 기울기 ----------
 
         private void HandleDreamReceived(Human human)
         {
@@ -247,7 +247,7 @@ namespace CivilizationSim.Society
                 human, DivineInterventionType.Blessing);
         }
 
-        /// <summary>사람을 고르는 숙고(계승)에서, 신이 꿈·가호를 내린 후보의 선택지를 기울인다.</summary>
+        /// <summary>사람을 고르는 숙고(계승)에서, 플레이어가 꿈·가호를 내린 후보의 선택지를 기울인다.</summary>
         private void TiltCandidate(Tribe tribe, Human human, float amount, string note, DivineInterventionType via)
         {
             Deliberation deliberation = GetActive(tribe);
@@ -431,7 +431,7 @@ namespace CivilizationSim.Society
             }
             else if (leader != null && config != null && leader.Authority >= config.OverrideAuthorityCost)
             {
-                // 신이 기울인 쪽이 사람들의 원래 뜻과 다르다 — 지도자가 권위를 써서 밀어붙인다.
+                // 플레이어가 기울인 쪽이 사람들의 원래 뜻과 다르다 — 지도자가 권위를 써서 밀어붙인다.
                 leader.ChangeAuthority(-config.OverrideAuthorityCost);
                 outcome = $"{KoreanText.IGa(leader.Name)} 사람들을 설득했다. 부족은 '{chosen.Label}'(으)로 정했다. (권위 -{config.OverrideAuthorityCost:0})";
             }

@@ -4,8 +4,8 @@ using UnityEngine.Serialization;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// 신의 시스템(M0) 튜닝 수치 한곳 — 개입 비용, 시야, 알아차림, 시련 (GameConcept.md 4장).
-    /// 2026-10-21: 신의 자원 "신력"(시작·상한·하루 획득)은 문명의 믿음으로 바뀌어 Society/BeliefConfig로 옮겼다.
+    /// 플레이어의 시스템(M0) 튜닝 수치 한곳 — 개입 비용, 시야, 알아차림, 시련 (GameConcept.md 4장).
+    /// 2026-10-21: 플레이어의 자원 "신력"(시작·상한·하루 획득)은 문명의 믿음으로 바뀌어 Society/BeliefConfig로 옮겼다.
     /// 아래 비용·손실은 모두 그 믿음에서 나간다.
     /// 7번 원칙대로 코드에 상수로 박지 않는다. **전부 임시값**(13장 미확정) — Play로 감을 보며 이 에셋만 고치면 된다.
     /// 꿈이 행동에 주는 가중치는 사람 행동 쪽 수치라 Jobs/BehaviorConfig에 있다.
@@ -29,7 +29,7 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(1)] private int dreamDurationDays = 3;
 
         [Header("시야 (안개)")]
-        [Tooltip("신이 깃든 땅(시작 지점) 주변 시야 반경.")]
+        [Tooltip("플레이어의 거점(시작 지점) 주변 시야 반경.")]
         [SerializeField, Min(1)] private int sanctumSightRadius = 9;
         [Tooltip("믿는 자 주변 시야 = 이 값 + 믿음 x BelieverSightPerBelief.")]
         [SerializeField, Min(0)] private int believerSightBase = 3;
@@ -42,11 +42,11 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0)] private int leaderSightRadius = 8;
 
         [Header("알아차림 (결과 기반, M0 확정 사항 8번)")]
-        [Tooltip("이상한 경험이 이 값 이상이면 그 사람이 신을 알아차린다 — 그 일이 첫 믿음 내용이 된다(BeliefSystem).")]
+        [Tooltip("이상한 경험이 이 값 이상이면 그 사람이 플레이어를 알아차린다 — 그 일이 첫 믿음 내용이 된다(BeliefSystem).")]
         [SerializeField, Min(1)] private int awarenessThreshold = 60;
         [Tooltip("알아차린 순간 그 사람의 믿음 공유 깊이(Human.Belief).")]
         [SerializeField, Range(1, 100)] private int initialBelief = 30;
-        [Tooltip("신이 이끈(빙의한) 무리를 사냥한 사람·목격자가 얻는 이상한 경험.")]
+        [Tooltip("플레이어가 이끈(빙의한) 무리를 사냥한 사람·목격자가 얻는 이상한 경험.")]
         [SerializeField, Min(0)] private int experienceLedHunt = 40;
         [Tooltip("용기의 꿈을 꾼 사람이 사냥에 성공했을 때.")]
         [SerializeField, Min(0)] private int experienceDreamHunt = 40;
@@ -54,7 +54,7 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0)] private int experienceDreamFood = 25;
         [Tooltip("이 반경 안에서 사냥을 본 사람도 목격자로 이상한 경험을 얻는다.")]
         [SerializeField, Min(0)] private int witnessRadius = 6;
-        [Tooltip("빙의가 끝나고 이 초 안에 그 무리가 사냥당하면 '신이 이끈 무리'로 본다.")]
+        [Tooltip("빙의가 끝나고 이 초 안에 그 무리가 사냥당하면 '플레이어가 이끈 무리'로 본다.")]
         [SerializeField, Min(0f)] private float possessionAttributionSeconds = 25f;
 
         [Header("첫 시련")]

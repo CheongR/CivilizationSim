@@ -6,11 +6,11 @@ using UnityEngine;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// M0 신 PoC의 시작 상황을 한 번 깐다 — 월드와 시작 부족민이 생긴 직후(SimulationManager.Start 다음 프레임).
-    /// 1. 신이 깃든 땅 = 시작 부족민의 중심 (GodManager.SetSanctum, 안개의 첫 시야)
+    /// M0 PoC의 시작 상황을 한 번 깐다 — 월드와 시작 부족민이 생긴 직후(SimulationManager.Start 다음 프레임).
+    /// 1. 플레이어의 거점 = 시작 부족민의 중심 (GodManager.SetSanctum, 안개의 첫 시야)
     /// 2. 초반 위기 "굶주림": 그 주변 야생 식량을 대부분 없앤다(재생 상한도 0으로 — 기다린다고 돌아오지 않는다)
     /// 3. 동물 배치: 새는 가까이(정찰용), 사슴 무리는 사냥꾼이 스스로 못 찾을 만큼 멀리, 늑대는 더 멀리
-    /// 4. 카메라를 신이 깃든 땅으로
+    /// 4. 카메라를 플레이어의 거점으로
     ///
     /// M0 전용 시나리오라 M1에서 정식 시작 흐름(시나리오·난이도 선택 등)이 생기면 대체된다.
     /// </summary>
@@ -52,7 +52,7 @@ namespace CivilizationSim.Simulation
             DepleteFood(center);
             SpawnAnimals(center);
             // 시작 카메라는 CameraController가 플레이어 부족의 첫 정착지로 맞춘다(2026-11-02, WorldVisualConfig)
-            Debug.Log($"[M0ScenarioSetup] 신이 깃든 땅 {center}, 굶주림 반경 {config.FoodDepletionRadius}, 동물 {animalManager?.Animals.Count}마리 배치.");
+            Debug.Log($"[M0ScenarioSetup] 플레이어의 거점 {center}, 굶주림 반경 {config.FoodDepletionRadius}, 동물 {animalManager?.Animals.Count}마리 배치.");
         }
 
         private static Vector2Int FindHumanCenter(IReadOnlyList<Human> humans)

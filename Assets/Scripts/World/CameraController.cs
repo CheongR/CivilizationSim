@@ -62,7 +62,7 @@ public class CameraController : MonoBehaviour
         hasFollowTarget = false;
     }
 
-    /// <summary>카메라를 한 지점으로 즉시 옮긴다(게임 시작 시 신이 깃든 땅 등).</summary>
+    /// <summary>카메라를 한 지점으로 즉시 옮긴다(게임 시작 시 플레이어의 거점 등).</summary>
     public void FocusOn(Vector2 worldPosition)
     {
         transform.position = new Vector3(worldPosition.x, worldPosition.y, transform.position.z);

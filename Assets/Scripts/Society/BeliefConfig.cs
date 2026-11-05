@@ -17,7 +17,7 @@ namespace CivilizationSim.Society
         [SerializeField, Min(0f)] private float startingBelief = 30f;
         [Tooltip("상한. 쌓아두기만 하는 플레이를 막는다.")]
         [SerializeField, Min(1f)] private float maxBelief = 200f;
-        [Tooltip("플레이어 부족에 하루마다 들어오는 기본 믿음('신이 깃든 땅'의 기운). ⚠ 원문에 없는 값 — 믿음 내용이 하나도 없는 초반에 개입을 아예 못 하는 막힌 상태를 막는 임시 안전장치. 0이면 끈다.")]
+        [Tooltip("플레이어 부족에 하루마다 들어오는 기본 믿음('플레이어 거점'의 기운). ⚠ 원문에 없는 값 — 믿음 내용이 하나도 없는 초반에 개입을 아예 못 하는 막힌 상태를 막는 임시 안전장치. 0이면 끈다.")]
         [SerializeField, Min(0f)] private float baseBeliefPerDay = 1f;
 
         [Header("함께 넘긴 위기 (4.6)")]
@@ -79,7 +79,7 @@ namespace CivilizationSim.Society
         }
 
         /// <summary>
-        /// 이 계기 + 이 개입 태그로 생겨날 믿음 내용 — 같은 "신이 이끈 사냥"이라도 새가 이끌었으면 새의 믿음,
+        /// 이 계기 + 이 개입 태그로 생겨날 믿음 내용 — 같은 "플레이어가 이끈 사냥"이라도 새가 이끌었으면 새의 믿음,
         /// 사슴 무리를 몰고 왔으면 사슴의 믿음(2026-10-21). 태그가 맞는 것이 없으면 null(아무 믿음도 생기지 않는다).
         /// </summary>
         public BeliefContentDefinition FindByOrigin(BeliefOrigin origin, BeliefTag interventionTags)

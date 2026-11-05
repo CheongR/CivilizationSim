@@ -66,9 +66,9 @@ namespace CivilizationSim.UI
         public Color textDisabled = new Color32(0x7A, 0x7F, 0x88, 0xFF);
 
         [Header("의미 색")]
-        [Tooltip("신·믿음 — 테두리·아이콘. 신·믿음 관련 정보에만.")]
+        [Tooltip("플레이어·믿음 — 테두리·아이콘. 플레이어·믿음 관련 정보에만.")]
         public Color divineBorder = new Color32(0xE0, 0xA9, 0x5B, 0xFF);
-        [Tooltip("신·믿음 — 값·제목 글자.")]
+        [Tooltip("플레이어·믿음 — 값·제목 글자.")]
         public Color divineValue = new Color32(0xF0, 0xC2, 0x7E, 0xFF);
         [Tooltip("경고.")]
         public Color warning = new Color32(0xE9, 0xCB, 0x5C, 0xFF);

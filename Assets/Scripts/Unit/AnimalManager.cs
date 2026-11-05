@@ -8,8 +8,8 @@ namespace CivilizationSim.Unit
     /// 야생 동물을 만들고, 단순한 자율 AI(배회·무리·도주)로 움직인다 (GameConcept.md 5장 "동물").
     ///
     /// - 배회: 무리마다 중심점(anchor)이 있고, 각자 그 반경 안 무작위 칸을 목적지로 잡는다.
-    /// - 무리: 같은 무리의 누군가가 빙의 중이면 나머지는 그 동물을 따라간다 — 신이 사슴 한 마리에 깃들면
-    ///   무리 전체를 사냥꾼 쪽으로 이끌 수 있다("스스로 예언을 실현시키는 신"의 M0 버전).
+    /// - 무리: 같은 무리의 누군가가 빙의 중이면 나머지는 그 동물을 따라간다 — 플레이어가 사슴 한 마리에 빙의하면
+    ///   무리 전체를 사냥꾼 쪽으로 이끌 수 있다("스스로 예언을 실현시키는 플레이어"의 M0 버전).
     /// - 도주: FleeRadius 안에 사람이 있으면 반대 방향으로 빠르게 달아난다(사람보다는 느리다).
     /// - 빙의 중: AI 대신 <see cref="Animal.PossessInput"/>대로 움직인다.
     ///
@@ -158,7 +158,7 @@ namespace CivilizationSim.Unit
             return FindPossessedHerdMember(herdId) != null;
         }
 
-        /// <summary>이 무리에서 seconds 안에 빙의된 동물이 있었는가 — "신이 이끈 무리"였는지 판정.</summary>
+        /// <summary>이 무리에서 seconds 안에 빙의된 동물이 있었는가 — "플레이어가 이끈 무리"였는지 판정.</summary>
         public bool WasHerdPossessedWithin(int herdId, float seconds)
         {
             for (int i = 0; i < animals.Count; i++)
@@ -361,7 +361,7 @@ namespace CivilizationSim.Unit
 
         private void MovePossessed(Animal animal, AnimalSpecies species, float deltaTime)
         {
-            // 신이 깃든 짐승은 달아나지 않는다 — 달아나던 중에 깃들어도 그 상태를 지운다(사람은 "달아나는 중"을 보고 보통 짐승으로 여긴다)
+            // 플레이어가 빙의한 짐승은 달아나지 않는다 — 달아나던 중에 빙의해도 그 상태를 지운다(사람은 "달아나는 중"을 보고 보통 짐승으로 여긴다)
             animal.IsFleeing = false;
 
             if (animal.PossessInput.sqrMagnitude < 0.01f)

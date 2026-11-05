@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace CivilizationSim.UI
 {
     /// <summary>
-    /// M0 신의 UI 한 묶음 (GameConcept.md 11장 "UI": 개입 바·시련 목록·공통된 믿음 창·연출).
+    /// M0 플레이어의 UI 한 묶음 (GameConcept.md 11장 "UI": 개입 바·시련 목록·공통된 믿음 창·연출).
     /// - 아래 가운데: 개입 바 [빙의] [꿈] + 상태 안내 한 줄
     /// - 개입 바 위: 꿈 고르기 창(감정 4종) — 부족민 한 명을 선택한 상태에서 [꿈]을 누르면 열린다
     /// - 오른쪽 위: 지금 시련(제목, 남은 날), 그 아래 공통된 믿음 창(믿음 내용·강도·생긴 날과 이유 — "믿음은 출처를 보여야 한다")
@@ -585,11 +585,11 @@ namespace CivilizationSim.UI
         private void HandleRankUp(DivinityRank rank)
         {
             Banner(rank == DivinityRank.Spirit
-                ? "신은 정령이 되었다.\n큰 짐승에 깃들고, 지도자에게 가호를 내릴 수 있다."
-                : "신은 부족신이 되었다.\n해석자에게 신탁을 보낼 수 있고, 가호가 세진다.");
+                ? "당신은 정령이 되었다.\n큰 짐승에 깃들고, 지도자에게 가호를 내릴 수 있다."
+                : "당신은 부족신이 되었다.\n해석자에게 신탁을 보낼 수 있고, 가호가 세진다.");
         }
 
-        /// <summary>권능 고르기 — 신 자신의 성격을 고르는 것이라 사람에게 명령하는 경로가 아니다.</summary>
+        /// <summary>권능 고르기 — 플레이어 자신의 성격을 고르는 것이라 사람에게 명령하는 경로가 아니다.</summary>
         private void HandlePowersOffered()
         {
             IReadOnlyList<DivinePower> offered = divinitySystem.OfferedPowers;
@@ -608,7 +608,7 @@ namespace CivilizationSim.UI
                     {
                         divinitySystem.ChoosePower(power);
                         powerPopup.SetActive(false);
-                        Banner($"신은 새 힘을 얻었다 —\n{DivinityText.Power(power)}");
+                        Banner($"당신은 새 힘을 얻었다 —\n{DivinityText.Power(power)}");
                     });
                 }
             }
@@ -689,7 +689,7 @@ namespace CivilizationSim.UI
             }
         }
 
-        /// <summary>신의 개입으로 부족의 뜻이 돌아섰을 때만 큰 알림 — 그냥 더 기운 것은 상태 줄·숙고 창·맵 연출로 충분하다.</summary>
+        /// <summary>플레이어의 개입으로 부족의 뜻이 돌아섰을 때만 큰 알림 — 그냥 더 기운 것은 상태 줄·숙고 창·맵 연출로 충분하다.</summary>
         private void HandleDeliberationTiltApplied(Tribe tribe, Deliberation deliberation, DeliberationTiltInfo info)
         {
             if (tribe.IsPlayerControlled && info.Flipped && info.Leading != null)
@@ -840,7 +840,7 @@ namespace CivilizationSim.UI
         }
 
 
-        /// <summary>지금 신이 깃든 짐승을 따라가는 사람 수.</summary>
+        /// <summary>지금 플레이어가 빙의한 짐승을 따라가는 사람 수.</summary>
         private int CountFollowers(Animal sign)
         {
             if (jobManager == null || sign == null)
@@ -893,7 +893,7 @@ namespace CivilizationSim.UI
         /// </summary>
         private void RefreshPowerHeader()
         {
-            // 디자인 규칙: 라벨은 라벨색, 값은 강조색 — 쓸 수 있는 믿음은 금빛(신·믿음 정보)
+            // 디자인 규칙: 라벨은 라벨색, 값은 강조색 — 쓸 수 있는 믿음은 금빛(플레이어·믿음 정보)
             Tribe tribe = godManager != null ? godManager.PlayerTribe : null;
             var header = new System.Text.StringBuilder();
             header.Append(UITheme.GroupLabel("신의 권능", true)).Append("    ");
@@ -1343,7 +1343,7 @@ namespace CivilizationSim.UI
             UITheme.ApplyPanelStyle(powerRect.gameObject, UITheme.ModalFill);
             powerPopup = powerRect.gameObject;
             Text powerTitle = CreateRoleText(powerRect, "Title", new Vector2(0f, 88f), new Vector2(520f, 30f), UITheme.TextRole.Headline, TextAnchor.MiddleCenter);
-            powerTitle.text = "시련을 넘겼다 — 신의 새 힘을 하나 고르라";
+            powerTitle.text = "시련을 넘겼다 — 당신의 새 힘을 하나 고르라";
 
             for (int i = 0; i < 3; i++)
             {
@@ -1380,7 +1380,7 @@ namespace CivilizationSim.UI
             RectTransform trial = CreateColumnPanel(column, "TrialPanel", 140f, UITheme.HudFill, out trialLayout);
             trialPanel = trial.gameObject;
             trialKindText = CreateRoleText(trial, "TrialKind", Vector2.zero, Vector2.zero, UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
-            trialKindText.color = UITheme.TextAccent; // 시련은 신에게 주어진 것 — 신성한 정보(금빛)
+            trialKindText.color = UITheme.TextAccent; // 시련은 플레이어에게 주어진 것 — 신성한 정보(금빛)
             PlaceTopLeft(trialKindText.rectTransform, UITheme.PanelPadding, -12f, InnerWidth - 88f, 18f);
             trialTitleText = CreateRoleText(trial, "TrialTitle", Vector2.zero, Vector2.zero, UITheme.TextRole.Title, TextAnchor.UpperLeft);
             trialTitleText.verticalOverflow = VerticalWrapMode.Truncate;

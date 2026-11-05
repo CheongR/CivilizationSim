@@ -7,9 +7,9 @@ namespace CivilizationSim.Jobs
     ///
     /// 점수 = 기본 점수(WorkPriorityManager 우선순위: 1→3점, 2→2점, 3→1점, 사냥은 HuntBaseScore)
     ///      + 굶주림 보정(부족이 굶주리면 먹을 것을 구하는 일 ↑)
-    ///      + 신의 가중치(꿈: 용기 → 사냥 ↑, 두려움 → 사냥 ↓).
+    ///      + 플레이어의 가중치(꿈: 용기 → 사냥 ↑, 두려움 → 사냥 ↓).
     /// 점수가 높은 일부터 시도한다. 꿈은 명령이 아니라 이 점수에 얹히는 가중치일 뿐이라, 근처에 사냥감이 없으면
-    /// 용기의 꿈을 꾼 사람도 결국 다른 일을 한다 — "신은 기울일 뿐, 결정은 사람이 한다".
+    /// 용기의 꿈을 꾼 사람도 결국 다른 일을 한다 — "플레이어는 기울일 뿐, 결정은 사람이 한다".
     /// </summary>
     [CreateAssetMenu(fileName = "BehaviorConfig", menuName = "CivilizationSim/Config/Behavior")]
     public class BehaviorConfig : ScriptableObject
@@ -34,7 +34,7 @@ namespace CivilizationSim.Jobs
         [SerializeField] private float buildWorkBonus = 1.5f;
 
         [Header("탐색 반경")]
-        [Tooltip("정착지에서 이 거리(직선) 안의 동물만 사냥감으로 알아챈다. 사슴 무리가 이보다 멀면 사냥꾼은 모른다 — 신이 이끌어야 한다. " +
+        [Tooltip("정착지에서 이 거리(직선) 안의 동물만 사냥감으로 알아챈다. 사슴 무리가 이보다 멀면 사냥꾼은 모른다 — 플레이어가 이끌어야 한다. " +
                  "M0ScenarioConfig의 사슴 거리(최소) - 사슴 배회 반경보다 작아야 개입 없는 사냥이 안 생긴다. " +
                  "2026-10-20 Play 확인: 사람 위치 기준 7칸이었을 때는 나무하러 나간 사람이 그 자리에서 7칸을 더 봐서 Day 16에 개입 없이 사슴을 잡았다.")]
         [SerializeField, Min(1)] private int huntDetectRadius = 12;
@@ -57,7 +57,7 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(0f)] private float signSuspicionDecay = 4f;
         [Tooltip("이 값 이상이면 의심 — 머리 위 '?'. 따라가던 사람은 이 아래로 떨어지면 그만둔다.")]
         [SerializeField, Min(0f)] private float signSuspectThreshold = 30f;
-        [Tooltip("이 값 이상이면 알아챔 — 그 짐승 따라가기가 작업 후보에 오른다. 따라갈지는 작업 점수가 정한다(신은 사람을 움직이지 못한다).")]
+        [Tooltip("이 값 이상이면 알아챔 — 그 짐승 따라가기가 작업 후보에 오른다. 따라갈지는 작업 점수가 정한다(플레이어는 사람을 움직이지 못한다).")]
         [SerializeField, Min(1f)] private float signNoticeThreshold = 100f;
         [Tooltip("굶주린 부족 사람의 이상함 배율 — 먹을 것으로 이끄는 무언가를 찾는다.")]
         [SerializeField, Min(0f)] private float signStarvingMultiplier = 1.5f;
@@ -75,9 +75,9 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(1)] private int followKeepDistance = 2;
         [Tooltip("따라가는 사람이 자기 주변 이 거리 안에서 다른 사냥감을 보면 사냥에 나선다.")]
         [SerializeField, Min(1)] private int followPreyDetectRadius = 7;
-        [Tooltip("신이 짐승에서 떠난 뒤 그 짐승 발밑의 빛이 사그라드는 시간(신의 화면 표시, HuntSignViewManager). 사람이 따라가기를 그만두는 때는 이상함 값이 정한다.")]
+        [Tooltip("빙의가 끝난 뒤 그 짐승 발밑의 빛이 사그라드는 시간(플레이어의 화면 표시, HuntSignViewManager). 사람이 따라가기를 그만두는 때는 이상함 값이 정한다.")]
         [SerializeField, Min(0f)] private float followLingerSeconds = 6f;
-        [Tooltip("신이 떠난 짐승도 이 초 동안은 사냥하지 않는다 — 방금까지 징조였다. 2026-10-21 Play 확인: 빙의가 끝나자마자 그 사슴이 사냥당해 '신의 사슴을 잡았다'로 보였다.")]
+        [Tooltip("빙의가 끝난 짐승도 이 초 동안은 사냥하지 않는다 — 방금까지 징조였다. 2026-10-21 Play 확인: 빙의가 끝나자마자 그 사슴이 사냥당해 '빙의했던 사슴을 잡았다'로 보였다.")]
         [SerializeField, Min(0f)] private float signSparedSeconds = 20f;
         [Tooltip("이만큼(틱) 따라가도 사냥감을 못 찾으면 그만둔다.")]
         [SerializeField, Min(1)] private int followMaxTicks = 80;

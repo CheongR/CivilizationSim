@@ -3,9 +3,9 @@ using UnityEngine;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// M0 신 PoC 시작 상황 튜닝 수치 — 초반 위기 "굶주림"(M0 확정 사항 5번)과 동물 배치. 전부 임시값.
+    /// M0 PoC 시작 상황 튜닝 수치 — 초반 위기 "굶주림"(M0 확정 사항 5번)과 동물 배치. 전부 임시값.
     /// 목표: 시작 지점 주변엔 먹을 것이 적고, 사슴 무리는 사냥꾼이 스스로는 못 찾을 만큼 멀리 있다 —
-    /// 신이 새로 정찰하고 사슴에 깃들어 무리를 이끌어야 굶주림을 넘길 수 있게.
+    /// 플레이어가 새로 정찰하고 사슴에 빙의해 무리를 이끌어야 굶주림을 넘길 수 있게.
     /// </summary>
     [CreateAssetMenu(fileName = "M0ScenarioConfig", menuName = "CivilizationSim/Config/M0 Scenario")]
     public class M0ScenarioConfig : ScriptableObject
@@ -19,7 +19,7 @@ namespace CivilizationSim.Simulation
         [Header("사슴 무리 (사냥감)")]
         [SerializeField, Min(0)] private int deerHerdCount = 2;
         [SerializeField, Min(1)] private int deerPerHerd = 4;
-        [Tooltip("시작 지점에서 사슴 무리까지의 거리 범위. 사냥꾼 감지 반경(BehaviorConfig, 기본 7)보다 멀어야 '신이 이끌어야' 한다.")]
+        [Tooltip("시작 지점에서 사슴 무리까지의 거리 범위. 사냥꾼 감지 반경(BehaviorConfig, 기본 7)보다 멀어야 '플레이어가 이끌어야' 한다.")]
         [SerializeField, Min(1)] private int deerMinDistance = 19;
         [SerializeField, Min(1)] private int deerMaxDistance = 25;
 

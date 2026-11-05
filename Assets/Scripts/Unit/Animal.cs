@@ -24,7 +24,7 @@ namespace CivilizationSim.Unit
         public bool IsPossessed;
         /// <summary>빙의 중 플레이어가 누르고 있는 방향(정규화 전). PossessionSystem이 매 프레임 넣는다.</summary>
         public Vector2 PossessInput;
-        /// <summary>마지막으로 빙의가 끝난 시각(Time.time). "신이 이끌던 무리였다"를 판정할 때 쓴다.</summary>
+        /// <summary>마지막으로 빙의가 끝난 시각(Time.time). "플레이어가 이끌던 무리였다"를 판정할 때 쓴다.</summary>
         public float LastPossessedTime = float.NegativeInfinity;
 
         public Vector2Int Tile => new Vector2Int(Mathf.RoundToInt(Position.x), Mathf.RoundToInt(Position.y));

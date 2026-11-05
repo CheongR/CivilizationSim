@@ -1,7 +1,7 @@
 namespace CivilizationSim.Unit
 {
     /// <summary>
-    /// 신이 한 사람에게 내리는 가호의 종류 (GameConcept.md 4.3 "가호"). 능력을 기간 한정으로 올릴 뿐,
+    /// 플레이어가 한 사람에게 내리는 가호의 종류 (GameConcept.md 4.3 "가호"). 능력을 기간 한정으로 올릴 뿐,
     /// 무엇을 할지는 그 사람이 정한다. 효과 수치는 Simulation/BlessingConfig.
     /// 지혜·언변은 결정(숙고)에 쓰이는 능력이라 부족의 숙고가 생길 때 추가한다.
     /// </summary>

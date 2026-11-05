@@ -9,16 +9,16 @@ using UnityEngine;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// 1단계 시간 제한 위기 — 늑대 무리의 습격(구현 계획 1단계 "위기 1종, 시간 제한 + 예고", 기획서 v3 5.8 "초반은 신이 필요하다").
+    /// 1단계 시간 제한 위기 — 늑대 무리의 습격(구현 계획 1단계 "위기 1종, 시간 제한 + 예고", 기획서 v3 5.8 "초반은 플레이어가 필요하다").
     ///
     /// 흐름: 예고(멀리서 늑대 울음, 위기 시계 시작) → 무리가 날마다 정착지로 다가옴(마지막 날 정착지에 닿도록) →
-    ///   ① 막음: 신이 무리의 늑대에 깃들어 무리를 정착지에서 AvertDistance 밖으로 데려가면 무리는 마을을 비켜 간다.
+    ///   ① 막음: 플레이어가 무리의 늑대에 빙의해 무리를 정착지에서 AvertDistance 밖으로 데려가면 무리는 마을을 비켜 간다.
     ///      부족은 위기를 함께 넘겼고(믿음 +), 사람들은 "늑대는 우리 땅을 비켜 간다"를 믿기 시작한다(계기 WolvesTurnedAway).
     ///   ② 못 막음: 시계가 다 되면 무리가 마을을 덮친다 — 사람이 죽고 창고 식량을 잃는다.
     ///      두려움의 꿈을 꾼 사람이 있으면 사람들이 불가에 모여 있어 죽는 사람이 없다(꿈은 명령이 아니라 그 사람이 정착지 가까이 머무는 성향, 4.3).
     /// 어느 쪽이든 무리는 물러가고, DaysBetweenCrises 뒤 다음 위기가 온다.
     ///
-    /// 신은 사람을 움직이지 않는다 — 늑대(동물)에 깃드는 것과 꿈만 쓴다(CLAUDE.md 3번 원칙 3). 수치는 CrisisConfig(임시).
+    /// 플레이어는 사람을 움직이지 않는다 — 늑대(동물)에 빙의하는 것과 꿈만 쓴다(CLAUDE.md 3번 원칙 3). 수치는 CrisisConfig(임시).
     /// </summary>
     public class CrisisSystem : MonoBehaviour
     {
@@ -143,7 +143,7 @@ namespace CivilizationSim.Simulation
                 ledByGod = true;
             }
 
-            // 신이 무리를 충분히 멀리 데려가면 그 자리에서 비켜 간다(30초 안에 결과가 보이게 — 날을 기다리지 않는다)
+            // 플레이어가 무리를 충분히 멀리 데려가면 그 자리에서 비켜 간다(30초 안에 결과가 보이게 — 날을 기다리지 않는다)
             int distance = GetDistance();
 
             if (ledByGod && config != null && distance >= config.AvertDistance)
@@ -183,7 +183,7 @@ namespace CivilizationSim.Simulation
                 return;
             }
 
-            // 신이 깃들어 있지 않으면 마지막 날 정착지에 닿도록 다가온다 — 신이 데려간 만큼 다시 걸어와야 한다
+            // 플레이어가 빙의하고 있지 않으면 마지막 날 정착지에 닿도록 다가온다 — 플레이어가 데려간 만큼 다시 걸어와야 한다
             if (!animalManager.IsHerdPossessed(herdId) && animalManager.TryGetHerdAnchor(herdId, out Vector2Int anchor))
             {
                 Vector2 home = tribe.SettlementPosition;
@@ -253,7 +253,7 @@ namespace CivilizationSim.Simulation
 
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.CrisisAverted,
                 "늑대 무리가 방향을 틀어 마을을 비켜 갔다.", tribeId: tribe.Id,
-                intervention: DivineInterventionType.Possession, interpretation: "신이 깃든 늑대가 무리를 멀리 데려감"));
+                intervention: DivineInterventionType.Possession, interpretation: "당신이 깃든 늑대가 무리를 멀리 데려감"));
 
             if (beliefSystem != null)
             {
@@ -351,7 +351,7 @@ namespace CivilizationSim.Simulation
             nextCrisisDay = Day + config.DaysBetweenCrises;
         }
 
-        /// <summary>물러간 무리는 며칠 뒤 사라진다 — 신이 깃들어 있는 짐승은 건드리지 않는다.</summary>
+        /// <summary>물러간 무리는 며칠 뒤 사라진다 — 플레이어가 빙의하고 있는 짐승은 건드리지 않는다.</summary>
         private void CleanUpRetreatingHerds(int day)
         {
             for (int i = retreatingHerds.Count - 1; i >= 0; i--)

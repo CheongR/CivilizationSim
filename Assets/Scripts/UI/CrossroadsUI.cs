@@ -82,7 +82,7 @@ namespace CivilizationSim.UI
             int day = clock != null ? clock.CurrentDay : 0;
             titleText.text = $"{KoreanText.EunNeun(tribe.Name)} {KoreanText.EuRo(SocialSystemText.Name(system))} 다스려지기로 했다";
             string rank = divinitySystem != null ? DivinityText.Rank(divinitySystem.Rank) : "";
-            subtitleText.text = $"{day}일째 · 사람 {tribe.Population}명 · 믿음 {tribe.BeliefPool:0} · 신은 {rank}\n"
+            subtitleText.text = $"{day}일째 · 사람 {tribe.Population}명 · 믿음 {tribe.BeliefPool:0} · 당신은 {rank}\n"
                 + "부족은 추장사회의 문턱에 섰다.";
             chronicleText.text = BuildChronicle(tribe);
             beliefText.text = BuildBeliefs(tribe);

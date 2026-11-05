@@ -19,7 +19,7 @@ public class UnitSelector : MonoBehaviour
     [SerializeField] private HumanManager humanManager;
     [SerializeField] private AnimalManager animalManager;
     [SerializeField] private MapInteractionModeController modeController;
-    [Tooltip("v2: 신은 믿는 자를 통해서만 본다 — 안개로 지금 보이지 않는 사람은 고를 수 없다.")]
+    [Tooltip("v2: 플레이어는 믿는 자를 통해서만 본다 — 안개로 지금 보이지 않는 사람은 고를 수 없다.")]
     [SerializeField] private FogOfWar fogOfWar;
     [Tooltip("이보다 작게 드래그하면 '클릭'으로 취급해 그 위치에서 가장 가까운 유닛 한 명만 선택한다(없으면 선택 해제).")]
     [SerializeField, Min(0.1f)] private float minDragTiles = 1f;
