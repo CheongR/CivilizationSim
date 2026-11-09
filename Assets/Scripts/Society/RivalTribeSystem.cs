@@ -283,7 +283,7 @@ namespace CivilizationSim.Society
                 return;
             }
 
-            bool seen = fogOfWar != null && fogOfWar.IsExplored(rival.SettlementPosition);
+            bool seen = fogOfWar != null && fogOfWar.WasReached(rival.SettlementPosition);
             bool cameToUs = Day >= config.AutoContactDay && rival == FindNearestUnknown(player);
 
             if (!seen && !cameToUs)

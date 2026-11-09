@@ -1697,7 +1697,7 @@ MonoBehaviour:
   humanManager: {fileID: 0}
   animalManager: {fileID: 0}
   simulationManager: {fileID: 0}
-  revealAll: 0
+  revealAll: 1
   refreshInterval: 0.2
   sortingOrder: 50
   exploredAlpha: 150

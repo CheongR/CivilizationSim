@@ -30,7 +30,7 @@ namespace CivilizationSim.World
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private AnimalManager animalManager;
         [SerializeField] private SimulationManager simulationManager;
-        [Tooltip("디버그용: 켜면 안개 없이 전부 보인다.")]
+        [Tooltip("켜면 안개 없이 전부 보인다. 지금은 땅을 읽는 데 집중하려고 켜 둔다(사용자 결정). 타 부족 발견에는 영향이 없다.")]
         [SerializeField] private bool revealAll;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.2f;
         [Tooltip("타일맵·자원·건물보다 위, UI보다 아래.")]
@@ -92,6 +92,12 @@ namespace CivilizationSim.World
                 return true;
             }
 
+            return states != null && InBounds(tile) && states[tile.y * width + tile.x] != Unexplored;
+        }
+
+        /// <summary>시야 근원이 실제로 닿은 적 있는가. RevealAll과 상관없다 — 타 부족 발견처럼 "알게 됐는가"를 따질 때 쓴다.</summary>
+        public bool WasReached(Vector2Int tile)
+        {
             return states != null && InBounds(tile) && states[tile.y * width + tile.x] != Unexplored;
         }
 
