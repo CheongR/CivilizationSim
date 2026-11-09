@@ -1,4 +1,5 @@
 using System.Text;
+using CivilizationSim.Core;
 using CivilizationSim.Simulation;
 using CivilizationSim.Society;
 using UnityEngine;
@@ -216,8 +217,9 @@ namespace CivilizationSim.UI
 
             economyText.text = builder.ToString();
 
-            // 시간 — "n일차" + 속도 버튼(지금 속도 칸을 밝게)
-            dayText.text = Label("시간  ") + Value($"{simulationManager.CurrentDay}일차");
+            // 시간 — 계절·"n일차" + 속도 버튼(지금 속도 칸을 밝게)
+            string season = simulationClock != null ? SeasonText.Name(simulationClock.CurrentSeason) + " · " : "";
+            dayText.text = Label("시간  ") + Value($"{season}{simulationManager.CurrentDay}일차");
 
             if (timeControl != null)
             {

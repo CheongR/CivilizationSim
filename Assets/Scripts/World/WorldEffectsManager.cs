@@ -43,8 +43,11 @@ namespace CivilizationSim.World
         [SerializeField] private RivalTribeSystem rivalTribeSystem;
         [SerializeField] private SplitSystem splitSystem;
         [SerializeField] private CrisisSystem crisisSystem;
+        [SerializeField] private SimulationClock clock;
 
         [Header("그리기 순서")]
+        [Tooltip("밤의 어둠 — 공중 빛(45) 위, 안개(50) 아래. 안개와 떠오르는 말은 어두워지지 않는다.")]
+        [SerializeField] private int nightOrder = 48;
         [Tooltip("발밑 고리·흙먼지 — 사람·건물(1)과 같은 높이.")]
         [SerializeField] private int groundOrder = 1;
         [Tooltip("공중 빛 — 안개(50) 아래라 안개가 덮이면 같이 가려진다.")]
@@ -98,6 +101,7 @@ namespace CivilizationSim.World
         private readonly List<FloatingText> texts = new List<FloatingText>();
         private readonly Dictionary<Shape, Sprite> sprites = new Dictionary<Shape, Sprite>();
         private readonly System.Random random = new System.Random(4242); // 시뮬레이션 난수와 섞이지 않게 따로
+        private SpriteRenderer nightOverlay;
 
         private void Awake()
         {
@@ -127,7 +131,43 @@ namespace CivilizationSim.World
             rivalTribeSystem = rivalTribeSystem != null ? rivalTribeSystem : FindAnyObjectByType<RivalTribeSystem>();
             splitSystem = splitSystem != null ? splitSystem : FindAnyObjectByType<SplitSystem>();
             crisisSystem = crisisSystem != null ? crisisSystem : FindAnyObjectByType<CrisisSystem>();
+            clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             BuildSprites();
+            BuildNightOverlay();
+        }
+
+        private void BuildNightOverlay()
+        {
+            GameObject overlay = new GameObject("NightOverlay");
+            overlay.transform.SetParent(transform, false);
+            Texture2D white = Texture2D.whiteTexture;
+            nightOverlay = overlay.AddComponent<SpriteRenderer>();
+            nightOverlay.sprite = Sprite.Create(white, new Rect(0f, 0f, white.width, white.height), new Vector2(0.5f, 0.5f), white.width);
+            nightOverlay.sortingOrder = nightOrder;
+            nightOverlay.enabled = false;
+        }
+
+        /// <summary>밤이면 카메라가 보는 곳 위에 어둠을 덮는다. 시뮬레이션에는 영향이 없다.</summary>
+        private void UpdateNightOverlay()
+        {
+            float amount = clock != null ? clock.NightAmount : 0f;
+            Camera view = Camera.main;
+
+            if (amount <= 0f || view == null || clock.Config == null)
+            {
+                nightOverlay.enabled = false;
+                return;
+            }
+
+            Color tint = clock.Config.NightTint;
+            tint.a *= amount;
+            nightOverlay.color = tint;
+            nightOverlay.enabled = true;
+
+            Vector3 at = view.transform.position;
+            nightOverlay.transform.position = new Vector3(at.x, at.y, 0f);
+            float height = view.orthographicSize * 2f + 2f;
+            nightOverlay.transform.localScale = new Vector3(height * view.aspect + 2f, height, 1f);
         }
 
         private void OnEnable()
@@ -182,6 +222,7 @@ namespace CivilizationSim.World
         {
             UpdateParticles();
             UpdateTexts();
+            UpdateNightOverlay();
         }
 
         // ---------- 신의 손길 ----------

@@ -152,8 +152,9 @@
 - **구현 방식**: `TimeControl`이 `Time.timeScale`을 정한다 = (플레이어 멈춤 또는 정지 키가 하나라도 있으면 0) 아니면 1/2/3. 시뮬레이션은 원래 `Time.deltaTime`/`Time.time`을 쓰고 있어 그대로 따라온다. 멈춘 동안에도 돌아야 하는 카메라 이동과 UI 갱신 타이머만 `Time.unscaledDeltaTime`.
 - **사용 기술**: `Time.timeScale`, `Time.unscaledDeltaTime`, `HashSet<string>` 정지 키, 옛 Input Manager(`Input.GetKeyDown`)
 - **트레이드오프**: 시스템마다 일시정지 플래그를 두는 방식보다 손댈 곳이 적다. 대신 새 UI를 만들 때 타이머를 `unscaledDeltaTime`으로 써야 한다는 규칙이 생긴다(안 그러면 멈춘 동안 화면이 갱신되지 않는다). 연출(떠오르는 말·고리)은 일부러 scaled로 둬서 멈추면 같이 멈춘다.
-- **관련 파일**: `Simulation/TimeControl.cs`, `UI/ResourceBarUI.cs`, `UI/CrossroadsUI.cs`, `UI/GameOverUI.cs`
-- **DevLog**: 2026-10-30
+- **낮밤·계절**: `SimulationClock`이 날짜와 하루 진행도에서 계산해 내준다(`CurrentSeason`, `NightAmount`, `SeasonChanged`). 수치는 `TimeConfig`. 저장하는 상태가 따로 없어 날짜만 맞으면 계절도 맞다. 지금은 표시에만 쓰이고 시뮬레이션 규칙은 읽지 않는다.
+- **관련 파일**: `Simulation/TimeControl.cs`, `Simulation/SimulationClock.cs`, `Simulation/TimeConfig.cs`, `Core/Season.cs`, `World/WorldEffectsManager.cs`, `UI/ResourceBarUI.cs`, `UI/CrossroadsUI.cs`, `UI/GameOverUI.cs`
+- **DevLog**: 2026-10-30, 2026-11-10
 
 ### 2.15 시간 제한 위기 — 늑대 무리 (1단계)
 - **설계 의도**: "부족은 스스로 살지만 위기 앞에서는 플레이어가 필요하다"(1단계 가설). 위기는 예고되고(울음·시계), 기한이 있고, 개입하지 않으면 사람과 식량을 잃는다. 막는 길은 기존 개입 수단(빙의)이고 덜어 주는 길은 꿈(두려움 = 정착지 가까이 머묾)이다. 피해는 현실 자원에서 나가고 믿음은 막았을 때 오른다 — 믿음이 피해를 대신 막지 않는다(v3 원칙 6).

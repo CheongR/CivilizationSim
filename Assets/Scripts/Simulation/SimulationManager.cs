@@ -128,6 +128,7 @@ namespace CivilizationSim.Simulation
             if (clock != null)
             {
                 clock.DayAdvanced += HandleDayAdvanced;
+                clock.SeasonChanged += HandleSeasonChanged;
             }
 
             if (toolProgressionSystem != null)
@@ -146,6 +147,7 @@ namespace CivilizationSim.Simulation
             if (clock != null)
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
+                clock.SeasonChanged -= HandleSeasonChanged;
             }
 
             if (toolProgressionSystem != null)
@@ -165,6 +167,11 @@ namespace CivilizationSim.Simulation
                 tribeId: tribe.Id, humanId: human.Id, position: human.Position,
                 changes: new[] { new SimulationEventChange("Population", -1) }));
             RecordDeathOutcome(human, OutcomeDomain.Health, "굶주림을 이기지 못했다.");
+        }
+
+        private void HandleSeasonChanged(Season season)
+        {
+            eventLog.Add(CurrentDay, SimulationEventType.SeasonChanged, SeasonText.ArrivalLine(season));
         }
 
         private void HandleToolTierAdvanced(Tribe tribe, ToolTier newTier)

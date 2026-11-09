@@ -631,9 +631,7 @@ MonoBehaviour:
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
   humanManager: {fileID: 0}
-  buildingPlannerSystem: {fileID: 0}
-  toolProgressionSystem: {fileID: 0}
-  leadershipSystem: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
 --- !u!114 &419929622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -753,8 +751,6 @@ MonoBehaviour:
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   tribeManager: {fileID: 0}
   humanManager: {fileID: 0}
-  beliefSystem: {fileID: 0}
-  populationGrowthSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
 --- !u!114 &419929628
@@ -773,7 +769,6 @@ MonoBehaviour:
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   tribeManager: {fileID: 0}
   humanManager: {fileID: 0}
-  beliefSystem: {fileID: 0}
   jobAssignmentSystem: {fileID: 0}
   blessingSystem: {fileID: 0}
   oracleSystem: {fileID: 0}
@@ -797,7 +792,6 @@ MonoBehaviour:
   humanManager: {fileID: 0}
   worldGenerator: {fileID: 0}
   fogOfWar: {fileID: 0}
-  beliefSystem: {fileID: 0}
   deliberationSystem: {fileID: 0}
   clanSystem: {fileID: 0}
   populationGrowthSystem: {fileID: 0}
@@ -1283,9 +1277,10 @@ MonoBehaviour:
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   animalManager: {fileID: 0}
   blessingConfig: {fileID: 11400000, guid: 88d929a62fe031a4e910b7970dbb4ff0, type: 2}
-  oracleConfig: {fileID: 11400000, guid: c80ab7294d29e034697b04fae0403bfd, type: 2}
+  outcomeSeed: 4127
   populationGrowthSystem: {fileID: 0}
   survivalConfig: {fileID: 11400000, guid: 7275375692a93fd4998ae1646504cdad, type: 2}
+  simulationManager: {fileID: 0}
   tickInterval: 0.5
   jobSearchRadius: 8
   jobWorkRequired: 3
@@ -2258,6 +2253,8 @@ MonoBehaviour:
   rivalTribeSystem: {fileID: 0}
   splitSystem: {fileID: 0}
   crisisSystem: {fileID: 0}
+  clock: {fileID: 0}
+  nightOrder: 48
   groundOrder: 1
   airOrder: 45
   textOrder: 60
@@ -2377,6 +2374,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.SimulationClock
   realSecondsPerDay: 15
   runOnStart: 1
+  timeConfig: {fileID: 11400000, guid: 3404a632bc434a74b8362893532cb1d6, type: 2}
 --- !u!114 &1262614151
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2576,6 +2574,7 @@ MonoBehaviour:
   huntColor: {r: 0.95, g: 0.3, b: 0.22, a: 1}
   successColor: {r: 0.55, g: 0.95, b: 0.45, a: 1}
   failColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+  suspectColor: {r: 0.82, g: 0.82, b: 0.78, a: 1}
   lineWidth: 0.08
   iconOffset: {x: 0.42, y: 0.62}
   floatSeconds: 1.8

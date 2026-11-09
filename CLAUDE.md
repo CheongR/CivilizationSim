@@ -492,7 +492,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 단계 | 시스템 | 주요 파일 (Config) | 메모 |
 |---|---|---|---|
 | 기반 | 맵 생성(지형 7종, 광맥·숲은 노이즈 영역 + 타일 해시), 자원 아이콘, 야생 식량 재생 | `World/WorldGenerator`, `ResourceOverlayManager`, `WildFoodRegenSystem` (`WildFoodConfig`) | 지형은 코드로 그린 타일(`WorldVisualConfig.useStyledTerrain`) |
-| 기반 | 시간: 하루 15초, 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼 | `Simulation/SimulationClock`, `TimeControl` | |
+| 기반 | 시간: 하루 15초, 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼. 계절 4개(10일씩, 봄 시작, 위 띠 표시 + 바뀔 때 기록창), 낮밤(하루의 뒤쪽 30%에 맵이 어두워짐) | `Simulation/SimulationClock`, `TimeControl`, `Core/Season`, `WorldEffectsManager` 밤 어둠 (`TimeConfig`) | 계절·낮밤은 표시만 하고 시뮬레이션 규칙에는 아직 영향이 없다(계절별 재생은 N4) |
 | 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤, 포커스를 얻은 뒤에는 빌드는 마우스가 화면에 들어오면·Editor는 게임 화면을 클릭하면 켜짐), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
 | 기반 | 경로 탐색 A*, 데이터/뷰 분리 | `World/AStarPathfinder`, `Unit/HumanMovementSystem`, `HumanViewManager` | |
 | 기반 | 구조화 이벤트 로그 + 연대기용 큰 사건 목록 | `Core/SimulationEvent*` (`SimulationEventLogConfig`) | |
@@ -541,7 +541,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 기준 문서는 `Docs/3계층_개발_세부내역.md`(모듈 ID N·H·S·D)다. 스크립트별 대응표와 근거는 `Docs/DevLog.md` 2026-11-06 "0단계 점검을 3계층 기준으로"에 있다.
 
 - **판정**(43개 모듈): 재사용 7(N1 지형, N12 정착지·건물, S7 계보 기록, D1 믿음 자원, D4 효율, D5 위기 UI, D6 시야) / 수정 24 / 신규 9(N2 눈에 띄는 장소, N13, H2 정주, H3 분배, H5 집단 상태·자립도, S1 기대, S8 의미 슬롯, D8, D13) / 확인 필요 3(H6, H7, D10).
-- **없는 구조**: 의미 슬롯, 계절·낮밤. `Outcome`·`Clue`·`IBehaviorModifier`로 옮긴 범위는 8.3 "3계층 뼈대"에 적는다.
+- **없는 구조**: 의미 슬롯. `Outcome`·`Clue`·`IBehaviorModifier`로 옮긴 범위는 8.3 "3계층 뼈대"에 적는다.
 - **1층 → 2층 직접 참조**: `JobAssignmentSystem`의 믿음 내용 보너스·신탁·꿈 배율·지도자 여부·`IsBeliever` 읽기는 슬롯으로 옮겼다(가호 수치는 3층이 몸에 닿는 경로라 그대로 둠). 남은 곳: `TribeManager`(굶주림 + 권위 증가), `DiseaseSystem`(숙고·믿음·권위 직접 호출).
 - **3층 → 믿음·인식 직접 쓰기**: `CrisisSystem.Avert`, `BlessingSystem.Succeed/Fail`, `OracleSystem`(실현·빗나감·해석자 탄생 시 공유 깊이 60), 시련 보상(`TrialSystem`·`TrialBoardSystem`·`DivinitySystem` → `GodManager.AddBelief`).
 - **빙의 → 인식 사슬**: 근접 시간으로 인식을 올리는 코드는 없다(`SignPerception`의 이상함 값은 사건 단위로만 오른다). 다만 `JobAssignmentSystem.ProcessFollowSign`이 숨은 값 `IsPossessed`로 "이끈 사냥" 기록을 정하고, `AwarenessSystem.ClassifyHunt`가 무리의 빙의 여부(`WasHerdPossessedWithin`)로 이상한 경험을 올린다.

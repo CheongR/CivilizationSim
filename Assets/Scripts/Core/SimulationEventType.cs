@@ -77,5 +77,6 @@ namespace CivilizationSim.Core
         CrisisAverted,      // 위기를 막음 — Interpretation에 어떻게
         CrisisStruck,       // 위기가 닥침 — Changes에 피해
         DeliberationTilted, // 플레이어의 개입(꿈·가호·신탁)이 숙고를 기울임 — Intervention에 개입 종류, Decision에 지금 앞선 선택지 키
+        SeasonChanged,      // 계절이 바뀜
     }
 }
