@@ -51,7 +51,13 @@
 
 ## 3계층 뼈대 — 1층 사건 기록 (`Docs/3계층_개발_세부내역.md` N11)
 
-- [ ] **[수치]** 목격자 반경 6칸(알아차림 `GodConfig.witnessRadius`와 같은 값으로 시작), 사냥 Outcome 중요도 0.4 / 굶주릴 때 0.8 — `BehaviorConfig` "사건 기록(Outcome)"
+- [ ] **[수치]** 목격자 반경 6칸(알아차림 `GodConfig.witnessRadius`와 같은 값으로 시작), 죽음 중요도 1 — `SimulationEventLogConfig`
+- [ ] **[수치]** 사냥 Outcome 중요도 0.4 / 굶주릴 때 0.8, 채집·수확 0.1 / 굶주릴 때 0.5 — `BehaviorConfig` "사건 기록(Outcome)"
+- [ ] **[수치]** 위기 Outcome 중요도: 피해 1 / 피해 없이 지나감(막음·불가를 지킴) 0.8 — `CrisisConfig` "사건 기록(Outcome)"
+- [ ] **[결정]** 습격으로 죽은 사람은 죽음 Outcome을 따로 내지 않고 위기 Outcome 하나에 넣는다(2층이 같은 일을 두 번 받지 않게). 습격의 영역은 Safety, 굶어 죽음·열병은 Health, 전쟁 죽음은 Safety — `CrisisSystem.RecordStrikeOutcome`, `SimulationManager.RecordDeathOutcome`
+- [ ] **[결정]** 무리를 데려가 막았을 때 목격자는 무리가 있던 자리 기준이라 보통 0명이다(`CLAUDE.md` 6.1 "보는 앞에서 일어난 호의적인 사건일 때만 믿음"에 맞춤). 겪은 사람(Involved)도 비워 둔다 — 위기 설계와 함께 정한다 — `CrisisSystem.Avert`
+- [ ] **[결정]** 플레이어가 무리에 깃들었다가 막지 못한 습격도 개입 관여(`DivineInvolved`)로 표시한다 — `CrisisSystem.RecordStrikeOutcome`
+- [ ] **[관찰]** 채집 Outcome은 지금 전부 "좋음"이다(빈손일 때만 나쁨). 8일 진행에 12건, 자연 사냥은 0건 — 채집·사냥 실패는 N7에서 들어온다
 - [ ] **[결정]** 개입 관여 표시(`Outcome.DivineInvolved`)를 임시로 1층이 정한다: 사냥꾼이 꿈을 꾸는 중이거나, 잡힌 짐승·그 무리·따라간 징조 짐승이 최근 20초(`BehaviorConfig.signSparedSeconds`) 안에 빙의됐으면 관여. 문서는 3층이 남기는 표시로 둔다 — 3층 쪽 경로를 만들 때 옮김 — `JobAssignmentSystem.IsDivineInvolvedInHunt`
 - [ ] **[결정]** Outcome·Clue를 Console에 한 줄씩 남기는 설정이 켜져 있다(1층 점검용) — 점검이 끝나면 끈다 — `SimulationEventLogConfig.logOutcomesToConsole`
 

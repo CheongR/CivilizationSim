@@ -165,11 +165,11 @@
 
 ### 2.16 층 사이 약속 — 1층 쪽 뼈대 (Outcome·Clue·IBehaviorModifier)
 - **설계 의도**: 3계층 개발 세부내역의 "층 사이의 약속". 1층은 **일어난 일**만 내보내고 의미를 붙이지 않는다. 2층은 그것을 받아 의미를 붙이고, 1층에는 행동 가중치로만 돌려준다. 이 경계를 먼저 코드로 두면 2·3층을 나중에 붙여도 1층을 다시 뜯지 않고, 1층을 2·3층 없이 시험할 수 있다.
-- **구현 방식**: `Core/Outcome`(영역·좋음/나쁨·중요도·겪은 사람·목격자·직전에 본 것·개입 관여·한 줄 요약)과 `Clue`(대상 종류·ID·이름·눈에 띔·시각). `Core/OutcomeLog`는 일반 C# 클래스로 `SimulationManager.Outcomes`가 하나 갖는다(`SimulationEventLog`와 같은 방식, 씬 배선 없음). `Record`/`RecordClue`가 `OutcomeRecorded`/`ClueRecorded` 이벤트를 낸다. `Jobs/IBehaviorModifier.GetWeight(사람, 일, 대상)`을 2층이 구현해 `JobAssignmentSystem.AddBehaviorModifier`로 걸면 `GetScoreModifier` 끝에서 합산된다. 첫 발행처는 사냥 성공(`CompleteHunt`)·실패(추격 시간 초과) — 목격자는 그 자리에서 `BehaviorConfig.outcomeWitnessRadius` 안의 같은 부족 사람.
+- **구현 방식**: `Core/Outcome`(영역·좋음/나쁨·중요도·겪은 사람·목격자·직전에 본 것·개입 관여·한 줄 요약)과 `Clue`(대상 종류·ID·이름·눈에 띔·시각). `Core/OutcomeLog`는 일반 C# 클래스로 `SimulationManager.Outcomes`가 하나 갖는다(`SimulationEventLog`와 같은 방식, 씬 배선 없음). `Record`/`RecordClue`가 `OutcomeRecorded`/`ClueRecorded` 이벤트를 낸다. `Jobs/IBehaviorModifier.GetWeight(사람, 일, 대상)`을 2층이 구현해 `JobAssignmentSystem.AddBehaviorModifier`로 걸면 `GetScoreModifier` 끝에서 합산된다. 발행처는 사냥 성공·실패, 채집·수확(`RecordGatherOutcome`), 위기(`CrisisSystem.Avert`, `RecordStrikeOutcome`), 죽음(`SimulationManager.RecordDeathOutcome` — 굶주림·열병·전쟁). 모두 `SimulationManager.RecordOutcome(outcome, 자리)`을 거치고, 여기서 날짜·시각과 목격자(그 자리에서 `SimulationEventLogConfig.outcomeWitnessRadius` 안의 같은 부족 사람, 겪은 사람 제외)를 채운다.
 - **사용 기술**: C# 이벤트, 인터페이스 슬롯(받는 쪽 1층이 정의 → 의존 방향 2층 → 1층), ScriptableObject Config
-- **트레이드오프**: 문서는 `Outcome`을 struct로 적었지만 목록 필드가 있어 class로 뒀다(구독자끼리 복사본이 갈라지지 않게). `DivineInvolved`는 문서상 3층이 남기는 표시인데, 그 경로가 없어 임시로 1층(`IsDivineInvolvedInHunt`)이 꿈·빙의 흔적을 보고 정한다 — 1층 판단에는 쓰지 않는다. 기존 연대기 로그(`SimulationEventLog`)와 따로 둬서, 연대기 문장과 2층 입력이 서로 묶이지 않게 했다. 기존 시스템(작업 AI의 2층 직접 참조 등)은 아직 이 경로로 옮기지 않았다.
-- **관련 파일**: `Core/Outcome.cs`, `Core/OutcomeLog.cs`, `Jobs/IBehaviorModifier.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Simulation/SimulationManager.cs`, `Core/SimulationEventLogConfig.cs`
-- **DevLog**: 2026-11-06
+- **트레이드오프**: 문서는 `Outcome`을 struct로 적었지만 목록 필드가 있어 class로 뒀다(구독자끼리 복사본이 갈라지지 않게). `DivineInvolved`는 문서상 3층이 남기는 표시인데, 그 경로가 없어 임시로 1층(`IsDivineInvolvedInHunt`)이 꿈·빙의 흔적을 보고 정한다 — 1층 판단에는 쓰지 않는다. 기존 연대기 로그(`SimulationEventLog`)와 따로 둬서, 연대기 문장과 2층 입력이 서로 묶이지 않게 했다. 습격으로 죽은 사람은 위기 Outcome 하나에 넣어, 2층이 같은 일을 두 번 받지 않게 했다. 기존 시스템(작업 AI의 2층 직접 참조 등)은 아직 이 경로로 옮기지 않았다.
+- **관련 파일**: `Core/Outcome.cs`, `Core/OutcomeLog.cs`, `Jobs/IBehaviorModifier.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Simulation/SimulationManager.cs`, `Simulation/CrisisSystem.cs`, `Simulation/CrisisConfig.cs`, `Society/DiseaseSystem.cs`, `Society/RivalTribeSystem.cs`, `Core/SimulationEventLogConfig.cs`
+- **DevLog**: 2026-11-06, 2026-11-09
 
 ---
 

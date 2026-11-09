@@ -48,6 +48,14 @@ namespace CivilizationSim.Simulation
         [Tooltip("위기를 막았을 때 오르는 믿음(함께 넘긴 위기, 4.6).")]
         [SerializeField, Min(0f)] private float avertedBelief = 10f;
 
+        [Header("사건 기록(Outcome) — 1층 N11 ⚠ 임시값")]
+        [Tooltip("습격으로 피해를 입은 Outcome의 중요도(0~1).")]
+        [SerializeField, Range(0f, 1f)] private float struckStakes = 1f;
+        [Tooltip("위기가 피해 없이 지나간 Outcome(막음, 불가를 지켜 피해 없음)의 중요도(0~1).")]
+        [SerializeField, Range(0f, 1f)] private float avertedStakes = 0.8f;
+
+        public float StruckStakes => struckStakes;
+        public float AvertedStakes => avertedStakes;
         public int FirstCrisisDay => firstCrisisDay;
         public int DaysBetweenCrises => daysBetweenCrises;
         public int DaysToStrike => daysToStrike;

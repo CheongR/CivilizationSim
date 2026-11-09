@@ -453,11 +453,11 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 ## 8. 현재 상태
 
 > 이 섹션은 **덮어써서 최신 상태로 유지**한다. 완료 경위는 `Docs/DevLog.md`, 체크리스트는 `Docs/Progress.md`, 임시안·확인할 것은 `Docs/ReviewList.md`.
-> 기준: 커밋 `a2b1315` (2026-11-03). 씬 연결 상태는 `SampleScene.unity`를 직접 읽어 확인한 것이다.
+> 기준: 커밋 `ea057bb` (2026-11-06). 씬 연결 상태는 `SampleScene.unity`를 직접 읽어 확인한 것이다.
 
 ### 8.1 요약
 
-- **현재 단계: 1단계.** 1단계 항목은 전부 구현돼 있고 결정도 정해졌다. 남은 것은 결정에 맞춘 수정(6.1의 "구현 대기")과 사람 검증 플레이다.
+- **현재 단계: 1단계.** 1단계 항목은 전부 구현돼 있고 결정도 정해졌으며, 결정에 맞춘 수정도 끝났다. 지금은 3계층 기준 재정비로 1층 계열을 완성하는 중이고(`Docs/Progress.md` "3계층 재정비"), 사람 검증 플레이는 1층을 마친 뒤로 둔다.
 - **시간 기준**: 하루 15초. 날짜로 세는 것(식량 소비·숙고·위기·시련·출생·건설)과 Tick(0.5초)으로 도는 것(작업·피로·이동)이 섞여 있어, 하루 길이를 바꾸면 하루 동안의 일의 양이 달라진다 — 바꿀 때는 채집 작업량(`BehaviorConfig.gatherFoodWorkRequired`)을 같이 본다.
 - **확인 수준**: 모든 기능은 Play(MCP — 코드 호출·리플렉션·스크린샷)로만 확인했다. **사람이 실제 키보드·마우스로 처음부터 끝까지 플레이한 적은 없다.**
 - 뒤 단계(2~6단계) 기능도 상당수가 임시값으로 이미 구현돼 켜져 있다(8.3). 구현 계획 원칙 2에 따라 지우지 않는다.
@@ -496,7 +496,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
 | 기반 | 경로 탐색 A*, 데이터/뷰 분리 | `World/AStarPathfinder`, `Unit/HumanMovementSystem`, `HumanViewManager` | |
 | 기반 | 구조화 이벤트 로그 + 연대기용 큰 사건 목록 | `Core/SimulationEvent*` (`SimulationEventLogConfig`) | |
-| 3계층 뼈대 (1층 쪽) | 1층 사건 기록 `Outcome`·`Clue` + 창구 `OutcomeLog`(`OutcomeRecorded`·`ClueRecorded` 이벤트, `SimulationManager.Outcomes`), 행동 가중치 슬롯 `IBehaviorModifier`(`JobAssignmentSystem.AddBehaviorModifier`) | `Core/Outcome`, `Core/OutcomeLog`, `Jobs/IBehaviorModifier` (`BehaviorConfig` 사건 기록 칸, `SimulationEventLogConfig.logOutcomesToConsole`) | Outcome을 내는 곳은 사냥 성공·실패뿐. Clue를 내는 곳·구독자·등록된 가중치는 아직 없음. 개입 관여 표시(`DivineInvolved`)는 임시로 1층이 판정 |
+| 3계층 뼈대 (1층 쪽) | 1층 사건 기록 `Outcome`·`Clue` + 창구 `OutcomeLog`(`OutcomeRecorded`·`ClueRecorded` 이벤트, `SimulationManager.Outcomes`), 행동 가중치 슬롯 `IBehaviorModifier`(`JobAssignmentSystem.AddBehaviorModifier`) | `Core/Outcome`, `Core/OutcomeLog`, `Jobs/IBehaviorModifier`, `SimulationManager.RecordOutcome`·`RecordDeathOutcome` (`SimulationEventLogConfig` 목격 반경·죽음 중요도·Console 출력, `BehaviorConfig`·`CrisisConfig` 사건 기록 칸) | Outcome을 내는 곳: 사냥 성공·실패, 채집·수확, 위기(습격 피해·피해 없음·막음), 죽음(굶주림·열병·전쟁 — 습격으로 죽은 사람은 위기 Outcome에 포함). Clue를 내는 곳·구독자·등록된 가중치는 아직 없음. 개입 관여 표시(`DivineInvolved`)는 임시로 1층이 판정 |
 | 1 | 자율 작업(Utility): 채집·나무·돌·광석·사냥·농사·건설·징조 따라가기·휴식 | `Jobs/JobAssignmentSystem`, `WorkPriorityManager` (`BehaviorConfig`) | 운반은 "채집 즉시 창고 적립". `JobType.Haul`은 쓰지 않음. 식량 채집 작업량 15, 나무·돌·광석 3 |
 | 1 | 굶주림·피로·휴식·굶어 죽음 | `TribeManager`, `JobAssignmentSystem` (`SurvivalConfig`) | |
 | 1 | 전멸 게임 오버 | `UI/GameOverUI` | "처음부터" = 같은 시드로 씬 다시 열기 |

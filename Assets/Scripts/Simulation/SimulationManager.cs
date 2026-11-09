@@ -58,6 +58,57 @@ namespace CivilizationSim.Simulation
             eventLog.Add(simulationEvent);
         }
 
+        /// <summary>
+        /// Outcome 하나를 기록한다(N11). 일이 일어난 자리(at) 둘레의 같은 부족 사람을 목격자로 채우고, 날짜·시각을 넣는다.
+        /// 겪은 사람(Involved)은 호출하는 쪽이 먼저 넣는다 — 목격자에서 빠진다.
+        /// </summary>
+        public void RecordOutcome(Outcome outcome, Vector2Int at)
+        {
+            if (outcome == null)
+            {
+                return;
+            }
+
+            outcome.Day = CurrentDay;
+            outcome.Time = Time.time;
+
+            IReadOnlyList<Human> humans = Humans;
+            int radius = eventLogConfig != null ? eventLogConfig.OutcomeWitnessRadius : 0;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human other = humans[i];
+
+                if (other.IsAlive && other.TribeId == outcome.TribeId && !outcome.Involved.Contains(other.Id)
+                    && Vector2Int.Distance(other.Position, at) <= radius)
+                {
+                    outcome.Witnesses.Add(other.Id);
+                }
+            }
+
+            outcomeLog.Record(outcome);
+        }
+
+        /// <summary>사람 하나의 죽음을 Outcome으로 남긴다. cause는 "굶주림을 이기지 못했다." 처럼 문장 뒷부분이다.</summary>
+        public void RecordDeathOutcome(Human human, OutcomeDomain domain, string cause)
+        {
+            if (human == null)
+            {
+                return;
+            }
+
+            Outcome outcome = new Outcome
+            {
+                Domain = domain,
+                Good = false,
+                Stakes = eventLogConfig != null ? eventLogConfig.DeathStakes : 1f,
+                TribeId = human.TribeId,
+                Summary = $"{CurrentDay}일째, {KoreanText.EunNeun(human.Name)} {cause}",
+            };
+            outcome.Involved.Add(human.Id);
+            RecordOutcome(outcome, human.Position);
+        }
+
         private void Awake()
         {
             ResolveReferences();
@@ -111,6 +162,7 @@ namespace CivilizationSim.Simulation
             eventLog.Add(new SimulationEvent(CurrentDay, SimulationEventType.Starved, $"{KoreanText.EunNeun(human.Name)} 굶주림을 이기지 못했다.",
                 tribeId: tribe.Id, humanId: human.Id, position: human.Position,
                 changes: new[] { new SimulationEventChange("Population", -1) }));
+            RecordDeathOutcome(human, OutcomeDomain.Health, "굶주림을 이기지 못했다.");
         }
 
         private void HandleToolTierAdvanced(Tribe tribe, ToolTier newTier)

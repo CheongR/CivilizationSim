@@ -499,6 +499,7 @@ namespace CivilizationSim.Society
                 {
                     victim.Health = 0;
                     killed++;
+                    simulationManager?.RecordDeathOutcome(victim, OutcomeDomain.Safety, "싸움에서 돌아오지 못했다.");
                 }
             }
 

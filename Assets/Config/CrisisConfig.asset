@@ -27,3 +27,5 @@ MonoBehaviour:
   retreatDistance: 50
   despawnAfterDays: 6
   avertedBelief: 10
+  struckStakes: 1
+  avertedStakes: 0.8

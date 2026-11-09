@@ -262,6 +262,19 @@ namespace CivilizationSim.Simulation
                     "다가오던 늑대 무리가 마을 앞에서 돌아섰다", null);
             }
 
+            // 목격자는 무리를 데려간 자리 기준이다 — 마을에서 먼 곳에서 일어난 일이면 본 사람이 없을 수 있다.
+            Vector2Int herdAt = animalManager.TryGetHerdAnchor(herdId, out Vector2Int anchor) ? anchor : tribe.SettlementPosition;
+            Outcome outcome = new Outcome
+            {
+                Domain = OutcomeDomain.Safety,
+                Good = true,
+                Stakes = config.AvertedStakes,
+                TribeId = tribe.Id,
+                DivineInvolved = true,
+                Summary = $"{Day}일째, 늑대 무리가 마을을 비켜 갔다.",
+            };
+            simulationManager?.RecordOutcome(outcome, herdAt);
+
             CrisisAverted?.Invoke(tribe);
             EndCrisis(tribe);
         }
@@ -288,6 +301,7 @@ namespace CivilizationSim.Simulation
             animalManager.SetHerdAnchor(herdId, tribe.SettlementPosition);
 
             Human victim = null;
+            List<int> killedIds = new List<int>();
 
             if (!guarded)
             {
@@ -297,6 +311,7 @@ namespace CivilizationSim.Simulation
                     victim = members[index];
                     members.RemoveAt(index);
                     victim.Health = 0;
+                    killedIds.Add(victim.Id);
                 }
             }
 
@@ -332,8 +347,41 @@ namespace CivilizationSim.Simulation
                     new SimulationEventChange("Food", -(lostFood + lostGrain)),
                 }));
 
+            RecordStrikeOutcome(tribe, victim, killedIds, totalLost, guarded);
             CrisisStruck?.Invoke(tribe, victim, lostFood + lostGrain);
             EndCrisis(tribe);
+        }
+
+        /// <summary>습격을 Outcome 하나로 남긴다. 습격으로 죽은 사람은 여기 Involved에 들어가고 죽음 Outcome을 따로 내지 않는다.</summary>
+        private void RecordStrikeOutcome(Tribe tribe, Human victim, List<int> killedIds, int totalLost, bool guarded)
+        {
+            bool harmed = killedIds.Count > 0 || totalLost > 0;
+            string summary;
+
+            if (victim != null)
+            {
+                summary = $"{Day}일째, 늑대 무리가 마을을 덮쳐 {KoreanText.IGa(victim.Name)} 죽고 식량 {totalLost}을 잃었다.";
+            }
+            else if (harmed)
+            {
+                summary = $"{Day}일째, 늑대 무리가 마을을 덮쳐 식량 {totalLost}을 잃었다.";
+            }
+            else
+            {
+                summary = $"{Day}일째, 늑대 무리가 마을까지 왔지만 피해가 없었다.";
+            }
+
+            Outcome outcome = new Outcome
+            {
+                Domain = OutcomeDomain.Safety,
+                Good = !harmed,
+                Stakes = harmed ? config.StruckStakes : config.AvertedStakes,
+                TribeId = tribe.Id,
+                DivineInvolved = guarded || ledByGod,
+                Summary = summary,
+            };
+            outcome.Involved.AddRange(killedIds);
+            simulationManager?.RecordOutcome(outcome, tribe.SettlementPosition);
         }
 
         private void EndCrisis(Tribe tribe)

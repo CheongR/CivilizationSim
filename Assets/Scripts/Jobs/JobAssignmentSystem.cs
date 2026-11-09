@@ -733,6 +733,7 @@ namespace CivilizationSim.Jobs
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 food: {tribe.StoredFood}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} gathered {harvested} food at {job.TargetTile} (total food: {TotalFoodGathered}{tribeInfo}).");
                 ResourceHarvested?.Invoke(human, job.Type, harvested);
+                RecordGatherOutcome(human, job.TargetTile, harvested, "식량");
             }
             else if (job.Type == JobType.ChopWood)
             {
@@ -786,6 +787,7 @@ namespace CivilizationSim.Jobs
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 grain: {tribe.StoredGrain}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} harvested {harvested} grain at {job.TargetTile}{tribeInfo}.");
                 ResourceHarvested?.Invoke(human, job.Type, harvested);
+                RecordGatherOutcome(human, job.TargetTile, harvested, "곡물");
             }
             else if (job.Type == JobType.Build)
             {
@@ -1228,9 +1230,7 @@ namespace CivilizationSim.Jobs
         /// </summary>
         private void RecordHuntOutcome(Human hunter, Animal animal, bool good, int meat)
         {
-            OutcomeLog log = simulationManager != null ? simulationManager.Outcomes : null;
-
-            if (log == null || behaviorConfig == null)
+            if (simulationManager == null || behaviorConfig == null)
             {
                 return;
             }
@@ -1247,37 +1247,40 @@ namespace CivilizationSim.Jobs
                 Stakes = behaviorConfig.GetHuntStakes(starving),
                 TribeId = hunter.TribeId,
                 DivineInvolved = IsDivineInvolvedInHunt(hunter, animal),
-                Day = day,
-                Time = Time.time,
                 Summary = good
                     ? $"{day}일째, {KoreanText.IGa(hunter.Name)} {animalName} 사냥에 성공했다(식량 +{meat})."
                     : $"{day}일째, {KoreanText.IGa(hunter.Name)} {animalName} 사냥에 실패했다.",
             };
             outcome.Involved.Add(hunter.Id);
-            AddWitnesses(outcome, hunter, animal.Tile);
-            log.Record(outcome);
+            simulationManager.RecordOutcome(outcome, animal.Tile);
         }
 
-        /// <summary>그 자리에서 OutcomeWitnessRadius 안에 있던 같은 부족 사람(겪은 사람 제외).</summary>
-        private void AddWitnesses(Outcome outcome, Human actor, Vector2Int at)
+        /// <summary>
+        /// 채집·수확을 Outcome으로 남긴다. 아직 채집에는 실패가 없어(N7에서 확률이 들어온다) 빈손일 때만 나쁨이다.
+        /// 사냥과 마찬가지로 꿈을 꾸는 중이면 개입 관여로 표시한다.
+        /// </summary>
+        private void RecordGatherOutcome(Human human, Vector2Int at, int amount, string resourceName)
         {
-            IReadOnlyList<Human> humans = humanManager.Humans;
-            int radius = behaviorConfig.OutcomeWitnessRadius;
-
-            for (int i = 0; i < humans.Count; i++)
+            if (simulationManager == null || behaviorConfig == null || !human.HasTribe)
             {
-                Human other = humans[i];
-
-                if (other == actor || !other.IsAlive || other.TribeId != actor.TribeId)
-                {
-                    continue;
-                }
-
-                if (Vector2Int.Distance(other.Position, at) <= radius)
-                {
-                    outcome.Witnesses.Add(other.Id);
-                }
+                return;
             }
+
+            int day = simulationManager.CurrentDay;
+
+            Outcome outcome = new Outcome
+            {
+                Domain = OutcomeDomain.Food,
+                Good = amount > 0,
+                Stakes = behaviorConfig.GetGatherStakes(IsTribeStarving(human)),
+                TribeId = human.TribeId,
+                DivineInvolved = human.ActiveDream != DreamEmotion.None,
+                Summary = amount > 0
+                    ? $"{day}일째, {KoreanText.IGa(human.Name)} {resourceName}을 거뒀다(+{amount})."
+                    : $"{day}일째, {KoreanText.IGa(human.Name)} {resourceName}을 찾으러 갔지만 빈손이었다.",
+            };
+            outcome.Involved.Add(human.Id);
+            simulationManager.RecordOutcome(outcome, at);
         }
 
         /// <summary>
