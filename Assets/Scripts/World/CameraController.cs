@@ -49,6 +49,7 @@ public class CameraController : MonoBehaviour
     private float startFocusTimer;
     private bool hasFollowTarget;
     private Vector2 followTarget;
+    private bool edgeScrollArmed; // 포커스를 얻은 뒤 마우스가 게임 화면 안에 한 번 들어왔는가
 
     /// <summary>빙의 중 카메라가 그 동물을 따라간다. 따라가는 동안 WASD·엣지 스크롤은 카메라가 아니라 동물이 쓴다.</summary>
     public void SetFollowTarget(Vector2 worldPosition)
@@ -180,6 +181,7 @@ public class CameraController : MonoBehaviour
         // 창을 내려 두었는데 카메라가 혼자 흘러가는 것을 막는다.
         if (!Application.isFocused)
         {
+            edgeScrollArmed = false;
             return;
         }
 
@@ -188,6 +190,19 @@ public class CameraController : MonoBehaviour
         // 마우스가 게임 화면 밖(창 밖)으로 나가면 가장 가까운 가장자리에 있는 것으로 본다 —
         // 가장자리를 넘어 밀어도 그 방향으로 계속 스크롤된다. (2026-11-03 사용자 결정)
         bool outsideScreen = mouse.x < 0f || mouse.x > Screen.width || mouse.y < 0f || mouse.y > Screen.height;
+
+        // 창이 포커스를 얻었을 때 마우스가 밖에 있으면, 안으로 한 번 들어오기 전까지는 스크롤하지 않는다 —
+        // 다른 프로그램을 쓰던 중 창이 앞으로 올라와도 카메라가 마우스 쪽으로 끌려가지 않게 한다.
+        if (!edgeScrollArmed)
+        {
+            if (outsideScreen || !HasArmingInput())
+            {
+                return;
+            }
+
+            edgeScrollArmed = true;
+        }
+
         mouse.x = Mathf.Clamp(mouse.x, 0f, Screen.width);
         mouse.y = Mathf.Clamp(mouse.y, 0f, Screen.height);
 
@@ -226,6 +241,19 @@ public class CameraController : MonoBehaviour
         float speed = edgeScrollSpeed * cam.orthographicSize * Time.unscaledDeltaTime;
         Vector3 move = new Vector3(horizontal, vertical, 0f).normalized * speed;
         transform.position += move;
+    }
+
+    /// <summary>
+    /// 엣지 스크롤을 켜는 입력. Editor에서는 창이 올라오는 순간 마우스 좌표가 화면 안으로 잠깐 읽힐 수 있어
+    /// (MCP로 Play에 들어갈 때 실제로 관찰됨) 게임 화면을 클릭해야 켠다. 빌드에서는 들어오는 것만으로 켠다.
+    /// </summary>
+    private static bool HasArmingInput()
+    {
+#if UNITY_EDITOR
+        return Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
+#else
+        return true;
+#endif
     }
 
     private void HandleKeyboardPan()

@@ -330,7 +330,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 문구 | 담담한 연대기체, `Human`에 이름 필드 |
 | 화면에서 플레이어를 부르는 말 | "당신"("당신은 새에게 깃들었다", "당신은 정령이 되었다", 기록창 분류 칩 "당신"). 묶음 이름 "신의 권능"과 숙고 창 "◆ 신의 손길"은 그대로 둔다 |
 | 지도자 선정 | 집단 내 신뢰도가 가장 높은 사람. 플레이어의 개입은 결과를 통해서만 신뢰를 올린다 — 직접 지정 없음 |
-| 엣지 스크롤 | 마우스가 게임 창 밖으로 나가도 그 방향으로 계속 스크롤한다 |
+| 엣지 스크롤 | 마우스가 게임 창 밖으로 나가도 그 방향으로 계속 스크롤한다. 단, 창이 포커스를 얻은 뒤 마우스가 게임 화면에 들어오기 전에는 스크롤하지 않는다(다른 프로그램을 쓰던 중 창이 올라와도 카메라가 끌려가지 않게) |
 | 하루 길이 | **하루 15초**, 숙고 기간 3일(45초). 하루가 길어진 만큼 **채집 난이도를 높인다**(야생 식량 채집 한 번의 작업량 3 → 15) |
 | 1단계 위기 | **늑대 무리의 습격.** 막는 방법 = 위기 늑대에 깃들어 무리를 데려간다(위기 늑대는 신격과 상관없이 깃들 수 있음). 같은 위기가 반복되는 문제와 위기 전체 구조는 따로 설계한다(6.2) |
 | 두려움의 꿈과 습격 | 두려움의 꿈을 꾼 사람이 있으면 습격 피해가 없다(사람·식량 모두). 대가는 꿈을 보낼 때 쓴 믿음뿐 |
@@ -493,7 +493,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 |---|---|---|---|
 | 기반 | 맵 생성(지형 7종, 광맥·숲은 노이즈 영역 + 타일 해시), 자원 아이콘, 야생 식량 재생 | `World/WorldGenerator`, `ResourceOverlayManager`, `WildFoodRegenSystem` (`WildFoodConfig`) | 지형은 코드로 그린 타일(`WorldVisualConfig.useStyledTerrain`) |
 | 기반 | 시간: 하루 15초, 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼 | `Simulation/SimulationClock`, `TimeControl` | |
-| 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
+| 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤, 포커스를 얻은 뒤에는 빌드는 마우스가 화면에 들어오면·Editor는 게임 화면을 클릭하면 켜짐), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
 | 기반 | 경로 탐색 A*, 데이터/뷰 분리 | `World/AStarPathfinder`, `Unit/HumanMovementSystem`, `HumanViewManager` | |
 | 기반 | 구조화 이벤트 로그 + 연대기용 큰 사건 목록 | `Core/SimulationEvent*` (`SimulationEventLogConfig`) | |
 | 3계층 뼈대 (1층 쪽) | 1층 사건 기록 `Outcome`·`Clue` + 창구 `OutcomeLog`(`OutcomeRecorded`·`ClueRecorded` 이벤트, `SimulationManager.Outcomes`), 행동 가중치 슬롯 `IBehaviorModifier`(`JobAssignmentSystem.AddBehaviorModifier`) | `Core/Outcome`, `Core/OutcomeLog`, `Jobs/IBehaviorModifier`, `SimulationManager.RecordOutcome`·`RecordDeathOutcome` (`SimulationEventLogConfig` 목격 반경·죽음 중요도·Console 출력, `BehaviorConfig`·`CrisisConfig` 사건 기록 칸) | Outcome을 내는 곳: 사냥 성공·실패, 채집·수확, 위기(습격 피해·피해 없음·막음), 죽음(굶주림·열병·전쟁 — 습격으로 죽은 사람은 위기 Outcome에 포함). Clue를 내는 곳·구독자·등록된 가중치는 아직 없음. 개입 관여 표시(`DivineInvolved`)는 임시로 1층이 판정 |
