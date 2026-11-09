@@ -32,6 +32,21 @@ namespace CivilizationSim.World
         /// <summary>범람원 띠 안의 높이를 이 비율로 줄인다.</summary>
         public double FloodplainCompress = 0.05;
 
+        // 호수와 습지 — 지형이 만드는 분지. 물은 물 수지가 채운다
+        public int LakeCount = 3;
+        public int LakeRadiusMin = 8;
+        public int LakeRadiusMax = 16;
+        public double LakeDepthMeters = 3.0;
+        /// <summary>호수 자리 바닥보다 이만큼(m) 넘게 높은 땅은 깎지 않는다.</summary>
+        public double LakeRimMeters = 6.0;
+        public int WetlandPatchCount = 14;
+        public int WetlandRadiusMin = 4;
+        public int WetlandRadiusMax = 10;
+        public double WetlandDepthMeters = 0.6;
+        public double WetlandRimMeters = 1.5;
+        /// <summary>강에서 이 높이(m) 안의 낮은 땅에만 습지 분지를 만든다.</summary>
+        public double WetlandMaxHandMeters = 2.0;
+
         // 강
         /// <summary>이 수(타일)만큼의 땅에서 물이 모이면 강이다.</summary>
         public int RiverMinAreaTiles = 600;
@@ -74,15 +89,17 @@ namespace CivilizationSim.World
         public double FloodMaxDrawFraction = 0.4;
         /// <summary>강에서 이 높이(m)를 넘는 땅은 범람 대상에서 뺀다(계산 절약).</summary>
         public double MaxFloodHandMeters = 12.0;
-        public double MaxPondDepthMm = 1500.0;
+        public double MaxPondDepthMm = 4000.0;
         public double SedimentPerFloodMm = 1.0;
         public double MaxSedimentMm = 1000.0;
 
         // 땅 분류(디버그 지도·검증용)
+        /// <summary>물이 이만큼(mm) 고여 있으면 습지 조건이다.</summary>
         public double WetlandPondMm = 50.0;
-        public double WetlandSaturation = 0.95;
-        public double WetlandMaxSlope = 0.002;
-        /// <summary>전체 계절 가운데 이 비율 이상 젖어 있으면 습지다.</summary>
+        /// <summary>분지 깊이(mm)가 이 이상이고 평균 고인 물이 LakeMinMeanPondMm 이상이면 호수다.</summary>
+        public double LakeMinDepthMm = 1000.0;
+        public double LakeMinMeanPondMm = 500.0;
+        /// <summary>전체 계절 가운데 이 비율 이상 물이 고여 있으면 습지다.</summary>
         public double WetlandFrequency = 0.5;
         /// <summary>전체 계절 가운데 이 비율 이상 잠기면 범람원이다.</summary>
         public double FloodplainFrequency = 0.05;

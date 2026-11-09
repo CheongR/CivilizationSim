@@ -27,6 +27,17 @@ MonoBehaviour:
     FloodplainBandMeters: 8
     FloodplainBandExponent: 0.4
     FloodplainCompress: 0.05
+    LakeCount: 3
+    LakeRadiusMin: 8
+    LakeRadiusMax: 16
+    LakeDepthMeters: 3
+    LakeRimMeters: 6
+    WetlandPatchCount: 14
+    WetlandRadiusMin: 4
+    WetlandRadiusMax: 10
+    WetlandDepthMeters: 0.6
+    WetlandRimMeters: 1.5
+    WetlandMaxHandMeters: 2
     RiverMinAreaTiles: 600
     SoilCapacityFlatMm: 300
     SoilCapacitySteepMm: 80
@@ -47,12 +58,12 @@ MonoBehaviour:
     FloodFillFraction: 0.3
     FloodMaxDrawFraction: 0.4
     MaxFloodHandMeters: 12
-    MaxPondDepthMm: 1500
+    MaxPondDepthMm: 4000
     SedimentPerFloodMm: 1
     MaxSedimentMm: 1000
     WetlandPondMm: 50
-    WetlandSaturation: 0.95
-    WetlandMaxSlope: 0.002
+    LakeMinDepthMm: 1000
+    LakeMinMeanPondMm: 500
     WetlandFrequency: 0.5
     FloodplainFrequency: 0.05
     HillHandMeters: 20

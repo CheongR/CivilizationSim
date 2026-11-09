@@ -7,6 +7,7 @@ namespace CivilizationSim.World
     {
         Other,
         River,
+        Lake,
         Wetland,
         Floodplain,
         Hill,
@@ -17,6 +18,11 @@ namespace CivilizationSim.World
     {
         public static RegionLandClass Classify(int i, RegionTerrain terrain, RegionHydrology hydrology, RegionCoreSettings settings)
         {
+            if (hydrology.IsLake(i))
+            {
+                return RegionLandClass.Lake;
+            }
+
             if (terrain.IsRiver[i])
             {
                 return RegionLandClass.River;
@@ -24,23 +30,23 @@ namespace CivilizationSim.World
 
             double seasons = Math.Max(1, hydrology.SeasonsRun);
 
-            if (hydrology.FloodSeasons[i] / seasons >= settings.FloodplainFrequency)
-            {
-                return RegionLandClass.Floodplain;
-            }
-
             if (hydrology.WetSeasons[i] / seasons >= settings.WetlandFrequency)
             {
                 return RegionLandClass.Wetland;
+            }
+
+            if (hydrology.FloodSeasons[i] / seasons >= settings.FloodplainFrequency)
+            {
+                return RegionLandClass.Floodplain;
             }
 
             return terrain.Hand[i] >= settings.HillHandMeters ? RegionLandClass.Hill : RegionLandClass.Other;
         }
 
         public static void CountClasses(RegionTerrain terrain, RegionHydrology hydrology, RegionCoreSettings settings,
-            out int floodplain, out int wetland, out int hill, out int river, out int other)
+            out int floodplain, out int wetland, out int lake, out int hill, out int river, out int other)
         {
-            floodplain = wetland = hill = river = other = 0;
+            floodplain = wetland = lake = hill = river = other = 0;
 
             for (int i = 0; i < terrain.TileCount; i++)
             {
@@ -48,6 +54,7 @@ namespace CivilizationSim.World
                 {
                     case RegionLandClass.Floodplain: floodplain++; break;
                     case RegionLandClass.Wetland: wetland++; break;
+                    case RegionLandClass.Lake: lake++; break;
                     case RegionLandClass.Hill: hill++; break;
                     case RegionLandClass.River: river++; break;
                     default: other++; break;

@@ -36,6 +36,7 @@ namespace CivilizationSim.World
         public int[] WetSeasons { get; }
         private readonly double[] soilFullnessTotal;
         private readonly double[] dischargeTotal;
+        private readonly double[] pondTotal;
 
         public int SeasonsRun { get; private set; }
         public double TotalPrecipitation { get; private set; }
@@ -62,6 +63,7 @@ namespace CivilizationSim.World
             WetSeasons = new int[n];
             soilFullnessTotal = new double[n];
             dischargeTotal = new double[n];
+            pondTotal = new double[n];
 
             for (int i = 0; i < n; i++)
             {
@@ -100,8 +102,25 @@ namespace CivilizationSim.World
                 return false;
             }
 
-            return Pond[i] >= settings.WetlandPondMm
-                || (Soil[i] >= SoilCapacity[i] * settings.WetlandSaturation && terrain.Slope[i] < settings.WetlandMaxSlope);
+            return Pond[i] >= settings.WetlandPondMm;
+        }
+
+        /// <summary>이 칸의 분지 깊이(mm). 분지가 아니면 0.</summary>
+        public double PondCapacity(int i)
+        {
+            return pondCapacity[i];
+        }
+
+        /// <summary>지금까지의 평균 고인 물(mm).</summary>
+        public double MeanPond(int i)
+        {
+            return SeasonsRun > 0 ? pondTotal[i] / SeasonsRun : 0.0;
+        }
+
+        /// <summary>호수인가 — 분지가 깊고, 평균적으로 물이 차 있다.</summary>
+        public bool IsLake(int i)
+        {
+            return pondCapacity[i] >= settings.LakeMinDepthMm && MeanPond(i) >= settings.LakeMinMeanPondMm;
         }
 
         /// <summary>한 계절을 돌린다. seasonIndex는 0~3이다.</summary>
@@ -124,6 +143,8 @@ namespace CivilizationSim.World
                 RouteTile(order[k]);
             }
 
+            EqualizeBasins();
+
             for (int i = 0; i < terrain.TileCount; i++)
             {
                 if (IsWetland(i))
@@ -133,6 +154,7 @@ namespace CivilizationSim.World
 
                 soilFullnessTotal[i] += Soil[i] / SoilCapacity[i];
                 dischargeTotal[i] += Discharge[i];
+                pondTotal[i] += Pond[i];
             }
 
             SeasonsRun++;
@@ -148,6 +170,34 @@ namespace CivilizationSim.World
         public double MeanDischarge(int i)
         {
             return SeasonsRun > 0 ? dischargeTotal[i] / SeasonsRun : 0.0;
+        }
+
+        /// <summary>한 웅덩이의 물을 하나로 친다. 칸마다 깊이에 비례해 같은 비율로 차게 나눈다. 전체 양은 변하지 않는다.</summary>
+        private void EqualizeBasins()
+        {
+            foreach (int[] basin in terrain.Basins)
+            {
+                double stored = 0.0;
+                double capacity = 0.0;
+
+                foreach (int tile in basin)
+                {
+                    stored += Math.Min(Pond[tile], pondCapacity[tile]);
+                    capacity += pondCapacity[tile];
+                }
+
+                if (capacity <= 0.0)
+                {
+                    continue;
+                }
+
+                double fill = stored / capacity;
+
+                foreach (int tile in basin)
+                {
+                    Pond[tile] = fill * pondCapacity[tile] + Math.Max(0.0, Pond[tile] - pondCapacity[tile]);
+                }
+            }
         }
 
         /// <summary>한 칸의 눈·증발·토양·지하수. 물길로 내보낼 양을 돌려준다.</summary>

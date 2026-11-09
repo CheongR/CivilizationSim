@@ -188,9 +188,9 @@ namespace CivilizationSim.World
                 report.AppendLine($"  {seasons[season]}: 토양 수분비 {soil:F3}, 습지 {wet:P1}, 잠긴 땅 {100.0 * flooded / terrain.TileCount:F1}%, 최대 강 유량 {maxFlow:F0}");
             }
 
-            RegionLand.CountClasses(terrain, hydrology, settings, out int floodplain, out int wetland, out int hill, out int river, out int other);
+            RegionLand.CountClasses(terrain, hydrology, settings, out int floodplain, out int wetland, out int lake, out int hill, out int river, out int other);
             double total = terrain.TileCount;
-            report.AppendLine($"  땅 분류: 범람원 {floodplain / total:P1}, 습지 {wetland / total:P1}, 언덕 {hill / total:P1}, 강 {river / total:P1}, 그 밖 {other / total:P1}");
+            report.AppendLine($"  땅 분류: 범람원 {floodplain / total:P1}, 습지 {wetland / total:P1}, 호수 {lake / total:P1}, 언덕 {hill / total:P1}, 강 {river / total:P1}, 그 밖 {other / total:P1}");
             return report.ToString();
         }
 

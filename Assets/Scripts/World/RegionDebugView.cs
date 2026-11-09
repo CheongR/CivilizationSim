@@ -7,12 +7,13 @@ namespace CivilizationSim.World
     /// <summary>
     /// 지역 코어의 디버그 지도 (GameIntent.md 7장 1단계 기준 4·5). 코어와 달리 PNG를 만드느라 Unity를 쓴다. 게임 화면에는 연결하지 않는다.
     /// 음영으로 높낮이를 보이고 강은 흐르는 물이 많을수록 굵게 그린다. 물이 거의 안 흐르면 마른 물길(모래색)이다.
-    /// 땅 지도: 평균 토양 수분(메마름 황토 → 젖음 초록)에 높은 땅은 밝은 회색이 섞인다. 노랑 = 범람원, 청록 = 습지.
-    /// 계절 지도: 그 계절의 토양 수분, 파랑 = 그 계절에 잠긴 땅.
+    /// 땅 지도: 평균 토양 수분(메마름 황토 → 젖음 초록)에 높은 땅은 밝은 회색이 섞인다. 노랑 = 범람원, 청록 = 습지, 짙은 파랑 = 호수.
+    /// 계절 지도: 그 계절의 토양 수분, 밝은 파랑 = 그 계절에 잠긴 땅, 청록 = 고인 물, 짙은 파랑 = 호수.
     /// </summary>
     public static class RegionDebugView
     {
         private static readonly Color RiverColor = new Color32(36, 88, 200, 255);
+        private static readonly Color LakeColor = new Color32(26, 66, 160, 255);
         private static readonly Color WetlandColor = new Color32(24, 140, 130, 255);
         private static readonly Color FloodplainColor = new Color32(240, 214, 110, 255);
         private static readonly Color FloodNowColor = new Color32(70, 165, 245, 255);
@@ -52,6 +53,11 @@ namespace CivilizationSim.World
                 {
                     color = WetlandColor;
                 }
+                else if (landClass == RegionLandClass.Lake)
+                {
+                    color = LakeColor;
+                    flow[i] = -1.0; // 호수 안에는 강을 그리지 않는다
+                }
 
                 tiles[i] = color;
             }
@@ -63,14 +69,27 @@ namespace CivilizationSim.World
         public static Color32[] RenderSeason(RegionTerrain terrain, RegionHydrology hydrology, RegionCoreSettings settings, int scale)
         {
             Color[] tiles = new Color[terrain.TileCount];
+            double[] flow = (double[])hydrology.Discharge.Clone();
 
             for (int i = 0; i < tiles.Length; i++)
             {
                 float fullness = Mathf.Clamp01((float)(hydrology.Soil[i] / hydrology.SoilCapacity[i]));
-                tiles[i] = hydrology.FloodDepth[i] > 0.0 ? FloodNowColor : Color.Lerp(DryColor, MoistColor, fullness);
+                Color color = hydrology.FloodDepth[i] > 0.0 ? FloodNowColor : Color.Lerp(DryColor, MoistColor, fullness);
+
+                if (hydrology.PondCapacity(i) >= settings.LakeMinDepthMm && hydrology.Pond[i] >= settings.LakeMinMeanPondMm)
+                {
+                    color = LakeColor;
+                    flow[i] = -1.0;
+                }
+                else if (!terrain.IsRiver[i] && hydrology.Pond[i] >= settings.WetlandPondMm)
+                {
+                    color = WetlandColor;
+                }
+
+                tiles[i] = color;
             }
 
-            return Finish(terrain, settings, tiles, hydrology.Discharge, scale);
+            return Finish(terrain, settings, tiles, flow, scale);
         }
 
         /// <summary>같은 크기(픽셀)의 지도들을 가로로 이어 PNG로 저장한다. 지도 사이에 흰 줄이 들어간다.</summary>
@@ -125,7 +144,7 @@ namespace CivilizationSim.World
 
             for (int i = 0; i < terrain.TileCount; i++)
             {
-                if (terrain.IsRiver[i])
+                if (terrain.IsRiver[i] && flow[i] >= 0.0)
                 {
                     // 물이 거의 없으면 마른 물길, 많을수록 굵은 강
                     double runoff = flow[i] / terrain.Accumulation[i];

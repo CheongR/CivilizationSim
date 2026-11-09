@@ -37,6 +37,8 @@ namespace CivilizationSim.World
         public double[] Slope { get; }
         /// <summary>강 칸마다 그 강으로 물이 모이는 땅(강 제외, HAND 오름차순). 강이 아니면 null.</summary>
         public int[][] FloodMembers { get; }
+        /// <summary>메운 웅덩이마다 그 칸들. 한 웅덩이의 물은 함께 차고 빠진다.</summary>
+        public int[][] Basins { get; private set; }
 
         public int RiverThreshold { get; private set; }
 
@@ -60,6 +62,60 @@ namespace CivilizationSim.World
             RiverThreshold = MarkRivers(n, Accumulation, settings.RiverMinAreaTiles, IsRiver);
             ComputeHand(n, UpstreamFirst, Downstream, IsRiver, Filled, NearestRiver, Hand);
             BuildFloodMembers(settings.MaxFloodHandMeters);
+            BuildBasins();
+        }
+
+        /// <summary>메운 깊이가 있는 칸을 이어진 덩어리로 묶는다.</summary>
+        private void BuildBasins()
+        {
+            const double minDepth = 0.01;
+            int n = TileCount;
+            bool[] seen = new bool[n];
+            List<int[]> basins = new List<int[]>();
+            Stack<int> stack = new Stack<int>();
+
+            for (int start = 0; start < n; start++)
+            {
+                if (seen[start] || Filled[start] - Elevation[start] < minDepth)
+                {
+                    continue;
+                }
+
+                List<int> members = new List<int>();
+                seen[start] = true;
+                stack.Push(start);
+
+                while (stack.Count > 0)
+                {
+                    int tile = stack.Pop();
+                    members.Add(tile);
+                    int x = tile % Width;
+                    int y = tile / Width;
+
+                    for (int d = 0; d < 8; d++)
+                    {
+                        int nx = x + OffsetX[d];
+                        int ny = y + OffsetY[d];
+
+                        if (nx < 0 || ny < 0 || nx >= Width || ny >= Height)
+                        {
+                            continue;
+                        }
+
+                        int neighbor = ny * Width + nx;
+
+                        if (!seen[neighbor] && Filled[neighbor] - Elevation[neighbor] >= minDepth)
+                        {
+                            seen[neighbor] = true;
+                            stack.Push(neighbor);
+                        }
+                    }
+                }
+
+                basins.Add(members.ToArray());
+            }
+
+            Basins = basins.ToArray();
         }
 
         /// <summary>
@@ -103,7 +159,130 @@ namespace CivilizationSim.World
 
             ComputeFlow(width, height, elevation, settings, filled, down, order, accumulation, slope, workspace);
             FlattenFloodplains(n, order, down, accumulation, filled, elevation, settings);
+            ComputeFlow(width, height, elevation, settings, filled, down, order, accumulation, slope, workspace);
+            CarveBasins(width, height, seed, elevation, filled, order, down, accumulation, settings);
             return elevation;
+        }
+
+        /// <summary>
+        /// 호수와 습지의 분지를 판다. 호수는 큰 강 위에, 습지는 강가의 낮은 땅에 놓는다. 물은 물 수지가 채우므로 메마른 기후에서는 마른 분지로 남는다.
+        /// 주변보다 많이 높은 땅은 깎지 않아 분지 모양이 골짜기를 따른다.
+        /// </summary>
+        private static void CarveBasins(int width, int height, int seed, double[] elevation, double[] filled, int[] order, int[] down, int[] accumulation, RegionCoreSettings settings)
+        {
+            int n = width * height;
+            Random random = new Random(seed ^ 0x2f6e2b1);
+            bool[] isRiver = new bool[n];
+            int threshold = MarkRivers(n, accumulation, settings.RiverMinAreaTiles, isRiver);
+            int[] nearest = new int[n];
+            double[] hand = new double[n];
+            ComputeHand(n, order, down, isRiver, filled, nearest, hand);
+            List<int> placed = new List<int>();
+
+            List<int> lakeSites = new List<int>();
+            List<int> wetlandSites = new List<int>();
+
+            for (int i = 0; i < n; i++)
+            {
+                int x = i % width;
+                int y = i / width;
+                int margin = Math.Min(Math.Min(x, y), Math.Min(width - 1 - x, height - 1 - y));
+
+                if (isRiver[i] && margin >= settings.LakeRadiusMax + 6 && accumulation[i] >= threshold * 2 && accumulation[i] <= threshold * 16)
+                {
+                    lakeSites.Add(i);
+                }
+                else if (!isRiver[i] && margin >= settings.WetlandRadiusMax + 2 && hand[i] <= settings.WetlandMaxHandMeters)
+                {
+                    wetlandSites.Add(i);
+                }
+            }
+
+            PlaceBasins(width, height, seed, random, lakeSites, placed, settings.LakeCount, 50, settings.LakeRadiusMin, settings.LakeRadiusMax, settings.LakeDepthMeters, settings.LakeRimMeters, elevation);
+            PlaceBasins(width, height, seed + 7, random, wetlandSites, placed, settings.WetlandPatchCount, 16, settings.WetlandRadiusMin, settings.WetlandRadiusMax, settings.WetlandDepthMeters, settings.WetlandRimMeters, elevation);
+        }
+
+        private static void PlaceBasins(int width, int height, int seed, Random random, List<int> sites, List<int> placed, int count, int spacing, int radiusMin, int radiusMax, double depth, double rim, double[] elevation)
+        {
+            int made = 0;
+
+            for (int attempt = 0; attempt < count * 40 && made < count && sites.Count > 0; attempt++)
+            {
+                int site = sites[random.Next(sites.Count)];
+                int sx = site % width;
+                int sy = site / width;
+                bool tooClose = false;
+
+                foreach (int other in placed)
+                {
+                    int dx = other % width - sx;
+                    int dy = other / width - sy;
+
+                    if (dx * dx + dy * dy < spacing * spacing)
+                    {
+                        tooClose = true;
+                        break;
+                    }
+                }
+
+                if (!tooClose)
+                {
+                    placed.Add(site);
+                    CarveBasin(width, height, sx, sy, random.Next(radiusMin, radiusMax + 1), depth, rim, seed + made * 17, elevation);
+                    made++;
+                }
+            }
+        }
+
+        private static void CarveBasin(int width, int height, int cx, int cy, int radius, double depth, double rim, int noiseSeed, double[] elevation)
+        {
+            double center = elevation[cy * width + cx];
+            int minX = Math.Max(0, cx - radius * 2);
+            int maxX = Math.Min(width - 1, cx + radius * 2);
+            int minY = Math.Max(0, cy - radius * 2);
+            int maxY = Math.Min(height - 1, cy + radius * 2);
+
+            // 물이 고이는 높이는 둘레에서 가장 낮은 곳이다 — 바닥을 그보다 낮게 파야 물이 고인다. 둘레는 건드리지 않아 물길을 막지 않는다
+            double spill = center;
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    double distance = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                    double reach = BasinReach(radius, x - cx, y - cy, noiseSeed);
+
+                    if (distance >= reach && distance < reach + 1.5)
+                    {
+                        spill = Math.Min(spill, elevation[y * width + x]);
+                    }
+                }
+            }
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    double distance = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                    double reach = BasinReach(radius, x - cx, y - cy, noiseSeed);
+                    int tile = y * width + x;
+
+                    if (distance >= reach || elevation[tile] > center + rim)
+                    {
+                        continue;
+                    }
+
+                    double t = distance / reach;
+                    elevation[tile] = Math.Min(elevation[tile], spill - 0.05 - depth * (1.0 - t * t));
+                }
+            }
+        }
+
+        /// <summary>분지의 가장자리가 둥글기만 하지 않게 방향마다 반지름을 달리한다.</summary>
+        private static double BasinReach(int radius, double dx, double dy, int noiseSeed)
+        {
+            double angle = Math.Atan2(dy, dx);
+            return radius * (0.7 + 0.9 * ValueNoise(Math.Cos(angle) * 1.5 + 5.0, Math.Sin(angle) * 1.5 + 5.0, noiseSeed));
         }
 
         /// <summary>
