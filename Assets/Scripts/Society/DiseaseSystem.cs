@@ -141,7 +141,7 @@ namespace CivilizationSim.Society
                     simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.DiedOfSickness,
                         $"{KoreanText.EunNeun(person.Name)} 열병을 이기지 못했다.", tribeId: tribe.Id, humanId: person.Id,
                         changes: new[] { new SimulationEventChange("Population", -1) }));
-                    simulationManager?.RecordDeathOutcome(person, OutcomeDomain.Health, "열병을 이기지 못했다.");
+                    simulationManager?.RecordDeathOutcome(person, OutcomeDomain.Health, DeathCause.Sickness, "열병을 이기지 못했다.");
                     DiedOfSickness?.Invoke(tribe, person);
                 }
                 else if (--person.SickDaysLeft <= 0)

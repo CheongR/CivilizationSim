@@ -173,6 +173,26 @@ namespace CivilizationSim.Society
             return config.BaseShelter + residences * config.HousingPerResidence;
         }
 
+        /// <summary>어머니의 짝이 있으면 그 사람, 없으면 짝이 없는 어른 가운데 하나, 그것도 없으면 다른 어른 하나.</summary>
+        private Human PickFather(Human mother, List<Human> adults)
+        {
+            Human spouse = adults.Find(h => h.Id == mother.SpouseId);
+
+            if (spouse != null)
+            {
+                return spouse;
+            }
+
+            List<Human> free = adults.FindAll(h => h != mother && !SimulationIds.IsAssigned(h.SpouseId));
+
+            if (free.Count > 0)
+            {
+                return free[random.Next(free.Count)];
+            }
+
+            return adults[(adults.IndexOf(mother) + 1 + random.Next(adults.Count - 1)) % adults.Count];
+        }
+
         private void GiveBirth(Tribe tribe, List<Human> members)
         {
             List<Human> adults = members.FindAll(h => !IsChild(h));
@@ -183,11 +203,13 @@ namespace CivilizationSim.Society
             }
 
             Human mother = adults[random.Next(adults.Count)];
-            Human father = adults[random.Next(adults.Count)];
+            Human father = PickFather(mother, adults);
 
-            if (father == mother)
+            // 둘 다 짝이 없으면 이 아이로 짝이 된다
+            if (!SimulationIds.IsAssigned(mother.SpouseId) && !SimulationIds.IsAssigned(father.SpouseId))
             {
-                father = adults[(adults.IndexOf(mother) + 1) % adults.Count];
+                mother.SpouseId = father.Id;
+                father.SpouseId = mother.Id;
             }
 
             Human child = humanManager.CreateHuman(FindBirthTile(tribe, mother.Position));

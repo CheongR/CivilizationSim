@@ -85,6 +85,8 @@ namespace CivilizationSim.Unit
         /// <summary>부모(없으면 None). 씨족 상속·혈통 믿음에 쓴다 — 족보 시스템은 만들지 않는다(4번 제외 목록).</summary>
         public int MotherId = SimulationIds.None;
         public int FatherId = SimulationIds.None;
+        /// <summary>함께 아이를 낳은 사람(N8). 살아 있는 동안만 이어지고, 혼인·연애 시스템은 만들지 않는다(4번 제외 목록).</summary>
+        public int SpouseId = SimulationIds.None;
         /// <summary>씨족(필수 24) — "몸·소속" 정보라 개인에 둔다(7번). 출생 시 어머니의 씨족을 잇는다. None이면 씨족 없음.</summary>
         public int ClanId = SimulationIds.None;
         public bool HasClan => SimulationIds.IsAssigned(ClanId);

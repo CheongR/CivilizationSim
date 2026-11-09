@@ -312,6 +312,7 @@ namespace CivilizationSim.Simulation
                     members.RemoveAt(index);
                     victim.Health = 0;
                     killedIds.Add(victim.Id);
+                    simulationManager?.RegisterDeath(victim, DeathCause.WolfAttack);
                 }
             }
 

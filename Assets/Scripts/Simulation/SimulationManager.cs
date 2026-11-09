@@ -33,6 +33,11 @@ namespace CivilizationSim.Simulation
 
         private readonly SimulationEventLog eventLog = new SimulationEventLog();
         private readonly OutcomeLog outcomeLog = new OutcomeLog();
+        private readonly List<DeadRecord> deadRecords = new List<DeadRecord>();
+        private readonly HashSet<int> deadIds = new HashSet<int>();
+
+        /// <summary>죽은 사람의 기록(N8). 게임 내내 남는다.</summary>
+        public IReadOnlyList<DeadRecord> DeadRecords => deadRecords;
 
         /// <summary>1층 사건 기록(Outcome·Clue) — 1층이 넣고 2층이 구독한다(3계층 개발 세부내역 N11). 연대기 로그(Events)와 따로다.</summary>
         public OutcomeLog Outcomes => outcomeLog;
@@ -90,13 +95,60 @@ namespace CivilizationSim.Simulation
             outcomeLog.Record(outcome);
         }
 
-        /// <summary>사람 하나의 죽음을 Outcome으로 남긴다. cause는 "굶주림을 이기지 못했다." 처럼 문장 뒷부분이다.</summary>
-        public void RecordDeathOutcome(Human human, OutcomeDomain domain, string cause)
+        /// <summary>
+        /// 죽은 사람을 기록에 남긴다(N8). 부모·배우자·자녀의 id를 함께 적고, 살아 있는 짝의 연결을 끊는다. 같은 사람은 한 번만 적는다.
+        /// </summary>
+        public void RegisterDeath(Human human, DeathCause cause)
+        {
+            if (human == null || !deadIds.Add(human.Id))
+            {
+                return;
+            }
+
+            DeadRecord record = new DeadRecord
+            {
+                HumanId = human.Id,
+                Name = human.Name,
+                TribeId = human.TribeId,
+                ClanId = human.ClanId,
+                Day = CurrentDay,
+                Position = human.Position,
+                Cause = cause,
+                MotherId = human.MotherId,
+                FatherId = human.FatherId,
+                SpouseId = human.SpouseId,
+            };
+
+            IReadOnlyList<Human> humans = Humans;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human other = humans[i];
+
+                if (other.MotherId == human.Id || other.FatherId == human.Id)
+                {
+                    record.ChildIds.Add(other.Id);
+                }
+
+                if (other.SpouseId == human.Id)
+                {
+                    other.SpouseId = SimulationIds.None;
+                }
+            }
+
+            human.SpouseId = SimulationIds.None;
+            deadRecords.Add(record);
+        }
+
+        /// <summary>사람 하나의 죽음을 기록하고 Outcome으로 남긴다. sentence는 "굶주림을 이기지 못했다." 처럼 문장 뒷부분이다.</summary>
+        public void RecordDeathOutcome(Human human, OutcomeDomain domain, DeathCause cause, string sentence)
         {
             if (human == null)
             {
                 return;
             }
+
+            RegisterDeath(human, cause);
 
             Outcome outcome = new Outcome
             {
@@ -104,7 +156,7 @@ namespace CivilizationSim.Simulation
                 Good = false,
                 Stakes = eventLogConfig != null ? eventLogConfig.DeathStakes : 1f,
                 TribeId = human.TribeId,
-                Summary = $"{CurrentDay}일째, {KoreanText.EunNeun(human.Name)} {cause}",
+                Summary = $"{CurrentDay}일째, {KoreanText.EunNeun(human.Name)} {sentence}",
             };
             outcome.Involved.Add(human.Id);
             RecordOutcome(outcome, human.Position);
@@ -166,7 +218,7 @@ namespace CivilizationSim.Simulation
             eventLog.Add(new SimulationEvent(CurrentDay, SimulationEventType.Starved, $"{KoreanText.EunNeun(human.Name)} 굶주림을 이기지 못했다.",
                 tribeId: tribe.Id, humanId: human.Id, position: human.Position,
                 changes: new[] { new SimulationEventChange("Population", -1) }));
-            RecordDeathOutcome(human, OutcomeDomain.Health, "굶주림을 이기지 못했다.");
+            RecordDeathOutcome(human, OutcomeDomain.Health, DeathCause.Starvation, "굶주림을 이기지 못했다.");
         }
 
         private void HandleSeasonChanged(Season season)
