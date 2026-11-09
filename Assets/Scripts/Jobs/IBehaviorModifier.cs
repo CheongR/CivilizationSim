@@ -15,4 +15,18 @@ namespace CivilizationSim.Jobs
         /// </summary>
         float GetWeight(Human human, JobType job, int targetId);
     }
+
+    /// <summary>
+    /// 사람의 몸짓에 곱해지는 값의 출처 (2층 → 1층). 점수에 더하는 값은 IBehaviorModifier, 곱하는 값은 이 슬롯으로 받는다.
+    /// 지도자인지, 무엇을 믿는지는 2층의 일이라 1층은 이 인터페이스만 안다. 등록된 것이 없으면 1층은 배율 없이 돈다.
+    /// </summary>
+    public interface IBehaviorScale
+    {
+        /// <summary>이 사람이 꾼 꿈의 효과 세기.</summary>
+        float GetDreamStrength(Human human, BehaviorConfig config);
+        /// <summary>이 사람이 이 종의 짐승을 어떻게 여기는가 — 따라갈 점수와 신호를 쌓는 속도에 곱한다.</summary>
+        float GetAnimalRegard(Human human, AnimalSpecies species);
+        /// <summary>이 사람이 짐승의 신호를 얼마나 잘 보는가.</summary>
+        float GetSignAttention(Human human, BehaviorConfig config);
+    }
 }

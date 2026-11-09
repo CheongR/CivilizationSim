@@ -29,7 +29,7 @@ namespace CivilizationSim.Society
     /// 믿음의 배신은 <see cref="Betray"/> — 지금은 가호의 실패만 부른다(2026-10-28). 신탁 빗나감 등은 그 시스템이 생길 때.
     /// ⚠ 아직 없는 감소: 분열, 흡수, 믿음과 어긋난 개입 — 해당 시스템이 생길 때.
     /// </summary>
-    public class BeliefSystem : MonoBehaviour
+    public class BeliefSystem : MonoBehaviour, IBehaviorModifier
     {
         [SerializeField] private BeliefConfig config;
         [SerializeField] private BehaviorConfig behaviorConfig;
@@ -38,6 +38,7 @@ namespace CivilizationSim.Society
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
         [SerializeField] private HumanManager humanManager;
+        [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
 
         // 부족별 연속으로 굶주린 날 수
         private readonly Dictionary<int, int> starvingDays = new Dictionary<int, int>();
@@ -62,6 +63,7 @@ namespace CivilizationSim.Society
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
+            jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
         }
 
         private void OnEnable()
@@ -75,6 +77,8 @@ namespace CivilizationSim.Society
             {
                 awarenessSystem.ExperienceGained += HandleExperienceGained;
             }
+
+            jobAssignmentSystem?.AddBehaviorModifier(this);
         }
 
         private void OnDisable()
@@ -88,6 +92,15 @@ namespace CivilizationSim.Society
             {
                 awarenessSystem.ExperienceGained -= HandleExperienceGained;
             }
+
+            jobAssignmentSystem?.RemoveBehaviorModifier(this);
+        }
+
+        /// <summary>믿음 내용이 하는 일을 기울인다("땅은 기른 자를 먹인다" → 농경 ↑).</summary>
+        public float GetWeight(Human human, JobType job, int targetId)
+        {
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null ? tribe.GetBeliefJobBonus(job) : 0f;
         }
 
         /// <summary>

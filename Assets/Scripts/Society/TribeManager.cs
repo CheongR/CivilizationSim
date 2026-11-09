@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CivilizationSim.Society
 {
-    public class TribeManager : MonoBehaviour
+    public class TribeManager : MonoBehaviour, IBehaviorScale
     {
         private readonly List<Tribe> tribes = new List<Tribe>();
 
@@ -110,6 +110,34 @@ namespace CivilizationSim.Society
             Tribe tribe = human.HasTribe ? GetTribe(human.TribeId) : null;
             float beliefMultiplier = tribe != null ? tribe.GetEffectMultiplier(BeliefTag.Dream) : 1f;
             return config.GetDreamStrength(IsLeader(human)) * beliefMultiplier;
+        }
+
+        /// <summary>부족이 이 종의 짐승에 맞는 믿음 내용을 가지면 그 짐승을 더 따르고 더 잘 알아본다.</summary>
+        public float GetAnimalRegard(Human human, AnimalSpecies species)
+        {
+            Tribe tribe = human != null && human.HasTribe ? GetTribe(human.TribeId) : null;
+            return tribe != null && species != null ? tribe.GetEffectMultiplier(species.BeliefTags) : 1f;
+        }
+
+        /// <summary>믿음을 나눈 사람은 짐승의 신호를 더 잘 본다.</summary>
+        public float GetSignAttention(Human human, BehaviorConfig config)
+        {
+            return human != null && config != null && human.IsBeliever ? config.SignBelieverMultiplier : 1f;
+        }
+
+        private void OnEnable()
+        {
+            FindAnyObjectByType<JobAssignmentSystem>()?.SetBehaviorScale(this);
+        }
+
+        private void OnDisable()
+        {
+            JobAssignmentSystem jobs = FindAnyObjectByType<JobAssignmentSystem>();
+
+            if (jobs != null)
+            {
+                jobs.SetBehaviorScale(null);
+            }
         }
 
         /// <summary>이 사람이 자기 부족의 지도자인가(Tribe.LeaderId). 선정은 LeadershipSystem이 한다.</summary>

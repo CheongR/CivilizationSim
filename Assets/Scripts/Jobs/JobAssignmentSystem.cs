@@ -39,8 +39,8 @@ namespace CivilizationSim.Jobs
         [SerializeField] private AnimalManager animalManager;
         [Tooltip("가호 효과 수치(2026-10-28). 비어 있으면 가호 효과가 없다.")]
         [SerializeField] private BlessingConfig blessingConfig;
-        [Tooltip("신탁 효과 수치(2026-10-28) — 해석된 뜻이 부족 전체의 행동 점수에 얹힌다.")]
-        [SerializeField] private OracleConfig oracleConfig;
+        [Tooltip("사냥·채집 성공 판정의 시드.")]
+        [SerializeField] private int outcomeSeed = 4127;
         [Tooltip("아이(어른 나이 전)는 일하지 않는다(2026-10-28 인구 성장).")]
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
         [Tooltip("피로·휴식 수치(1단계, 2026-10-30). 비어 있으면 피로가 쌓이지 않는다.")]
@@ -50,6 +50,8 @@ namespace CivilizationSim.Jobs
 
         /// <summary>2층이 등록하는 행동 가중치(IBehaviorModifier). 비어 있으면 기본 점수로 돈다.</summary>
         private readonly List<IBehaviorModifier> behaviorModifiers = new List<IBehaviorModifier>();
+        private IBehaviorScale behaviorScale;
+        private System.Random outcomeRandom;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
@@ -161,6 +163,14 @@ namespace CivilizationSim.Jobs
             {
                 simulationManager = FindAnyObjectByType<SimulationManager>();
             }
+
+            outcomeRandom = new System.Random(outcomeSeed);
+        }
+
+        /// <summary>2층이 곱하는 값의 출처를 건다. null이면 배율 없이 돈다.</summary>
+        public void SetBehaviorScale(IBehaviorScale scale)
+        {
+            behaviorScale = scale;
         }
 
         /// <summary>2층이 행동 가중치를 건다(3계층 "2A → 1층"). 같은 것을 두 번 걸지 않는다.</summary>
@@ -467,28 +477,6 @@ namespace CivilizationSim.Jobs
                 modifier += behaviorConfig.HungerFoodBonus;
             }
 
-            // 믿음 내용 — 그 문명이 믿는 것이 하는 일을 기울인다("땅은 기른 자를 먹인다" → 농경 ↑)
-            if (tribeManager != null && human.HasTribe)
-            {
-                Tribe beliefTribe = tribeManager.GetTribe(human.TribeId);
-
-                if (beliefTribe != null)
-                {
-                    modifier += beliefTribe.GetBeliefJobBonus(type);
-                }
-            }
-
-            // 신탁 — 해석자가 읽은 뜻이 부족 전체를 그쪽으로 움직인다(효과 기간 동안)
-            if (oracleConfig != null && tribeManager != null && human.HasTribe)
-            {
-                Tribe oracleTribe = tribeManager.GetTribe(human.TribeId);
-
-                if (oracleTribe != null && oracleTribe.ActiveOracle != OracleIntent.None)
-                {
-                    modifier += oracleConfig.GetJobBonus(oracleTribe.ActiveOracle, type) * oracleTribe.OracleStrength;
-                }
-            }
-
             // 부족이 짓기로 정한 것 — 나무가 모자라면 나무를 베고, 공사가 시작되면 짓는다(BuildingPlannerSystem)
             if (type == JobType.Build)
             {
@@ -532,7 +520,7 @@ namespace CivilizationSim.Jobs
                 }
             }
 
-            // 2층이 건 행동 가중치(IBehaviorModifier) — 등록된 것이 없으면 0
+            // 2층이 건 행동 가중치(믿음 내용, 신탁 등 IBehaviorModifier) — 등록된 것이 없으면 0
             modifier += GetBehaviorModifierWeight(human, type, SimulationIds.None);
 
             return modifier;
@@ -570,7 +558,7 @@ namespace CivilizationSim.Jobs
             }
         }
 
-        /// <summary>꿈 효과 세기 — 지도자의 꿈, "꿈은 뜻이 있다"를 믿는 부족의 꿈은 더 세다(TribeManager.GetDreamStrength).</summary>
+        /// <summary>꿈 효과 세기. 지도자·믿음에 따른 차이는 2층(IBehaviorScale)이 정한다.</summary>
         private float GetDreamStrength(Human human)
         {
             if (behaviorConfig == null)
@@ -578,7 +566,7 @@ namespace CivilizationSim.Jobs
                 return 1f;
             }
 
-            return tribeManager != null ? tribeManager.GetDreamStrength(human, behaviorConfig) : behaviorConfig.GetDreamStrength(false);
+            return behaviorScale != null ? behaviorScale.GetDreamStrength(human, behaviorConfig) : behaviorConfig.GetDreamStrength(false);
         }
 
         private bool IsTribeWaitingForWood(Human human)
@@ -722,7 +710,9 @@ namespace CivilizationSim.Jobs
 
             if (job.Type == JobType.GatherFood)
             {
-                int harvested = tile.HarvestFood(harvestAmountPerJob);
+                // 가도 못 찾는 날이 있다(N7). 빈손이면 그 자리의 식량은 그대로 남는다.
+                bool found = behaviorConfig == null || outcomeRandom.NextDouble() < behaviorConfig.GatherFoodSuccessChance;
+                int harvested = found ? tile.HarvestFood(harvestAmountPerJob) : 0;
                 job.ProducedFood = harvested;
                 TotalFoodGathered += harvested;
                 tribe?.AddFood(harvested);
@@ -734,7 +724,12 @@ namespace CivilizationSim.Jobs
 
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 food: {tribe.StoredFood}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} gathered {harvested} food at {job.TargetTile} (total food: {TotalFoodGathered}{tribeInfo}).");
-                ResourceHarvested?.Invoke(human, job.Type, harvested);
+
+                if (found)
+                {
+                    ResourceHarvested?.Invoke(human, job.Type, harvested);
+                }
+
                 RecordGatherOutcome(human, job.TargetTile, harvested, "식량");
             }
             else if (job.Type == JobType.ChopWood)
@@ -806,7 +801,7 @@ namespace CivilizationSim.Jobs
         /// </summary>
         private bool TryAssignHuntJob(Human human)
         {
-            if (animalManager == null || behaviorConfig == null)
+            if (animalManager == null || behaviorConfig == null || Time.time < human.HuntBlockedUntil)
             {
                 return false;
             }
@@ -881,8 +876,7 @@ namespace CivilizationSim.Jobs
 
                 if (timedOut && animal != null && animal.IsAlive)
                 {
-                    HuntFailed?.Invoke(human, animal);
-                    RecordHuntOutcome(human, animal, false, 0);
+                    ReportHuntFailed(human, animal);
                 }
 
                 return;
@@ -893,7 +887,19 @@ namespace CivilizationSim.Jobs
 
             if (distance <= 1)
             {
-                CompleteHunt(human, job, animal);
+                // 따라붙어도 잡는다는 보장은 없다(N7). 놓친 짐승은 다음 판단에서 달아난다.
+                if (behaviorConfig == null || outcomeRandom.NextDouble() < behaviorConfig.HuntSuccessChance)
+                {
+                    CompleteHunt(human, job, animal);
+                }
+                else
+                {
+                    job.Cancel();
+                    human.ClearJob();
+                    human.ClearMoveTarget();
+                    ReportHuntFailed(human, animal);
+                }
+
                 return;
             }
 
@@ -903,6 +909,18 @@ namespace CivilizationSim.Jobs
             {
                 human.SetMoveTarget(animalTile, HumanState.Moving);
             }
+        }
+
+        /// <summary>사냥 실패를 알린다. 실패한 사람은 잠시 사냥에 나서지 않는다 — 바로 다시 쫓으면 실패가 금세 성공으로 덮인다.</summary>
+        private void ReportHuntFailed(Human human, Animal animal)
+        {
+            if (behaviorConfig != null)
+            {
+                human.HuntBlockedUntil = Time.time + behaviorConfig.HuntRetryCooldownSeconds;
+            }
+
+            HuntFailed?.Invoke(human, animal);
+            RecordHuntOutcome(human, animal, false, 0);
         }
 
         // ---------- 징조 따라가기 (2026-10-21) ----------
@@ -921,16 +939,9 @@ namespace CivilizationSim.Jobs
                 multiplier *= behaviorConfig.SignStarvingMultiplier;
             }
 
-            if (human.IsBeliever)
+            if (behaviorScale != null)
             {
-                multiplier *= behaviorConfig.SignBelieverMultiplier;
-            }
-
-            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
-
-            if (tribe != null && species != null)
-            {
-                multiplier *= tribe.GetEffectMultiplier(species.BeliefTags);
+                multiplier *= behaviorScale.GetSignAttention(human, behaviorConfig) * behaviorScale.GetAnimalRegard(human, species);
             }
 
             return multiplier;
@@ -992,12 +1003,11 @@ namespace CivilizationSim.Jobs
         private float GetFollowSignScore(Human human, Animal sign, bool starving)
         {
             float score = behaviorConfig.FollowSignBaseScore + GetScoreModifier(human, JobType.FollowSign, starving);
-            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
             AnimalSpecies species = animalManager.GetSpecies(sign);
 
-            if (tribe != null && species != null && score > 0f)
+            if (behaviorScale != null && species != null && score > 0f)
             {
-                score *= tribe.GetEffectMultiplier(species.BeliefTags);
+                score *= behaviorScale.GetAnimalRegard(human, species);
             }
 
             return score;
@@ -1280,7 +1290,7 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>
-        /// 채집·수확을 Outcome으로 남긴다. 아직 채집에는 실패가 없어(N7에서 확률이 들어온다) 빈손일 때만 나쁨이다.
+        /// 채집·수확을 Outcome으로 남긴다. 빈손이면 나쁨이다.
         /// 사냥과 마찬가지로 꿈을 꾸는 중이면 개입 관여로 표시한다.
         /// </summary>
         private void RecordGatherOutcome(Human human, Vector2Int at, int amount, string resourceName)

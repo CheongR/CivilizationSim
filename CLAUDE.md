@@ -496,8 +496,8 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤, 포커스를 얻은 뒤에는 빌드는 마우스가 화면에 들어오면·Editor는 게임 화면을 클릭하면 켜짐), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
 | 기반 | 경로 탐색 A*, 데이터/뷰 분리 | `World/AStarPathfinder`, `Unit/HumanMovementSystem`, `HumanViewManager` | |
 | 기반 | 구조화 이벤트 로그 + 연대기용 큰 사건 목록 | `Core/SimulationEvent*` (`SimulationEventLogConfig`) | |
-| 3계층 뼈대 (1층 쪽) | 1층 사건 기록 `Outcome`·`Clue` + 창구 `OutcomeLog`(`OutcomeRecorded`·`ClueRecorded` 이벤트, `SimulationManager.Outcomes`), 행동 가중치 슬롯 `IBehaviorModifier`(`JobAssignmentSystem.AddBehaviorModifier`) | `Core/Outcome`, `Core/OutcomeLog`, `Jobs/IBehaviorModifier`, `SimulationManager.RecordOutcome`·`RecordDeathOutcome` (`SimulationEventLogConfig` 목격 반경·죽음 중요도·Console 출력, `BehaviorConfig`·`CrisisConfig` 사건 기록 칸) | Outcome을 내는 곳: 사냥 성공·실패, 채집·수확, 위기(습격 피해·피해 없음·막음), 죽음(굶주림·열병·전쟁 — 습격으로 죽은 사람은 위기 Outcome에 포함). Clue는 길잡이 짐승의 지각 사건(N10)에서 나오고, Outcome의 "직전에 본 것"에 30초 창으로 묶인다. 구독자·등록된 가중치는 아직 없음. 개입 관여 표시(`DivineInvolved`)는 임시로 1층이 판정 |
-| 1 | 자율 작업(Utility): 채집·나무·돌·광석·사냥·농사·건설·징조 따라가기·휴식 | `Jobs/JobAssignmentSystem`, `WorkPriorityManager` (`BehaviorConfig`) | 운반은 "채집 즉시 창고 적립". `JobType.Haul`은 쓰지 않음. 식량 채집 작업량 15, 나무·돌·광석 3 |
+| 3계층 뼈대 (1층 쪽) | 1층 사건 기록 `Outcome`·`Clue` + 창구 `OutcomeLog`(`OutcomeRecorded`·`ClueRecorded` 이벤트, `SimulationManager.Outcomes`), 행동 가중치 슬롯 `IBehaviorModifier`(`JobAssignmentSystem.AddBehaviorModifier`) | `Core/Outcome`, `Core/OutcomeLog`, `Jobs/IBehaviorModifier`, `SimulationManager.RecordOutcome`·`RecordDeathOutcome` (`SimulationEventLogConfig` 목격 반경·죽음 중요도·Console 출력, `BehaviorConfig`·`CrisisConfig` 사건 기록 칸) | Outcome을 내는 곳: 사냥 성공·실패, 채집·수확, 위기(습격 피해·피해 없음·막음), 죽음(굶주림·열병·전쟁 — 습격으로 죽은 사람은 위기 Outcome에 포함). Clue는 길잡이 짐승의 지각 사건(N10)에서 나오고, Outcome의 "직전에 본 것"에 30초 창으로 묶인다. 구독자는 아직 없음. 행동 가중치 슬롯에는 믿음 내용(`BeliefSystem`)·신탁(`OracleSystem`)이, 곱하는 값 슬롯 `IBehaviorScale`에는 `TribeManager`가 걸려 있다. 개입 관여 표시(`DivineInvolved`)는 임시로 1층이 판정 |
+| 1 | 자율 작업(Utility): 채집·나무·돌·광석·사냥·농사·건설·징조 따라가기·휴식 | `Jobs/JobAssignmentSystem`, `WorkPriorityManager` (`BehaviorConfig`) | 운반은 "채집 즉시 창고 적립". `JobType.Haul`은 쓰지 않음. 식량 채집 작업량 15, 나무·돌·광석 3. 사냥감에 따라붙었을 때 잡을 확률 0.7(실패하면 1일 동안 사냥에 안 나섬), 야생 식량 채집 확률 0.85(실패하면 빈손) |
 | 1 | 굶주림·피로·휴식·굶어 죽음 | `TribeManager`, `JobAssignmentSystem` (`SurvivalConfig`) | |
 | 1 | 전멸 게임 오버 | `UI/GameOverUI` | "처음부터" = 같은 시드로 씬 다시 열기 |
 | 1 | 유닛별 작업 텍스트 | `Unit/HumanActivityLabelManager` | |
@@ -541,8 +541,8 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 기준 문서는 `Docs/3계층_개발_세부내역.md`(모듈 ID N·H·S·D)다. 스크립트별 대응표와 근거는 `Docs/DevLog.md` 2026-11-06 "0단계 점검을 3계층 기준으로"에 있다.
 
 - **판정**(43개 모듈): 재사용 7(N1 지형, N12 정착지·건물, S7 계보 기록, D1 믿음 자원, D4 효율, D5 위기 UI, D6 시야) / 수정 24 / 신규 9(N2 눈에 띄는 장소, N13, H2 정주, H3 분배, H5 집단 상태·자립도, S1 기대, S8 의미 슬롯, D8, D13) / 확인 필요 3(H6, H7, D10).
-- **없는 구조**: 의미 슬롯, 계절·낮밤, 사냥·채집 성공 확률(사냥 실패는 추격 시간 초과뿐). `Outcome`·`Clue`·`IBehaviorModifier`는 뼈대만 생겼다(8.3 "3계층 뼈대") — 기존 시스템은 아직 이 경로로 옮기지 않았다.
-- **1층 → 2층 직접 참조**: `JobAssignmentSystem`이 믿음 내용 보너스·신탁·꿈 배율·지도자 여부·`IsBeliever`를 직접 읽음. `TribeManager`(굶주림 + 권위 증가), `DiseaseSystem`(숙고·믿음·권위 직접 호출).
+- **없는 구조**: 의미 슬롯, 계절·낮밤. `Outcome`·`Clue`·`IBehaviorModifier`로 옮긴 범위는 8.3 "3계층 뼈대"에 적는다.
+- **1층 → 2층 직접 참조**: `JobAssignmentSystem`의 믿음 내용 보너스·신탁·꿈 배율·지도자 여부·`IsBeliever` 읽기는 슬롯으로 옮겼다(가호 수치는 3층이 몸에 닿는 경로라 그대로 둠). 남은 곳: `TribeManager`(굶주림 + 권위 증가), `DiseaseSystem`(숙고·믿음·권위 직접 호출).
 - **3층 → 믿음·인식 직접 쓰기**: `CrisisSystem.Avert`, `BlessingSystem.Succeed/Fail`, `OracleSystem`(실현·빗나감·해석자 탄생 시 공유 깊이 60), 시련 보상(`TrialSystem`·`TrialBoardSystem`·`DivinitySystem` → `GodManager.AddBelief`).
 - **빙의 → 인식 사슬**: 근접 시간으로 인식을 올리는 코드는 없다(`SignPerception`의 이상함 값은 사건 단위로만 오른다). 다만 `JobAssignmentSystem.ProcessFollowSign`이 숨은 값 `IsPossessed`로 "이끈 사냥" 기록을 정하고, `AwarenessSystem.ClassifyHunt`가 무리의 빙의 여부(`WasHerdPossessedWithin`)로 이상한 경험을 올린다.
 

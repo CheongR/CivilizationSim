@@ -56,6 +56,9 @@ MonoBehaviour:
   fedHungerRecovery: 30
   calmHungerMultiplier: 0.5
   leaderDreamMultiplier: 1.5
+  huntSuccessChance: 0.7
+  gatherFoodSuccessChance: 0.85
+  huntRetryCooldownSeconds: 15
   huntStakes: 0.4
   huntStakesStarving: 0.8
   gatherStakes: 0.1

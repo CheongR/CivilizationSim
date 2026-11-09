@@ -112,6 +112,8 @@ namespace CivilizationSim.Unit
         /// </summary>
         [NonSerialized] public float LastFollowedSignTime = float.NegativeInfinity;
         [NonSerialized] public int LastSignAnimalId = SimulationIds.None;
+        /// <summary>사냥에 실패한 뒤 이 시각(Time.time)까지는 사냥에 나서지 않는다. 행동 기억이라 저장하지 않는다.</summary>
+        [NonSerialized] public float HuntBlockedUntil = float.NegativeInfinity;
 
         /// <summary>부족을 떠나 수치 부족이 된 사람(분열) — 개별 유닛으로는 더 이상 시뮬레이션하지 않는다. 죽음과 구분한다.</summary>
         public bool Departed;

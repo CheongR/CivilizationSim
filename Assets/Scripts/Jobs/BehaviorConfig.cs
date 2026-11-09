@@ -123,6 +123,18 @@ namespace CivilizationSim.Jobs
         [Tooltip("지도자가 꾼 꿈은 효과가 이 배율만큼 세다(GameConcept.md 4.13 '꿈과 가호의 효과가 일반 부족민보다 크다'). 1이면 차이 없음. ⚠ 임시값")]
         [SerializeField, Min(1f)] private float leaderDreamMultiplier = 1.5f;
 
+        [Header("성공 확률 — 1층 N7 ⚠ 임시값")]
+        [Tooltip("사냥감에 따라붙었을 때 잡을 확률.")]
+        [SerializeField, Range(0f, 1f)] private float huntSuccessChance = 0.7f;
+        [Tooltip("야생 식량을 채집하러 가서 거둘 확률. 실패하면 빈손이고 그 자리의 식량은 남는다.")]
+        [SerializeField, Range(0f, 1f)] private float gatherFoodSuccessChance = 0.85f;
+        [Tooltip("사냥에 실패한 사람이 다시 사냥에 나서기까지 걸리는 시간(초). 15초 = 하루.")]
+        [SerializeField, Min(0f)] private float huntRetryCooldownSeconds = 15f;
+
+        public float HuntSuccessChance => huntSuccessChance;
+        public float GatherFoodSuccessChance => gatherFoodSuccessChance;
+        public float HuntRetryCooldownSeconds => huntRetryCooldownSeconds;
+
         [Header("사건 기록(Outcome) — 1층 N11 ⚠ 임시값")]
         [Tooltip("사냥 Outcome의 중요도(0~1) — 부족이 굶주리지 않을 때.")]
         [SerializeField, Range(0f, 1f)] private float huntStakes = 0.4f;

@@ -23,7 +23,7 @@ namespace CivilizationSim.Simulation
     /// 이루어지면 믿음 ↑·해석자 신뢰 ↑, 그리고 공이 돌아가는 곳(조상/지도자/영/하늘)은 부족이 이미 믿는 것이 정한다. 처음이면
     /// 해석자 방식에 맞는 믿음 내용이 생긴다. 빗나가면 믿음의 배신.
     /// </summary>
-    public class OracleSystem : MonoBehaviour
+    public class OracleSystem : MonoBehaviour, IBehaviorModifier
     {
         [SerializeField] private OracleConfig config;
         [SerializeField] private GodManager godManager;
@@ -75,7 +75,17 @@ namespace CivilizationSim.Simulation
             {
                 jobAssignmentSystem.HuntSucceeded += HandleHuntSucceeded;
                 jobAssignmentSystem.ResourceHarvested += HandleResourceHarvested;
+                jobAssignmentSystem.AddBehaviorModifier(this);
             }
+        }
+
+        /// <summary>해석자가 읽은 뜻이 효과 기간 동안 부족 전체의 행동 점수에 얹힌다.</summary>
+        public float GetWeight(Human human, JobType job, int targetId)
+        {
+            Tribe tribe = config != null && tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null && tribe.ActiveOracle != OracleIntent.None
+                ? config.GetJobBonus(tribe.ActiveOracle, job) * tribe.OracleStrength
+                : 0f;
         }
 
         private void OnDisable()
@@ -87,6 +97,7 @@ namespace CivilizationSim.Simulation
 
             if (jobAssignmentSystem != null)
             {
+                jobAssignmentSystem.RemoveBehaviorModifier(this);
                 jobAssignmentSystem.HuntSucceeded -= HandleHuntSucceeded;
                 jobAssignmentSystem.ResourceHarvested -= HandleResourceHarvested;
             }
