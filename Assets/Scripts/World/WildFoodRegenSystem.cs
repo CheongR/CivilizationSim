@@ -59,6 +59,13 @@ namespace CivilizationSim.World
                 return;
             }
 
+            int regen = config.GetRegenPerDay(clock != null ? clock.CurrentSeason : CivilizationSim.Core.Season.Spring);
+
+            if (regen <= 0)
+            {
+                return; // 겨울 — 다시 자라지 않는다
+            }
+
             var tiles = worldGenerator.Tiles;
 
             for (int i = 0; i < tiles.Count; i++)
@@ -71,7 +78,7 @@ namespace CivilizationSim.World
                 }
 
                 bool wasEmpty = tile.FoodAmount <= 0;
-                tile.RegenerateFood(config.RegenPerDay);
+                tile.RegenerateFood(regen);
 
                 if (wasEmpty && tile.FoodAmount > 0)
                 {

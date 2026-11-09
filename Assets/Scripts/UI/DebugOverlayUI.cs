@@ -102,7 +102,7 @@ namespace CivilizationSim.UI
 
                 if (foodDecaySystem != null)
                 {
-                    builder.Append(" | DecayNext -").Append(foodDecaySystem.PredictWildFoodDecay(tribe) + foodDecaySystem.PredictGrainDecay(tribe));
+                    builder.Append(" | DecayNext -").Append(foodDecaySystem.PredictTotalDecay(tribe));
                 }
 
                 builder.AppendLine();

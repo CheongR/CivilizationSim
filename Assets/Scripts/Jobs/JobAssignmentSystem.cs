@@ -730,7 +730,7 @@ namespace CivilizationSim.Jobs
                     ResourceHarvested?.Invoke(human, job.Type, harvested);
                 }
 
-                RecordGatherOutcome(human, job.TargetTile, harvested, "식량");
+                RecordGatherOutcome(human, job.TargetTile, harvested, "열매");
             }
             else if (job.Type == JobType.ChopWood)
             {
@@ -1244,7 +1244,7 @@ namespace CivilizationSim.Jobs
             animalManager.Kill(animal);
 
             Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
-            tribe?.AddFood(meat);
+            tribe?.AddMeat(meat);
             TotalFoodGathered += meat;
             job.ProducedFood = meat;
             job.AddWork(job.WorkRequired);
@@ -1282,7 +1282,7 @@ namespace CivilizationSim.Jobs
                 TribeId = hunter.TribeId,
                 DivineInvolved = IsDivineInvolvedInHunt(hunter, animal),
                 Summary = good
-                    ? $"{day}일째, {KoreanText.IGa(hunter.Name)} {animalName} 사냥에 성공했다(식량 +{meat})."
+                    ? $"{day}일째, {KoreanText.IGa(hunter.Name)} {animalName} 사냥에 성공했다(고기 +{meat})."
                     : $"{day}일째, {KoreanText.IGa(hunter.Name)} {animalName} 사냥에 실패했다.",
             };
             outcome.Involved.Add(hunter.Id);
@@ -1310,8 +1310,8 @@ namespace CivilizationSim.Jobs
                 TribeId = human.TribeId,
                 DivineInvolved = human.ActiveDream != DreamEmotion.None,
                 Summary = amount > 0
-                    ? $"{day}일째, {KoreanText.IGa(human.Name)} {resourceName}을 거뒀다(+{amount})."
-                    : $"{day}일째, {KoreanText.IGa(human.Name)} {resourceName}을 찾으러 갔지만 빈손이었다.",
+                    ? $"{day}일째, {KoreanText.IGa(human.Name)} {KoreanText.EulReul(resourceName)} 거뒀다(+{amount})."
+                    : $"{day}일째, {KoreanText.IGa(human.Name)} {KoreanText.EulReul(resourceName)} 찾으러 갔지만 빈손이었다.",
             };
             outcome.Involved.Add(human.Id);
             simulationManager.RecordOutcome(outcome, at);

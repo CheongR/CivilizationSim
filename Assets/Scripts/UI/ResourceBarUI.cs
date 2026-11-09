@@ -38,9 +38,9 @@ namespace CivilizationSim.UI
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         // 자원별 하루 증감(UIControls 2.2 "자원별 증감 보조 표시") — 날이 바뀔 때마다 지난 하루 동안 바뀐 양을 잰다.
-        // 순서: 식량, 곡물, 나무, 돌, 광석
-        private const int ResourceCount = 5;
-        private static readonly string[] ResourceNames = { "식량", "곡물", "나무", "돌", "광석" };
+        // 순서: 열매, 고기, 곡물, 나무, 돌, 광석
+        private const int ResourceCount = 6;
+        private static readonly string[] ResourceNames = { "열매", "고기", "곡물", "나무", "돌", "광석" };
         private readonly int[] dayStartAmounts = new int[ResourceCount];
         private readonly int[] lastDayDeltas = new int[ResourceCount];
         private readonly bool[] everSeen = new bool[ResourceCount];
@@ -129,9 +129,10 @@ namespace CivilizationSim.UI
             switch (index)
             {
                 case 0: return tribe.StoredFood;
-                case 1: return tribe.StoredGrain;
-                case 2: return tribe.StoredWood;
-                case 3: return tribe.StoredStone;
+                case 1: return tribe.StoredMeat;
+                case 2: return tribe.StoredGrain;
+                case 3: return tribe.StoredWood;
+                case 4: return tribe.StoredStone;
                 default: return tribe.StoredOre;
             }
         }
@@ -206,7 +207,7 @@ namespace CivilizationSim.UI
 
                 if (foodDecaySystem != null)
                 {
-                    int decay = foodDecaySystem.PredictWildFoodDecay(tribe) + foodDecaySystem.PredictGrainDecay(tribe);
+                    int decay = foodDecaySystem.PredictTotalDecay(tribe);
 
                     if (decay > 0)
                     {

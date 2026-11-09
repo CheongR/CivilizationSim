@@ -176,17 +176,13 @@ namespace CivilizationSim.Society
                     continue;
                 }
 
-                // 생계 구분(필수 20): 수렵채집(StoredFood)과 농경(StoredGrain) 둘 다 같은 식량
-                // 수요를 채운다 — "둘 다 끝까지 유효한 길"(5번)이어야 하므로 소비도 합산해서 뺀다.
-                // 수렵채집 비축분을 먼저 쓰고, 모자라면 곡물로 채운다(순서에 큰 의미는 없음).
+                // 생계 구분(필수 20): 수렵채집(열매·고기)과 농경(곡물) 모두 같은 식량 수요를 채운다 —
+                // "둘 다 끝까지 유효한 길"(5번)이어야 하므로 소비도 합산해서 뺀다. 먹는 순서는 Tribe.ConsumeFood.
                 int foodNeed = tribe.Population;
-                int fromWild = Mathf.Min(tribe.StoredFood, foodNeed);
-                tribe.StoredFood -= fromWild;
-                int fromGrain = Mathf.Min(tribe.StoredGrain, foodNeed - fromWild);
-                tribe.StoredGrain -= fromGrain;
+                int eaten = tribe.ConsumeFood(foodNeed);
 
-                bool hadShortage = (fromWild + fromGrain) < foodNeed;
-                ApplyHunger(tribe, fromWild + fromGrain);
+                bool hadShortage = eaten < foodNeed;
+                ApplyHunger(tribe, eaten);
 
                 if (!hadShortage && tribe.TotalFood >= tribe.Population * 2)
                 {

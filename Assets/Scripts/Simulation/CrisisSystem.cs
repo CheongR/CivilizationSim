@@ -317,11 +317,13 @@ namespace CivilizationSim.Simulation
 
             float loss = guarded ? config.FoodLossWhenGuarded : config.FoodLossOnStrike;
             int lostFood = Mathf.RoundToInt(tribe.StoredFood * loss);
+            int lostMeat = Mathf.RoundToInt(tribe.StoredMeat * loss);
             int lostGrain = Mathf.RoundToInt(tribe.StoredGrain * loss);
             tribe.StoredFood -= lostFood;
+            tribe.StoredMeat -= lostMeat;
             tribe.StoredGrain -= lostGrain;
 
-            int totalLost = lostFood + lostGrain;
+            int totalLost = lostFood + lostMeat + lostGrain;
             string message;
 
             if (victim != null)
@@ -344,11 +346,11 @@ namespace CivilizationSim.Simulation
                 changes: new[]
                 {
                     new SimulationEventChange("Population", victim != null ? -1 : 0),
-                    new SimulationEventChange("Food", -(lostFood + lostGrain)),
+                    new SimulationEventChange("Food", -totalLost),
                 }));
 
             RecordStrikeOutcome(tribe, victim, killedIds, totalLost, guarded);
-            CrisisStruck?.Invoke(tribe, victim, lostFood + lostGrain);
+            CrisisStruck?.Invoke(tribe, victim, totalLost);
             EndCrisis(tribe);
         }
 

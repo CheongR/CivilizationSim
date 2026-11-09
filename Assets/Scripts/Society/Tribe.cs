@@ -14,7 +14,10 @@ namespace CivilizationSim.Society
         public int Population;
         public int SettlementId;
         public Vector2Int SettlementPosition;
+        /// <summary>열매(채집한 야생 식량).</summary>
         public int StoredFood;
+        /// <summary>고기(사냥). 열매보다 빨리 상한다.</summary>
+        public int StoredMeat;
         public int StoredWood;
         public int StoredStone;
         public int StoredOre;
@@ -254,6 +257,7 @@ namespace CivilizationSim.Society
             SettlementPosition = settlementPosition;
             Population = 0;
             StoredFood = 0;
+            StoredMeat = 0;
             StoredWood = 0;
             StoredStone = 0;
             StoredOre = 0;
@@ -334,6 +338,23 @@ namespace CivilizationSim.Society
             StoredFood = Mathf.Max(0, StoredFood + amount);
         }
 
+        public void AddMeat(int amount)
+        {
+            StoredMeat = Mathf.Max(0, StoredMeat + amount);
+        }
+
+        /// <summary>창고에서 먹을 것을 덜어 낸다 — 빨리 상하는 고기부터, 다음 열매, 다음 곡물. 실제로 덜어 낸 양을 돌려준다.</summary>
+        public int ConsumeFood(int need)
+        {
+            int fromMeat = Mathf.Min(StoredMeat, need);
+            StoredMeat -= fromMeat;
+            int fromFruit = Mathf.Min(StoredFood, need - fromMeat);
+            StoredFood -= fromFruit;
+            int fromGrain = Mathf.Min(StoredGrain, need - fromMeat - fromFruit);
+            StoredGrain -= fromGrain;
+            return fromMeat + fromFruit + fromGrain;
+        }
+
         public void AddWood(int amount)
         {
             StoredWood = Mathf.Max(0, StoredWood + amount);
@@ -354,9 +375,9 @@ namespace CivilizationSim.Society
             StoredGrain = Mathf.Max(0, StoredGrain + amount);
         }
 
-        /// <summary>식량 수요 계산에 쓰는 전체 식량 — 수렵채집(StoredFood)과 농경(StoredGrain)을
+        /// <summary>식량 수요 계산에 쓰는 전체 식량 — 수렵채집(열매·고기)과 농경(곡물)을
         /// 합산한다. "둘 다 끝까지 유효한 길"이어야 하므로(5번) 소비·잉여 판정 모두 이 합계를 쓴다.</summary>
-        public int TotalFood => StoredFood + StoredGrain;
+        public int TotalFood => StoredFood + StoredMeat + StoredGrain;
 
         /// <summary>다음 단계로 한 칸 올린다. 이미 철기면 아무 일도 안 한다(직선 구조, 끝에서 멈춤).</summary>
         public void AdvanceToolTier()

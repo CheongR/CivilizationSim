@@ -164,7 +164,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 |---|---|---|
 | 부족민 | 5명 안팎, 1명은 지도자 표시 | 5명 + 지도자(선정·시야·꿈 배율까지 — 4단계 범위를 앞당긴 것) |
 | 자율 행동 | 필요(배고픔, 피로)에 따른 작업 선택 — 채집, 사냥, 운반, 휴식 | Utility 점수, 피로·휴식. 운반은 "채집 즉시 부족 창고 적립"으로 단순화 |
-| 자원 | 식량 1~2종, 나무, 창고 | 야생 식량·곡물·나무·돌·광석, 창고는 부족이 스스로 지음 |
+| 자원 | 식량 1~2종, 나무, 창고 | 열매·고기·곡물·나무·돌·광석, 창고는 부족이 스스로 지음 |
 | 생존 | 굶주림, 휴식, 전멸 시 게임 오버 | 있음 |
 | 시간 | Tick, 속도 조절(일시정지 / 1× / 2× / 3×) | `Time.timeScale` 하나로 전체를 멈춤·배속 |
 | 표시 | 유닛별 작업 텍스트 | 발밑 작업 텍스트 |
@@ -492,7 +492,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 단계 | 시스템 | 주요 파일 (Config) | 메모 |
 |---|---|---|---|
 | 기반 | 맵 생성(지형 7종, 광맥·숲은 노이즈 영역 + 타일 해시), 자원 아이콘, 야생 식량 재생 | `World/WorldGenerator`, `ResourceOverlayManager`, `WildFoodRegenSystem` (`WildFoodConfig`) | 지형은 코드로 그린 타일(`WorldVisualConfig.useStyledTerrain`) |
-| 기반 | 시간: 하루 15초, 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼. 계절 4개(10일씩, 봄 시작, 위 띠 표시 + 바뀔 때 기록창), 낮밤(하루의 뒤쪽 30%에 맵이 어두워짐) | `Simulation/SimulationClock`, `TimeControl`, `Core/Season`, `WorldEffectsManager` 밤 어둠 (`TimeConfig`) | 계절·낮밤은 표시만 하고 시뮬레이션 규칙에는 아직 영향이 없다(계절별 재생은 N4) |
+| 기반 | 시간: 하루 15초, 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼. 계절 4개(10일씩, 봄 시작, 위 띠 표시 + 바뀔 때 기록창), 낮밤(하루의 뒤쪽 30%에 맵이 어두워짐) | `Simulation/SimulationClock`, `TimeControl`, `Core/Season`, `WorldEffectsManager` 밤 어둠 (`TimeConfig`) | 계절은 열매 재생량을 바꾼다(봄 1·여름 2·가을 2·겨울 0, `WildFoodConfig`). 낮밤은 표시만 한다 |
 | 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤, 포커스를 얻은 뒤에는 빌드는 마우스가 화면에 들어오면·Editor는 게임 화면을 클릭하면 켜짐), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
 | 기반 | 경로 탐색 A*, 데이터/뷰 분리 | `World/AStarPathfinder`, `Unit/HumanMovementSystem`, `HumanViewManager` | |
 | 기반 | 구조화 이벤트 로그 + 연대기용 큰 사건 목록 | `Core/SimulationEvent*` (`SimulationEventLogConfig`) | |
@@ -513,7 +513,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 2 | 해석자·신탁·해석 테이블·예언 실현 | `Simulation/OracleSystem` (`OracleConfig`) | |
 | 2 | 믿음 기반 시야(안개 3단계) | `World/FogOfWar` | 2단계 이후 선택 항목인데 켜져 있음 |
 | 3 | 부족 자율 건설(창고·거주지·작업장·밭) | `Society/BuildingPlannerSystem`, `BuildingManager` (`BuildingPlannerConfig`) | 한 번에 하나만 지음 |
-| 3 | 농경(밭 생산), 식량 부패, 도구 3단계 | `FarmProductionSystem`, `FoodDecaySystem`, `ToolProgressionSystem` (`FarmingConfig`, `FoodDecayConfig`, `ToolProgressionConfig`) | 고기는 따로 부패하지 않음. 청동 다음 날 철기로 오르는 문제 있음 |
+| 3 | 농경(밭 생산), 식량 부패, 도구 3단계 | `FarmProductionSystem`, `FoodDecaySystem`, `ToolProgressionSystem` (`FarmingConfig`, `FoodDecayConfig`, `ToolProgressionConfig`) | 고기는 열매·곡물과 따로 쌓이고 먼저 먹으며 더 빨리 상한다. 청동 다음 날 철기로 오르는 문제 있음 |
 | 3 | 인구 성장(식량 여유 + 거처 → 아이, 아이는 20일 일 안 함) | `Society/PopulationGrowthSystem` (`PopulationConfig`) | ⚠ 방식 자체가 미확정 |
 | 4 | 지도자 선정(신뢰)·시야·꿈 배율, 도전 사건, 계승 숙고 | `Society/LeadershipSystem`, `SuccessionSystem` (`TrustConfig`, `ClanConfig`) | 사회 분위기 없음 |
 | 4 | 가호(용맹·사냥 솜씨·건강, 지도자·주요 인물·계승 후보), 성공 → 믿음 / 실패 → 배신 | `Simulation/BlessingSystem` (`BlessingConfig`) | |

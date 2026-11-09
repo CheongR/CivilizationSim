@@ -198,7 +198,7 @@ namespace CivilizationSim.Society
             child.ClanId = mother.ClanId;
             tribeManager.AssignHumanToTribe(tribe, child);
             tribe.Population = members.Count + 1;
-            tribe.StoredFood = Mathf.Max(0, tribe.StoredFood - config.BirthFoodCost);
+            tribe.ConsumeFood(config.BirthFoodCost);
 
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.Birth,
                 $"{mother.Name}에게서 아이가 태어났다. 사람들은 아이를 {KoreanText.IRa(child.Name)} 불렀다.",
