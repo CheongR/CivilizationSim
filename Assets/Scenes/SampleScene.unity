@@ -3018,6 +3018,7 @@ MonoBehaviour:
   riverTile: {fileID: 11400000, guid: d12f879ef89fc9444adc8028833d9753, type: 2}
   coastTile: {fileID: 11400000, guid: 83fdfba38f9f21844918c725c14ff195, type: 2}
   visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
+  landmarkConfig: {fileID: 11400000, guid: 99948914e4c82644cac7a4c3f6dfac43, type: 2}
 --- !u!483693784 &1641457762
 TilemapRenderer:
   serializedVersion: 2

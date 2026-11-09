@@ -51,8 +51,19 @@ public class WorldGenerator : MonoBehaviour
     [SerializeField] private WorldVisualConfig visualConfig;
     private readonly Dictionary<TileType, TileBase> styledTiles = new Dictionary<TileType, TileBase>();
 
+    [Header("눈에 띄는 장소 (N2)")]
+    [Tooltip("비어 있으면 장소를 만들지 않는다.")]
+    [SerializeField] private LandmarkConfig landmarkConfig;
+
     private TileType[] generatedTiles = Array.Empty<TileType>();
     private TileData[] generatedTileData = Array.Empty<TileData>();
+    private readonly List<Landmark> landmarks = new List<Landmark>();
+    private System.Random landmarkRandom;
+
+    public IReadOnlyList<Landmark> Landmarks => landmarks;
+    public LandmarkConfig LandmarkConfig => landmarkConfig;
+    /// <summary>장소가 늘거나 이름이 바뀔 때마다 오른다 — 표시가 다시 그릴 때를 안다.</summary>
+    public int LandmarksVersion { get; private set; }
 
     public int Width => width;
     public int Height => height;
@@ -113,6 +124,149 @@ public class WorldGenerator : MonoBehaviour
         generatedTiles = BuildTileTypes();
         generatedTileData = BuildTileData(generatedTiles);
         PaintTilemap(generatedTiles);
+        BuildLandmarks();
+    }
+
+    /// <summary>맵 전체에 눈에 띄는 장소를 놓는다. 시드가 같으면 자리도 같다.</summary>
+    private void BuildLandmarks()
+    {
+        landmarks.Clear();
+
+        if (landmarkConfig == null)
+        {
+            return;
+        }
+
+        landmarkRandom = new System.Random(seed ^ 0x13c6ef37);
+        const int margin = 5;
+
+        for (int i = 0; i < landmarkConfig.WorldCount; i++)
+        {
+            TryPlaceLandmark(NextLandmarkKind(), landmarkConfig.WorldSpacing, () => new Vector2Int(
+                origin.x + landmarkRandom.Next(margin, width - margin),
+                origin.y + landmarkRandom.Next(margin, height - margin)));
+        }
+
+        NameLandmarks(new Vector2Int(origin.x + width / 2, origin.y + height / 2));
+    }
+
+    /// <summary>시작 지점 가까이에 장소를 더 놓고, 모든 장소의 이름을 그 자리 기준으로 다시 짓는다 — 사람들은 자기 자리에서 방향을 말한다.</summary>
+    public void AddLandmarksNear(Vector2Int center)
+    {
+        if (landmarkConfig == null || landmarkRandom == null)
+        {
+            return;
+        }
+
+        int kindCount = Enum.GetValues(typeof(LandmarkKind)).Length;
+
+        for (int i = 0; i < landmarkConfig.NearStartCount; i++)
+        {
+            // 그 종류에 맞는 땅이 근처에 없으면(언덕이 없어 동굴을 못 놓는 등) 다음 종류로 넘어간다
+            int firstKind = (int)NextLandmarkKind();
+
+            for (int k = 0; k < kindCount; k++)
+            {
+                bool placed = TryPlaceLandmark((LandmarkKind)((firstKind + k) % kindCount), landmarkConfig.NearStartSpacing, () =>
+                {
+                    double angle = landmarkRandom.NextDouble() * Math.PI * 2.0;
+                    int distance = landmarkRandom.Next(landmarkConfig.NearStartMinDistance, landmarkConfig.NearStartMaxDistance + 1);
+                    return center + new Vector2Int((int)Math.Round(Math.Cos(angle) * distance), (int)Math.Round(Math.Sin(angle) * distance));
+                });
+
+                if (placed)
+                {
+                    break;
+                }
+            }
+        }
+
+        NameLandmarks(center);
+    }
+
+    /// <summary>종류를 차례로 돌려 네 종류가 고르게 나오게 한다.</summary>
+    private LandmarkKind NextLandmarkKind()
+    {
+        return (LandmarkKind)(landmarks.Count % Enum.GetValues(typeof(LandmarkKind)).Length);
+    }
+
+    private bool TryPlaceLandmark(LandmarkKind kind, int spacing, Func<Vector2Int> pick)
+    {
+        for (int attempt = 0; attempt < 300; attempt++)
+        {
+            Vector2Int tile = pick();
+
+            if (!IsInside(tile.x, tile.y) || !IsWalkable(tile) || !SuitsLandmark(kind, generatedTiles[ToIndex(tile.x, tile.y)]) || IsNearLandmark(tile, spacing))
+            {
+                continue;
+            }
+
+            landmarks.Add(new Landmark { Id = landmarks.Count, Kind = kind, Position = tile });
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool SuitsLandmark(LandmarkKind kind, TileType type)
+    {
+        switch (kind)
+        {
+            case LandmarkKind.Spring: return type == TileType.Plain || type == TileType.Forest;
+            case LandmarkKind.Cave: return type == TileType.Hill;
+            case LandmarkKind.GreatTree: return type == TileType.Plain || type == TileType.Forest;
+            default: return type == TileType.Plain || type == TileType.Hill;
+        }
+    }
+
+    private bool IsNearLandmark(Vector2Int tile, int spacing)
+    {
+        for (int i = 0; i < landmarks.Count; i++)
+        {
+            if ((landmarks[i].Position - tile).sqrMagnitude < spacing * spacing)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>"{방향}쪽 {종류}". 이름이 겹치면 앞에 꾸밈말을 붙인다.</summary>
+    private void NameLandmarks(Vector2Int reference)
+    {
+        string[] directions = { "동", "북동", "북", "북서", "서", "남서", "남", "남동" };
+        string[] adjectives = { "오래된", "외딴", "깊은", "먼" };
+        HashSet<string> used = new HashSet<string>();
+
+        for (int i = 0; i < landmarks.Count; i++)
+        {
+            Vector2 delta = landmarks[i].Position - reference;
+            float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+            string direction = directions[Mathf.RoundToInt(((angle + 360f) % 360f) / 45f) % 8];
+            string name = direction + "쪽 " + LandmarkKindName(landmarks[i].Kind);
+
+            for (int a = 0; a < adjectives.Length && used.Contains(name); a++)
+            {
+                name = adjectives[a] + " " + direction + "쪽 " + LandmarkKindName(landmarks[i].Kind);
+            }
+
+            used.Add(name);
+            landmarks[i].Name = name;
+        }
+
+        LandmarksVersion++;
+    }
+
+    private static string LandmarkKindName(LandmarkKind kind)
+    {
+        switch (kind)
+        {
+            case LandmarkKind.Spring: return "샘";
+            case LandmarkKind.Cave: return "동굴";
+            case LandmarkKind.GreatTree: return "큰 나무";
+            default: return "큰 바위";
+        }
     }
 
     public TileType GetTileType(int x, int y)

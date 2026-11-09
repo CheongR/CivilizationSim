@@ -51,6 +51,7 @@ namespace CivilizationSim.Simulation
             godManager?.SetSanctum(center);
             DepleteFood(center);
             SpawnAnimals(center);
+            worldGenerator.AddLandmarksNear(center);
             // 시작 카메라는 CameraController가 플레이어 부족의 첫 정착지로 맞춘다(2026-11-02, WorldVisualConfig)
             Debug.Log($"[M0ScenarioSetup] 플레이어의 거점 {center}, 굶주림 반경 {config.FoodDepletionRadius}, 동물 {animalManager?.Animals.Count}마리 배치.");
         }

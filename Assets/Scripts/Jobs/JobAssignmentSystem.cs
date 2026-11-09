@@ -101,6 +101,8 @@ namespace CivilizationSim.Jobs
         private Func<Human, AnimalSpecies, float> perceptionMultiplierFunc;
         private Action<Human, Animal, SignCue> signNoticedFunc;
         private Action<Human, Animal, SignCue, float> signCueEventFunc;
+        private readonly PlacePerception placePerception = new PlacePerception();
+        private Action<Human, Landmark> placeSeenFunc;
 
         /// <summary>사람마다 짐승별 이상함 값 — 뷰(머리 위 "?")가 읽는다.</summary>
         public SignPerception SignPerception => signPerception;
@@ -230,6 +232,12 @@ namespace CivilizationSim.Jobs
                 signNoticedFunc ??= HandleSignNoticed;
                 signCueEventFunc ??= HandleSignCueEvent;
                 signPerception.Tick(humans, animalManager.Animals, behaviorConfig, getSpeciesFunc, perceptionMultiplierFunc, signCueEventFunc, signNoticedFunc);
+            }
+
+            if (worldGenerator.LandmarkConfig != null)
+            {
+                placeSeenFunc ??= HandlePlaceSeen;
+                placePerception.Tick(humans, worldGenerator.Landmarks, worldGenerator.LandmarkConfig.PerceptionRadius, placeSeenFunc);
             }
 
             for (int i = 0; i < humans.Count; i++)
@@ -964,6 +972,25 @@ namespace CivilizationSim.Jobs
                 RefId = name,
                 Name = name,
                 Salience = behaviorConfig.SignClueSalience * strength,
+                Day = simulationManager.CurrentDay,
+                Time = Time.time,
+            });
+        }
+
+        /// <summary>사람이 장소를 처음 본 일을 Clue로 내보낸다(N10·N2).</summary>
+        private void HandlePlaceSeen(Human human, Landmark landmark)
+        {
+            if (simulationManager == null)
+            {
+                return;
+            }
+
+            simulationManager.Outcomes.RecordClue(human.Id, new Clue
+            {
+                Kind = ClueKind.Place,
+                RefId = "place:" + landmark.Id,
+                Name = landmark.Name,
+                Salience = worldGenerator.LandmarkConfig.ClueSalience,
                 Day = simulationManager.CurrentDay,
                 Time = Time.time,
             });
