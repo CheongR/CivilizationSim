@@ -13,6 +13,14 @@ namespace CivilizationSim.Unit
         Bird,
     }
 
+    /// <summary>이 종이 움직이는 때 (3계층 N5 활동 시간). 그 밖의 때는 쉰다.</summary>
+    public enum AnimalActivePeriod
+    {
+        Always,
+        Day,
+        Night,
+    }
+
     /// <summary>
     /// 동물 한 종의 데이터. M0 확정 사항 6번: 맵에 여러 종이 돌아다니고 플레이어가 그때그때 골라 빙의한다 —
     /// 종마다 용도가 달라야 고르는 의미가 있다(사슴 = 사냥꾼 유도, 늑대 = 빠른 이동·넓은 시야, 새 = 정찰).
@@ -44,6 +52,27 @@ namespace CivilizationSim.Unit
         public bool LeadsPeople;
         [Tooltip("이 짐승에 깃들려면 필요한 신격(0 = 이름 없는 존재, 1 = 정령 …). 큰 짐승은 정령부터(4.9).")]
         public int MinDivinityRank;
+
+        [Header("생태 — 1층 N5 ⚠ 임시값. 자연 무리에만 적용되고 위기 무리는 빠진다")]
+        [Tooltip("한 무리의 수. 봄에 이 수까지 늘어난다.")]
+        public int HerdSize = 4;
+        public AnimalActivePeriod Active = AnimalActivePeriod.Always;
+        [Tooltip("잡아먹는 종. 비어 있으면 사냥하지 않는다.")]
+        public AnimalShape[] Prey = new AnimalShape[0];
+        [Tooltip("먹이를 쫓을 때 속도 배율.")]
+        public float ChaseSpeedMultiplier = 1.3f;
+        [Tooltip("한 무리가 먹이를 잡은 뒤 다시 사냥하기까지의 시간(초). 90초 = 6일.")]
+        public float HuntIntervalSeconds = 90f;
+        [Tooltip("사람에게 얼마나 위험한가(0~1). WorldVisualConfig.hostileMinDanger 이상이면 붉은 링과 이름표로 표시한다.")]
+        [Range(0f, 1f)] public float Danger;
+        [Tooltip("봄마다 한 무리에 늘어나는 수. HerdSize를 넘지 않는다.")]
+        public int SpringBirths;
+
+        /// <summary>이 종이 저 종을 잡아먹는가.</summary>
+        public bool Eats(AnimalShape shape)
+        {
+            return Prey != null && Array.IndexOf(Prey, shape) >= 0;
+        }
 
         /// <summary>
         /// 이 짐승에 깃드는 개입의 태그 — 모든 동물은 "동물", 사슴은 "사슴"·"사냥"도. 부족의 믿음 내용과 맞으면 싸고 강하다(4.2).
@@ -78,12 +107,14 @@ namespace CivilizationSim.Unit
                 DisplayName = "사슴", Shape = AnimalShape.Deer, Color = new Color(0.72f, 0.48f, 0.26f),
                 TilesPerSecond = 1.0f, FleeSpeedMultiplier = 1.5f, PossessedTilesPerSecond = 2.4f,
                 SightRadius = 5, FleeRadius = 4, WanderRadius = 4, Huntable = true, Meat = 25, CanFly = false,
+                HerdSize = 4, Active = AnimalActivePeriod.Day, SpringBirths = 2,
             },
             new AnimalSpecies
             {
                 DisplayName = "늑대", Shape = AnimalShape.Wolf, Color = new Color(0.55f, 0.57f, 0.60f),
                 TilesPerSecond = 1.4f, FleeSpeedMultiplier = 1f, PossessedTilesPerSecond = 3.2f,
                 SightRadius = 7, FleeRadius = 0, WanderRadius = 8, Huntable = false, Meat = 0, CanFly = false,
+                HerdSize = 1, Active = AnimalActivePeriod.Night, Prey = new[] { AnimalShape.Deer }, Danger = 0.8f, ChaseSpeedMultiplier = 2f,
             },
             new AnimalSpecies
             {
@@ -91,6 +122,7 @@ namespace CivilizationSim.Unit
                 // 빙의 중에도 평소 속도 — 사람은 움직임만 보고 알아챈다, 속도가 단서가 되면 안 된다(Docs/Design/SignPerception.md 1장)
                 TilesPerSecond = 1.6f, FleeSpeedMultiplier = 1.5f, PossessedTilesPerSecond = 1.6f,
                 SightRadius = 9, FleeRadius = 2, WanderRadius = 6, Huntable = false, Meat = 0, CanFly = true, LeadsPeople = true,
+                HerdSize = 1, Active = AnimalActivePeriod.Day,
             },
         };
 

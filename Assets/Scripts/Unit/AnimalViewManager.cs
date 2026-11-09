@@ -69,7 +69,7 @@ namespace CivilizationSim.Unit
                 bool visible = animal.IsAlive && (fogOfWar == null || fogOfWar.IsVisible(animal.Tile));
                 view.enabled = visible;
 
-                if (visualConfig != null && visualConfig.IsHostile(species.Shape))
+                if (visualConfig != null && visualConfig.IsHostile(species.Danger))
                 {
                     bool godTouched = animal.IsPossessed
                         || (animal.LastPossessedTime > 0f && Time.time - animal.LastPossessedTime < visualConfig.HostileRingHideAfterPossess);

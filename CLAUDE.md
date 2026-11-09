@@ -502,6 +502,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1 | 전멸 게임 오버 | `UI/GameOverUI` | "처음부터" = 같은 시드로 씬 다시 열기 |
 | 1 | 유닛별 작업 텍스트 | `Unit/HumanActivityLabelManager` | |
 | 1 | 빙의(사슴·늑대·새), 길잡이 새 → 알아챔 → 따라가기 → 사냥 | `Simulation/PossessionSystem`, `Unit/AnimalManager`, `Jobs/SignPerception`, `HuntSignViewManager` (`AnimalSpeciesConfig`, `GodConfig`, `BehaviorConfig`) | 사람은 새의 움직임(다가옴·따라붙음)을 사건 단위로 보고(쿨다운·습관화) 이상함 값을 쌓아 알아챈다 — `IsPossessed`를 읽지 않음. 새 빙의 속도 = 평소 1.6 |
+| 1 | 동물 생태(자연 무리만): 활동 시간(사슴·새 낮, 늑대 밤, 그 밖엔 쉼), 늑대의 사슴 사냥(시야 안, 한 번 잡으면 6일 쉼), 먹이는 포식자에게서 달아남, 봄 번식(무리 크기까지), 위험도 → 붉은 링 | `Unit/AnimalManager`, `AnimalSpeciesConfig`, `WorldVisualConfig.hostileMinDanger` | 위기 무리·`natural: false`는 이 규칙에서 빠진다 |
 | 1 | 감정의 꿈 4종 | `Simulation/DreamSystem` (`BehaviorConfig`) | |
 | 1 | 믿음 자원(부족의 믿음을 플레이어가 빌려 씀) | `Simulation/GodManager`, `Society/BeliefSystem` (`BeliefConfig`, `GodConfig`) | 정착지 시야 30칸·지도자 시야 8칸도 `GodConfig` |
 | 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |

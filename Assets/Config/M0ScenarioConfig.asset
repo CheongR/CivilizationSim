@@ -15,7 +15,6 @@ MonoBehaviour:
   foodDepletionRadius: 12
   foodKeepRatio: 0.12
   deerHerdCount: 2
-  deerPerHerd: 4
   deerMinDistance: 19
   deerMaxDistance: 25
   wolfCount: 2

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using CivilizationSim.Core;
+using CivilizationSim.Simulation;
 using CivilizationSim.World;
 using UnityEngine;
 
@@ -27,6 +29,10 @@ namespace CivilizationSim.Unit
 
         private readonly List<Animal> animals = new List<Animal>();
         private readonly Dictionary<int, Vector2Int> herdAnchors = new Dictionary<int, Vector2Int>();
+        // 자연 무리(무리 id → 종). 쉬기·사냥·봄 번식은 여기 있는 무리만 한다 — 위기 무리는 위기 시계대로 움직여야 한다.
+        private readonly Dictionary<int, int> naturalHerds = new Dictionary<int, int>();
+        private readonly Dictionary<int, float> herdNextHuntTime = new Dictionary<int, float>();
+        private SimulationClock clock;
         private System.Random random;
         private int nextAnimalId;
         private int nextHerdId = 1;
@@ -49,7 +55,65 @@ namespace CivilizationSim.Unit
                 humanManager = FindAnyObjectByType<HumanManager>();
             }
 
+            clock = FindAnyObjectByType<SimulationClock>();
             random = new System.Random(randomSeed);
+        }
+
+        private void OnEnable()
+        {
+            if (clock != null)
+            {
+                clock.SeasonChanged += HandleSeasonChanged;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (clock != null)
+            {
+                clock.SeasonChanged -= HandleSeasonChanged;
+            }
+        }
+
+        /// <summary>봄이면 자연 무리가 HerdSize까지 늘어난다.</summary>
+        private void HandleSeasonChanged(Season season)
+        {
+            if (season != Season.Spring)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<int, int> herd in naturalHerds)
+            {
+                AnimalSpecies species = speciesConfig != null ? speciesConfig.Get(herd.Value) : null;
+
+                if (species == null || species.SpringBirths <= 0 || !herdAnchors.TryGetValue(herd.Key, out Vector2Int anchor))
+                {
+                    continue;
+                }
+
+                int births = Mathf.Min(species.SpringBirths, species.HerdSize - CountAlive(herd.Key));
+
+                if (births > 0)
+                {
+                    AddToHerd(herd.Key, herd.Value, species, anchor, births);
+                }
+            }
+        }
+
+        private int CountAlive(int herdId)
+        {
+            int alive = 0;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                if (animals[i].IsAlive && animals[i].HerdId == herdId)
+                {
+                    alive++;
+                }
+            }
+
+            return alive;
         }
 
         public AnimalSpecies GetSpecies(Animal animal)
@@ -70,8 +134,8 @@ namespace CivilizationSim.Unit
             return null;
         }
 
-        /// <summary>center 근처 갈 수 있는 칸에 한 무리를 만든다. 실제로 만든 수를 돌려준다.</summary>
-        public int SpawnHerd(int speciesIndex, Vector2Int center, int count)
+        /// <summary>center 근처 갈 수 있는 칸에 한 무리를 만든다. 실제로 만든 수를 돌려준다. natural이면 쉬기·사냥·봄 번식을 한다.</summary>
+        public int SpawnHerd(int speciesIndex, Vector2Int center, int count, bool natural = false)
         {
             AnimalSpecies species = speciesConfig != null ? speciesConfig.Get(speciesIndex) : null;
 
@@ -83,6 +147,17 @@ namespace CivilizationSim.Unit
             int herdId = nextHerdId++;
             LastSpawnedHerdId = herdId;
             herdAnchors[herdId] = center;
+
+            if (natural)
+            {
+                naturalHerds[herdId] = speciesIndex;
+            }
+
+            return AddToHerd(herdId, speciesIndex, species, center, count);
+        }
+
+        private int AddToHerd(int herdId, int speciesIndex, AnimalSpecies species, Vector2Int center, int count)
+        {
             int spawned = 0;
 
             for (int attempt = 0; attempt < count * 20 && spawned < count; attempt++)
@@ -208,6 +283,9 @@ namespace CivilizationSim.Unit
                     continue;
                 }
 
+                animal.IsResting = false;
+                animal.IsHunting = false;
+
                 if (TryFlee(animal, species))
                 {
                     continue;
@@ -223,6 +301,21 @@ namespace CivilizationSim.Unit
                     continue;
                 }
 
+                if (naturalHerds.ContainsKey(animal.HerdId))
+                {
+                    if (!IsActiveNow(species))
+                    {
+                        animal.IsResting = true;
+                        animal.HasTarget = false;
+                        continue;
+                    }
+
+                    if (TryHunt(animal, species))
+                    {
+                        continue;
+                    }
+                }
+
                 bool reached = !animal.HasTarget || (animal.Position - (Vector2)animal.Target).sqrMagnitude < 0.05f;
 
                 if (reached && random.NextDouble() < 0.35)
@@ -231,6 +324,69 @@ namespace CivilizationSim.Unit
                     SetTargetNear(animal, species, anchor, species.WanderRadius);
                 }
             }
+        }
+
+        private bool IsActiveNow(AnimalSpecies species)
+        {
+            if (clock == null || species.Active == AnimalActivePeriod.Always)
+            {
+                return true;
+            }
+
+            return species.Active == AnimalActivePeriod.Night ? clock.IsNight : !clock.IsNight;
+        }
+
+        /// <summary>
+        /// 먹이를 쫓는다. 시야(SightRadius) 안의 먹이를 노리고, 잡으면 HuntIntervalSeconds 동안 쉰다.
+        /// 플레이어가 빙의한 짐승은 잡지 않는다(CLAUDE.md 6.1). 찾은 먹이가 없으면 false.
+        /// </summary>
+        private bool TryHunt(Animal animal, AnimalSpecies species)
+        {
+            if (species.Prey == null || species.Prey.Length == 0
+                || (herdNextHuntTime.TryGetValue(animal.HerdId, out float next) && Time.time < next))
+            {
+                return false;
+            }
+
+            Animal prey = null;
+            float bestSq = species.SightRadius * species.SightRadius;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal candidate = animals[i];
+                AnimalSpecies candidateSpecies = candidate.IsAlive && !candidate.IsPossessed ? speciesConfig.Get(candidate.SpeciesIndex) : null;
+
+                if (candidateSpecies == null || !species.Eats(candidateSpecies.Shape))
+                {
+                    continue;
+                }
+
+                float sq = (candidate.Position - animal.Position).sqrMagnitude;
+
+                if (sq <= bestSq)
+                {
+                    bestSq = sq;
+                    prey = candidate;
+                }
+            }
+
+            if (prey == null)
+            {
+                return false;
+            }
+
+            if (bestSq <= 1f)
+            {
+                Kill(prey);
+                herdNextHuntTime[animal.HerdId] = Time.time + species.HuntIntervalSeconds;
+                animal.HasTarget = false;
+                return true;
+            }
+
+            animal.IsHunting = true;
+            animal.Target = prey.Tile;
+            animal.HasTarget = true;
+            return true;
         }
 
         private bool TryFlee(Animal animal, AnimalSpecies species)
@@ -243,6 +399,26 @@ namespace CivilizationSim.Unit
             IReadOnlyList<Human> humans = humanManager.Humans;
             Vector2 away = Vector2.zero;
             bool threatened = false;
+
+            // 자기를 잡아먹는 짐승에게서도 달아난다
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal other = animals[i];
+                AnimalSpecies otherSpecies = other != animal && other.IsAlive ? speciesConfig.Get(other.SpeciesIndex) : null;
+
+                if (otherSpecies == null || !otherSpecies.Eats(species.Shape))
+                {
+                    continue;
+                }
+
+                Vector2 delta = animal.Position - other.Position;
+
+                if (delta.sqrMagnitude <= species.FleeRadius * species.FleeRadius)
+                {
+                    threatened = true;
+                    away += delta.sqrMagnitude > 0.01f ? delta.normalized : Vector2.right;
+                }
+            }
 
             for (int i = 0; i < humans.Count; i++)
             {
@@ -340,7 +516,7 @@ namespace CivilizationSim.Unit
                     continue;
                 }
 
-                float speed = species.TilesPerSecond * (animal.IsFleeing ? species.FleeSpeedMultiplier : 1f);
+                float speed = species.TilesPerSecond * (animal.IsFleeing ? species.FleeSpeedMultiplier : animal.IsHunting ? species.ChaseSpeedMultiplier : 1f);
                 Vector2 next = Vector2.MoveTowards(animal.Position, animal.Target, speed * deltaTime);
 
                 if (!CanStand(species, Vector2Int.RoundToInt(next)))

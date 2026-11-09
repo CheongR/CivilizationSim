@@ -113,17 +113,17 @@ namespace CivilizationSim.Simulation
 
             for (int i = 0; i < config.BirdCount && bird >= 0; i++)
             {
-                SpawnAt(bird, center, config.BirdMinDistance, config.BirdMaxDistance, 1, canFly: true);
+                SpawnAt(bird, center, config.BirdMinDistance, config.BirdMaxDistance, species.Get(bird).HerdSize, canFly: true);
             }
 
             for (int i = 0; i < config.DeerHerdCount && deer >= 0; i++)
             {
-                SpawnAt(deer, center, config.DeerMinDistance, config.DeerMaxDistance, config.DeerPerHerd, canFly: false);
+                SpawnAt(deer, center, config.DeerMinDistance, config.DeerMaxDistance, species.Get(deer).HerdSize, canFly: false);
             }
 
             for (int i = 0; i < config.WolfCount && wolf >= 0; i++)
             {
-                SpawnAt(wolf, center, config.WolfMinDistance, config.WolfMaxDistance, 1, canFly: false);
+                SpawnAt(wolf, center, config.WolfMinDistance, config.WolfMaxDistance, species.Get(wolf).HerdSize, canFly: false);
             }
         }
 
@@ -143,7 +143,7 @@ namespace CivilizationSim.Simulation
                     continue;
                 }
 
-                if (animalManager.SpawnHerd(speciesIndex, spot, count) > 0)
+                if (animalManager.SpawnHerd(speciesIndex, spot, count, natural: true) > 0)
                 {
                     return;
                 }

@@ -62,8 +62,8 @@ namespace CivilizationSim.World
         [SerializeField] private Color settlementRangeColor = new Color(0.85f, 0.87f, 0.9f, 0.2f);
 
         [Header("적대 동물 — 붉은 링 + 이름표")]
-        [Tooltip("적대 동물로 표시할 종. ⚠ 임시: 종으로만 정한다(위기 무리가 아닌 늑대도 표시됨).")]
-        [SerializeField] private CivilizationSim.Unit.AnimalShape[] hostileShapes = { CivilizationSim.Unit.AnimalShape.Wolf };
+        [Tooltip("종의 위험도(AnimalSpecies.Danger)가 이 값 이상이면 적대 동물로 표시한다. ⚠ 임시: 종으로만 정한다(위기 무리가 아닌 늑대도 표시됨).")]
+        [SerializeField, Range(0f, 1f)] private float hostileMinDanger = 0.5f;
         [SerializeField] private Color hostileRingColor = new Color32(0xE5, 0x67, 0x5A, 0xFF);
         [SerializeField] private Vector2 hostileRingSize = new Vector2(1.0f, 0.38f);
         [SerializeField] private Color hostileNameColor = new Color32(0xF0, 0x83, 0x77, 0xFF);
@@ -115,18 +115,8 @@ namespace CivilizationSim.World
         public float HostileNameOffsetY => hostileNameOffsetY;
         public float HostileRingHideAfterPossess => hostileRingHideAfterPossess;
 
-        public bool IsHostile(CivilizationSim.Unit.AnimalShape shape)
-        {
-            for (int i = 0; i < hostileShapes.Length; i++)
-            {
-                if (hostileShapes[i] == shape)
-                {
-                    return true;
-                }
-            }
+        public bool IsHostile(float danger) => danger >= hostileMinDanger;
 
-            return false;
-        }
         public float StartFocusTimeout => startFocusTimeout;
         public Color CameraBackground => cameraBackground;
 

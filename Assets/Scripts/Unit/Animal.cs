@@ -20,6 +20,10 @@ namespace CivilizationSim.Unit
         public bool HasTarget;
         public Vector2Int Target;
         public bool IsFleeing;
+        /// <summary>활동 시간이 아니라 쉬는 중(N5).</summary>
+        public bool IsResting;
+        /// <summary>먹이를 쫓는 중(N5).</summary>
+        public bool IsHunting;
 
         public bool IsPossessed;
         /// <summary>빙의 중 플레이어가 누르고 있는 방향(정규화 전). PossessionSystem이 매 프레임 넣는다.</summary>

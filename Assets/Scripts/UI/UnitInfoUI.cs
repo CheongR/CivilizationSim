@@ -195,6 +195,14 @@ public class UnitInfoUI : MonoBehaviour
         {
             state = "달아나는 중";
         }
+        else if (animal.IsHunting)
+        {
+            state = "먹이를 쫓는 중";
+        }
+        else if (animal.IsResting)
+        {
+            state = "쉬는 중";
+        }
         else if (animal.HasTarget)
         {
             state = "움직이는 중";
