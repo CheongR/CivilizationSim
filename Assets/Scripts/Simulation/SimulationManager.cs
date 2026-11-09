@@ -86,6 +86,7 @@ namespace CivilizationSim.Simulation
                 }
             }
 
+            outcomeLog.FillClues(outcome);
             outcomeLog.Record(outcome);
         }
 
@@ -118,6 +119,7 @@ namespace CivilizationSim.Simulation
                 eventLog.MaxEntries = eventLogConfig.MaxEntries;
                 outcomeLog.MaxEntries = eventLogConfig.MaxEntries;
                 outcomeLog.LogToConsole = eventLogConfig.LogOutcomesToConsole;
+                outcomeLog.ClueWindowSeconds = eventLogConfig.OutcomeClueWindowSeconds;
             }
         }
 

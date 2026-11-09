@@ -23,7 +23,7 @@
 **3계층 재정비 — 1층 계열부터** (사용자 결정, `Docs/3계층_개발_세부내역.md`. 순서는 제안 — 1층 완료 확인 항목에 가까운 것부터)
 1. [x] 층 사이 약속의 뼈대 (1층 쪽) — `Outcome`·`Clue`·`OutcomeLog`(이벤트), `IBehaviorModifier` 슬롯, 사냥 성공·실패 Outcome. 2층 쪽(`BeliefStore` 쓰기 제한, `IMeaningCandidateSink`)은 2층 차례에
 2. [x] N11 Outcome을 내는 곳 늘리기 — 위기 피해·회피, 죽음(굶주림·열병·전쟁), 채집·수확. 목격자 계산은 `SimulationManager.RecordOutcome` 한 곳
-3. [ ] N10 지각 — `SignPerception`의 체류 시간 누적을 사건 단위 + 쿨다운·습관화로, `Clue` 발행
+3. [x] N10 지각 — `SignPerception`의 체류 시간 누적을 사건 단위 + 쿨다운·습관화로, `Clue` 발행, Outcome의 "직전에 본 것" 채우기. 남은 지각 사건: 무리 이탈 후 사람 쪽 이동(N5와 함께), 처음 들어간 장소(N2와 함께), 위기 중 시점(N6과 함께)
 4. [ ] N7 사냥·채집 성공/실패 확률 + 작업 AI가 2층을 직접 읽는 곳(믿음 보너스·신탁·꿈 배율·지도자)을 `IBehaviorModifier`로 옮기기
 5. [ ] N6 위기 — 막음 판정에서 믿음 직접 쓰기를 떼어 Outcome으로
 6. [ ] N3 계절·낮밤 → N4 고기·열매 분리, 계절별 재생

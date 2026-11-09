@@ -44,16 +44,28 @@ namespace CivilizationSim.Jobs
         [Header("징조 알아채기 — 사람은 움직임만 본다 (Docs/Design/SignPerception.md)")]
         [Tooltip("사람이 길잡이 종 짐승(새)의 움직임을 지켜보는 반경(타일). 이 밖의 짐승은 이상함 값이 줄기만 한다.")]
         [SerializeField, Min(1)] private int signObserveRadius = 8;
-        [Tooltip("다가옴: 짐승이 그 종의 도주 거리(FleeRadius) 안에 달아나지 않고 있으면 Tick(0.5초)마다 더한다. 보통 새는 그 거리에서 달아난다.")]
-        [SerializeField, Min(0f)] private float signApproachScore = 7f;
-        [Tooltip("따라붙음: 사람이 걷는 동안 짐승이 이 반경 안에서 함께 움직이면 Tick마다 더한다.")]
-        [SerializeField, Min(0f)] private float signTrailScore = 6f;
+        [Tooltip("다가옴 사건 한 번에 더하는 값: 짐승이 그 종의 도주 거리(FleeRadius) 안에 달아나지 않고 나타남. 보통 새는 그 거리에서 달아난다.")]
+        [SerializeField, Min(0f)] private float signApproachScore = 60f;
+        [Tooltip("따라붙음 사건 한 번에 더하는 값: 사람이 걷는 동안 짐승이 이 반경 안에서 함께 움직임.")]
+        [SerializeField, Min(0f)] private float signTrailScore = 52f;
+        [Tooltip("신호가 이 Tick만큼 이어져야 사건이다. 동물이 다음 판단(AnimalManager.aiInterval)을 내릴 시간보다 길어야 보통 새를 사건으로 치지 않는다.")]
+        [SerializeField, Min(1)] private int signCueConfirmTicks = 2;
+        [Tooltip("같은 사람·같은 짐승의 사건 사이에 둘 최소 간격(Tick). 6 = 3초.")]
+        [SerializeField, Min(0)] private int signEventCooldownTicks = 6;
+        [Tooltip("사건이 거듭될 때마다 세기에 곱한다(습관화).")]
+        [SerializeField, Range(0.05f, 1f)] private float signHabituationFactor = 0.8f;
+        [Tooltip("같은 사람·같은 짐승에게서 이 횟수를 넘는 사건은 일어나지 않는다.")]
+        [SerializeField, Min(1)] private int signHabituationMaxRepeats = 4;
+        [Tooltip("짐승이 이 Tick 동안 신호를 보이지 않으면 습관화가 풀린다. 40 = 20초.")]
+        [SerializeField, Min(1)] private int signHabituationRecoverTicks = 40;
+        [Tooltip("사건이 만드는 Clue의 눈에 띔(0~1). 습관화 세기가 곱해진다.")]
+        [SerializeField, Range(0f, 1f)] private float signClueSalience = 0.8f;
         [SerializeField, Min(1f)] private float signTrailRadius = 4f;
         [Tooltip("따라붙음을 보는 구간(Tick). 4 = 2초.")]
         [SerializeField, Min(1)] private int signTrailWindowTicks = 4;
         [Tooltip("따라붙음 구간 동안 사람이 이만큼(타일) 넘게 움직여야 '걷는 중'이다. 짐승은 그 절반 이상을 같은 쪽으로 움직여야 한다.")]
         [SerializeField, Min(0.5f)] private float signTrailMinMove = 2f;
-        [Tooltip("신호가 보이지 않은 Tick마다 뺀다.")]
+        [Tooltip("신호가 끊긴 Tick마다 뺀다. 신호가 이어지는 동안에는 값이 그대로다.")]
         [SerializeField, Min(0f)] private float signSuspicionDecay = 4f;
         [Tooltip("이 값 이상이면 의심 — 머리 위 '?'. 따라가던 사람은 이 아래로 떨어지면 그만둔다.")]
         [SerializeField, Min(0f)] private float signSuspectThreshold = 30f;
@@ -130,6 +142,12 @@ namespace CivilizationSim.Jobs
         public int SignObserveRadius => signObserveRadius;
         public float SignApproachScore => signApproachScore;
         public float SignTrailScore => signTrailScore;
+        public int SignCueConfirmTicks => signCueConfirmTicks;
+        public int SignEventCooldownTicks => signEventCooldownTicks;
+        public float SignHabituationFactor => signHabituationFactor;
+        public int SignHabituationMaxRepeats => signHabituationMaxRepeats;
+        public int SignHabituationRecoverTicks => signHabituationRecoverTicks;
+        public float SignClueSalience => signClueSalience;
         public float SignTrailRadius => signTrailRadius;
         public int SignTrailWindowTicks => signTrailWindowTicks;
         public float SignTrailMinMove => signTrailMinMove;

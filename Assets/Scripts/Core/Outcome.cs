@@ -56,7 +56,7 @@ namespace CivilizationSim.Core
         public readonly List<int> Involved = new List<int>();
         /// <summary>그 일을 본 사람(겪은 사람 제외).</summary>
         public readonly List<int> Witnesses = new List<int>();
-        /// <summary>직전 짧은 창 안에 관련 인물이 본 것(N10). 지금은 비어 있다.</summary>
+        /// <summary>직전 짧은 창 안에 겪은 사람·본 사람이 본 것(N10). 같은 대상은 하나만 남는다.</summary>
         public readonly List<Clue> Clues = new List<Clue>();
         /// <summary>
         /// 빙의 동물·꿈이 관여했는가 — 3층이 남긴 표시. 2층은 이 값으로 개입 여부를 알고(H5 자립도),

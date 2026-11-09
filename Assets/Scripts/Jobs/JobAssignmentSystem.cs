@@ -98,6 +98,7 @@ namespace CivilizationSim.Jobs
         private Func<Animal, AnimalSpecies> getSpeciesFunc;
         private Func<Human, AnimalSpecies, float> perceptionMultiplierFunc;
         private Action<Human, Animal, SignCue> signNoticedFunc;
+        private Action<Human, Animal, SignCue, float> signCueEventFunc;
 
         /// <summary>사람마다 짐승별 이상함 값 — 뷰(머리 위 "?")가 읽는다.</summary>
         public SignPerception SignPerception => signPerception;
@@ -217,7 +218,8 @@ namespace CivilizationSim.Jobs
                 getSpeciesFunc ??= animalManager.GetSpecies;
                 perceptionMultiplierFunc ??= GetSignPerceptionMultiplier;
                 signNoticedFunc ??= HandleSignNoticed;
-                signPerception.Tick(humans, animalManager.Animals, behaviorConfig, getSpeciesFunc, perceptionMultiplierFunc, signNoticedFunc);
+                signCueEventFunc ??= HandleSignCueEvent;
+                signPerception.Tick(humans, animalManager.Animals, behaviorConfig, getSpeciesFunc, perceptionMultiplierFunc, signCueEventFunc, signNoticedFunc);
             }
 
             for (int i = 0; i < humans.Count; i++)
@@ -932,6 +934,28 @@ namespace CivilizationSim.Jobs
             }
 
             return multiplier;
+        }
+
+        /// <summary>지각 사건 하나를 Clue로 내보낸다(N10) — 무엇을 봤는지만 담고 의미는 붙이지 않는다.</summary>
+        private void HandleSignCueEvent(Human human, Animal animal, SignCue cue, float strength)
+        {
+            if (simulationManager == null)
+            {
+                return;
+            }
+
+            AnimalSpecies species = animalManager.GetSpecies(animal);
+            string name = species != null ? species.DisplayName : "짐승";
+
+            simulationManager.Outcomes.RecordClue(human.Id, new Clue
+            {
+                Kind = ClueKind.Animal,
+                RefId = name,
+                Name = name,
+                Salience = behaviorConfig.SignClueSalience * strength,
+                Day = simulationManager.CurrentDay,
+                Time = Time.time,
+            });
         }
 
         private void HandleSignNoticed(Human human, Animal animal, SignCue cue)

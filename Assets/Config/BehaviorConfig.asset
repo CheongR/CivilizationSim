@@ -21,8 +21,14 @@ MonoBehaviour:
   huntDetectRadius: 12
   huntChaseTimeoutTicks: 40
   signObserveRadius: 8
-  signApproachScore: 7
-  signTrailScore: 6
+  signApproachScore: 60
+  signTrailScore: 52
+  signCueConfirmTicks: 2
+  signEventCooldownTicks: 6
+  signHabituationFactor: 0.8
+  signHabituationMaxRepeats: 4
+  signHabituationRecoverTicks: 40
+  signClueSalience: 0.8
   signTrailRadius: 4
   signTrailWindowTicks: 4
   signTrailMinMove: 2

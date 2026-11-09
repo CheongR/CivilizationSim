@@ -21,6 +21,10 @@ namespace CivilizationSim.Core
         [Tooltip("사람이 죽은 Outcome의 중요도(0~1). 위기 습격으로 죽은 사람은 위기 Outcome에 들어가므로 따로 세지 않는다.")]
         [SerializeField, Range(0f, 1f)] private float deathStakes = 1f;
 
+        [Tooltip("Outcome 직전 이 시간(초) 안에 겪은 사람·본 사람이 본 것을 '직전에 본 것'으로 묶는다. 30초 = 2일.")]
+        [SerializeField, Min(0f)] private float outcomeClueWindowSeconds = 30f;
+
+        public float OutcomeClueWindowSeconds => outcomeClueWindowSeconds;
         public int MaxEntries => maxEntries;
         public bool LogOutcomesToConsole => logOutcomesToConsole;
         public int OutcomeWitnessRadius => outcomeWitnessRadius;

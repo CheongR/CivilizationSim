@@ -18,7 +18,10 @@ namespace CivilizationSim.Jobs
     /// <summary>
     /// 사람이 길잡이 짐승을 "보통 짐승과 다르다"고 알아채는 규칙 (Docs/Design/SignPerception.md).
     /// 사람은 짐승에 플레이어가 빙의했는지(Animal.IsPossessed)를 읽지 않는다 — 위치·달아나는 중인지처럼 눈에 보이는 것만 쓴다.
-    /// 사람마다 짐승별 이상함 값을 두고, 작업 Tick마다 신호가 보이면 올리고 안 보이면 줄인다.
+    /// 사람마다 짐승별 이상함 값을 둔다. 값은 머문 시간이 아니라 **사건**으로만 오른다(3계층 N10):
+    /// 신호가 새로 나타나 잠깐 이어지면 사건 한 번이고, 신호가 이어지는 동안 값은 그대로 머문다. 신호가 끊기면 값이 줄어든다.
+    /// 같은 사람·같은 짐승의 사건은 쿨다운이 있고, 거듭될수록 약해지다가(습관화) 일정 횟수 뒤에는 사건이 되지 않는다.
+    /// 사건마다 onCueEvent로 알린다 — JobAssignmentSystem이 Clue로 내보낸다.
     /// MonoBehaviour가 아니다 — JobAssignmentSystem이 갖고 같은 Tick에서 돌린다(씬 배선 없음).
     /// </summary>
     public class SignPerception
@@ -29,6 +32,8 @@ namespace CivilizationSim.Jobs
         private readonly Dictionary<int, Dictionary<int, SignCue>> lastCue = new Dictionary<int, Dictionary<int, SignCue>>();
         // 이미 알아챈 (사람, 짐승) — 값이 임계값 언저리를 오르내릴 때 알아챔이 거듭 울리지 않게. 의심 임계값 아래로 떨어지면 지운다
         private readonly HashSet<long> noticed = new HashSet<long>();
+        // 사람 id → (짐승 id → 사건 상태)
+        private readonly Dictionary<int, Dictionary<int, Episode>> episodes = new Dictionary<int, Dictionary<int, Episode>>();
         // 따라붙음 판정용 위치 기록(고리 버퍼). 크기 = 구간 + 1
         private readonly Dictionary<int, Trail> humanTrails = new Dictionary<int, Trail>();
         private readonly Dictionary<int, Trail> animalTrails = new Dictionary<int, Trail>();
@@ -41,13 +46,24 @@ namespace CivilizationSim.Jobs
             public int LastFleeTick = int.MinValue / 2;
         }
 
+        /// <summary>한 사람이 한 짐승을 보는 동안의 사건 상태 — 쿨다운과 습관화.</summary>
+        private class Episode
+        {
+            public int CueTicks;
+            public bool Fired;
+            public int LastEventTick = int.MinValue / 2;
+            public int LastCueTick;
+            public int Repeats;
+        }
+
         /// <summary>
         /// 한 Tick을 돌린다. getSpecies: 짐승의 종 / multiplier: 그 사람이 그 종의 신호를 쌓는 배율 /
+        /// onCueEvent: 사건이 일어난 순간(사람, 짐승, 신호, 세기 0~1 — 습관화로 약해진 정도) /
         /// onNoticed: 이상함 값이 알아챔 임계값을 넘어선 순간(사람, 짐승, 그때 본 신호). 의심 임계값 아래로 내려가기 전에는 다시 부르지 않는다.
         /// </summary>
         public void Tick(IReadOnlyList<Human> humans, IReadOnlyList<Animal> animals, BehaviorConfig config,
             Func<Animal, AnimalSpecies> getSpecies, Func<Human, AnimalSpecies, float> multiplier,
-            Action<Human, Animal, SignCue> onNoticed)
+            Action<Human, Animal, SignCue, float> onCueEvent, Action<Human, Animal, SignCue> onNoticed)
         {
             tickIndex++;
             int window = config.SignTrailWindowTicks;
@@ -83,6 +99,7 @@ namespace CivilizationSim.Jobs
                 {
                     suspicion.Remove(human.Id);
                     lastCue.Remove(human.Id);
+                    episodes.Remove(human.Id);
                     continue;
                 }
 
@@ -97,12 +114,77 @@ namespace CivilizationSim.Jobs
                     }
 
                     SignCue cue = animal.IsAlive ? Observe(human, animal, species, config) : SignCue.None;
-                    float gain = cue == SignCue.Approach ? config.SignApproachScore
-                        : cue == SignCue.Trail ? config.SignTrailScore
-                        : 0f;
-                    UpdateValue(human, animal, cue, gain * multiplier(human, species), config, onNoticed);
+                    float strength = AdvanceEpisode(human.Id, animal.Id, cue, config);
+                    float gain = 0f;
+
+                    if (strength > 0f)
+                    {
+                        float score = cue == SignCue.Approach ? config.SignApproachScore : config.SignTrailScore;
+                        gain = score * strength * multiplier(human, species);
+                        onCueEvent?.Invoke(human, animal, cue, strength);
+                    }
+
+                    UpdateValue(human, animal, cue, gain, config, onNoticed);
                 }
             }
+        }
+
+        /// <summary>
+        /// 이번 Tick이 사건인지 판정한다. 사건이면 세기(0~1), 아니면 0.
+        /// 신호가 ConfirmTicks만큼 이어져야 사건이다 — 보통 새는 다음 판단에서 달아나므로 잠깐 도주 거리 안에 든 것은 사건이 아니다.
+        /// 신호가 끊겼다가 다시 나타나고 쿨다운이 지나야 다음 사건이 된다. 한자리에 머무는 짐승은 사건을 더 만들지 못한다.
+        /// 습관화는 그 짐승이 RecoverTicks 동안 신호를 보이지 않아야 풀린다.
+        /// </summary>
+        private float AdvanceEpisode(int humanId, int animalId, SignCue cue, BehaviorConfig config)
+        {
+            Episode episode = null;
+            episodes.TryGetValue(humanId, out Dictionary<int, Episode> byAnimal);
+            byAnimal?.TryGetValue(animalId, out episode);
+
+            if (cue == SignCue.None)
+            {
+                if (episode != null)
+                {
+                    episode.CueTicks = 0;
+                    episode.Fired = false;
+
+                    if (tickIndex - episode.LastCueTick >= config.SignHabituationRecoverTicks)
+                    {
+                        byAnimal.Remove(animalId);
+                    }
+                }
+
+                return 0f;
+            }
+
+            if (episode == null)
+            {
+                if (byAnimal == null)
+                {
+                    byAnimal = new Dictionary<int, Episode>();
+                    episodes[humanId] = byAnimal;
+                }
+
+                episode = new Episode();
+                byAnimal[animalId] = episode;
+            }
+
+            episode.LastCueTick = tickIndex;
+            episode.CueTicks++;
+
+            if (episode.Fired
+                || episode.CueTicks < config.SignCueConfirmTicks
+                || tickIndex - episode.LastEventTick < config.SignEventCooldownTicks
+                || episode.Repeats >= config.SignHabituationMaxRepeats)
+            {
+                return 0f;
+            }
+
+            episode.Fired = true;
+            episode.LastEventTick = tickIndex;
+            float strength = Mathf.Pow(config.SignHabituationFactor, episode.Repeats);
+            episode.Repeats++;
+            return strength;
         }
 
         /// <summary>이 사람이 이 짐승에 대해 가진 이상함 값. 없으면 0.</summary>
@@ -212,8 +294,9 @@ namespace CivilizationSim.Jobs
                 return;
             }
 
-            float after = gain > 0f
-                ? Mathf.Min(config.SignNoticeThreshold, before + gain)
+            // 사건이면 오르고, 신호가 이어지는 동안은 그대로이고, 신호가 끊기면 줄어든다
+            float after = gain > 0f ? Mathf.Min(config.SignNoticeThreshold, before + gain)
+                : cue != SignCue.None ? before
                 : before - config.SignSuspicionDecay;
 
             long pair = ((long)human.Id << 32) | (uint)animal.Id;

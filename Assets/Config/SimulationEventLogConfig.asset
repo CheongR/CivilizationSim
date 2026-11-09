@@ -16,3 +16,4 @@ MonoBehaviour:
   logOutcomesToConsole: 1
   outcomeWitnessRadius: 6
   deathStakes: 1
+  outcomeClueWindowSeconds: 30
