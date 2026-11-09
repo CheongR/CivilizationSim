@@ -40,6 +40,7 @@
 |---|---|---|
 | **게임 기획서 v3** | `Docs/Design/CivilizationVision.md` | 무엇을 만드는가 — **최상위 기준** |
 | **구현 계획** | `Docs/Design/StateTransitionPlan.md` | 어떤 순서로 만드는가 — 0~6단계, 단계별 검증 질문·완료 기준 |
+| **게임 의도 문서** | `Docs/Design/GameIntent.md` | 1층(자연 환경)을 어떤 방향으로 만드는가 — 지역 코어(물·토양·계절), 식생, 동물. 믿음·빙의·꿈은 유지하고 2층(사회 제도, 신앙)·3층에서 쓴다 |
 | **세부 설계 보관 (v2)** | `Docs/Design/GameConcept.md` | 세부 시스템 전체. "보관 문서 N.N" = 이 파일 절 번호. 필요한 단계에서 **최소 형태로만** 꺼낸다 |
 | UI·단축키 설계 | `Docs/Design/UIControls.md` | 화면 구성 원칙, 목표 레이아웃, 현재 구현 위치 |
 | 징조 알아채기 | `Docs/Design/SignPerception.md` | 사람이 플레이어가 빙의한 길잡이 짐승을 움직임으로 알아채는 규칙 (사람 상호작용 알고리즘의 첫 부분) |
@@ -158,7 +159,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 ### 현재 단계: 1단계 — 부족이 살아 움직이는 최소 순환
 
 1단계 항목은 전부 구현돼 있고, 1단계 결정도 정해졌다(6.1). 결정에 맞춘 수정(`Docs/Progress.md` "다음 할 일" 1~6)도 끝났다.
-**지금 하는 일: 3계층 기준 재정비** (사용자 결정, `Docs/3계층_개발_세부내역.md` "개발 순서") — ① 층 사이 약속의 뼈대 → ② **1층 계열부터 완성**(N1~N8, N10~N12, 위기 N6) → 이후 3층 시험용·2층. 1단계 검증 플레이(사람)는 1층을 마친 뒤로 둔다.
+**지금 하는 일: 1층 자연 환경을 게임 의도 문서 방향으로 구현** (사용자 결정, `Docs/Design/GameIntent.md` 7장 1~3단계 — 지역 코어 → 식생 → 동물). 믿음·빙의·꿈은 지우지 않고 2·3층에서 쓴다. N6 위기와 1단계 검증 플레이(사람)는 1층을 이 방향으로 마친 뒤로 둔다.
 
 | 영역 | 최소 형태 (구현 계획 1단계) | 지금 구현 |
 |---|---|---|
@@ -325,7 +326,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 징조 알아채기 | 사람은 짐승에 플레이어가 빙의했는지 직접 알 수 없고 **움직임만 본다**. 길잡이 짐승(새)은 빙의 중에도 평소 속도로 움직인다. 알아채게 하는 수단은 움직임 신호뿐이다(별도 신호 키 없음). 규칙은 `Docs/Design/SignPerception.md` |
 | 감정의 꿈 | 용기(먼·위험한 일 ↑) / 두려움(정착지 근처) / 분노(작업 속도 ↑) / 평온(배고픔 증가 ↓) |
 | 알아차림 | **결과 기반** — 개입 후 좋은 결과가 "이상한 경험" 점수로 쌓여 임계값을 넘으면 **첫 믿음 내용이 생긴다** |
-| 안개 | 3단계(미탐색/본 적 있음/지금 보임). 플레이어 정착지 중심 일정 반경은 늘 보인다. 믿지 않는 정착민 개인 시야는 없다 |
+| 안개 | 3단계(미탐색/본 적 있음/지금 보임). 플레이어 정착지 중심 일정 반경은 늘 보인다. 믿지 않는 정착민 개인 시야는 없다. **지금은 땅을 읽는 데 집중하려고 시야를 전부 열어 둔다**(`FogOfWar.revealAll`). 타 부족 발견은 안개 규칙 그대로다 |
 | 첫 시련 | "사람들이 처음으로 무언가를 함께 믿게 하라" |
 | 문구 | 담담한 연대기체, `Human`에 이름 필드 |
 | 화면에서 플레이어를 부르는 말 | "당신"("당신은 새에게 깃들었다", "당신은 정령이 되었다", 기록창 분류 칩 "당신"). 묶음 이름 "신의 권능"과 숙고 창 "◆ 신의 손길"은 그대로 둔다 |
@@ -347,6 +348,8 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 옛 선택지 모달 | `EventQueueManager`/`EventModalUI`는 지우지 않고 둔다 |
 | 이정표형 믿음 | 어떤 일이 생기기만 하면 자동으로 붙는 믿음(곳간이 굶주림을 이긴다, 씨족은 피로 묶인다 등 13종)은 두지 않는다 — 화면에 보이는 정보가 많아지고 이유 없이 생겨 어색하다(사용자 판단). 코드·에셋을 지웠다. 플레이어가 개입하지 않아도 생기는 믿음은 3계층 S2(기대 위반 × 중요도 → 직전에 본 것에 공)로 다시 만든다 |
 | 작업 순서 (3계층) | 층 사이 약속의 뼈대 → 1층 계열 완성 → 3층 시험용 → 2층 (`Docs/3계층_개발_세부내역.md` "개발 순서") |
+| 1층 자연 환경의 방향 | `Docs/Design/GameIntent.md`를 따른다. 믿음·빙의·꿈은 유지해서 2층(사회 제도, 신앙)·3층에서 쓴다. 게임 의도 문서의 무리 명령과 3번 원칙 3의 충돌은 그 기능을 만들기 전에 정한다(ReviewList) |
+| 지도 구조 | **지형 지도**(지금 구현된 세계)와 **세계 지도**(플레이어가 전 세계의 지형과 기후를 파악하는 지도)를 나눈다. 3번 원칙 1의 타일 좌표는 지형 지도 안의 기준이다 |
 | namespace | `CivilizationSim.<폴더명>` 그대로 둔다. 3계층 문서 코드 구조 규칙 6의 층별 namespace(`CivSim.Nature` 등)는 쓰지 않는다 — namespace는 의존을 막지 못하고, 141개 파일 이름 변경이 필요하며, 여러 층에 걸친 스크립트는 하나의 층 이름을 붙일 수 없다. 층은 클래스 요약 주석의 모듈 ID(N·H·S·D)로 적고, 의존 방향은 점검(grep)으로 확인한다. asmdef로 강제할지는 미정(3계층 문서 미정 항목) |
 | 층 사이 약속의 자리 | 1층이 내보내는 형식 `Outcome`·`Clue`와 창구 `OutcomeLog`는 `Core`(모든 층이 공유), 2층이 1층에 거는 슬롯 `IBehaviorModifier`는 받는 쪽인 `Jobs`(1층)에 둔다 — 2층이 1층 인터페이스를 구현하므로 의존은 2층 → 1층 방향이다 |
 | 국가 이후 플레이어의 결정 방식 | 끝까지 간접 + 제도화된 신탁 (기획서 5.5) |
@@ -505,6 +508,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1 | 동물 생태(자연 무리만): 활동 시간(사슴·새 낮, 늑대 밤, 그 밖엔 쉼), 늑대의 사슴 사냥(시야 안, 한 번 잡으면 6일 쉼), 먹이는 포식자에게서 달아남, 봄 번식(무리 크기까지), 위험도 → 붉은 링 | `Unit/AnimalManager`, `AnimalSpeciesConfig`, `WorldVisualConfig.hostileMinDanger` | 위기 무리·`natural: false`는 이 규칙에서 빠진다 |
 | 1 | 눈에 띄는 장소(샘·동굴·큰 나무·큰 바위 6곳 — 맵 전체 4, 시작 지점 가까이 2), 사람이 처음 다가가면 Clue(장소) | `World/WorldGenerator`, `Landmark`, `ResourceOverlayManager`, `Jobs/PlacePerception` (`LandmarkConfig`) | 시드로 재현. 이름은 시작 지점 기준 방향 |
 | 1 | 생애: 부모·짝·자녀 id, 죽은 사람 기록(까닭·날·자리) | `Unit/Human`, `Core/DeadRecord`, `SimulationManager.RegisterDeath`·`DeadRecords`, `Society/PopulationGrowthSystem` | 데이터만 있고 화면 표시는 없음. 혼인·연애·족보 시스템은 만들지 않음 |
+| 1 (자연) | 지역 코어: 고도 → 웅덩이 메우기 → 흐름·유역·강·HAND, 계절별 물 수지(눈·토양·지하수·웅덩이·유출·범람). 기후는 외부 입력. 물 단위 mm | `World/RegionTerrain`, `RegionHydrology`, `RegionClimate`, `RegionLand`, `RegionCoreValidator`, `RegionDebugView` (`RegionCoreConfig`) | 게임 화면·기존 맵과 연결하지 않음. Unity 없이 도는 코드(`RegionDebugView`·`RegionCoreConfig` 제외) |
 | 1 | 감정의 꿈 4종 | `Simulation/DreamSystem` (`BehaviorConfig`) | |
 | 1 | 믿음 자원(부족의 믿음을 플레이어가 빌려 씀) | `Simulation/GodManager`, `Society/BeliefSystem` (`BeliefConfig`, `GodConfig`) | 정착지 시야 30칸·지도자 시야 8칸도 `GodConfig` |
 | 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |
@@ -514,7 +518,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 2 | 알아차림 → 첫 믿음, 첫 시련 | `Simulation/AwarenessSystem`, `TrialSystem` | 첫 시련 기한 40일 |
 | 2 | 부족의 숙고(플레이어는 꿈·가호·신탁으로 기울이고, 지도자 권위로 강행) — 곡물 발견·질병·계승·도전·관계·분열·갈림길 | `Society/DeliberationSystem`, `UI/DeliberationUI` (`DeliberationConfig`) | 숙고 중 자동 일시정지 없음. 기울기는 `TiltApplied` 이벤트로 맵·숙고 창·알림·기록(`DeliberationTilted`)에 보인다 |
 | 2 | 해석자·신탁·해석 테이블·예언 실현 | `Simulation/OracleSystem` (`OracleConfig`) | |
-| 2 | 믿음 기반 시야(안개 3단계) | `World/FogOfWar` | 2단계 이후 선택 항목인데 켜져 있음 |
+| 2 | 믿음 기반 시야(안개 3단계) | `World/FogOfWar` | 지금은 `revealAll`로 전부 열려 있음. 타 부족 발견만 안개 규칙을 쓴다(`WasReached`) |
 | 3 | 부족 자율 건설(창고·거주지·작업장·밭) | `Society/BuildingPlannerSystem`, `BuildingManager` (`BuildingPlannerConfig`) | 한 번에 하나만 지음 |
 | 3 | 농경(밭 생산), 식량 부패, 도구 3단계 | `FarmProductionSystem`, `FoodDecaySystem`, `ToolProgressionSystem` (`FarmingConfig`, `FoodDecayConfig`, `ToolProgressionConfig`) | 고기는 열매·곡물과 따로 쌓이고 먼저 먹으며 더 빨리 상한다. 청동 다음 날 철기로 오르는 문제 있음 |
 | 3 | 인구 성장(식량 여유 + 거처 → 아이, 아이는 20일 일 안 함) | `Society/PopulationGrowthSystem` (`PopulationConfig`) | ⚠ 방식 자체가 미확정 |
