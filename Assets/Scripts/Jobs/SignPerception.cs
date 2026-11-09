@@ -173,7 +173,7 @@ namespace CivilizationSim.Jobs
             episode.CueTicks++;
 
             if (episode.Fired
-                || episode.CueTicks < config.SignCueConfirmTicks
+                || episode.CueTicks < (cue == SignCue.Trail ? config.SignTrailConfirmTicks : config.SignCueConfirmTicks)
                 || tickIndex - episode.LastEventTick < config.SignEventCooldownTicks
                 || episode.Repeats >= config.SignHabituationMaxRepeats)
             {

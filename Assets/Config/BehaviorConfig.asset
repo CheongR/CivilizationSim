@@ -24,6 +24,7 @@ MonoBehaviour:
   signApproachScore: 60
   signTrailScore: 52
   signCueConfirmTicks: 2
+  signTrailConfirmTicks: 6
   signEventCooldownTicks: 6
   signHabituationFactor: 0.8
   signHabituationMaxRepeats: 4

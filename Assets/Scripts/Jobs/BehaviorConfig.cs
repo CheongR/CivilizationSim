@@ -50,6 +50,8 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(0f)] private float signTrailScore = 52f;
         [Tooltip("신호가 이 Tick만큼 이어져야 사건이다. 동물이 다음 판단(AnimalManager.aiInterval)을 내릴 시간보다 길어야 보통 새를 사건으로 치지 않는다.")]
         [SerializeField, Min(1)] private int signCueConfirmTicks = 2;
+        [Tooltip("따라붙음이 이 Tick만큼 이어져야 사건이다. 보통 새가 우연히 사람과 같은 쪽으로 잠깐 움직인 것은 사건이 아니다. 6 = 3초.")]
+        [SerializeField, Min(1)] private int signTrailConfirmTicks = 6;
         [Tooltip("같은 사람·같은 짐승의 사건 사이에 둘 최소 간격(Tick). 6 = 3초.")]
         [SerializeField, Min(0)] private int signEventCooldownTicks = 6;
         [Tooltip("사건이 거듭될 때마다 세기에 곱한다(습관화).")]
@@ -155,6 +157,7 @@ namespace CivilizationSim.Jobs
         public float SignApproachScore => signApproachScore;
         public float SignTrailScore => signTrailScore;
         public int SignCueConfirmTicks => signCueConfirmTicks;
+        public int SignTrailConfirmTicks => signTrailConfirmTicks;
         public int SignEventCooldownTicks => signEventCooldownTicks;
         public float SignHabituationFactor => signHabituationFactor;
         public int SignHabituationMaxRepeats => signHabituationMaxRepeats;
