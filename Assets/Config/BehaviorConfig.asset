@@ -22,6 +22,7 @@ MonoBehaviour:
   talkCooldownTicks: 2
   nightRestRecoveryPerTick: 4
   plannedBuildingWoodBonus: 1.5
+  woodStockTarget: 60
   buildWorkBonus: 1.5
   huntDetectRadius: 12
   huntChaseTimeoutTicks: 40

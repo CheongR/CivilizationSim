@@ -66,6 +66,8 @@ public class WorldGenerator : MonoBehaviour
     public RegionSimulation Region => region;
     /// <summary>지형이 만들어지거나 바뀔 때마다 오른다 — 미니맵처럼 지형을 미리 그려 둔 쪽이 다시 그릴 때를 안다.</summary>
     public int TerrainVersion { get; private set; }
+    /// <summary>한 칸의 타일 종류가 바뀌었다(해 넘김의 식생 변화, 벌목). 나무 아이콘처럼 칸마다 그려 둔 쪽이 그 칸만 고친다.</summary>
+    public event Action<Vector2Int> TileTerrainChanged;
 
     private TileType[] generatedTiles = Array.Empty<TileType>();
     private TileData[] generatedTileData = Array.Empty<TileData>();
@@ -153,6 +155,7 @@ public class WorldGenerator : MonoBehaviour
         if (region != null)
         {
             OpenFords();
+            BuildRegionZones();
         }
 
         PaintTilemap(generatedTiles);
@@ -163,7 +166,7 @@ public class WorldGenerator : MonoBehaviour
     /// <summary>
     /// 지역 코어를 한 해 돌리고, 식생이 바뀐 칸(풀·언덕 ↔ 덤불 ↔ 숲)의 타일을 다시 칠한다. 바뀐 칸 수를 돌려준다.
     /// 물·강·산·물가·습지·범람원 칸은 시작할 때 정한 그대로 둔다 — 통행 여부가 게임 도중에 바뀌지 않게.
-    /// 타일의 자원량은 건드리지 않는다(자원을 식생에서 내는 것은 재설계 계획 R2).
+    /// 바뀐 칸의 나무 양도 식생에서 다시 읽는다. 식량은 구역별 풍부도(RegionZones)가 다음 날부터 새 식생으로 계산한다.
     /// </summary>
     public int StepRegionYear()
     {
@@ -194,9 +197,7 @@ public class WorldGenerator : MonoBehaviour
                     continue;
                 }
 
-                generatedTiles[index] = now;
-                generatedTileData[index].TerrainType = now;
-                targetTilemap.SetTile(new Vector3Int(origin.x + x, origin.y + y, origin.z), GetTileAsset(now));
+                ApplyRegionTile(x, y, index, now);
                 changed++;
             }
         }
@@ -207,6 +208,87 @@ public class WorldGenerator : MonoBehaviour
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// 사람이 이 칸의 나무·덤불을 베었다 — 식생이 풀밭이 되고(RegionVegetation.Cut) 타일을 다시 칠한다. 식생이 바뀌었으면 true.
+    /// 지역 코어가 없으면(예전 노이즈 지형) 아무것도 하지 않는다. 플레이어가 부르는 길은 없다 — 벌목 작업을 마친 사람만 부른다.
+    /// </summary>
+    public bool CutVegetation(Vector2Int position)
+    {
+        if (region == null || !IsInside(position.x, position.y))
+        {
+            return false;
+        }
+
+        int index = ToIndex(position.x, position.y);
+        int stage = region.Vegetation.Stage[index];
+        region.Vegetation.Cut(index, region.Year);
+
+        if (region.Vegetation.Stage[index] == stage)
+        {
+            return false;
+        }
+
+        region.Zones.MarkDirty();
+        TileType old = generatedTiles[index];
+        TileType now = ClassifyRegionTile(index);
+
+        if (IsVegetationTile(old) && IsVegetationTile(now) && now != old)
+        {
+            ApplyRegionTile(position.x, position.y, index, now);
+            TerrainVersion++;
+        }
+        else
+        {
+            generatedTileData[index].WoodAmount = RegionWood(index, old);
+        }
+
+        return true;
+    }
+
+    /// <summary>식생이 바뀐 칸 하나를 타일 데이터와 화면에 반영한다.</summary>
+    private void ApplyRegionTile(int x, int y, int index, TileType now)
+    {
+        generatedTiles[index] = now;
+        generatedTileData[index].TerrainType = now;
+        generatedTileData[index].WoodAmount = RegionWood(index, now);
+        targetTilemap.SetTile(new Vector3Int(origin.x + x, origin.y + y, origin.z), GetTileAsset(now));
+        TileTerrainChanged?.Invoke(new Vector2Int(x, y));
+    }
+
+    /// <summary>이 칸에서 벨 수 있는 나무의 양 — 숲·덤불 타일의 식생에서 읽는다(RegionCoreSettings.WoodByType).</summary>
+    private int RegionWood(int index, TileType type)
+    {
+        return type == TileType.Forest || type == TileType.Shrub ? Mathf.RoundToInt((float)region.Vegetation.Wood(index)) : 0;
+    }
+
+    /// <summary>
+    /// 구역별 풍부도(RegionZones)를 게임 맵에 맞춘다: 사람이 설 수 없는 칸과 강을 뺀 자리에 열매 자리를 정하고,
+    /// 겨울을 막 넘긴 양에서 시작한다. 열매 달린 칸은 TileData.FoodAmount로 옮겨 채집 작업과 자원 아이콘이 그대로 읽는다.
+    /// </summary>
+    private void BuildRegionZones()
+    {
+        RegionZones zones = region.Zones;
+        bool[] blocked = new bool[generatedTileData.Length];
+
+        for (int i = 0; i < blocked.Length; i++)
+        {
+            blocked[i] = !generatedTileData[i].IsWalkable || generatedTiles[i] == TileType.River;
+        }
+
+        zones.TrackChanges = false;
+        zones.BuildPatches(seed, blocked);
+        zones.Settle();
+        int portion = Mathf.Max(1, region.Settings.ZoneFoodPortion);
+
+        for (int i = 0; i < generatedTileData.Length; i++)
+        {
+            generatedTileData[i].MaxFoodAmount = zones.IsPatch[i] ? portion : 0;
+            generatedTileData[i].FoodAmount = zones.HasFruit[i] ? portion : 0;
+        }
+
+        zones.TrackChanges = true;
     }
 
     private static bool IsVegetationTile(TileType type)
@@ -549,12 +631,21 @@ public class WorldGenerator : MonoBehaviour
                 float nx = width <= 1 ? 0f : (float)x / (width - 1);
                 float ny = height <= 1 ? 0f : (float)y / (height - 1);
 
+                if (region != null)
+                {
+                    // 지역 코어가 있으면 식량·나무는 타일 종류별 기본값이 아니라 식생에서 나온다(재설계 계획 R2).
+                    // 나무는 숲·덤불 칸의 식생에서 읽고, 식량은 구역별 풍부도가 채운다(BuildRegionZones).
+                    tileData[index].FoodAmount = 0;
+                    tileData[index].MaxFoodAmount = 0;
+                    tileData[index].WoodAmount = RegionWood(index, tileTypes[index]);
+                }
+
                 // 숲이라고 모든 타일에 나무가 있는 건 아니다 — forestTreeDensity 비율만큼만
                 // (타일 좌표 기반 해시라 시드가 같으면 항상 같은 칸에 나무가 생긴다) 나무를 남기고,
                 // 나머지는 빈 숲 바닥으로 만든다. ResourceOverlayManager는 WoodAmount>0인 칸에만
                 // 나무를 그리고, JobAssignmentSystem도 WoodAmount>0인 칸만 채집 대상으로 삼으므로
                 // 여기서 값만 0으로 만들면 나머지는 자동으로 맞춰진다.
-                if (tileTypes[index] == TileType.Forest && HashToUnit(x, y, seed ^ 0x1b873593) >= forestTreeDensity)
+                if (region == null && tileTypes[index] == TileType.Forest && HashToUnit(x, y, seed ^ 0x1b873593) >= forestTreeDensity)
                 {
                     tileData[index].WoodAmount = 0;
                 }

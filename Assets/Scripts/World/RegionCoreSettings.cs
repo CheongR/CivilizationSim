@@ -156,6 +156,18 @@ namespace CivilizationSim.World
         /// <summary>그 계절 토양 수분이 평소의 몇 배까지 수확을 늘리는가. 평소보다 마르면 그 비율만큼 준다.</summary>
         public double YieldMoistureCap = 1.2;
 
+        // 구역별 풍부도 (RegionZones) — 식량·나무를 세는 단위
+        /// <summary>구역 한 변의 칸 수.</summary>
+        public int ZoneSize = 8;
+        /// <summary>식물성 식량(PlantFood, 타일·계절당 양) 1이 게임의 식량 몇 단위인가. 사람 한 명이 하루에 식량 1을 먹는다.</summary>
+        public double ZoneFoodScale = 0.2;
+        /// <summary>사람이 열매 달린 칸에서 한 번에 거두는 양(게임의 식량 단위). 구역의 양 ÷ 이 값만큼 열매 달린 칸이 보인다.</summary>
+        public int ZoneFoodPortion = 6;
+        /// <summary>구역 안의 칸 가운데 열매가 달릴 수 있는 자리의 비율.</summary>
+        public double ZonePatchDensity = 0.25;
+        /// <summary>거두지 않은 식량이 한 계절 뒤에 남는 비율. 낮을수록 빨리 상해서 겨울에 먹을 것이 일찍 떨어진다.</summary>
+        public double ZoneFoodKeepPerSeason = 0.35;
+
         /// <summary>값을 복사한다(검증에서 한 값만 바꿔 돌릴 때). 배열은 공유한다.</summary>
         public RegionCoreSettings Clone()
         {

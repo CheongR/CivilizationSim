@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 
 namespace CivilizationSim.World
@@ -380,6 +381,297 @@ namespace CivilizationSim.World
             }
 
             return text.ToString().TrimEnd(',', ' ');
+        }
+
+        /// <summary>
+        /// 구역별 풍부도 검증 (재설계 계획 R2).
+        /// ① 긴 실행에서 구역의 식량이 음수·무한대가 되지 않고 같은 시드면 같은 값이 나오는가.
+        /// ② 가뭄 해의 가을 식량이 보통 해보다 적은가.
+        /// ③ 터 예측(둘레 구역의 한 해 산출량)이 큰 터와 작은 터에서, 실제로 거둔 양과 굶은 날이 같은 방향으로 갈리는가.
+        /// ④ 한 터 둘레를 여러 해 베면 식생·나무·식량이 달라지고, 멈추면 돌아가기 시작하는가.
+        /// 하루 = 계절의 1/daysPerSeason. 사람 한 명은 하루에 식량 1을 먹고, 하루에 gatherPerPerson까지 거둔다.
+        /// </summary>
+        public static string CheckZones(RegionCoreSettings settings, int width, int height, int seed, RegionClimate climate, int years, int radius, int daysPerSeason, double gatherPerPerson)
+        {
+            StringBuilder report = new StringBuilder();
+            RegionSimulation a = new RegionSimulation(width, height, seed, settings, climate);
+            RegionSimulation b = new RegionSimulation(width, height, seed, settings, climate);
+            a.Prerun();
+            b.Prerun();
+            RegionZones zones = a.Zones;
+            report.AppendLine($"[구역] 시드 {seed}, 구역 {zones.ZoneSize}×{zones.ZoneSize}칸 {zones.ZonesX}×{zones.ZonesY}개, {years}년, 하루 = 계절의 1/{daysPerSeason}");
+
+            // ① 안정성·재현, ② 가뭄
+            double min = double.MaxValue;
+            double max = 0.0;
+            bool broken = false;
+            double droughtAutumn = 0.0;
+            double normalAutumn = 0.0;
+            int droughtYears = 0;
+            int normalYears = 0;
+            double[] seasonTotal = new double[RegionClimate.SeasonCount];
+            double[] seasonFruit = new double[RegionClimate.SeasonCount];
+
+            for (int k = 0; k < years; k++)
+            {
+                bool drought = a.Weather.IsDrought(a.Year);
+                a.StepYear();
+                b.StepYear();
+
+                for (int season = 0; season < RegionClimate.SeasonCount; season++)
+                {
+                    for (int d = 0; d < daysPerSeason; d++)
+                    {
+                        a.Zones.Grow(season, 1.0 / daysPerSeason);
+                        b.Zones.Grow(season, 1.0 / daysPerSeason);
+                    }
+
+                    double total = 0.0;
+                    int fruit = 0;
+
+                    for (int z = 0; z < zones.ZoneCount; z++)
+                    {
+                        double food = zones.Food[z];
+                        broken |= double.IsNaN(food) || double.IsInfinity(food);
+                        min = Math.Min(min, food);
+                        max = Math.Max(max, food);
+                        total += food;
+                        fruit += zones.FruitCount(z);
+                    }
+
+                    seasonTotal[season] += total / years;
+                    seasonFruit[season] += (double)fruit / years;
+
+                    if (season == 2)
+                    {
+                        if (drought)
+                        {
+                            droughtAutumn += total;
+                            droughtYears++;
+                        }
+                        else
+                        {
+                            normalAutumn += total;
+                            normalYears++;
+                        }
+                    }
+                }
+            }
+
+            double difference = 0.0;
+
+            for (int z = 0; z < zones.ZoneCount; z++)
+            {
+                difference = Math.Max(difference, Math.Abs(a.Zones.Food[z] - b.Zones.Food[z]));
+            }
+
+            report.AppendLine($"  ① 구역 식량 최소 {min:F2}, 최대 {max:F1}, NaN·무한대 {(broken ? "있음" : "없음")}, 같은 시드 두 번의 차이 {difference:E1} → {(min >= 0.0 && !broken && difference == 0.0 ? "통과" : "실패")}");
+            report.AppendLine($"     계절 끝의 지역 전체 식량(평균): 봄 {seasonTotal[0]:F0} / 여름 {seasonTotal[1]:F0} / 가을 {seasonTotal[2]:F0} / 겨울 {seasonTotal[3]:F0}, 열매 달린 칸: {seasonFruit[0]:F0} / {seasonFruit[1]:F0} / {seasonFruit[2]:F0} / {seasonFruit[3]:F0}");
+            double droughtMean = droughtYears > 0 ? droughtAutumn / droughtYears : 0.0;
+            double normalMean = normalYears > 0 ? normalAutumn / normalYears : 0.0;
+            report.AppendLine($"  ② 가을 끝 식량: 보통 해 {normalMean:F0}({normalYears}년), 가뭄 해 {droughtMean:F0}({droughtYears}년), 비율 {(normalMean > 0 ? droughtMean / normalMean : 0):F2} → {(droughtYears == 0 || droughtMean < normalMean ? "통과" : "실패")}");
+
+            // ③ 터 예측과 실제
+            List<KeyValuePair<double, int>> sites = new List<KeyValuePair<double, int>>();
+
+            for (int y = radius + 4; y < height - radius - 4; y += 8)
+            {
+                for (int x = radius + 4; x < width - radius - 4; x += 8)
+                {
+                    int center = y * width + x;
+
+                    if (a.Vegetation.Potential[center] != RegionVegetationType.Water)
+                    {
+                        sites.Add(new KeyValuePair<double, int>(SiteFoodForecast(a, x, y, radius), center));
+                    }
+                }
+            }
+
+            sites.Sort((p, q) => p.Key.CompareTo(q.Key));
+            int[] picks = { sites[sites.Count / 10].Value, sites[sites.Count / 2].Value, sites[sites.Count * 9 / 10].Value };
+            string[] labels = { "메마른 터(하위 10%)", "보통 터(중간)", "넉넉한 터(상위 10%)" };
+            int[] people = { 5, 15, 40 };
+            const int bandYears = 30;
+            report.AppendLine($"  ③ 터 둘레 {radius}칸, {bandYears}년. 예측 = 둘레 구역의 한 해 산출량. 사람 한 명이 하루에 {gatherPerPerson:F1}까지 거둠");
+            double[] lastGathered = new double[picks.Length];
+
+            for (int s = 0; s < picks.Length; s++)
+            {
+                int sx = picks[s] % width;
+                int sy = picks[s] / width;
+                report.Append($"     {labels[s]} ({sx},{sy}) 예측 {SiteFoodForecast(a, sx, sy, radius):F0}/년 |");
+
+                for (int p = 0; p < people.Length; p++)
+                {
+                    RegionSimulation run = new RegionSimulation(width, height, seed, settings, climate);
+                    run.Prerun();
+                    RunBand(run, sx, sy, radius, people[p], bandYears, daysPerSeason, gatherPerPerson, out double gathered, out double hungryDays);
+                    report.Append($" {people[p]}명: 거둠 {gathered:F0}/년, 굶은 날 {hungryDays:F1}/년 |");
+
+                    if (p == people.Length - 1)
+                    {
+                        lastGathered[s] = gathered;
+                    }
+                }
+
+                report.AppendLine();
+            }
+
+            report.AppendLine($"     → {(lastGathered[0] <= lastGathered[1] && lastGathered[1] <= lastGathered[2] ? "통과(예측이 큰 터일수록 많이 거둠)" : "실패")}");
+
+            // ④ 벌목
+            {
+                int sx = picks[2] % width;
+                int sy = picks[2] / width;
+                RegionSimulation run = new RegionSimulation(width, height, seed, settings, climate);
+                run.Prerun();
+                const int cutYears = 20;
+                const int restYears = 20;
+                const int cutPerYear = 25;
+                report.AppendLine($"  ④ 넉넉한 터 ({sx},{sy}) 둘레 {radius}칸에서 해마다 {cutPerYear}칸씩 {cutYears}년 벰 → {restYears}년 쉼");
+                report.AppendLine("       해 | 숲 | 덤불 | 풀 | 나무 | 식량 예측/년");
+                List<int> around = new List<int>(TilesAround(run.Terrain, sx, sy, radius));
+                around.Sort((p, q) => SquaredDistance(p, sx, sy, width).CompareTo(SquaredDistance(q, sx, sy, width)));
+
+                for (int k = 0; k <= cutYears + restYears; k++)
+                {
+                    if (k % 5 == 0)
+                    {
+                        int forest = 0;
+                        int shrub = 0;
+                        int grass = 0;
+                        double wood = 0.0;
+
+                        foreach (int tile in around)
+                        {
+                            RegionVegetationType type = run.Vegetation.Current(tile);
+                            forest += type == RegionVegetationType.Forest ? 1 : 0;
+                            shrub += type == RegionVegetationType.Shrub ? 1 : 0;
+                            grass += type == RegionVegetationType.Grass || type == RegionVegetationType.Sparse ? 1 : 0;
+                            wood += run.Vegetation.Wood(tile);
+                        }
+
+                        report.AppendLine($"       {k,2} | {forest,3} | {shrub,3} | {grass,3} | {wood,5:F0} | {SiteFoodForecast(run, sx, sy, radius),6:F0}");
+                    }
+
+                    if (k < cutYears)
+                    {
+                        int cut = 0;
+
+                        foreach (int tile in around)
+                        {
+                            if (cut >= cutPerYear)
+                            {
+                                break;
+                            }
+
+                            if (run.Vegetation.Wood(tile) > 0.0)
+                            {
+                                run.Vegetation.Cut(tile, run.Year);
+                                cut++;
+                            }
+                        }
+                    }
+
+                    run.StepYear();
+                }
+            }
+
+            return report.ToString();
+        }
+
+        /// <summary>터 예측: 터 둘레 구역에서 평소 해에 지금 식생으로 한 해 동안 나는 식물성 식량(게임의 식량 단위). 그해의 가뭄은 넣지 않는다.</summary>
+        public static double SiteFoodForecast(RegionSimulation simulation, int x, int y, int radius)
+        {
+            double sum = 0.0;
+
+            foreach (int zone in ZonesAround(simulation, x, y, radius))
+            {
+                sum += simulation.Zones.NormalYearYield(zone);
+            }
+
+            return sum;
+        }
+
+        /// <summary>한 터에 사는 무리를 날 단위로 돌린다: 가까운 구역부터 거두고, 한 명이 하루에 1을 먹는다. 한 해 평균 거둔 양과 굶은 날 수를 낸다.</summary>
+        private static void RunBand(RegionSimulation simulation, int x, int y, int radius, int people, int years, int daysPerSeason, double gatherPerPerson, out double gatheredPerYear, out double hungryDaysPerYear)
+        {
+            List<int> zones = ZonesAround(simulation, x, y, radius);
+            double store = 0.0;
+            double gathered = 0.0;
+            int hungry = 0;
+
+            for (int k = 0; k < years; k++)
+            {
+                simulation.StepYear();
+
+                for (int season = 0; season < RegionClimate.SeasonCount; season++)
+                {
+                    for (int d = 0; d < daysPerSeason; d++)
+                    {
+                        simulation.Zones.Grow(season, 1.0 / daysPerSeason);
+                        double want = people * gatherPerPerson;
+
+                        for (int i = 0; i < zones.Count && want > 0.0; i++)
+                        {
+                            double taken = simulation.Zones.Take(zones[i], want);
+                            want -= taken;
+                            store += taken;
+                            gathered += taken;
+                        }
+
+                        store -= people;
+
+                        if (store < 0.0)
+                        {
+                            store = 0.0;
+                            hungry++;
+                        }
+                    }
+                }
+            }
+
+            gatheredPerYear = gathered / years;
+            hungryDaysPerYear = (double)hungry / years;
+        }
+
+        /// <summary>터에서 radius칸 안에 중심이 드는 구역, 가까운 순서.</summary>
+        private static List<int> ZonesAround(RegionSimulation simulation, int x, int y, int radius)
+        {
+            RegionZones zones = simulation.Zones;
+            List<KeyValuePair<double, int>> found = new List<KeyValuePair<double, int>>();
+
+            for (int zy = 0; zy < zones.ZonesY; zy++)
+            {
+                for (int zx = 0; zx < zones.ZonesX; zx++)
+                {
+                    double cx = (zx + 0.5) * zones.ZoneSize;
+                    double cy = (zy + 0.5) * zones.ZoneSize;
+                    double distance = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+
+                    if (distance <= (double)radius * radius)
+                    {
+                        found.Add(new KeyValuePair<double, int>(distance, zy * zones.ZonesX + zx));
+                    }
+                }
+            }
+
+            found.Sort((p, q) => p.Key.CompareTo(q.Key));
+            List<int> result = new List<int>(found.Count);
+
+            for (int i = 0; i < found.Count; i++)
+            {
+                result.Add(found[i].Value);
+            }
+
+            return result;
+        }
+
+        private static int SquaredDistance(int tile, int x, int y, int width)
+        {
+            int dx = tile % width - x;
+            int dy = tile / width - y;
+            return dx * dx + dy * dy;
         }
 
         /// <summary>강가에 가깝고 숲과 풀이 섞인 칸 — 터로 고를 법한 자리.</summary>

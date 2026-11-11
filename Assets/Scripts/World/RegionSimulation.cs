@@ -3,7 +3,7 @@ namespace CivilizationSim.World
     /// <summary>
     /// 지역 한 곳의 자연 환경을 한 해 단위로 돌린다: 날씨(해마다의 강수 배율) → 물 수지(계절 4번) → 식생.
     /// Prerun은 시작 전 세계를 미리 돌린다(GameIntent.md 6장) — 물이 자리 잡고, 원래 식생이 정해지고, 지난 가뭄의 흔적이 남은 땅에서 출발한다.
-    /// 게임 화면에는 아직 연결하지 않는다. Unity를 참조하지 않는다.
+    /// 구역별 풍부도(RegionZones)도 여기서 갖는다 — 계절이 흐르는 것(Zones.Grow)은 부르는 쪽(게임의 하루, 검증의 계절)이 돌린다. Unity를 참조하지 않는다.
     /// </summary>
     public sealed class RegionSimulation
     {
@@ -13,8 +13,12 @@ namespace CivilizationSim.World
         public RegionHydrology Hydrology { get; }
         public RegionWeather Weather { get; }
         public RegionVegetation Vegetation { get; }
+        /// <summary>구역별 풍부도(식량·나무). 열매 자리는 사전 실행이 끝날 때 정한다.</summary>
+        public RegionZones Zones { get; }
         /// <summary>다음에 돌릴 해(0부터). 사전 실행한 해도 센다.</summary>
         public int Year { get; private set; }
+
+        private readonly int seed;
 
         public RegionSimulation(int width, int height, int seed, RegionCoreSettings settings, RegionClimate climate)
         {
@@ -24,6 +28,8 @@ namespace CivilizationSim.World
             Hydrology = new RegionHydrology(Terrain, settings);
             Weather = new RegionWeather(unchecked(seed * 7919 + 17), settings);
             Vegetation = new RegionVegetation(Terrain, settings);
+            Zones = new RegionZones(Terrain, Vegetation, settings);
+            this.seed = seed;
         }
 
         /// <summary>
@@ -54,6 +60,9 @@ namespace CivilizationSim.World
             {
                 StepYear();
             }
+
+            Zones.BuildPatches(seed);
+            Zones.Settle();
         }
 
         /// <summary>한 해를 돌린다. 원래 식생이 정해진 뒤에만 식생이 움직인다.</summary>
@@ -66,6 +75,8 @@ namespace CivilizationSim.World
             {
                 Vegetation.EndYear(year, Weather.IsDrought(year));
             }
+
+            Zones.MarkDirty();
         }
 
         private void StepWater(bool recordVegetation)

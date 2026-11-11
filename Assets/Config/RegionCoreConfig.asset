@@ -122,6 +122,11 @@ MonoBehaviour:
     - 1
     - 0.5
     YieldMoistureCap: 1.2
+    ZoneSize: 8
+    ZoneFoodScale: 0.2
+    ZoneFoodPortion: 6
+    ZonePatchDensity: 0.25
+    ZoneFoodKeepPerSeason: 0.35
   precipitationMm:
   - 120
   - 900

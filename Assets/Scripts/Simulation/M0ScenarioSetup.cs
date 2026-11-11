@@ -259,6 +259,11 @@ namespace CivilizationSim.Simulation
 
         private void DepleteFood(Vector2Int center)
         {
+            if (worldGenerator.Region != null)
+            {
+                return; // 지역 코어가 있으면 먹을 것의 많고 적음은 땅(식생·수분)이 정한다 — 시작 지점을 따로 비우지 않는다
+            }
+
             int radius = config.FoodDepletionRadius;
 
             for (int y = center.y - radius; y <= center.y + radius; y++)

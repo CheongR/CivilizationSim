@@ -330,6 +330,12 @@ namespace CivilizationSim.World
             return Table(settings.PlantFoodByType, Current(i)) * settings.PlantFoodBySeason[seasonIndex] * Moisture(i, seasonIndex);
         }
 
+        /// <summary>PlantFood에서 그해 수분을 뺀 값 — 평소 해라면 지금 식생이 그 계절에 내는 양.</summary>
+        public double PlantFoodNormal(int i, int seasonIndex)
+        {
+            return Table(settings.PlantFoodByType, Current(i)) * settings.PlantFoodBySeason[seasonIndex];
+        }
+
         /// <summary>그 계절 이 칸에서 초식동물이 먹을 풀. 계산 방식은 PlantFood와 같다.</summary>
         public double Forage(int i, int seasonIndex)
         {

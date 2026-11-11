@@ -39,10 +39,35 @@ namespace CivilizationSim.World
                 worldGenerator = FindAnyObjectByType<WorldGenerator>();
             }
 
+            if (worldGenerator != null)
+            {
+                worldGenerator.TileTerrainChanged += HandleTileTerrainChanged;
+            }
+
             treeTile = CreateTile(CreateTreeSprite());
             foodTile = CreateTile(CreateFoodSprite());
             stoneTile = CreateTile(CreateStoneSprite());
             oreTile = CreateTile(CreateOreSprite());
+        }
+
+        private void OnDestroy()
+        {
+            if (worldGenerator != null)
+            {
+                worldGenerator.TileTerrainChanged -= HandleTileTerrainChanged;
+            }
+        }
+
+        /// <summary>식생이 바뀐 칸(해 넘김·벌목)의 나무 아이콘을 맞춘다 — 숲이 된 칸에는 나무가 서고, 숲이 아니게 된 칸에서는 사라진다.</summary>
+        private void HandleTileTerrainChanged(Vector2Int position)
+        {
+            if (!hasPaintedInitialResources || woodOverlayTilemap == null || !worldGenerator.TryGetTileData(position, out TileData tileData))
+            {
+                return;
+            }
+
+            bool tree = tileData.TerrainType == TileType.Forest && tileData.WoodAmount > 0;
+            woodOverlayTilemap.SetTile(new Vector3Int(position.x, position.y, 0), tree ? treeTile : null);
         }
 
         private void Update()
@@ -152,7 +177,7 @@ namespace CivilizationSim.World
         public void ClearStone(Vector2Int position) => ClearCell(stoneOverlayTilemap, position);
         public void ClearOre(Vector2Int position) => ClearCell(oreOverlayTilemap, position);
 
-        /// <summary>WildFoodRegenSystem이 고갈됐던 칸을 다시 채웠을 때 아이콘을 되살리는 용도.</summary>
+        /// <summary>열매가 다시 달린 칸의 아이콘을 되살린다(WildFoodRegenSystem).</summary>
         public void ShowFood(Vector2Int position)
         {
             if (foodOverlayTilemap != null)

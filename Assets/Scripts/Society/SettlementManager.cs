@@ -115,6 +115,8 @@ namespace CivilizationSim.Society
         private static int CountNearbyResource(WorldGenerator world, Vector2Int center, int radius, bool countFood)
         {
             int total = 0;
+            double yearly = 0.0;
+            RegionSimulation region = world.Region;
 
             for (int y = center.y - radius; y <= center.y + radius; y++)
             {
@@ -127,11 +129,26 @@ namespace CivilizationSim.Society
                         continue;
                     }
 
-                    total += countFood ? tile.FoodAmount : tile.WoodAmount;
+                    if (!countFood)
+                    {
+                        total += tile.WoodAmount;
+                    }
+                    else if (region != null)
+                    {
+                        // 지역 코어가 있으면 지금 달린 열매(계절마다 달라짐)가 아니라 그 땅이 평소 한 해에 내는 양으로 본다
+                        for (int season = 0; season < RegionClimate.SeasonCount; season++)
+                        {
+                            yearly += region.Vegetation.PlantFoodNormal(y * world.Width + x, season);
+                        }
+                    }
+                    else
+                    {
+                        total += tile.FoodAmount;
+                    }
                 }
             }
 
-            return total;
+            return region != null && countFood ? (int)(yearly * region.Settings.ZoneFoodScale) : total;
         }
 
         private static int GetManhattanDistance(Vector2Int a, Vector2Int b)

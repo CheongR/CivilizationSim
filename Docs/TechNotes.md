@@ -66,7 +66,7 @@
 
 ### 2.3 결정론적 자원 분포 (노이즈 영역 + 타일 해시)
 - **설계 의도**: "환경이 선택지를 만든다"가 성립하려면 자원이 뭉쳐 있어야 한다(광맥 근처에 정착할지가 의미 있는 선택). 같은 시드면 같은 맵이 나와야 한다.
-- **구현 방식**: 2단계. ① fractal noise로 "영역"(숲, 광맥 지대)을 먼저 정하고 ② 그 영역 안에서만 타일 좌표 해시로 듬성듬성 자원을 배치. 자원마다 해시 salt를 달리해 식량/나무 패턴이 겹치지 않게 했다. 광석은 돌과 같은 노이즈에 더 높은 임계값을 적용해 "큰 광맥의 노다지 구역"에만 나온다.
+- **구현 방식**: 2단계. ① fractal noise로 "영역"(숲, 광맥 지대)을 먼저 정하고 ② 그 영역 안에서만 타일 좌표 해시로 듬성듬성 자원을 배치. 자원마다 해시 salt를 달리해 식량/나무 패턴이 겹치지 않게 했다. 광석은 돌과 같은 노이즈에 더 높은 임계값을 적용해 "큰 광맥의 노다지 구역"에만 나온다. 지역 코어가 연결돼 있으면 이 방식은 돌·광석에만 쓰이고, 식량·나무는 식생에서 나온다(2.22).
 - **사용 기술**: Perlin 기반 fractal noise, 좌표 해시(결정론적 난수), 임계값 계층화
 - **트레이드오프**: 밀도만 낮추는 방식은 이미 시도했지만, 위치가 전역에 고르게 무작위라는 문제는 그대로였다 → 영역을 먼저 뭉치는 방식으로 바꿈.
 - **관련 파일**: `World/WorldGenerator.cs`, `World/TileData.cs`, `World/ResourceOverlayManager.cs`
@@ -216,6 +216,15 @@
 - **사용 기술**: Tick 상태 기계(모임 → 걷기 → 쉼/대화 → 아침), C# 이벤트로 1층(대화)과 소문 처리 분리, 사람 단위 지식 목록
 - **트레이드오프**: 대화를 Job으로 만들지 않고 사람의 상태로만 둔다(작업 우선순위 목록에 없음). 소문은 정확하다(틀리거나 바뀌지 않는다). 지식은 특이 개체만 담는다 — 다른 정보(사냥터·위험)를 실을 자리는 같은 목록 구조로 늘린다.
 - **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `JobType.cs`, `BehaviorConfig.cs`, `Unit/Human.cs`, `HumanState.cs`, `HumanActivityLabelManager.cs`, `Simulation/AwarenessSystem.cs`, `SimulationClock.cs`, `UI/UnitInfoUI.cs`
+- **DevLog**: 2026-11-11
+
+### 2.22 구역별 풍부도 (식생 → 식량·나무, 벌목 → 식생)
+- **설계 의도**: 터 둘레의 식생과 수분이 그 터에서 거둘 수 있는 식량과 나무의 양을 정하게 해, 플레이어가 지도의 숲·덤불·풀과 물을 보고 터를 견주게 한다. 가뭄 해에는 같은 땅에서도 열매가 줄고, 나무를 벤 자리는 풀밭이 되어 지도에 남는다(재설계 계획 R2, `강수 → 토양 수분 → 식생 → 무리의 식량 → 벌목 → 다시 식생`). 구역의 양은 숫자로 보여 주지 않고 열매 달린 칸의 수로 보인다(3번 원칙 4).
+- **구현 방식**: `RegionZones`(순수 C#, `RegionSimulation.Zones`)가 지역을 8×8칸 구역으로 나눠 구역마다 식량의 양(`Food`)을 든다. 하루마다 `Grow(계절, 1/계절 일수)`가 구역 안 칸들의 `RegionVegetation.PlantFood` 합 × `ZoneFoodScale`만큼 더하고, 거두지 않은 양은 한 계절에 `ZoneFoodKeepPerSeason`만 남는 속도로 줄인다 — 구역의 양은 대략 한 계절 치에서 멈추고 겨울에 줄어든다. 구역마다 칸 좌표 해시로 "열매 자리"(`IsPatch`, 칸의 25%)를 정해 두고, 양 ÷ 한 번 거둘 양(`ZoneFoodPortion`)만큼의 자리에 열매가 달린다(`HasFruit`). `WildFoodRegenSystem`이 하루마다 `Grow`를 부르고 바뀐 칸(`ChangedTiles`)을 `TileData.FoodAmount`와 식량 아이콘에 옮긴다 — 채집 작업의 대상 찾기·정착지의 주변 자원 집계·건물 자리 찾기는 `TileData`를 그대로 읽는다. 사람이 열매를 거두면 `WildFoodRegenSystem.TakeFood` → `RegionZones.TakeFruit`가 구역에서 덜어 낸다. 나무는 쌓아 두는 값이 없다: 숲·덤불 칸의 `TileData.WoodAmount`를 식생 표(`WoodByType`)에서 읽고, 벌목을 마치면 `WorldGenerator.CutVegetation`이 `RegionVegetation.Cut`을 불러 그 칸을 풀밭으로 바꾸고 타일을 다시 칠한다. 부족 창고의 나무가 `BehaviorConfig.WoodStockTarget` 이상이면 사람들은 나무를 베러 가지 않는다. 식생이 바뀐 칸은 `WorldGenerator.TileTerrainChanged` 이벤트로 나무 아이콘이 따라간다. 해 넘김·벌목 뒤에는 `Zones.MarkDirty()`로 구역 산출량을 다시 읽는다.
+- **사용 기술**: 배열 중심 데이터, 구역 산출량 캐시(계절·식생이 바뀔 때만 다시 계산), 칸 좌표 해시(시드 재현), 변경 목록으로 화면 갱신(바뀐 칸만 `SetTile`), C# 이벤트
+- **트레이드오프**: 구역의 양을 칸의 열매로 옮기는 층을 둬 `JobAssignmentSystem`은 두 줄만 바꿨다(거두는 곳, 벤 뒤 식생) — 대신 양이 열매 자리 수 × 한 번 거둘 양을 넘는 구역은 화면에서 더 넉넉해 보이지 않는다. 식량이 상하는 속도를 하나의 비율로 둬 "한 계절 치에서 멈춤"과 "겨울에 줄어듦"이 같은 값에 묶여 있다. 나무는 한 번 베면 그 칸(100m)의 나무를 전부 얻고 칸 전체가 풀밭이 된다. 지역 코어의 한 해는 게임의 해가 바뀌는 날에 한꺼번에 계산해서, 그해의 강수와 가뭄에 따른 식생 변화가 해의 첫날에 정해진다.
+- **검증**: `RegionCoreValidator.CheckZones`(headless) — 200년 안정성·같은 시드 재현, 가뭄 해의 가을 식량, 예측이 다른 세 터의 거둔 양과 굶은 날, 20년 벌목과 20년 쉼의 식생·나무·식량. 터 예측은 `SiteFoodForecast`(둘레 구역의 `NormalYearYield` 합 — 평소 해 기준).
+- **관련 파일**: `World/RegionZones.cs`, `RegionSimulation.cs`, `RegionVegetation.cs`(`PlantFoodNormal`), `RegionCoreSettings.cs`(`Zone*`), `RegionCoreValidator.cs`, `WorldGenerator.cs`(`BuildRegionZones`·`CutVegetation`·`RegionWood`·`TileTerrainChanged`), `WildFoodRegenSystem.cs`, `ResourceOverlayManager.cs`, `Jobs/JobAssignmentSystem.cs`(`HarvestJob`), `Simulation/M0ScenarioSetup.cs`(`DepleteFood`)
 - **DevLog**: 2026-11-11
 
 ## 3. 앞으로 기록할 주제

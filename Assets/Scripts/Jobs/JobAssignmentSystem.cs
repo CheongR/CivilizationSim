@@ -51,6 +51,8 @@ namespace CivilizationSim.Jobs
         /// <summary>2층이 등록하는 행동 가중치(IBehaviorModifier). 비어 있으면 기본 점수로 돈다.</summary>
         private readonly List<IBehaviorModifier> behaviorModifiers = new List<IBehaviorModifier>();
         private IBehaviorScale behaviorScale;
+        // 열매를 거두는 창구(구역별 풍부도). 없으면 타일의 식량을 그대로 걷는다.
+        private WildFoodRegenSystem wildFood;
         private System.Random outcomeRandom;
 
         [Header("Tick 주기 (미확정 값 — CLAUDE.md 6번. 바꿀 곳은 여기 하나뿐)")]
@@ -170,6 +172,7 @@ namespace CivilizationSim.Jobs
                 simulationManager = FindAnyObjectByType<SimulationManager>();
             }
 
+            wildFood = FindAnyObjectByType<WildFoodRegenSystem>();
             outcomeRandom = new System.Random(outcomeSeed);
         }
 
@@ -790,6 +793,26 @@ namespace CivilizationSim.Jobs
             return tribe != null && tribe.PlannedBuilding.HasValue;
         }
 
+        /// <summary>부족 창고의 나무가 목표(BehaviorConfig.WoodStockTarget) 이상이고, 짓기로 정한 건물에 들 나무도 모자라지 않는가.</summary>
+        private bool HasEnoughWood(Human human)
+        {
+            if (behaviorConfig == null || behaviorConfig.WoodStockTarget <= 0 || tribeManager == null || !human.HasTribe)
+            {
+                return false;
+            }
+
+            Tribe tribe = tribeManager.GetTribe(human.TribeId);
+
+            if (tribe == null || tribe.StoredWood < behaviorConfig.WoodStockTarget)
+            {
+                return false;
+            }
+
+            // 짓기로 정한 건물이 있어도, 그 건물에 들 나무가 이미 모였으면 더 베지 않는다
+            return !tribe.PlannedBuilding.HasValue
+                || tribe.StoredWood >= new Building(SimulationIds.None, tribe.PlannedBuilding.Value, tribe.Id, tribe.SettlementPosition).WoodCost;
+        }
+
         private bool IsTribeStarving(Human human)
         {
             if (behaviorConfig == null || tribeManager == null || !human.HasTribe)
@@ -803,6 +826,11 @@ namespace CivilizationSim.Jobs
 
         private bool TryAssignJobOfType(Human human, JobType type)
         {
+            if (type == JobType.ChopWood && HasEnoughWood(human))
+            {
+                return false; // 쓸 만큼 쌓였으면 더 베지 않는다 — 벤 자리는 풀밭이 된다
+            }
+
             if (!jobManager.TryReserveNearestJobOfType(human.Position, human.Id, type, out Job job))
             {
                 job = TryCreateNearbyResourceJob(GetForageOrigin(human), type, Mathf.Max(2, jobSearchRadius + GetRadiusBonus(human)));
@@ -927,7 +955,7 @@ namespace CivilizationSim.Jobs
             {
                 // 가도 못 찾는 날이 있다(N7). 빈손이면 그 자리의 식량은 그대로 남는다.
                 bool found = behaviorConfig == null || outcomeRandom.NextDouble() < behaviorConfig.GatherFoodSuccessChance;
-                int harvested = found ? tile.HarvestFood(harvestAmountPerJob) : 0;
+                int harvested = !found ? 0 : wildFood != null ? wildFood.TakeFood(tile) : tile.HarvestFood(harvestAmountPerJob);
                 job.ProducedFood = harvested;
                 TotalFoodGathered += harvested;
                 tribe?.AddFood(harvested);
@@ -950,6 +978,12 @@ namespace CivilizationSim.Jobs
             else if (job.Type == JobType.ChopWood)
             {
                 int harvested = tile.HarvestWood(harvestAmountPerJob);
+
+                if (harvested > 0)
+                {
+                    worldGenerator.CutVegetation(job.TargetTile); // 벤 자리는 풀밭이 된다(지역 코어가 있을 때)
+                }
+
                 job.ProducedWood = harvested;
                 TotalWoodGathered += harvested;
                 tribe?.AddWood(harvested);

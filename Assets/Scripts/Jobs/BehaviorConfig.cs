@@ -42,6 +42,8 @@ namespace CivilizationSim.Jobs
         [Header("짓기 (부족 자율 건설, 2026-10-28)")]
         [Tooltip("부족이 무언가를 짓기로 정했는데 나무가 모자라면 나무 베기에 더하는 점수. 나무 베기(2점)가 굶주리지 않을 때의 채집(3점)을 넘게.")]
         [SerializeField] private float plannedBuildingWoodBonus = 1.5f;
+        [Tooltip("부족 창고의 나무가 이 값 이상이면 나무를 베러 가지 않는다(짓기로 정한 건물의 나무가 모자랄 때는 벤다). 벤 자리는 풀밭이 되므로, 쓸 곳 없는 나무를 계속 베면 정착지 둘레의 숲·덤불과 열매가 사라진다. 0이면 제한 없이 벤다. ⚠ 임시값")]
+        [SerializeField, Min(0)] private int woodStockTarget = 60;
         [Tooltip("공사(Build)에 더하는 점수. 공사 Job은 부족이 짓기로 정했을 때만 생긴다 — 굶주리지 않을 때의 채집(3점)보다 높게, 굶주릴 때의 채집(5점)보다는 낮게.")]
         [SerializeField] private float buildWorkBonus = 1.5f;
 
@@ -164,6 +166,7 @@ namespace CivilizationSim.Jobs
 
         public float HuntBaseScore => huntBaseScore;
         public float PlannedBuildingWoodBonus => plannedBuildingWoodBonus;
+        public int WoodStockTarget => woodStockTarget;
         public float BuildWorkBonus => buildWorkBonus;
         public int SignObserveRadius => signObserveRadius;
         public float SignApproachScore => signApproachScore;
