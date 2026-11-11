@@ -405,7 +405,10 @@ namespace CivilizationSim.Unit
 
         private bool TryFlee(Animal animal, AnimalSpecies species)
         {
-            if (species.FleeRadius <= 0 || humanManager == null)
+            // 특이 개체는 사람을 멀리서부터 피한다 — 평소 활동으로는 만나기 어렵게
+            int humanFleeRadius = animal.IsSacred ? Mathf.Max(species.FleeRadius, species.SacredFleeRadius) : species.FleeRadius;
+
+            if (humanFleeRadius <= 0 || humanManager == null)
             {
                 return false;
             }
@@ -445,7 +448,7 @@ namespace CivilizationSim.Unit
 
                 Vector2 delta = animal.Position - (Vector2)human.Position;
 
-                if (delta.sqrMagnitude <= species.FleeRadius * species.FleeRadius)
+                if (delta.sqrMagnitude <= humanFleeRadius * humanFleeRadius)
                 {
                     threatened = true;
                     away += delta.sqrMagnitude > 0.01f ? delta.normalized : Vector2.right;

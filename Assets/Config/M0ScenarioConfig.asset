@@ -22,7 +22,7 @@ MonoBehaviour:
   sacredDeerCount: 1
   sacredBirdCount: 1
   sacredWolfCount: 1
-  sacredMinTribeDistance: 15
+  sacredMinTribeDistance: 35
   foodDepletionRadius: 12
   foodKeepRatio: 0.12
   deerHerdCount: 2

@@ -29,8 +29,8 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0)] private int sacredDeerCount = 1;
         [SerializeField, Min(0)] private int sacredBirdCount = 1;
         [SerializeField, Min(0)] private int sacredWolfCount = 1;
-        [Tooltip("특이 개체는 모든 시작 부족에서 이 거리(칸)보다 멀리 둔다 — 찾아가야 만나는 짐승이 되게. 그런 개체가 없으면 그 자리에 한 마리를 따로 낳는다.")]
-        [SerializeField, Min(0)] private int sacredMinTribeDistance = 15;
+        [Tooltip("특이 개체는 모든 시작 부족에서 이 거리(칸)보다 멀리 둔다 — 사람의 평소 활동 범위(사냥감 찾기 12칸, 용기의 꿈 22칸) 밖. 그런 개체가 없으면 그 자리에 한 마리를 따로 낳는다.")]
+        [SerializeField, Min(0)] private int sacredMinTribeDistance = 35;
 
         [Header("굶주림")]
         [Tooltip("시작 지점에서 이 반경 안의 야생 식량을 줄인다. 채집 탐색 반경(JobAssignmentSystem, 기본 8)보다 크고, 용기의 꿈을 받은 반경(8+6)보다는 작게 — 꿈을 꾼 사람만 굶주림 지대 밖 식량에 닿는다.")]
