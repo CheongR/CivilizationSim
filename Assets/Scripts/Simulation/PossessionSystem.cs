@@ -194,9 +194,10 @@ namespace CivilizationSim.Simulation
                 return false;
             }
 
-            int startCost = GetStartCost(target);
+            // 아직 머물 부족을 고르지 않았으면 빌려 쓸 믿음이 없다 — 고르는 동안의 빙의는 믿음이 들지 않고 시간 제한도 없다(부족 고르기)
+            int startCost = IsChoosingTribe ? 0 : GetStartCost(target);
 
-            if (!godManager.TrySpend(startCost))
+            if (startCost > 0 && !godManager.TrySpend(startCost))
             {
                 PossessionRejected?.Invoke("믿음이 모자란다");
                 return false;
@@ -233,6 +234,16 @@ namespace CivilizationSim.Simulation
             possessed.PossessInput = ReadMoveInput();
             cameraController?.SetFollowTarget(possessed.Position + new Vector2(0.5f, 0.5f));
 
+            if (IsChoosingTribe)
+            {
+                if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
+                {
+                    End(killed: false);
+                }
+
+                return; // 고르는 동안은 믿음이 줄지 않고 시간 제한도 없다
+            }
+
             timeLeft -= Time.deltaTime;
             drainTimer -= Time.deltaTime;
 
@@ -254,6 +265,9 @@ namespace CivilizationSim.Simulation
                 End(killed: false);
             }
         }
+
+        /// <summary>아직 머물 부족이 없다 — 플레이어 부족이 정해지기 전(부족 고르기).</summary>
+        public bool IsChoosingTribe => godManager != null && godManager.PlayerTribe == null;
 
         private void End(bool killed)
         {

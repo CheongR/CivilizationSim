@@ -72,7 +72,7 @@
 ### 2.4 부족 우선 구조 (Tribe-first)
 - **설계 의도**: 성향·권위·자원·관계도가 붙을 곳이 정착 전부터 필요하고, 타 부족은 정착지 없이 수치로만 존재해야 하며, 정착지를 다 잃어도 부족은 남아야 한다.
 - **구현 방식**: `부족 생성(게임 시작) → 유닛 소속 → 정착지 부착` 순서. `TribeManager.CreateTribe` / `AssignHumanToTribe` / `AttachSettlement`. 채집한 자원은 사람의 소속 부족 창고에 적립.
-- **트레이드오프**: 정착지가 부족을 만들던 예전 방식(`TryCreateTribeForSettlement`)을 삭제. 플레이어 부족 판정은 아직 "처음 만든 부족"이라는 발생 순서 규칙이다(타 부족은 `RivalTribeSystem`이 그 뒤에 만든다).
+- **트레이드오프**: 정착지가 부족을 만들던 예전 방식(`TryCreateTribeForSettlement`)을 삭제. 플레이어 부족은 시작할 때 플레이어가 고른다(2.19 부족 고르기). 부족 고르기 설정(`M0ScenarioConfig`)이 없으면 처음 만든 부족이 플레이어 부족이다.
 - **관련 파일**: `Society/Tribe.cs`, `Society/TribeManager.cs`, `Society/SettlementManager.cs`, `Simulation/SimulationManager.cs`
 - **DevLog**: 2026-07-25, 2026-09-08
 
@@ -188,6 +188,14 @@
 - **사용 기술**: 배열 중심 데이터, 고정 시드 난수 수열 캐시, 상자 평균(제외 칸이 있는 이웃 평균), 단계형 상태 기계
 - **트레이드오프**: 식생 상태를 피복률 같은 연속값이 아니라 4단계로 둬 지도와 식량 표가 단순하다 — 대신 단계가 바뀌는 해에 식량이 계단처럼 뛴다. 원래 식생을 주변 평균으로 정해 8방향 흐름의 줄무늬를 없앴지만, 평균 수분 분포가 좁아져 기준값에 민감하다. 가뭄 피해를 "가장자리 땅"으로 한정해 가뭄이 지도를 다시 그리지 않게 했다(넓게 마르게 했을 때는 숲이 원래 자리의 3분의 1만 남았다). 토양 수분이 해마다 거의 새로 차서 여러 해 가뭄의 누적 효과는 단계 하락으로만 나타난다.
 - **관련 파일**: `World/RegionWeather.cs`, `RegionVegetation.cs`, `RegionSimulation.cs`, `RegionHydrology.cs`(강수 배율), `RegionCoreSettings.cs`, `RegionCoreValidator.cs`(`CheckWeather`·`CheckVegetation`·`ForecastSite`), `RegionDebugView.cs`(`RenderVegetation`)
+- **DevLog**: 2026-11-11
+
+### 2.19 시작 부족 고르기
+- **설계 의도**: 플레이어가 시작할 때 땅과 부족들을 살피고 머물 부족을 고르게 해, 첫 선택의 이유가 지형과 부족의 모습에서 나오게 한다(게임 의도 문서 2장 "터를 고를 때 땅을 읽고 고민한다"). 고르는 동작은 빙의(짐승에 깃들어 찾아감)로 해서 사람에게 직접 명령하지 않는 원칙(3번 원칙 3)을 지킨다.
+- **구현 방식**: `SimulationManager.EnsureCandidateTribes`가 `HumanManager.SpawnHumanGroups`로 서로 떨어진 무리를 만들고 무리마다 `IsPlayerControlled = false` 부족을 만든다. 플레이어 부족을 찾는 코드는 원래 플래그만 보므로, 고르기 전에는 위기·긴급 멈춤·숙고 창·첫 시련이 저절로 돌지 않는다. `PossessionSystem`은 플레이어 부족이 없으면 비용·소모·시간 제한을 건너뛴다. `TribeSelectionSystem`이 깃든 짐승 근처 부족을 찾고 Enter에 플래그를 켠 뒤, 나머지 부족은 사람에 `Departed`를 켜고 정착지·건물을 지운 다음 `RivalTribeSystem.AdoptAsNeighbor`로 수치 부족으로 바꾼다(부족 분열이 쓰는 방식과 같다). 위기와 시련은 플레이어 부족이 처음 보이는 프레임에 날짜를 잡는다.
+- **사용 기술**: 플래그 전환, 기존 C# 이벤트 없이 폴링(위기·시련이 고르기 시스템을 몰라도 됨), 지워진 정착지·건물의 표시 정리
+- **트레이드오프**: 고르기 전에는 모든 시작 부족이 사람 유닛으로 모든 시스템(작업·건설·씨족·숙고 결정)을 돈다 — 고른 뒤 수치로 바꿀 때 씨족·믿음 내용은 그대로 남는다. 위기·시련이 매 프레임 플레이어 부족을 찾지만 정해지면 멈춘다. 고르지 않은 부족의 정착지·건물을 지워 이웃 부족 표시 하나만 남긴다.
+- **관련 파일**: `Simulation/TribeSelectionSystem.cs`, `SimulationManager.cs`, `M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `PossessionSystem.cs`, `CrisisSystem.cs`, `TrialSystem.cs`, `Unit/HumanManager.cs`, `Society/RivalTribeSystem.cs`, `SettlementManager.cs`, `BuildingManager.cs`, `SettlementViewManager.cs`, `BuildingViewManager.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
 - **DevLog**: 2026-11-11
 
 ## 3. 앞으로 기록할 주제

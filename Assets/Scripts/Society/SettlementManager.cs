@@ -84,6 +84,21 @@ namespace CivilizationSim.Society
             return settlement;
         }
 
+        /// <summary>정착지를 없앤다 — 그 부족이 사람 유닛 없이 수치 부족이 될 때(부족 고르기). 없앴으면 true.</summary>
+        public bool RemoveSettlement(int settlementId)
+        {
+            for (int i = 0; i < settlements.Count; i++)
+            {
+                if (settlements[i].Id == settlementId)
+                {
+                    settlements.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public Settlement GetSettlement(int settlementId)
         {
             for (int i = 0; i < settlements.Count; i++)

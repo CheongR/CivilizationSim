@@ -228,6 +228,7 @@ namespace CivilizationSim.UI
             switch (type)
             {
                 case SimulationEventType.Possession:
+                case SimulationEventType.TribeChosen:
                 case SimulationEventType.Dream:
                 case SimulationEventType.DreamSent:
                 case SimulationEventType.Blessing:

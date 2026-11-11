@@ -142,7 +142,15 @@ namespace CivilizationSim.Society
 
         private void SpawnRivals(Tribe player)
         {
-            for (int i = 0; i < config.RivalCount; i++)
+            // 시작 부족 가운데 고르지 않은 부족이 이미 이웃 부족이 되어 있으면(부족 고르기) 그만큼 덜 만든다 — 타 부족 수는 RivalCount
+            int existing = 0;
+
+            foreach (Tribe _ in Rivals)
+            {
+                existing++;
+            }
+
+            for (int i = existing; i < config.RivalCount; i++)
             {
                 if (!TryFindSite(player.SettlementPosition, out Vector2Int site))
                 {
@@ -245,6 +253,28 @@ namespace CivilizationSim.Society
         /// 분열(필수 28) — 떠난 씨족이 수치 부족이 된다. 플레이어 정착지에서 떨어진 곳에 자리 잡고, 가지고 간 믿음을 믿는다.
         /// 처음부터 알고 있는 부족이다(우리에게서 나갔으니).
         /// </summary>
+        /// <summary>
+        /// 사람 유닛으로 살던 부족을 수치 부족(이웃)으로 바꾼다 — 부족 고르기에서 플레이어가 고르지 않은 부족.
+        /// 이름·성향·믿음 내용·도구·관계는 그대로 두고, 인구와 정착지 자리를 수치로 옮긴다. 사람 유닛을 빼는 일은 부르는 쪽이 한다.
+        /// 플레이어가 고르면서 이미 본 부족이라 처음부터 알려진 상태다.
+        /// </summary>
+        public void AdoptAsNeighbor(Tribe tribe, int population, Vector2Int site)
+        {
+            tribe.IsNumeric = true;
+            tribe.Known = true;
+            tribe.Population = population;
+            tribe.StoredFood = population * 5;
+            tribe.SettlementId = SimulationIds.None;
+            tribe.SettlementPosition = site;
+            tribe.EscapeRoom = CountEscapeRoom(site);
+            tribe.LastInteractionDay = Day;
+
+            if (tribe.BeliefPool < population)
+            {
+                tribe.BeliefPool = 20f + population;
+            }
+        }
+
         public Tribe CreateSplinterTribe(Tribe parent, string name, int population, List<BeliefContent> beliefs)
         {
             Tribe splinter = tribeManager.CreateTribe(false, name);

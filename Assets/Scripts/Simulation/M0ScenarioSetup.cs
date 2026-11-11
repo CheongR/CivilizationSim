@@ -6,11 +6,10 @@ using UnityEngine;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// M0 PoC의 시작 상황을 한 번 깐다 — 월드와 시작 부족민이 생긴 직후(SimulationManager.Start 다음 프레임).
-    /// 1. 플레이어의 거점 = 시작 부족민의 중심 (GodManager.SetSanctum, 안개의 첫 시야)
-    /// 2. 초반 위기 "굶주림": 그 주변 야생 식량을 대부분 없앤다(재생 상한도 0으로 — 기다린다고 돌아오지 않는다)
-    /// 3. 동물 배치: 새는 가까이(정찰용), 사슴 무리는 사냥꾼이 스스로 못 찾을 만큼 멀리, 늑대는 더 멀리
-    /// 4. 카메라를 플레이어의 거점으로
+    /// M0 PoC의 시작 상황을 한 번 깐다 — 월드와 시작 부족민이 생긴 직후(SimulationManager.Start 다음 프레임). 시작 부족마다 같은 조건이다.
+    /// 1. 초반 위기 "굶주림": 각 부족 주변 야생 식량을 대부분 없앤다(재생 상한도 0으로 — 기다린다고 돌아오지 않는다)
+    /// 2. 동물 배치: 새는 가까이(정찰용), 사슴 무리는 사냥꾼이 스스로 못 찾을 만큼 멀리, 늑대는 더 멀리
+    /// 3. 플레이어의 거점(성소)은 플레이어가 부족을 고르면 그 정착지에 선다(TribeSelectionSystem). 부족이 하나면 바로 그 자리
     ///
     /// M0 전용 시나리오라 M1에서 정식 시작 흐름(시나리오·난이도 선택 등)이 생기면 대체된다.
     /// </summary>
@@ -26,6 +25,8 @@ namespace CivilizationSim.Simulation
 
         private bool isSetUp;
         private System.Random random;
+
+        public M0ScenarioConfig Config => config;
 
         private void Awake()
         {
@@ -46,31 +47,80 @@ namespace CivilizationSim.Simulation
             }
 
             isSetUp = true;
-            Vector2Int center = FindHumanCenter(humanManager.Humans);
+            List<Vector2Int> centers = FindTribeCenters(humanManager.Humans);
+            Vector2Int regionCenter = Average(centers);
 
-            godManager?.SetSanctum(center);
-            DepleteFood(center);
-            SpawnAnimals(center);
-            worldGenerator.AddLandmarksNear(center);
-            // 시작 카메라는 CameraController가 플레이어 부족의 첫 정착지로 맞춘다(2026-11-02, WorldVisualConfig)
-            Debug.Log($"[M0ScenarioSetup] 플레이어의 거점 {center}, 굶주림 반경 {config.FoodDepletionRadius}, 동물 {animalManager?.Animals.Count}마리 배치.");
+            // 시작 부족마다 같은 조건을 깐다 — 고르기 전에 어느 부족도 유리하지 않게. 땅의 차이(굶주림 반경 밖)는 그대로 남는다
+            for (int i = 0; i < centers.Count; i++)
+            {
+                DepleteFood(centers[i]);
+                SpawnAnimals(centers[i]);
+            }
+
+            worldGenerator.AddLandmarksNear(regionCenter);
+
+            // 부족이 하나뿐이면(부족 고르기 설정 없음) 그 자리가 곧 플레이어의 거점이다. 여럿이면 고른 부족에 성소가 선다(TribeSelectionSystem)
+            if (centers.Count == 1 && godManager != null && godManager.PlayerTribe != null)
+            {
+                godManager.SetSanctum(centers[0]);
+            }
+
+            // 시작 카메라는 CameraController가 맞춘다(플레이어 부족이 있으면 그 정착지, 고르는 중이면 시작 부족들 가운데)
+            Debug.Log($"[M0ScenarioSetup] 시작 부족 {centers.Count}곳, 굶주림 반경 {config.FoodDepletionRadius}, 동물 {animalManager?.Animals.Count}마리 배치.");
         }
 
-        private static Vector2Int FindHumanCenter(IReadOnlyList<Human> humans)
+        /// <summary>부족마다 살아 있는 사람들의 중심. 부족이 없는 사람들은 한 무리로 친다.</summary>
+        private static List<Vector2Int> FindTribeCenters(IReadOnlyList<Human> humans)
         {
-            Vector2 sum = Vector2.zero;
-            int count = 0;
+            Dictionary<int, Vector2> sums = new Dictionary<int, Vector2>();
+            Dictionary<int, int> counts = new Dictionary<int, int>();
+            List<int> order = new List<int>();
 
             for (int i = 0; i < humans.Count; i++)
             {
-                if (humans[i].IsAlive)
+                if (!humans[i].IsAlive)
                 {
-                    sum += humans[i].Position;
-                    count++;
+                    continue;
                 }
+
+                int key = humans[i].TribeId;
+
+                if (!counts.ContainsKey(key))
+                {
+                    counts[key] = 0;
+                    sums[key] = Vector2.zero;
+                    order.Add(key);
+                }
+
+                counts[key]++;
+                sums[key] += humans[i].Position;
             }
 
-            return count > 0 ? Vector2Int.RoundToInt(sum / count) : Vector2Int.zero;
+            List<Vector2Int> centers = new List<Vector2Int>();
+
+            for (int i = 0; i < order.Count; i++)
+            {
+                centers.Add(Vector2Int.RoundToInt(sums[order[i]] / counts[order[i]]));
+            }
+
+            return centers;
+        }
+
+        private static Vector2Int Average(List<Vector2Int> points)
+        {
+            if (points.Count == 0)
+            {
+                return Vector2Int.zero;
+            }
+
+            Vector2 sum = Vector2.zero;
+
+            for (int i = 0; i < points.Count; i++)
+            {
+                sum += points[i];
+            }
+
+            return Vector2Int.RoundToInt(sum / points.Count);
         }
 
         private void DepleteFood(Vector2Int center)

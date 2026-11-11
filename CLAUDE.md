@@ -351,6 +351,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1층 자연 환경의 방향 | `Docs/Design/GameIntent.md`를 따른다. 믿음·빙의·꿈은 유지해서 2층(사회 제도, 신앙)·3층에서 쓴다. 게임 의도 문서의 무리 명령과 3번 원칙 3의 충돌은 그 기능을 만들기 전에 정한다(ReviewList) |
 | 지역의 강수 | 장기 추세(점점 마르거나 젖는 변화)는 두지 않는다. 해마다 강수가 흔들리고 몇 해에 한 번 가뭄이 1~몇 해 이어진다. 평균 강수 배율은 1로 맞춘다 |
 | 지역의 식생 | 땅(주변의 평균 토양 수분·습지·물)이 정한 원래 식생은 스스로 바뀌지 않는다(자연 천이 고정). 바뀌는 곳은 사람이 손댄 곳과 심한 가뭄이 지나간 곳이고, 둘 다 맨땅 → 풀 → 덤불 → 숲 순서로 원래 식생까지 천천히 돌아간다. 가뭄은 그해 식량(열매·풀)도 줄인다 |
+| 시작 — 부족 고르기 | 한 지역(지금 게임 지도)에 부족 2~4개가 사람 유닛으로 스스로 산다. 플레이어는 짐승에 깃들어(이 동안은 믿음이 들지 않고 시간 제한 없음) 땅과 부족들을 살피고, 깃든 짐승이 정착지 곁에 있을 때 Enter로 그 부족에 머문다. 그 부족이 플레이어 부족이 되고(`IsPlayerControlled`) 성소가 그 정착지에 선다. 고르지 않은 부족은 사람 유닛이 빠지고 수치만 남는 이웃 부족이 된다(7번 LOD — 고르기 전에는 "타 부족"이 없어 모두 사람 유닛이다). 고르기 전에도 시간은 흐르고, 위기·긴급 멈춤·첫 시련은 고른 날부터 시작한다 |
 | 식생을 바꾸는 손 | 플레이어는 식생·지형을 직접 바꾸지 않는다. 사람(유닛)의 채집·벌목·불이 바꾸고, 플레이어는 꿈·빙의로 사람을 움직여 간접적으로만 바꾼다 |
 | 지도 구조 | **지형 지도**(지금 구현된 세계)와 **세계 지도**(플레이어가 전 세계의 지형과 기후를 파악하는 지도)를 나눈다. 3번 원칙 1의 타일 좌표는 지형 지도 안의 기준이다 |
 | namespace | `CivilizationSim.<폴더명>` 그대로 둔다. 3계층 문서 코드 구조 규칙 6의 층별 namespace(`CivSim.Nature` 등)는 쓰지 않는다 — namespace는 의존을 막지 못하고, 141개 파일 이름 변경이 필요하며, 여러 층에 걸친 스크립트는 하나의 층 이름을 붙일 수 없다. 층은 클래스 요약 주석의 모듈 ID(N·H·S·D)로 적고, 의존 방향은 점검(grep)으로 확인한다. asmdef로 강제할지는 미정(3계층 문서 미정 항목) |
@@ -474,7 +475,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | GameObject | 컴포넌트 |
 |---|---|
 | `SimulationClock` | `SimulationClock`, `TimeControl` |
-| `SimulationManager` | `SimulationManager`, `GodManager`, `PossessionSystem`, `DreamSystem`, `BlessingSystem`, `OracleSystem`, `AwarenessSystem`, `TrialSystem`, `TrialBoardSystem`, `DivinitySystem`, `CrisisSystem`, `UrgentEventSystem`, `M0ScenarioSetup`, `EventQueueManager` |
+| `SimulationManager` | `SimulationManager`, `GodManager`, `PossessionSystem`, `DreamSystem`, `BlessingSystem`, `OracleSystem`, `AwarenessSystem`, `TrialSystem`, `TrialBoardSystem`, `DivinitySystem`, `CrisisSystem`, `UrgentEventSystem`, `M0ScenarioSetup`, `TribeSelectionSystem`, `EventQueueManager` |
 | `SocietySystem` | `TribeManager`, `SettlementManager`, `BuildingManager`, `BuildingPlannerSystem`, `BeliefSystem`, `LeadershipSystem`, `SuccessionSystem`, `DeliberationSystem`, `ClanSystem`, `DiseaseSystem`, `PopulationGrowthSystem`, `FigureSystem`, `RivalTribeSystem`, `SplitSystem`, `CrossroadsSystem`, `FarmProductionSystem`, `FoodDecaySystem`, `ToolProgressionSystem` |
 | `JobSystem` | `JobManager`, `JobAssignmentSystem`, `WorkPriorityManager` |
 | `HumanManager` / `HumanMovementSystem` | 같은 이름의 컴포넌트 |
@@ -517,7 +518,8 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1 | 믿음 자원(부족의 믿음을 플레이어가 빌려 씀) | `Simulation/GodManager`, `Society/BeliefSystem` (`BeliefConfig`, `GodConfig`) | 정착지 시야 30칸·지도자 시야 8칸도 `GodConfig` |
 | 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |
 | 1 | 긴급 이벤트: 위기 예고·습격 하루 전·큰 숙고 시작에 멈춤(플레이어가 풀 때까지) + 카메라를 사건 자리로(빙의 중이면 카메라는 그대로), 개입 바 상태 줄에 "긴급 — 이유" | `Simulation/UrgentEventSystem` (`UrgentEventConfig`) | |
-| 1 | 초반 시나리오(성소, 시작 지점 식량 희소, 동물 배치) | `Simulation/M0ScenarioSetup` (`M0ScenarioConfig`) | 상시 굶주림 압박. 시간 제한 위기와는 별개 |
+| 1 | 시작 부족 고르기: 부족 2~4개(서로 30칸 이상, 반지름 45칸 지역, 성향 무작위) → 짐승에 깃들어(무료·시간 무제한) 정착지 8칸 안에서 Enter → 플레이어 부족·성소, 나머지는 이웃 부족(수치, 정착지·건물 제거). 첫 위기(고른 날 + 7일)·첫 시련은 고른 날부터 | `Simulation/TribeSelectionSystem`, `SimulationManager.EnsureCandidateTribes`, `HumanManager.SpawnHumanGroups`, `RivalTribeSystem.AdoptAsNeighbor` (`M0ScenarioConfig`) | 상태 줄 안내는 `GodUI`. 시작 카메라는 시작 부족 전체가 보이게. 타 부족 수는 이웃 + 먼 부족 = `RivalConfig.RivalCount`(4) |
+| 1 | 초반 시나리오(시작 부족마다 식량 희소·동물 배치, 성소는 고른 부족에) | `Simulation/M0ScenarioSetup` (`M0ScenarioConfig`) | 상시 굶주림 압박. 시간 제한 위기와는 별개 |
 | 2 | 믿음 내용 18종 — 플레이어 개입 결과 8 + 숙고 결정 10(행동 효과·충돌·확산·망각·확인), 계보(`BeliefContent.Id/ParentId`), 개입 태그 일치 할인·어긋난 개입 벌칙 | `Society/BeliefSystem`, `BeliefContent*` (`BeliefConfig`, `Assets/Config/Beliefs/`) | 어떤 일이 생기기만 하면 붙던 이정표형 믿음(곳간·거처·도구·씨족·첫 죽음·잉여·지도자 교체·인물·굶주림 넘김·정복·흡수)은 없다 — 굶주림을 넘기면 믿음 자원만 오른다. 변형(메아리)은 없음. 신탁에서 생긴 믿음 2종은 겪은 일의 믿음보다 처음 강도가 낮고(30 < 40) 빨리 잊힘 |
 | 2 | 알아차림 → 첫 믿음, 첫 시련 | `Simulation/AwarenessSystem`, `TrialSystem` | 첫 시련 기한 40일 |
 | 2 | 부족의 숙고(플레이어는 꿈·가호·신탁으로 기울이고, 지도자 권위로 강행) — 곡물 발견·질병·계승·도전·관계·분열·갈림길 | `Society/DeliberationSystem`, `UI/DeliberationUI` (`DeliberationConfig`) | 숙고 중 자동 일시정지 없음. 기울기는 `TiltApplied` 이벤트로 맵·숙고 창·알림·기록(`DeliberationTilted`)에 보인다 |
@@ -541,7 +543,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 ### 8.4 알려진 문제·임시 처리
 
 - 모든 수치와 아래 결정은 임시안이다 — 전체 목록은 `Docs/ReviewList.md`.
-- 플레이어 부족 판정은 "가장 먼저 생성된 부족"이라는 발생 순서 규칙이다.
+- 플레이어 부족은 시작할 때 플레이어가 고른다(`TribeSelectionSystem`). 고르기 전에는 플레이어 부족이 없어서 위 띠의 인구가 모든 시작 부족을 더한 값이고 부족 현황 패널은 비어 있다. 고르기 전에 시작 부족이 모두 죽으면 게임 오버가 뜨지 않는다.
 - 마음의 해상도 미적용: 기록창·공통된 믿음 창이 정확한 값을 그대로 보여 준다(숙고 창은 적용됨)(재능·신뢰·권위는 믿는 자·지도자에게만, 작업은 플레이어 부족 사람에게만).
 - 공통된 믿음의 붕괴(실패 조건)는 없다. 게임 오버는 전멸만.
 - 아트는 전부 placeholder(코드로 그린 스프라이트·아이콘). 글꼴은 Legacy Text + OS 대체 한글 글꼴.

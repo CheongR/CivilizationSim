@@ -59,6 +59,37 @@ namespace CivilizationSim.Society
                 float alpha = building.IsComplete ? 1f : pendingAlpha;
                 renderer.color = new Color(1f, 1f, 1f, alpha);
             }
+
+            // 없어진 건물(수치 부족이 된 부족 — 부족 고르기)의 표시를 지운다
+            if (views.Count > buildings.Count)
+            {
+                HashSet<int> alive = new HashSet<int>();
+
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    alive.Add(buildings[i].Id);
+                }
+
+                List<int> stale = new List<int>();
+
+                foreach (KeyValuePair<int, SpriteRenderer> pair in views)
+                {
+                    if (!alive.Contains(pair.Key))
+                    {
+                        stale.Add(pair.Key);
+                    }
+                }
+
+                for (int i = 0; i < stale.Count; i++)
+                {
+                    if (views[stale[i]] != null)
+                    {
+                        Destroy(views[stale[i]].gameObject);
+                    }
+
+                    views.Remove(stale[i]);
+                }
+            }
         }
 
         private SpriteRenderer CreateMarker(Building building)

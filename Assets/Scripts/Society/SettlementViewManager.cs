@@ -63,6 +63,35 @@ namespace CivilizationSim.Society
 
                 CreateMarker(settlement);
             }
+
+            // 없어진 정착지(수치 부족이 된 부족 — 부족 고르기)의 표시를 지운다
+            if (views.Count > settlements.Count)
+            {
+                RemoveStaleViews(settlements);
+            }
+        }
+
+        private void RemoveStaleViews(IReadOnlyList<Settlement> settlements)
+        {
+            List<int> stale = new List<int>();
+
+            foreach (KeyValuePair<int, Transform> pair in views)
+            {
+                if (settlementManager.GetSettlement(pair.Key) == null)
+                {
+                    stale.Add(pair.Key);
+                }
+            }
+
+            for (int i = 0; i < stale.Count; i++)
+            {
+                if (views[stale[i]] != null)
+                {
+                    Destroy(views[stale[i]].gameObject);
+                }
+
+                views.Remove(stale[i]);
+            }
         }
 
         private void CreateMarker(Settlement settlement)

@@ -25,6 +25,7 @@ namespace CivilizationSim.UI
     {
         [SerializeField] private GodManager godManager;
         [SerializeField] private PossessionSystem possessionSystem;
+        [SerializeField] private TribeSelectionSystem tribeSelectionSystem;
         [SerializeField] private UrgentEventSystem urgentEventSystem;
         [SerializeField] private DreamSystem dreamSystem;
         [SerializeField] private TrialSystem trialSystem;
@@ -129,6 +130,7 @@ namespace CivilizationSim.UI
         {
             godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
             possessionSystem = possessionSystem != null ? possessionSystem : FindAnyObjectByType<PossessionSystem>();
+            tribeSelectionSystem = tribeSelectionSystem != null ? tribeSelectionSystem : FindAnyObjectByType<TribeSelectionSystem>();
             urgentEventSystem = urgentEventSystem != null ? urgentEventSystem : FindAnyObjectByType<UrgentEventSystem>();
             dreamSystem = dreamSystem != null ? dreamSystem : FindAnyObjectByType<DreamSystem>();
             trialSystem = trialSystem != null ? trialSystem : FindAnyObjectByType<TrialSystem>();
@@ -943,8 +945,9 @@ namespace CivilizationSim.UI
             {
                 bool active = possessionSystem.IsPossessing || possessionSystem.IsTargeting;
                 int cost = possessionSystem.StartCost;
-                string text = possessionSystem.IsPossessing ? "누르면 해제" : possessionSystem.IsTargeting ? "누르면 취소" : $"믿음 {cost}+";
-                SetButtonState(possessButton, text, active ? InterventionState.Selected : CanAfford(cost) ? InterventionState.Available : InterventionState.Unaffordable);
+                bool choosing = possessionSystem.IsChoosingTribe; // 부족을 고르는 동안은 믿음이 들지 않는다
+                string text = possessionSystem.IsPossessing ? "누르면 해제" : possessionSystem.IsTargeting ? "누르면 취소" : choosing ? "부족 고르기" : $"믿음 {cost}+";
+                SetButtonState(possessButton, text, active ? InterventionState.Selected : choosing || CanAfford(cost) ? InterventionState.Available : InterventionState.Unaffordable);
             }
 
             if (dreamSystem != null)
@@ -1009,6 +1012,12 @@ namespace CivilizationSim.UI
                 return;
             }
 
+            if (tribeSelectionSystem != null && tribeSelectionSystem.IsChoosing)
+            {
+                statusText.text = DescribeChoosing();
+                return;
+            }
+
             if (possessionSystem != null && possessionSystem.IsPossessing)
             {
                 AnimalSpecies species = animalManager?.GetSpecies(possessionSystem.Possessed);
@@ -1033,6 +1042,38 @@ namespace CivilizationSim.UI
                     : canBless ? $"지도자 {selected.Name} 선택됨 — [꿈]이나 [가호]를 내릴 수 있다"
                     : $"{selected.Name} 선택됨 — [꿈]으로 감정을 심을 수 있다";
             }
+        }
+
+        /// <summary>
+        /// 부족 고르기 중의 상태 줄 — 무엇을 하면 되는지와, 깃든 짐승 곁 부족의 겉모습(이름·사람 수·지도자·식량).
+        /// 개입 바 폭에 한 줄로 들어가게 짧게 쓴다.
+        /// </summary>
+        private string DescribeChoosing()
+        {
+            int count = tribeSelectionSystem.Candidates.Count;
+
+            if (possessionSystem != null && possessionSystem.IsTargeting)
+            {
+                return "깃들 짐승을 클릭하세요 · 우클릭/Esc 취소";
+            }
+
+            if (possessionSystem == null || !possessionSystem.IsPossessing)
+            {
+                return $"아직 머물 부족이 없다 · [빙의]로 짐승에 깃들어 부족 {count}곳을 살피세요";
+            }
+
+            AnimalSpecies species = animalManager?.GetSpecies(possessionSystem.Possessed);
+            Tribe nearby = tribeSelectionSystem.NearbyCandidate;
+
+            if (nearby == null)
+            {
+                return $"{species?.DisplayName}에게 깃듦 · 부족 곁으로 가 보라 (부족 {count}곳) · 우클릭/Esc 해제";
+            }
+
+            Human leader = humanManager != null && nearby.HasLeader ? humanManager.GetHuman(nearby.LeaderId) : null;
+            string leaderText = leader != null ? $" · 지도자 {leader.Name}" : "";
+            return $"{UITheme.Strong(nearby.Name)} {tribeSelectionSystem.CountAlive(nearby)}명{leaderText} · 식량 {nearby.TotalFood} · "
+                + $"{UITheme.Colored("Enter: 이 부족에 머문다", UITheme.TextAccent)}";
         }
 
         /// <summary>

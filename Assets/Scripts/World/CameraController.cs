@@ -160,6 +160,43 @@ public class CameraController : MonoBehaviour
 
             return;
         }
+
+        // 아직 플레이어 부족이 없다(부족 고르기) — 시작 부족들의 정착지가 모두 서면 그 가운데를, 모두 보이게 넓게 비춘다
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+        Vector2 max = new Vector2(float.MinValue, float.MinValue);
+        int settled = 0;
+
+        for (int i = 0; i < simulationManager.Tribes.Count; i++)
+        {
+            Tribe tribe = simulationManager.Tribes[i];
+
+            if (tribe.IsNumeric)
+            {
+                continue;
+            }
+
+            Settlement settlement = settlementManager.GetSettlement(tribe.SettlementId);
+
+            if (settlement == null)
+            {
+                return; // 아직 정착지를 세우지 않은 부족이 있다 — 기다린다
+            }
+
+            min = Vector2.Min(min, settlement.Position);
+            max = Vector2.Max(max, settlement.Position);
+            settled++;
+        }
+
+        if (settled == 0)
+        {
+            return;
+        }
+
+        FocusOn((min + max) * 0.5f + new Vector2(0.5f, 0.5f));
+        // 여백 14칸 — 위 띠와 아래 개입 바에 정착지가 가리지 않게
+        float halfHeight = Mathf.Max((max.y - min.y) * 0.5f, (max.x - min.x) * 0.5f / Mathf.Max(0.1f, cam.aspect)) + 14f;
+        cam.orthographicSize = Mathf.Max(visualConfig.StartOrthographicSize, halfHeight);
+        startFocused = true;
     }
 
     private void HandleZoom()

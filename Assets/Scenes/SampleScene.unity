@@ -864,6 +864,7 @@ GameObject:
   - component: {fileID: 536374614}
   - component: {fileID: 536374616}
   - component: {fileID: 536374617}
+  - component: {fileID: 536374618}
   m_Layer: 0
   m_Name: SimulationManager
   m_TagString: Untagged
@@ -1156,6 +1157,29 @@ MonoBehaviour:
   humanManager: {fileID: 0}
   possessionSystem: {fileID: 0}
   fogOfWar: {fileID: 0}
+--- !u!114 &536374618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536374602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a373e77c6763796419c67f8f3c725908, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.TribeSelectionSystem
+  scenarioSetup: {fileID: 0}
+  godManager: {fileID: 0}
+  possessionSystem: {fileID: 0}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  settlementManager: {fileID: 0}
+  buildingManager: {fileID: 0}
+  rivalTribeSystem: {fileID: 0}
+  simulationManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  cameraController: {fileID: 0}
 --- !u!1 &592972868
 GameObject:
   m_ObjectHideFlags: 0
@@ -2864,6 +2888,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.GodUI
   godManager: {fileID: 0}
   possessionSystem: {fileID: 0}
+  tribeSelectionSystem: {fileID: 0}
   urgentEventSystem: {fileID: 0}
   dreamSystem: {fileID: 0}
   trialSystem: {fileID: 0}

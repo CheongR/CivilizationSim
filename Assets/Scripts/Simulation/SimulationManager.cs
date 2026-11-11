@@ -235,8 +235,15 @@ namespace CivilizationSim.Simulation
         private void Start()
         {
             EnsureWorldGenerated();
-            EnsureStartingHumans();
-            EnsurePlayerTribe();
+
+            // 부족 고르기(M0ScenarioConfig): 한 지역에 부족 여럿을 만들고, 플레이어 부족은 TribeSelectionSystem에서 플레이어가 고른다.
+            // 설정이 없으면 예전처럼 한 부족을 플레이어 부족으로 시작한다.
+            if (!EnsureCandidateTribes())
+            {
+                EnsureStartingHumans();
+                EnsurePlayerTribe();
+            }
+
             // 시작 부족에 시작 믿음(작은 부족이 공유하는 몇 가지 생각 정도)을 준다 — 플레이어는 이걸 빌려 개입한다.
             if (beliefSystem != null)
             {
@@ -334,7 +341,54 @@ namespace CivilizationSim.Simulation
         }
 
         /// <summary>
-        /// 게임 시작 시 시작 유닛들을 담을 플레이어 부족을 만든다.
+        /// 시작 부족 여럿을 만든다(부족 고르기). 무리마다 부족 하나 — 아무도 플레이어 부족이 아니다(IsPlayerControlled = false).
+        /// 플레이어는 짐승에 깃들어 부족들을 살핀 뒤 하나에 머문다(TribeSelectionSystem). 만들었으면 true.
+        /// </summary>
+        private bool EnsureCandidateTribes()
+        {
+            M0ScenarioSetup scenario = FindAnyObjectByType<M0ScenarioSetup>();
+            M0ScenarioConfig config = scenario != null ? scenario.Config : null;
+
+            if (config == null || tribeManager == null || humanManager == null || tribeManager.Tribes.Count > 0 || humanManager.Humans.Count > 0)
+            {
+                return false;
+            }
+
+            System.Random random = new System.Random(startingHumanSeed);
+            int count = random.Next(config.CandidateTribeMin, config.CandidateTribeMax + 1);
+            List<List<Human>> groups = humanManager.SpawnHumanGroups(worldGenerator, count, config.CandidateTribeSize,
+                config.CandidateMinSpacing, config.CandidateRegionRadius, startingHumanSeed);
+
+            if (groups.Count == 0)
+            {
+                return false;
+            }
+
+            int spread = config.CandidateTraitSpread;
+
+            for (int g = 0; g < groups.Count; g++)
+            {
+                Tribe tribe = tribeManager.CreateTribe(isPlayerControlled: false);
+                // 부족마다 성향이 조금씩 다르다 — 고를 때 땅 말고도 사람들의 기질이 다르게
+                tribe.ChangeMilitancy(random.Next(0, spread * 2 + 1));
+                tribe.ChangeCohesion(random.Next(0, spread * 2 + 1));
+                tribe.ChangeTradition(random.Next(0, spread * 2 + 1));
+
+                for (int i = 0; i < groups[g].Count; i++)
+                {
+                    tribeManager.AssignHumanToTribe(tribe, groups[g][i]);
+                }
+
+                eventLog.Add(CurrentDay, SimulationEventType.TribeFormed, $"{tribe.Population}명이 모여 {KoreanText.IGa(tribe.Name)} 되었다.",
+                    tribeId: tribe.Id,
+                    changes: new[] { new SimulationEventChange("Population", tribe.Population) });
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 게임 시작 시 시작 유닛들을 담을 플레이어 부족을 만든다(부족 고르기 설정이 없을 때).
         /// 5번 "확정된 설계 결정": 부족(게임 시작부터 존재) → 유닛 소속 → 정착지 건설.
         /// 정착지가 없어도 부족은 이미 존재한다 — 정착지는 <see cref="TryFoundSettlements"/>에서
         /// 나중에 조건이 맞으면 붙는다.

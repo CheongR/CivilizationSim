@@ -34,6 +34,7 @@ namespace CivilizationSim.Simulation
 
         private System.Random random;
         private int nextCrisisDay;
+        private bool firstCrisisScheduled;
         private int herdId = SimulationIds.None;
         private int strikeDay;
         private bool ledByGod;
@@ -133,6 +134,13 @@ namespace CivilizationSim.Simulation
 
         private void Update()
         {
+            // 첫 위기 날은 플레이어 부족이 정해진 날부터 센다(부족 고르기 — 고르기 전에는 위기가 없다)
+            if (!firstCrisisScheduled && config != null && FindPlayerTribe() != null)
+            {
+                nextCrisisDay = Day + config.FirstCrisisDay - 1;
+                firstCrisisScheduled = true;
+            }
+
             if (CurrentPhase != Phase.Approaching || animalManager == null)
             {
                 return;

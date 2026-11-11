@@ -76,9 +76,13 @@ namespace CivilizationSim.Simulation
             }
         }
 
-        private void Start()
+        // 첫 시련은 플레이어 부족이 정해진 순간 시작한다(부족 고르기 — 고르기 전에는 시련이 없다)
+        private void Update()
         {
-            StartTrial();
+            if (!HasTrial && godManager != null && godManager.PlayerTribe != null)
+            {
+                StartTrial();
+            }
         }
 
         private int Duration => godManager != null && godManager.Config != null ? godManager.Config.TrialDurationDays : 40;

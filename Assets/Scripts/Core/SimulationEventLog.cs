@@ -26,6 +26,7 @@ namespace CivilizationSim.Core
             switch (type)
             {
                 case SimulationEventType.TribeFormed:
+                case SimulationEventType.TribeChosen:
                 case SimulationEventType.SettlementFounded:
                 case SimulationEventType.ToolTierAdvanced:
                 case SimulationEventType.Noticed:
