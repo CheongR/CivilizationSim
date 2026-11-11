@@ -19,6 +19,10 @@ MonoBehaviour:
   candidateRegionRadius: 75
   chooseRadius: 8
   candidateTraitSpread: 20
+  sacredDeerCount: 1
+  sacredBirdCount: 1
+  sacredWolfCount: 1
+  sacredMinTribeDistance: 15
   foodDepletionRadius: 12
   foodKeepRatio: 0.12
   deerHerdCount: 2

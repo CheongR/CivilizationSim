@@ -215,7 +215,7 @@ namespace CivilizationSim.Simulation
 
             AnimalSpecies species = animalManager.GetSpecies(possessed);
             simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.Possession,
-                $"당신은 {species?.DisplayName}에게 깃들었다.",
+                $"당신은 {animalManager.GetDisplayName(possessed)}에게 깃들었다.",
                 intervention: DivineInterventionType.Possession, interventionTargetId: possessed.Id,
                 changes: new[] { new SimulationEventChange("Belief", -startCost) }));
 
@@ -297,7 +297,7 @@ namespace CivilizationSim.Simulation
             {
                 AnimalSpecies species = animalManager != null ? animalManager.GetSpecies(animal) : null;
                 simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.Possession,
-                    $"당신은 {species?.DisplayName}에게서 떠났다.",
+                    $"당신은 {animalManager.GetDisplayName(animal)}에게서 떠났다.",
                     intervention: DivineInterventionType.Possession, interventionTargetId: animal.Id,
                     changes: drainedBelief > 0 ? new[] { new SimulationEventChange("Belief", -drainedBelief) } : null));
             }

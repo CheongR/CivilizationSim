@@ -1026,7 +1026,7 @@ namespace CivilizationSim.UI
                 // 새(길잡이)만 사람이 따라온다 — 사슴·늑대에 깃들면 같은 무리만 뒤따른다(2026-10-21 사용자 결정)
                 string followText = species != null && !species.LeadsPeople ? "무리가 뒤따른다"
                     : followers > 0 ? $"따르는 사람 {followers}명 → 사냥감으로" : "사람 곁으로 가 보라";
-                statusText.text = $"{species?.DisplayName}에게 깃듦 · {Mathf.CeilToInt(possessionSystem.TimeLeft)}초 · {followText} · 우클릭/Esc 해제";
+                statusText.text = $"{animalManager?.GetDisplayName(possessionSystem.Possessed)}에게 깃듦 · {Mathf.CeilToInt(possessionSystem.TimeLeft)}초 · {followText} · 우클릭/Esc 해제";
             }
             else if (possessionSystem != null && possessionSystem.IsTargeting)
             {
@@ -1067,7 +1067,7 @@ namespace CivilizationSim.UI
 
             if (nearby == null)
             {
-                return $"{species?.DisplayName}에게 깃듦 · 부족 곁으로 가 보라 (부족 {count}곳) · 우클릭/Esc 해제";
+                return $"{animalManager?.GetDisplayName(possessionSystem.Possessed)}에게 깃듦 · 부족 곁으로 가 보라 (부족 {count}곳) · 우클릭/Esc 해제";
             }
 
             Human leader = humanManager != null && nearby.HasLeader ? humanManager.GetHuman(nearby.LeaderId) : null;

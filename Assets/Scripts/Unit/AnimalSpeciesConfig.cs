@@ -53,6 +53,12 @@ namespace CivilizationSim.Unit
         [Tooltip("이 짐승에 깃들려면 필요한 신격(0 = 이름 없는 존재, 1 = 정령 …). 큰 짐승은 정령부터(4.9).")]
         public int MinDivinityRank;
 
+        [Header("특이 개체 — 영묘한 짐승(흰 사슴·금빛 새·은빛 늑대). 비어 있으면 이 종에는 없다")]
+        [Tooltip("특이 개체의 이름. 사람들이 부르는 이름이자 화면에 보이는 이름.")]
+        public string SacredName = "";
+        [Tooltip("특이 개체의 몸 색과 둘레 빛.")]
+        public Color SacredColor = Color.white;
+
         [Header("생태 — 1층 N5 ⚠ 임시값. 자연 무리에만 적용되고 위기 무리는 빠진다")]
         [Tooltip("한 무리의 수. 봄에 이 수까지 늘어난다.")]
         public int HerdSize = 4;

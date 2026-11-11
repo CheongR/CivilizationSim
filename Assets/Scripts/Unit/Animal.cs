@@ -25,6 +25,9 @@ namespace CivilizationSim.Unit
         /// <summary>먹이를 쫓는 중(N5).</summary>
         public bool IsHunting;
 
+        /// <summary>특이 개체 — 영묘한 짐승(AnimalSpecies.SacredName). 사람들이 보기만 해도 이상하게 여기고, 굶주릴 때만 사냥한다.</summary>
+        public bool IsSacred;
+
         public bool IsPossessed;
         /// <summary>빙의 중 플레이어가 누르고 있는 방향(정규화 전). PossessionSystem이 매 프레임 넣는다.</summary>
         public Vector2 PossessInput;

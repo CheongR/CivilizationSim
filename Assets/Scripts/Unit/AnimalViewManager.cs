@@ -27,6 +27,7 @@ namespace CivilizationSim.Unit
         private readonly Dictionary<AnimalShape, Sprite> sprites = new Dictionary<AnimalShape, Sprite>();
         private readonly Dictionary<int, SpriteRenderer> hostileRings = new Dictionary<int, SpriteRenderer>();
         private readonly Dictionary<int, WorldNameplate> hostilePlates = new Dictionary<int, WorldNameplate>();
+        private readonly Dictionary<int, SpriteRenderer> sacredGlows = new Dictionary<int, SpriteRenderer>();
 
         private void Awake()
         {
@@ -77,6 +78,7 @@ namespace CivilizationSim.Unit
                 }
 
                 SyncSelectionRing(animal, view, visible && unitSelector != null && unitSelector.SelectedAnimalId == animal.Id);
+                SyncSacredGlow(animal, species, view, visible && animal.IsSacred);
 
                 if (!visible)
                 {
@@ -84,7 +86,7 @@ namespace CivilizationSim.Unit
                 }
 
                 view.transform.position = new Vector3(animal.Position.x + 0.5f, animal.Position.y + 0.5f, 0f);
-                view.color = animal.IsPossessed ? possessedTint : species.Color;
+                view.color = animal.IsPossessed ? possessedTint : animal.IsSacred ? species.SacredColor : species.Color;
                 view.transform.localScale = animal.IsPossessed ? Vector3.one * 1.25f : Vector3.one;
 
                 // 왼쪽으로 가면 좌우를 뒤집는다
@@ -116,12 +118,46 @@ namespace CivilizationSim.Unit
                 WorldNameplate plate = WorldNameplate.Create(view.transform, "HostilePlate", visualConfig.HostileNameWorldHeight,
                     visualConfig.HostileNameColor, visualConfig.NameplateBackground, sortingOrder + 20);
                 plate.transform.localPosition = new Vector3(0f, visualConfig.HostileNameOffsetY, 0f);
-                plate.SetText(species.DisplayName);
+                plate.SetText(animalManager.GetDisplayName(animal));
                 hostilePlates[animal.Id] = plate;
             }
 
             ring.enabled = show;
             hostilePlates[animal.Id].gameObject.SetActive(show);
+        }
+
+        /// <summary>특이 개체(영묘한 짐승) 둘레의 빛 — 천천히 밝아졌다 어두워진다. 몸 뒤에 그린다.</summary>
+        private void SyncSacredGlow(Animal animal, AnimalSpecies species, SpriteRenderer view, bool show)
+        {
+            if (!sacredGlows.TryGetValue(animal.Id, out SpriteRenderer glow) || glow == null)
+            {
+                if (!show)
+                {
+                    return;
+                }
+
+                GameObject glowObject = new GameObject("SacredGlow");
+                glowObject.transform.SetParent(view.transform, false);
+                glow = glowObject.AddComponent<SpriteRenderer>();
+                glow.sprite = WorldSprites.SoftEllipse();
+                glow.sortingOrder = sortingOrder - 1 < 2 ? 2 : sortingOrder - 1;
+                sacredGlows[animal.Id] = glow;
+            }
+
+            glow.enabled = show;
+
+            if (!show)
+            {
+                return;
+            }
+
+            float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 1.4f + animal.Id);
+            Color color = species.SacredColor;
+            color.a = Mathf.Lerp(0.25f, 0.55f, breath);
+            glow.color = color;
+            float size = Mathf.Lerp(1.5f, 1.8f, breath);
+            float aspect = glow.sprite.rect.height / glow.sprite.rect.width;
+            glow.transform.localScale = new Vector3(size, size / aspect, 1f);
         }
 
         /// <summary>클릭으로 고른 동물 발밑에 사람과 같은 선택 링을 그린다(정보 보기용 선택).</summary>

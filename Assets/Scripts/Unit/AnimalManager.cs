@@ -121,6 +121,19 @@ namespace CivilizationSim.Unit
             return speciesConfig != null && animal != null ? speciesConfig.Get(animal.SpeciesIndex) : null;
         }
 
+        /// <summary>화면·기록에 쓰는 이름 — 특이 개체면 그 이름(흰 사슴 등), 아니면 종 이름.</summary>
+        public string GetDisplayName(Animal animal)
+        {
+            AnimalSpecies species = animal != null ? GetSpecies(animal) : null;
+
+            if (species == null)
+            {
+                return "짐승";
+            }
+
+            return animal.IsSacred && !string.IsNullOrEmpty(species.SacredName) ? species.SacredName : species.DisplayName;
+        }
+
         public Animal GetAnimal(int id)
         {
             for (int i = 0; i < animals.Count; i++)
@@ -354,7 +367,8 @@ namespace CivilizationSim.Unit
             for (int i = 0; i < animals.Count; i++)
             {
                 Animal candidate = animals[i];
-                AnimalSpecies candidateSpecies = candidate.IsAlive && !candidate.IsPossessed ? speciesConfig.Get(candidate.SpeciesIndex) : null;
+                // 특이 개체는 포식자가 잡지 않는다 — 그 땅에 오래 남아 사람들이 마주칠 수 있게
+                AnimalSpecies candidateSpecies = candidate.IsAlive && !candidate.IsPossessed && !candidate.IsSacred ? speciesConfig.Get(candidate.SpeciesIndex) : null;
 
                 if (candidateSpecies == null || !species.Eats(candidateSpecies.Shape))
                 {

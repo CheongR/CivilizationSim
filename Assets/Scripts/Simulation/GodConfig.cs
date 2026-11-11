@@ -54,6 +54,15 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0)] private int experienceDreamFood = 25;
         [Tooltip("이 반경 안에서 사냥을 본 사람도 목격자로 이상한 경험을 얻는다.")]
         [SerializeField, Min(0)] private int witnessRadius = 6;
+        [Header("특이 개체(영묘한 짐승) — 흰 사슴·금빛 새·은빛 늑대")]
+        [Tooltip("사람이 특이 개체를 처음 마주쳤을 때 얻는 이상한 경험(한 사람이 한 개체에 한 번). 이것만으로는 알아차리지 않을 만큼 작게.")]
+        [SerializeField, Min(0)] private int experienceSacredSight = 15;
+        [Tooltip("이 거리(칸) 안에서 특이 개체를 보면 마주친 것으로 본다.")]
+        [SerializeField, Min(1)] private int sacredSightRadius = 5;
+        [Tooltip("플레이어가 특이 개체에 깃들어 이끈 사냥이면 이상한 경험에 곱하는 값.")]
+        [SerializeField, Min(1f)] private float sacredLedMultiplier = 2f;
+        [Tooltip("사람이 특이 개체를 사냥했을 때 그 부족의 믿음(자원)이 줄어드는 양 — 흉조로 여긴다.")]
+        [SerializeField, Min(0)] private int sacredKillBeliefLoss = 15;
         [Tooltip("빙의가 끝나고 이 초 안에 그 무리가 사냥당하면 '플레이어가 이끈 무리'로 본다.")]
         [SerializeField, Min(0f)] private float possessionAttributionSeconds = 25f;
 
@@ -82,6 +91,10 @@ namespace CivilizationSim.Simulation
         public int AwarenessThreshold => awarenessThreshold;
         public int InitialBelief => initialBelief;
         public int ExperienceLedHunt => experienceLedHunt;
+        public int ExperienceSacredSight => experienceSacredSight;
+        public int SacredSightRadius => sacredSightRadius;
+        public float SacredLedMultiplier => sacredLedMultiplier;
+        public int SacredKillBeliefLoss => sacredKillBeliefLoss;
         public int ExperienceDreamHunt => experienceDreamHunt;
         public int ExperienceDreamFood => experienceDreamFood;
         public int WitnessRadius => witnessRadius;

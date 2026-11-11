@@ -58,6 +58,9 @@ namespace CivilizationSim.Simulation
             }
 
             worldGenerator.AddLandmarksNear(regionCenter);
+            MakeSacred(AnimalShape.Deer, config.SacredDeerCount, centers);
+            MakeSacred(AnimalShape.Bird, config.SacredBirdCount, centers);
+            MakeSacred(AnimalShape.Wolf, config.SacredWolfCount, centers);
 
             // 부족이 하나뿐이면(부족 고르기 설정 없음) 그 자리가 곧 플레이어의 거점이다. 여럿이면 고른 부족에 성소가 선다(TribeSelectionSystem)
             if (centers.Count == 1 && godManager != null && godManager.PlayerTribe != null)
@@ -67,6 +70,111 @@ namespace CivilizationSim.Simulation
 
             // 시작 카메라는 CameraController가 맞춘다(플레이어 부족이 있으면 그 정착지, 고르는 중이면 시작 부족들 가운데)
             Debug.Log($"[M0ScenarioSetup] 시작 부족 {centers.Count}곳, 굶주림 반경 {config.FoodDepletionRadius}, 동물 {animalManager?.Animals.Count}마리 배치.");
+        }
+
+        /// <summary>
+        /// 그 종의 자연 개체 가운데 count마리를 특이 개체(영묘한 짐승)로 정한다 — 모든 시작 부족에서 SacredMinTribeDistance보다 먼 개체만.
+        /// 그런 개체가 모자라면 먼 자리에 한 마리짜리 무리를 낳아 특이 개체로 삼는다. 그 종에 특이 개체 이름이 없으면 하지 않는다.
+        /// </summary>
+        private void MakeSacred(AnimalShape shape, int count, List<Vector2Int> tribeCenters)
+        {
+            if (animalManager == null || animalManager.SpeciesConfig == null || count <= 0)
+            {
+                return;
+            }
+
+            int index = animalManager.SpeciesConfig.IndexOf(shape);
+
+            if (index < 0 || string.IsNullOrEmpty(animalManager.SpeciesConfig.Get(index).SacredName))
+            {
+                return;
+            }
+
+            int minDistance = config.SacredMinTribeDistance;
+            List<Animal> candidates = new List<Animal>();
+
+            foreach (Animal animal in animalManager.Animals)
+            {
+                if (animal.IsAlive && animal.SpeciesIndex == index && !animal.IsSacred && FarFromTribes(animal.Tile, tribeCenters, minDistance))
+                {
+                    candidates.Add(animal);
+                }
+            }
+
+            AnimalSpecies species = animalManager.SpeciesConfig.Get(index);
+
+            for (int i = 0; i < count; i++)
+            {
+                if (candidates.Count > 0)
+                {
+                    int pick = random.Next(candidates.Count);
+                    candidates[pick].IsSacred = true;
+                    candidates.RemoveAt(pick);
+                    continue;
+                }
+
+                Animal born = SpawnFarFromTribes(index, species.CanFly, tribeCenters, minDistance);
+
+                if (born != null)
+                {
+                    born.IsSacred = true;
+                }
+            }
+        }
+
+        private static bool FarFromTribes(Vector2Int tile, List<Vector2Int> tribeCenters, int minDistance)
+        {
+            for (int i = 0; i < tribeCenters.Count; i++)
+            {
+                if ((tribeCenters[i] - tile).sqrMagnitude < minDistance * minDistance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>어느 시작 부족 둘레 [minDistance, minDistance + 15] 거리, 다른 부족에서도 minDistance보다 먼 자리에 한 마리짜리 무리를 낳는다.</summary>
+        private Animal SpawnFarFromTribes(int speciesIndex, bool canFly, List<Vector2Int> tribeCenters, int minDistance)
+        {
+            if (tribeCenters.Count == 0)
+            {
+                return null;
+            }
+
+            for (int attempt = 0; attempt < 80; attempt++)
+            {
+                Vector2Int center = tribeCenters[random.Next(tribeCenters.Count)];
+                double angle = random.NextDouble() * Mathf.PI * 2.0;
+                int distance = random.Next(minDistance, minDistance + 16);
+                Vector2Int spot = center + new Vector2Int(
+                    Mathf.RoundToInt((float)System.Math.Cos(angle) * distance),
+                    Mathf.RoundToInt((float)System.Math.Sin(angle) * distance));
+
+                if (!worldGenerator.TryGetTileData(spot, out TileData _) || (!canFly && !worldGenerator.IsWalkable(spot))
+                    || !FarFromTribes(spot, tribeCenters, minDistance))
+                {
+                    continue;
+                }
+
+                if (animalManager.SpawnHerd(speciesIndex, spot, 1, natural: true) <= 0)
+                {
+                    continue;
+                }
+
+                int herdId = animalManager.LastSpawnedHerdId;
+
+                foreach (Animal animal in animalManager.Animals)
+                {
+                    if (animal.HerdId == herdId)
+                    {
+                        return animal;
+                    }
+                }
+            }
+
+            return null;
         }
 
         /// <summary>부족마다 살아 있는 사람들의 중심. 부족이 없는 사람들은 한 무리로 친다.</summary>

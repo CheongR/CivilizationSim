@@ -25,6 +25,13 @@ namespace CivilizationSim.Simulation
         [Tooltip("시작 부족 성향(무력·결속·전통, 0에서 시작)에 더하는 무작위 값의 범위는 0 ~ 이 값의 두 배.")]
         [SerializeField, Min(0)] private int candidateTraitSpread = 20;
 
+        [Header("특이 개체 — 지역 전체에 둘 영묘한 짐승 수(종마다). 이름·색은 AnimalSpeciesConfig")]
+        [SerializeField, Min(0)] private int sacredDeerCount = 1;
+        [SerializeField, Min(0)] private int sacredBirdCount = 1;
+        [SerializeField, Min(0)] private int sacredWolfCount = 1;
+        [Tooltip("특이 개체는 모든 시작 부족에서 이 거리(칸)보다 멀리 둔다 — 찾아가야 만나는 짐승이 되게. 그런 개체가 없으면 그 자리에 한 마리를 따로 낳는다.")]
+        [SerializeField, Min(0)] private int sacredMinTribeDistance = 15;
+
         [Header("굶주림")]
         [Tooltip("시작 지점에서 이 반경 안의 야생 식량을 줄인다. 채집 탐색 반경(JobAssignmentSystem, 기본 8)보다 크고, 용기의 꿈을 받은 반경(8+6)보다는 작게 — 꿈을 꾼 사람만 굶주림 지대 밖 식량에 닿는다.")]
         [SerializeField, Min(0)] private int foodDepletionRadius = 12;
@@ -54,6 +61,10 @@ namespace CivilizationSim.Simulation
         public int CandidateRegionRadius => candidateRegionRadius;
         public int ChooseRadius => chooseRadius;
         public int CandidateTraitSpread => candidateTraitSpread;
+        public int SacredDeerCount => sacredDeerCount;
+        public int SacredBirdCount => sacredBirdCount;
+        public int SacredWolfCount => sacredWolfCount;
+        public int SacredMinTribeDistance => sacredMinTribeDistance;
         public int FoodDepletionRadius => foodDepletionRadius;
         public float FoodKeepRatio => foodKeepRatio;
         public int DeerHerdCount => deerHerdCount;

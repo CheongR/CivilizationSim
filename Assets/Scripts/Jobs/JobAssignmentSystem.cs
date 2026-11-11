@@ -828,7 +828,7 @@ namespace CivilizationSim.Jobs
                 AnimalSpecies species = animalManager.GetSpecies(animal);
 
                 // 플레이어가 빙의한(또는 빙의가 방금 끝난) 짐승은 사냥하지 않는다 — 사람들에게 그것은 사냥감이 아니라 징조다(2026-10-21 사용자 피드백).
-                if (!animal.IsAlive || species == null || !species.Huntable || IsSign(animal))
+                if (!animal.IsAlive || species == null || !species.Huntable || IsSign(animal) || SparesSacred(animal, human))
                 {
                     continue;
                 }
@@ -1000,6 +1000,12 @@ namespace CivilizationSim.Jobs
         {
             Debug.Log($"[JobAssignmentSystem] Human {human.Id} noticed animal {animal.Id} ({cue}).");
             SignNoticed?.Invoke(human, animal, cue);
+        }
+
+        /// <summary>특이 개체(영묘한 짐승)는 부족이 굶주릴 때만 쫓는다 — 평소에는 건드리지 않는다.</summary>
+        private bool SparesSacred(Animal animal, Human human)
+        {
+            return animal.IsSacred && !IsTribeStarving(human);
         }
 
         /// <summary>징조인 짐승 — 플레이어가 지금 빙의하고 있거나 빙의가 끝난 지 SignSparedSeconds가 안 됐다. 사냥하지 않는다.</summary>
@@ -1235,7 +1241,7 @@ namespace CivilizationSim.Jobs
                 Animal animal = animals[i];
                 AnimalSpecies species = animalManager.GetSpecies(animal);
 
-                if (!animal.IsAlive || IsSign(animal) || species == null || !species.Huntable)
+                if (!animal.IsAlive || IsSign(animal) || species == null || !species.Huntable || SparesSacred(animal, human))
                 {
                     continue;
                 }

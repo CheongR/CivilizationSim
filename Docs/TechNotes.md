@@ -199,6 +199,14 @@
 - **관련 파일**: `Simulation/TribeSelectionSystem.cs`, `SimulationManager.cs`, `World/UnitSelector.cs`, `UI/UnitInfoUI.cs`, `World/WorldVisualConfig.cs`, `Unit/HumanViewManager.cs`, `Society/RivalTribeViewManager.cs`, `M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `PossessionSystem.cs`, `CrisisSystem.cs`, `TrialSystem.cs`, `Unit/HumanManager.cs`, `Society/RivalTribeSystem.cs`, `SettlementManager.cs`, `BuildingManager.cs`, `SettlementViewManager.cs`, `BuildingViewManager.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
 - **DevLog**: 2026-11-11
 
+### 2.20 특이 개체 (영묘한 짐승)
+- **설계 의도**: 플레이어가 화면에서 바로 알아보고 깃들고 싶어지는 짐승을 두고, 세계 안에서는 사람들이 그 짐승에 무언가 깃들었다고 느끼게 한다. 플레이어가 개입하지 않아도 마주침이 믿음의 씨앗이 되고, 깃들어 이끌면 더 빨리 믿는다. 굶주림이 사람들을 흉조를 무릅쓴 사냥으로 몰 수 있다(믿음과 현실의 충돌).
+- **구현 방식**: `Animal.IsSacred` 플래그 하나와 종별 이름·색(`AnimalSpecies.SacredName/SacredColor`). `M0ScenarioSetup.MakeSacred`가 부족에서 먼 자연 개체를 고르거나 따로 낳는다. `AwarenessSystem`이 0.5초마다 마주침을 찾아 이상한 경험·Clue를 남기고, 이끈 사냥의 길잡이(또는 빙의했던 무리)가 특이 개체면 배율을 곱하고, 특이 개체가 사냥되면 흉조를 처리한다. `JobAssignmentSystem.SparesSacred`가 굶주리지 않으면 사냥 대상에서 뺀다. 뷰는 몸 색 + 부드러운 타원 빛을 `unscaledTime`으로 숨 쉬게 한다.
+- **사용 기술**: 플래그 + Config 표, (사람 id, 짐승 id) 해시셋으로 한 번만 세기, 기존 알아차림 경로(`AddExperience`) 재사용
+- **트레이드오프**: 특이 개체를 별도 종으로 만들지 않아 행동(무리·활동 시간·도망)은 같은 종과 같다. 흉조는 2층 해석 없이 1층에서 믿음을 바로 깎는다.
+- **관련 파일**: `Unit/Animal.cs`, `AnimalSpeciesConfig.cs`, `AnimalManager.cs`, `AnimalViewManager.cs`, `Simulation/M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `AwarenessSystem.cs`, `GodConfig.cs`, `PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`, `UI/UnitInfoUI.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-11-11
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.
