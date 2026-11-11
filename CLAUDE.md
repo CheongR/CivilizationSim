@@ -44,6 +44,7 @@
 | **세부 설계 보관 (v2)** | `Docs/Design/GameConcept.md` | 세부 시스템 전체. "보관 문서 N.N" = 이 파일 절 번호. 필요한 단계에서 **최소 형태로만** 꺼낸다 |
 | UI·단축키 설계 | `Docs/Design/UIControls.md` | 화면 구성 원칙, 목표 레이아웃, 현재 구현 위치 |
 | 징조 알아채기 | `Docs/Design/SignPerception.md` | 사람이 플레이어가 빙의한 길잡이 짐승을 움직임으로 알아채는 규칙 (사람 상호작용 알고리즘의 첫 부분) |
+| **재설계 계획** | `Docs/Design/RedesignPlan.md` | 최근 문서(게임 의도 문서 우선) 기준으로 현재 구조를 분석하고 다시 맞추는 계획 — 기준 문서 순서, 문서와 코드의 차이, 목표 구조, 작업 순서 R0~R7, 먼저 정할 것 7가지. **R0(문서 정리) 전에는 이 `CLAUDE.md` 2~5·9번과 부딪히는 곳이 있고, 그때는 재설계 계획과 게임 의도 문서가 맞다** |
 | 3계층 개발 세부내역 | `Docs/3계층_개발_세부내역.md` | 층별로 무엇을 만드는가 — 모듈 ID(1층 N1~N13, 2A H1~H9, 2B S1~S8, 3층 D1~D13)와 층 사이 약속(주고받는 것·의존 방향). 점검 결과는 8.5 |
 
 RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬레이션 미션(간접 개입하는 신)의 영향을 받은 2D 문명 시뮬레이션.
@@ -680,7 +681,9 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 │       ├── CivilizationVision.md   (게임 기획서 v3 — 최상위 기준)
 │       ├── StateTransitionPlan.md  (구현 계획 0~6단계)
 │       ├── GameConcept.md          (세부 설계 보관 v2 — "보관 문서 N.N"의 절 번호)
-│       └── UIControls.md           (UI 구성·단축키 설계)
+│       ├── UIControls.md           (UI 구성·단축키 설계)
+│       ├── GameIntent.md           (게임 의도 문서 — 재설계 계획의 최상위 기준)
+│       └── RedesignPlan.md         (재설계 계획 — 구조 분석, 목표 구조, 작업 순서 R0~R7)
 └── Assets/
     ├── Scenes/        SampleScene.unity
     ├── Config/        ScriptableObject Config 에셋 (+ Beliefs/ 믿음 내용 정의)
