@@ -245,8 +245,76 @@ public class UnitInfoUI : MonoBehaviour
 
         text.Append($"기질: 무력 {TraitText(tribe.Militancy)} · 결속 {TraitText(tribe.Cohesion)} · 전통 {TraitText(tribe.Tradition)}\n");
         text.Append($"믿음: {BeliefsText(tribe)}\n");
+
+        if (!tribe.IsNumeric)
+        {
+            string rumors = RumorsText(tribe);
+
+            if (rumors != null)
+            {
+                text.Append($"도는 이야기: {rumors}\n");
+            }
+        }
+
         text.Append($"주변 {surroundingRadius}칸: {SurroundingText(tribe.SettlementPosition)}");
         return text.ToString();
+    }
+
+    /// <summary>이 부족 사람들이 아는 특이 개체(본 사람 + 이야기로 들은 사람) — 이름, 정착지에서 본 방향, 아는 사람 수. 아무도 모르면 null.</summary>
+    private string RumorsText(Tribe tribe)
+    {
+        if (animalManager == null)
+        {
+            return null;
+        }
+
+        var counts = new Dictionary<int, int>();
+
+        for (int i = 0; i < humanManager.Humans.Count; i++)
+        {
+            Human human = humanManager.Humans[i];
+
+            if (!human.IsAlive || human.TribeId != tribe.Id)
+            {
+                continue;
+            }
+
+            for (int k = 0; k < human.KnownSacredAnimals.Count; k++)
+            {
+                int id = human.KnownSacredAnimals[k];
+                counts.TryGetValue(id, out int n);
+                counts[id] = n + 1;
+            }
+        }
+
+        if (counts.Count == 0)
+        {
+            return null;
+        }
+
+        var parts = new List<string>();
+
+        foreach (KeyValuePair<int, int> pair in counts)
+        {
+            Animal animal = animalManager.GetAnimal(pair.Key);
+
+            if (animal == null)
+            {
+                continue;
+            }
+
+            parts.Add($"{animalManager.GetDisplayName(animal)}({DirectionText(tribe.SettlementPosition, animal.Tile)}, {pair.Value}명이 앎)");
+        }
+
+        return parts.Count > 0 ? string.Join(", ", parts) : null;
+    }
+
+    private static string DirectionText(Vector2Int from, Vector2Int to)
+    {
+        Vector2 d = to - from;
+        float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+        string[] names = { "동", "북동", "북", "북서", "서", "남서", "남", "남동" };
+        return names[Mathf.RoundToInt(((angle + 360f) % 360f) / 45f) % 8] + "쪽";
     }
 
     private string BuildingsText(Tribe tribe)
@@ -480,6 +548,7 @@ public class UnitInfoUI : MonoBehaviour
             case HumanState.ReturningToSettlement: return "복귀 중";
             case HumanState.WorkingJob: return "작업 중";
             case HumanState.Resting: return "쉬는 중";
+            case HumanState.Talking: return "대화 중";
             default: return state.ToString();
         }
     }

@@ -71,6 +71,7 @@ namespace CivilizationSim.Simulation
             {
                 jobAssignmentSystem.HuntSucceeded += HandleHuntSucceeded;
                 jobAssignmentSystem.ResourceHarvested += HandleResourceHarvested;
+                jobAssignmentSystem.Talked += HandleTalked;
             }
 
             if (dreamSystem != null)
@@ -85,6 +86,7 @@ namespace CivilizationSim.Simulation
             {
                 jobAssignmentSystem.HuntSucceeded -= HandleHuntSucceeded;
                 jobAssignmentSystem.ResourceHarvested -= HandleResourceHarvested;
+                jobAssignmentSystem.Talked -= HandleTalked;
             }
 
             if (dreamSystem != null)
@@ -148,6 +150,12 @@ namespace CivilizationSim.Simulation
 
                     string name = animalManager.GetDisplayName(animal);
                     AnimalSpecies species = animalManager.GetSpecies(animal);
+
+                    if (!human.KnownSacredAnimals.Contains(animal.Id))
+                    {
+                        human.KnownSacredAnimals.Add(animal.Id); // 본 사람은 그 짐승을 안다 — 밤 모임 이야기로 퍼진다
+                    }
+
                     simulationManager?.Outcomes.RecordClue(human.Id, new Clue
                     {
                         Kind = ClueKind.Animal,
@@ -161,6 +169,68 @@ namespace CivilizationSim.Simulation
                         DivineInterventionType.None, animal.Id, species != null ? species.BeliefTags : BeliefTag.Animal);
                 }
             }
+        }
+
+        /// <summary>
+        /// 소문 — 밤 모임에서 두 사람이 이야기하면 서로 아는 특이 개체를 전한다(본 사람 → 들은 사람 → 또 다른 사람).
+        /// 그 부족에서 처음으로 이야기가 퍼진 순간만 기록한다(사람마다 쓰면 기록창이 넘친다). 들은 것만으로는 이상한 경험이 생기지 않는다.
+        /// </summary>
+        private void HandleTalked(Human a, Human b)
+        {
+            if (animalManager == null)
+            {
+                return;
+            }
+
+            ShareRumors(a, b);
+            ShareRumors(b, a);
+        }
+
+        private void ShareRumors(Human speaker, Human listener)
+        {
+            for (int i = 0; i < speaker.KnownSacredAnimals.Count; i++)
+            {
+                int id = speaker.KnownSacredAnimals[i];
+
+                if (listener.KnownSacredAnimals.Contains(id))
+                {
+                    continue;
+                }
+
+                bool firstInTribe = CountKnowers(listener.TribeId, id) <= 1; // 아직 말한 사람만 안다
+                listener.KnownSacredAnimals.Add(id);
+
+                if (firstInTribe)
+                {
+                    Animal animal = animalManager.GetAnimal(id);
+                    string name = animal != null ? animalManager.GetDisplayName(animal) : "영묘한 짐승";
+                    Tribe tribe = tribeManager != null ? tribeManager.GetTribe(listener.TribeId) : null;
+                    simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.Generic,
+                        $"모닥불 곁에서 {KoreanText.IGa(speaker.Name)} {name} 이야기를 꺼냈다. {(tribe != null ? tribe.Name : "부족")} 사람들 사이에 소문이 돌기 시작했다.",
+                        tribeId: listener.TribeId, humanId: speaker.Id, interventionTargetId: id));
+                }
+            }
+        }
+
+        private int CountKnowers(int tribeId, int animalId)
+        {
+            int count = 0;
+            IReadOnlyList<Human> humans = humanManager != null ? humanManager.Humans : null;
+
+            if (humans == null)
+            {
+                return 0;
+            }
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                if (humans[i].IsAlive && humans[i].TribeId == tribeId && humans[i].KnownSacredAnimals.Contains(animalId))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         /// <summary>이 사냥을 이끈 것이 특이 개체인가 — 길잡이가 특이 개체이거나, 빙의했던 특이 개체의 무리를 잡았다.</summary>

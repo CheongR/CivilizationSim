@@ -207,6 +207,14 @@
 - **관련 파일**: `Unit/Animal.cs`, `AnimalSpeciesConfig.cs`, `AnimalManager.cs`, `AnimalViewManager.cs`, `Simulation/M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `AwarenessSystem.cs`, `GodConfig.cs`, `PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`, `UI/UnitInfoUI.cs`, `UI/GodUI.cs`
 - **DevLog**: 2026-11-11
 
+### 2.21 밤 모임·대화·소문
+- **설계 의도**: 하루에 낮(일)과 밤(정착지 모임)의 리듬을 두고, 사람끼리 정보를 주고받는 첫 통로(대화)를 만든다. 특이 개체처럼 평소에는 만나기 어려운 것이 본 사람의 이야기로 부족에 알려지는 과정을 플레이어가 기록창과 정착지 정보에서 본다.
+- **구현 방식**: `JobAssignmentSystem.Tick`이 밤(`SimulationClock.NightAmount > 0`)이면 `ProcessNight`로 먼저 처리한다 — 하던 일을 취소하고 모닥불 2칸 안으로 걸어가, 닿으면 쉬면서(피로 회복) 6칸 안의 모인 같은 부족 사람과 무작위로 짝을 지어 이야기한다(`Human.TalkPartnerId`, 4틱). 이야기를 건 사람이 끝날 때(또는 아침에) `Talked`를 낸다. `AwarenessSystem.HandleTalked`가 두 사람이 아는 특이 개체(`Human.KnownSacredAnimals`)를 서로 전하고, 그 부족에서 처음 퍼질 때 기록한다. 본 사람은 `CheckSacredSightings`에서 알게 된다. 아침이 되면 `EndNight`로 풀고 다시 일한다.
+- **사용 기술**: Tick 상태 기계(모임 → 걷기 → 쉼/대화 → 아침), C# 이벤트로 1층(대화)과 소문 처리 분리, 사람 단위 지식 목록
+- **트레이드오프**: 대화를 Job으로 만들지 않고 사람의 상태로만 둔다(작업 우선순위 목록에 없음). 소문은 정확하다(틀리거나 바뀌지 않는다). 지식은 특이 개체만 담는다 — 다른 정보(사냥터·위험)를 실을 자리는 같은 목록 구조로 늘린다.
+- **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `JobType.cs`, `BehaviorConfig.cs`, `Unit/Human.cs`, `HumanState.cs`, `HumanActivityLabelManager.cs`, `Simulation/AwarenessSystem.cs`, `SimulationClock.cs`, `UI/UnitInfoUI.cs`
+- **DevLog**: 2026-11-11
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.

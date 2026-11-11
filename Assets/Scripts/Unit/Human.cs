@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CivilizationSim.Core;
 using UnityEngine;
 
@@ -15,6 +16,16 @@ namespace CivilizationSim.Unit
         public float Fatigue;
         /// <summary>정착지로 쉬러 가는 중이거나 쉬는 중. JobAssignmentSystem이 켜고 끈다.</summary>
         public bool Resting;
+        /// <summary>밤이 되어 정착지 모닥불 곁에 모이는 중(또는 모여 있음). 아침이 되면 풀린다.</summary>
+        public bool NightGathering;
+        /// <summary>지금 이야기하는 상대. 없으면 SimulationIds.None.</summary>
+        public int TalkPartnerId = CivilizationSim.Core.SimulationIds.None;
+        public int TalkTicksLeft;
+        /// <summary>이야기를 먼저 건 쪽인가 — 이야기가 끝날 때 이 사람이 Talked 이벤트를 낸다(한 쌍에 한 번).</summary>
+        public bool TalkInitiator;
+        public int TalkCooldownTicks;
+        /// <summary>알고 있는 특이 개체(짐승 id) — 직접 봤거나 이야기로 들었다. 소문이 퍼지는 단위.</summary>
+        public readonly List<int> KnownSacredAnimals = new List<int>();
         public int TribeId;
         public int CurrentJobId;
         public Vector2Int MoveTarget;

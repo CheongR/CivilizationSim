@@ -8,7 +8,7 @@ namespace CivilizationSim.Simulation
     {
         [Tooltip("하루의 실제 길이(초). 날짜로 세는 것(식량 소비, 숙고, 위기, 시련)은 이 값에 따라 실제 시간이 늘어나고, " +
                  "Tick으로 도는 것(작업, 피로, 이동)은 그대로다 — 바꾸면 BehaviorConfig.gatherFoodWorkRequired(채집 난이도)도 같이 본다.")]
-        [SerializeField, Min(0.1f)] private float realSecondsPerDay = 15f;
+        [SerializeField, Min(0.1f)] private float realSecondsPerDay = 30f;
         [SerializeField] private bool runOnStart = true;
         [Tooltip("낮밤·계절 수치. 비어 있으면 계속 봄의 낮이다.")]
         [SerializeField] private TimeConfig timeConfig;

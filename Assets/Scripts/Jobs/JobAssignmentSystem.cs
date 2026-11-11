@@ -108,6 +108,8 @@ namespace CivilizationSim.Jobs
         public SignPerception SignPerception => signPerception;
         /// <summary>지친 사람이 쉬러 감 (사람, 탈진해서 하던 일을 내려놓았나).</summary>
         public event Action<Human, bool> RestStarted;
+        /// <summary>밤 모임에서 두 사람이 이야기를 마쳤다(먼저 건 사람, 상대). 소문(AwarenessSystem)이 이것으로 퍼진다.</summary>
+        public event Action<Human, Human> Talked;
         /// <summary>자원 채집 완료: (사람, 작업 종류, 얻은 양). 식량 채집·농경 결과를 알아차림 판정에 쓴다.</summary>
         public event Action<Human, JobType, int> ResourceHarvested;
 
@@ -116,6 +118,8 @@ namespace CivilizationSim.Jobs
 
         private void Awake()
         {
+            nightClock = FindAnyObjectByType<SimulationClock>();
+
             if (humanManager == null)
             {
                 humanManager = FindAnyObjectByType<HumanManager>();
@@ -220,9 +224,15 @@ namespace CivilizationSim.Jobs
             Tick();
         }
 
+        private SimulationClock nightClock;
+
+        /// <summary>지금이 밤인가 — 하루의 뒤쪽(TimeConfig.nightStart부터)에 어두워지기 시작하면 밤이다.</summary>
+        private bool IsNight => nightClock != null && nightClock.NightAmount > 0f;
+
         private void Tick()
         {
             IReadOnlyList<Human> humans = humanManager.Humans;
+            bool night = IsNight;
 
             // 먼저 사람들이 본 것을 갱신한다 — 이번 Tick의 일 고르기가 그 결과를 쓴다
             if (animalManager != null && behaviorConfig != null)
@@ -267,6 +277,17 @@ namespace CivilizationSim.Jobs
                     }
 
                     continue;
+                }
+
+                // 밤 모임: 밤이 되면 하던 일을 내려놓고 정착지 모닥불 곁에 모여 쉬거나 이야기한다. 아침이 되면 다시 일한다
+                if (night && ProcessNight(human))
+                {
+                    continue;
+                }
+
+                if (!night && human.NightGathering)
+                {
+                    EndNight(human);
                 }
 
                 // 피로·휴식(1단계): 쉬는 사람은 피로가 다 풀릴 때까지 다른 일을 하지 않는다. 탈진하면 하던 일을 내려놓는다.
@@ -316,6 +337,192 @@ namespace CivilizationSim.Jobs
             }
 
             jobManager.RemoveFinishedJobs();
+        }
+
+        /// <summary>
+        /// 밤 모임 한 Tick. 이 사람을 밤 모임으로 처리했으면 true. 플레이어가 이끄는 짐승을 따라가는 사람과 정착지가 없는 부족은 빼고(false).
+        /// 쉬던 사람도 모닥불 곁으로 합류한다(모닥불 곁에서도 피로가 풀린다).
+        /// 모닥불 곁에 닿으면 같은 부족 사람과 이야기하거나(Talk) 쉰다. 둘 다 피로가 풀린다.
+        /// </summary>
+        private bool ProcessNight(Human human)
+        {
+            if (behaviorConfig == null || tribeManager == null || !human.HasTribe)
+            {
+                return false;
+            }
+
+            Tribe tribe = tribeManager.GetTribe(human.TribeId);
+
+            if (tribe == null || !SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                return false;
+            }
+
+            Job job = human.HasJob ? jobManager.GetJob(human.CurrentJobId) : null;
+
+            if (job != null && job.Type == JobType.FollowSign)
+            {
+                return false; // 플레이어가 이끄는 짐승을 따라가는 중이면 밤에도 따라간다
+            }
+
+            if (!human.NightGathering)
+            {
+                human.Resting = false; // 쉬던 사람도 모닥불 곁에서 쉰다
+
+                if (job != null)
+                {
+                    CancelJob(human, job);
+                }
+                else if (human.HasJob)
+                {
+                    human.ClearJob();
+                }
+
+                human.NightGathering = true;
+                Vector2Int spot = FindGatherSpot(tribe.SettlementPosition);
+
+                if (spot != human.Position)
+                {
+                    human.SetMoveTarget(spot, HumanState.Moving);
+                }
+
+                return true;
+            }
+
+            if (human.HasMoveTarget)
+            {
+                return true; // 모닥불로 돌아가는 중
+            }
+
+            if (human.TalkCooldownTicks > 0)
+            {
+                human.TalkCooldownTicks--;
+            }
+
+            if (SimulationIds.IsAssigned(human.TalkPartnerId))
+            {
+                human.State = HumanState.Talking;
+                human.Fatigue = Mathf.Max(0f, human.Fatigue - behaviorConfig.NightRestRecoveryPerTick * 0.5f);
+                human.TalkTicksLeft--;
+
+                if (human.TalkTicksLeft <= 0)
+                {
+                    Human partner = humanManager.GetHuman(human.TalkPartnerId);
+                    bool initiator = human.TalkInitiator;
+                    EndTalk(human);
+
+                    if (partner != null && partner.TalkPartnerId == human.Id)
+                    {
+                        EndTalk(partner);
+                    }
+
+                    if (initiator && partner != null)
+                    {
+                        Talked?.Invoke(human, partner);
+                    }
+                }
+
+                return true;
+            }
+
+            human.State = HumanState.Resting;
+            human.Fatigue = Mathf.Max(0f, human.Fatigue - behaviorConfig.NightRestRecoveryPerTick);
+
+            if (human.TalkCooldownTicks <= 0)
+            {
+                Human partner = FindTalkPartner(human);
+
+                if (partner != null)
+                {
+                    human.TalkPartnerId = partner.Id;
+                    human.TalkTicksLeft = behaviorConfig.TalkTicks;
+                    human.TalkInitiator = true;
+                    partner.TalkPartnerId = human.Id;
+                    partner.TalkTicksLeft = behaviorConfig.TalkTicks;
+                    partner.TalkInitiator = false;
+                    human.State = HumanState.Talking;
+                    partner.State = HumanState.Talking;
+                }
+            }
+
+            return true;
+        }
+
+        private void EndTalk(Human human)
+        {
+            human.TalkPartnerId = SimulationIds.None;
+            human.TalkTicksLeft = 0;
+            human.TalkInitiator = false;
+            human.TalkCooldownTicks = behaviorConfig != null ? behaviorConfig.TalkCooldownTicks : 0;
+            human.State = HumanState.Resting;
+        }
+
+        /// <summary>아침 — 밤 모임을 풀고 다시 일할 수 있게 한다. 하던 이야기는 나눈 것으로 친다(이야기를 건 사람이 Talked를 낸다).</summary>
+        private void EndNight(Human human)
+        {
+            if (human.TalkInitiator && SimulationIds.IsAssigned(human.TalkPartnerId))
+            {
+                Human partner = humanManager.GetHuman(human.TalkPartnerId);
+
+                if (partner != null)
+                {
+                    Talked?.Invoke(human, partner);
+                }
+            }
+
+            human.NightGathering = false;
+            human.TalkPartnerId = SimulationIds.None;
+            human.TalkTicksLeft = 0;
+            human.TalkInitiator = false;
+            human.TalkCooldownTicks = 0;
+            human.ClearMoveTarget();
+            human.State = HumanState.Idle;
+        }
+
+        /// <summary>모닥불에서 NightGatherRadius 안의 걸을 수 있는 칸. 못 찾으면 모닥불 칸.</summary>
+        private Vector2Int FindGatherSpot(Vector2Int fire)
+        {
+            int radius = behaviorConfig.NightGatherRadius;
+
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                Vector2Int candidate = fire + new Vector2Int(UnityEngine.Random.Range(-radius, radius + 1), UnityEngine.Random.Range(-radius, radius + 1));
+
+                if (candidate != fire && worldGenerator.IsWalkable(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            return fire;
+        }
+
+        private readonly List<Human> talkCandidates = new List<Human>();
+
+        /// <summary>모닥불 곁에 모여 있고, 이야기하지 않고, 쉬는 틈이 끝난 같은 부족 사람 가운데 무작위 한 사람 — 늘 같은 짝끼리만 이야기하지 않게.</summary>
+        private Human FindTalkPartner(Human human)
+        {
+            float maxSq = behaviorConfig.TalkPartnerRadius * behaviorConfig.TalkPartnerRadius + 0.1f;
+            IReadOnlyList<Human> humans = humanManager.Humans;
+            talkCandidates.Clear();
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                Human other = humans[i];
+
+                if (other == human || !other.IsAlive || other.TribeId != human.TribeId || !other.NightGathering || other.HasMoveTarget
+                    || SimulationIds.IsAssigned(other.TalkPartnerId) || other.TalkCooldownTicks > 0 || other.Sick)
+                {
+                    continue;
+                }
+
+                if ((other.Position - human.Position).sqrMagnitude <= maxSq)
+                {
+                    talkCandidates.Add(other);
+                }
+            }
+
+            return talkCandidates.Count > 0 ? talkCandidates[UnityEngine.Random.Range(0, talkCandidates.Count)] : null;
         }
 
         /// <summary>필수 9 "도구 3단계" 효과 — 도구가 좋을수록 Tick당 진척도가 더 붙는다(노동 효율).</summary>

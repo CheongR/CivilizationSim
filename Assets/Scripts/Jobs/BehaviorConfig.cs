@@ -25,7 +25,19 @@ namespace CivilizationSim.Jobs
         [Header("채집 난이도")]
         [Tooltip("야생 식량 채집 한 번에 드는 작업량(Tick당 도구 단계만큼 진척 — 석기 1). 나무·돌·광석은 JobAssignmentSystem.jobWorkRequired(3)를 쓴다. " +
                  "하루가 길수록(SimulationClock.realSecondsPerDay) 하루에 할 수 있는 채집 횟수가 늘어 굶주림 압박이 약해지므로, 하루 길이와 함께 맞춘다.")]
-        [SerializeField, Min(1)] private int gatherFoodWorkRequired = 15;
+        [SerializeField, Min(1)] private int gatherFoodWorkRequired = 21;
+
+        [Header("밤 모임·대화 — 밤이 되면 정착지 모닥불 곁에 모여 쉬거나 이야기한다. 소문은 이야기로 퍼진다")]
+        [Tooltip("모닥불에서 이 거리(칸) 안의 빈 칸으로 모인다.")]
+        [SerializeField, Min(0)] private int nightGatherRadius = 2;
+        [Tooltip("이 거리(칸) 안에 모여 있는 같은 부족 사람과 이야기한다. 모닥불 양쪽에 앉은 사람끼리도 닿도록 모이는 반경의 두 배 넘게.")]
+        [SerializeField, Min(1)] private int talkPartnerRadius = 6;
+        [Tooltip("이야기 한 번의 길이(Tick, 0.5초).")]
+        [SerializeField, Min(1)] private int talkTicks = 4;
+        [Tooltip("이야기를 마치고 다음 이야기를 시작하기까지 쉬는 Tick.")]
+        [SerializeField, Min(0)] private int talkCooldownTicks = 2;
+        [Tooltip("모닥불 곁에서 쉬는 동안 Tick마다 풀리는 피로. 이야기하는 동안은 이 값의 절반.")]
+        [SerializeField, Min(0f)] private float nightRestRecoveryPerTick = 4f;
 
         [Header("짓기 (부족 자율 건설, 2026-10-28)")]
         [Tooltip("부족이 무언가를 짓기로 정했는데 나무가 모자라면 나무 베기에 더하는 점수. 나무 베기(2점)가 굶주리지 않을 때의 채집(3점)을 넘게.")]
@@ -183,6 +195,11 @@ namespace CivilizationSim.Jobs
         public float HungerFoodBonus => hungerFoodBonus;
         public float StarvingFoodPerPerson => starvingFoodPerPerson;
         public int GatherFoodWorkRequired => gatherFoodWorkRequired;
+        public int NightGatherRadius => nightGatherRadius;
+        public int TalkPartnerRadius => talkPartnerRadius;
+        public int TalkTicks => talkTicks;
+        public int TalkCooldownTicks => talkCooldownTicks;
+        public float NightRestRecoveryPerTick => nightRestRecoveryPerTick;
         public int HuntDetectRadius => huntDetectRadius;
         public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;
         public float CourageHuntBonus => courageHuntBonus;

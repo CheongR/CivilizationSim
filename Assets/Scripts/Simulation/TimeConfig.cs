@@ -8,7 +8,7 @@ namespace CivilizationSim.Simulation
     public class TimeConfig : ScriptableObject
     {
         [Header("계절")]
-        [Tooltip("계절 하나의 길이(일). 10일 = 하루 15초 기준 2분 30초, 한 해 40일 = 10분.")]
+        [Tooltip("계절 하나의 길이(일). 10일 = 하루 30초 기준 5분, 한 해 40일 = 20분.")]
         [SerializeField, Min(1)] private int daysPerSeason = 10;
         [SerializeField] private Season startSeason = Season.Spring;
 

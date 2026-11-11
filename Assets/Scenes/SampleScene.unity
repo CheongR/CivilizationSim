@@ -362,10 +362,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.UnitSelector
   humanManager: {fileID: 0}
   animalManager: {fileID: 0}
+  settlementManager: {fileID: 0}
+  tribeManager: {fileID: 0}
   modeController: {fileID: 0}
   fogOfWar: {fileID: 0}
   minDragTiles: 1
   clickSelectRadius: 0.6
+  settlementSelectRadius: 1.2
   previewColor: {r: 0.4, g: 0.75, b: 1, a: 0.2}
 --- !u!114 &333964668
 MonoBehaviour:
@@ -2396,7 +2399,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82d1eec0e4cb1594d94a9922b413d4a9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.SimulationClock
-  realSecondsPerDay: 15
+  realSecondsPerDay: 30
   runOnStart: 1
   timeConfig: {fileID: 11400000, guid: 3404a632bc434a74b8362893532cb1d6, type: 2}
 --- !u!114 &1262614151
@@ -2468,6 +2471,9 @@ MonoBehaviour:
   tribeManager: {fileID: 0}
   animalManager: {fileID: 0}
   fogOfWar: {fileID: 0}
+  buildingManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  surroundingRadius: 10
 --- !u!114 &1314106178
 MonoBehaviour:
   m_ObjectHideFlags: 0
