@@ -84,8 +84,8 @@ MonoBehaviour:
     SacredName: "\uAE08\uBE5B \uC0C8"
     SacredColor: {r: 1, g: 0.82, b: 0.3, a: 1}
     SacredFleeRadius: 10
-    SacredLivesInHerd: 0
-    SacredHerdSize: 0
+    SacredLivesInHerd: 1
+    SacredHerdSize: 4
     SacredIsAlpha: 0
     HerdSize: 1
     Active: 1
