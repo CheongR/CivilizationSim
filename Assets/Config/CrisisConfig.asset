@@ -29,3 +29,4 @@ MonoBehaviour:
   avertedBelief: 10
   struckStakes: 1
   avertedStakes: 0.8
+  crisisEnabled: 0

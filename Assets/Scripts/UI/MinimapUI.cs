@@ -48,6 +48,7 @@ namespace CivilizationSim.UI
         private int width;
         private int height;
         private float refreshTimer;
+        private int terrainVersion = -1;
 
         private void Awake()
         {
@@ -105,6 +106,12 @@ namespace CivilizationSim.UI
             }
 
             refreshTimer = refreshInterval;
+
+            if (terrainVersion != worldGenerator.TerrainVersion)
+            {
+                ReadTerrain();
+            }
+
             Redraw();
         }
 
@@ -152,9 +159,16 @@ namespace CivilizationSim.UI
             };
             mapImage.texture = texture;
 
-            // 지형은 바뀌지 않으므로 한 번만 계산해 둔다.
+            // 지형 색은 미리 계산해 두고, 지형이 바뀌면(WorldGenerator.TerrainVersion) 다시 읽는다.
             terrainPixels = new Color32[width * height];
             pixels = new Color32[width * height];
+
+            ReadTerrain();
+        }
+
+        private void ReadTerrain()
+        {
+            terrainVersion = worldGenerator.TerrainVersion;
 
             for (int y = 0; y < height; y++)
             {
@@ -365,6 +379,9 @@ namespace CivilizationSim.UI
                 case TileType.Water: return new Color32(50, 100, 185, 255);
                 case TileType.River: return new Color32(80, 140, 215, 255);
                 case TileType.Coast: return new Color32(215, 200, 140, 255);
+                case TileType.Wetland: return new Color32(70, 130, 120, 255);
+                case TileType.Floodplain: return new Color32(175, 200, 110, 255);
+                case TileType.Shrub: return new Color32(105, 155, 80, 255);
                 default: return new Color32(0, 0, 0, 255);
             }
         }

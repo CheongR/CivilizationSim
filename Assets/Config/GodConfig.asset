@@ -35,5 +35,6 @@ MonoBehaviour:
   sacredKillBeliefLoss: 15
   possessionAttributionSeconds: 25
   trialDurationDays: 40
+  firstTrialEnabled: 0
   trialRewardBelief: 20
   trialFailureBeliefLoss: 5

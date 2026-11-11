@@ -69,8 +69,8 @@
 
 ### 3.2 1층: 땅을 하나로
 
-- **지역 코어가 땅의 기준이 된다.** `SimulationManager`가 `RegionSimulation` 하나를 갖고(`OutcomeLog`와 같은 방식, 씬 배선 없음) 시작할 때 `Prerun()`, 해가 바뀔 때 `StepYear()`를 부른다.
-- **`WorldGenerator`는 코어를 읽어 타일을 칠한다.** 지형 7종은 `RegionLand.Classify` + 식생 단계에서 정한다(강·호수 → 물, 숲 단계 → 숲, HAND·경사 → 언덕·산). 자체 노이즈 고도는 쓰지 않는다. `TileData`는 표시·통행·건물 점유·작업 예약만 갖고, 자원량 필드는 구역 풍부도로 옮긴다.
+- **지역 코어가 땅의 기준이 된다.** `WorldGenerator`가 `RegionSimulation` 하나를 갖고 시작할 때 `Prerun()`을 부른다(`SimulationManager.Region`으로 읽는다). 해가 바뀌면 `SimulationManager`가 `WorldGenerator.StepRegionYear()`를 부른다.
+- **`WorldGenerator`는 코어를 읽어 타일을 칠한다.** 타일 종류는 `RegionLand.Classify` + 식생 단계에서 정한다(호수 → 물, 강, 습지, 범람원, 숲·덤불, 강에서 높은 땅 → 언덕, 고도 위쪽 → 산). 지역 코어를 연결하면 자체 노이즈 고도는 쓰지 않는다. `TileData`는 표시·통행·건물 점유·작업 예약만 갖고, 자원량 필드는 구역 풍부도로 옮긴다.
 - **구역별 풍부도 (신규 `World/RegionZones`)**: 지역을 구역(임시 8×8칸)으로 나누고 구역마다 식물성 식량·풀·나무·사냥감 수를 든다. 채워지는 양은 `RegionVegetation.PlantFood/Forage/Wood`의 합이고, 사람의 채집·벌목·사냥이 구역에서 뺀다. `WildFoodRegenSystem`은 이 구역 갱신으로 바뀐다. 돌·광석은 지금의 노이즈 영역 배치를 구역 값으로 옮긴다.
 - **사람 → 땅**: 벌목은 `RegionVegetation.Cut`, 불 놓기는 `Burn`을 부른다(지금은 호출하는 게임 코드가 없다). 밭·정착지는 그 칸을 계속 손댄 것으로 친다.
 - **동물 (게임 의도 문서 7장 3단계)**: 구역마다 종별 개체 수를 두고 풀(Forage)·포식·사냥 압력으로 해마다 늘고 줄며, 계절에 따라 구역 사이를 옮긴다. 화면의 `Animal` 개체는 사람이 있는 구역 둘레의 개체 수를 보여 주는 표현으로 낳고 거둔다(`AnimalManager.SpawnHerd`·`Kill` 재사용). 특이 개체와 플레이어가 빙의한 개체는 개체 수 계산과 따로 유지한다.
@@ -148,7 +148,7 @@
 | 단계 | 내용 | 주요 파일 | 닫는 기준 |
 |---|---|---|---|
 | R0 | **문서 정리와 통폐합** (코드 변경 없음, 완료): `CLAUDE.md` 2~5·9·10번을 게임 의도 문서 기준으로 다시 씀, 현재 상태(씬 구성·구현된 시스템)와 확인 목록을 `Docs/Progress.md` 하나로, 기획서 v3·구현 계획·세부 설계·3계층 문서를 `Docs/Archive/`로, 층 사이 약속은 이 문서 3.8로 | `CLAUDE.md`, `Docs/*` | 문서끼리 서로 다른 기준을 가리키는 곳이 없음 |
-| R1 | 지역 코어를 게임 맵에 연결: 맵 크기 결정 반영, `WorldGenerator`가 코어에서 타일 생성, 해 단위 `StepYear` | `SimulationManager`, `WorldGenerator`, `TileData`, `SimulationClock` | 게임 화면에서 범람원·습지·숲이 디버그 지도와 같은 자리에 보임. 사람·동물·경로 탐색이 그대로 돎 |
+| R1 | 지역 코어를 게임 맵에 연결 (완료): 맵 256×256, `WorldGenerator`가 코어에서 타일 생성, 해 단위 `StepRegionYear`, 늑대 위기·첫 시련 끄기 | `WorldGenerator`, `SimulationManager`, `TileType`·`TileData`, `RegionCoreConfig` | 게임 화면의 땅이 지역 코어에서 나오고, 사람·동물·경로 탐색이 그대로 돎 |
 | R2 | 구역별 풍부도: `RegionZones`, 채집·벌목이 구역에서 빼고 `Cut` 호출, 가뭄 해에 식량이 줄어듦 | `RegionZones`, `WildFoodRegenSystem`, `JobAssignmentSystem`, `ResourceOverlayManager` | 터 예측(`ForecastSite`)과 실제 플레이의 식량 변화가 같은 방향. 오래 벤 구역의 식생이 지도에서 달라짐 |
 | R3 | 동물 개체 수와 계절 이동 (7장 3단계) | `RegionZones`, `AnimalManager`, `AnimalSpeciesConfig` | 사냥을 많이 한 구역의 개체 수가 줄고 몇 해 뒤 돌아옴(headless + 화면) |
 | R4 | 무리와 명령 (7장 4단계): `BandOrders`, 의존 → 터(이전) → 불·개간 → 살피기 순서로 하나씩, `TraceLog` 기록 시작, `BandYearModel` | `BandOrders`, `WorkPriorityManager`, `SettlementManager`, 새 명령 UI | 사용자가 플레이하며 터의 이유를 지형으로 설명하는가 |
@@ -185,4 +185,4 @@ R1~R4는 지금 정해진 것으로 시작할 수 있다. R2 전에 5장의 구�
 
 ## 7. 다음 할 일
 
-R1(지역 코어를 256×256 게임 맵에 연결). 세부 순서는 `Docs/Progress.md` "다음 할 일".
+R2(구역별 풍부도). 세부 순서는 `Docs/Progress.md` "다음 할 일".

@@ -108,6 +108,12 @@ namespace CivilizationSim.World
         [SerializeField] private Color waterColor = new Color32(0x3F, 0x6A, 0x86, 0xFF);
         [SerializeField] private Color riverColor = new Color32(0x48, 0x76, 0x92, 0xFF);
         [SerializeField] private Color coastColor = new Color32(0x8A, 0x84, 0x62, 0xFF);
+        [Tooltip("습지 — 물이 자주 고이는 땅. 물과 풀 사이의 청록.")]
+        [SerializeField] private Color wetlandColor = new Color32(0x3E, 0x62, 0x58, 0xFF);
+        [Tooltip("범람원 — 큰물 때 강이 넘치는 땅. 풀보다 밝고 누런 초록.")]
+        [SerializeField] private Color floodplainColor = new Color32(0x72, 0x82, 0x4A, 0xFF);
+        [Tooltip("덤불 — 풀과 숲 사이.")]
+        [SerializeField] private Color shrubColor = new Color32(0x48, 0x5E, 0x3C, 0xFF);
         [Tooltip("타일 안 픽셀 노이즈의 밝기 폭(±). 0이면 단색. 원래 PNG는 대비가 커서 지형이 먼저 눈에 띄었다.")]
         [SerializeField, Range(0f, 0.3f)] private float terrainNoise = 0.05f;
 
@@ -124,6 +130,9 @@ namespace CivilizationSim.World
                 case TileType.Water: return waterColor;
                 case TileType.River: return riverColor;
                 case TileType.Coast: return coastColor;
+                case TileType.Wetland: return wetlandColor;
+                case TileType.Floodplain: return floodplainColor;
+                case TileType.Shrub: return shrubColor;
                 default: return plainColor;
             }
         }

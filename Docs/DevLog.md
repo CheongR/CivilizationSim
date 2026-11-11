@@ -1768,3 +1768,26 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 - 쓰는 문서에서 옛 경로(`Docs/Design/CivilizationVision.md` 등, `Docs/ReviewList.md`, `CLAUDE.md` 8번)를 grep해 남은 곳 0. 보관 문서 본문의 `CLAUDE.md` 8번 참조 3곳은 그대로 두고 머리말로 알렸다.
 - 코드 주석의 문서 참조는 파일 이름만 적혀 있어(`GameConcept.md` 59곳 등) 고치지 않았다. `ReviewList`를 가리키는 주석 3곳은 그대로다(제안 목록).
 
+## 2026-11-11 — R1 지역 코어를 게임 맵에 연결
+
+**한 일**
+- 늑대 무리 위기와 첫 시련을 Config로 껐다(`CrisisConfig.crisisEnabled`, `GodConfig.firstTrialEnabled`).
+- 맵을 256×256으로 바꿨다(씬의 `WorldGenerator`·`CameraController`).
+- `WorldGenerator`가 지역 코어(`RegionSimulation`)를 만들고 사전 실행한 뒤 땅 분류와 식생으로 타일을 정한다. 타일 종류에 습지·범람원·덤불을 더했다. `regionCoreConfig`를 비우면 예전 노이즈 지형으로 돈다.
+- 게임의 해가 바뀌면 `SimulationManager`가 `WorldGenerator.StepRegionYear()`를 불러 식생이 바뀐 칸을 다시 칠한다. 미니맵은 `TerrainVersion`으로 다시 읽는다.
+
+**왜 이렇게 했는가**
+- 지역 코어를 `SimulationManager`가 아니라 `WorldGenerator`가 갖게 했다 — 타일을 만드는 쪽이 같은 `World` 폴더라 폴더 사이 참조가 늘지 않는다.
+- 강을 전부 막으면 지도가 강마다 끊겨서, 위쪽 유역이 작은 강 칸은 걸어서 건너게 했다.
+- 해 넘김 때는 식생 칸(평원·언덕·덤불·숲)만 바꾼다 — 물·강·습지의 범위가 흔들려 통행 여부가 게임 도중에 바뀌지 않게.
+
+**막힌 점·해결**
+- 첫 실행에서 정착지 하나가 얕은 물줄기 칸에 놓였다 → `WorldGenerator.IsDryGround`를 만들어 시작 자리·정착지·건물이 강·습지 칸을 피하게 했다.
+
+**확인** (Play, MCP, 컴파일 에러 0, Console 에러·경고 0)
+- 시드 12345: 언덕 30%, 덤불 27%, 숲 17%, 범람원 10%, 산 4%, 평원 4%, 습지 3%, 물 3%, 강 2%. 걸을 수 있는 칸 93%.
+- 부족 3개·15명이 마른 땅에서 시작하고 15명 모두 일을 잡았다. 보통 속도로 하루 뒤 아침에 15명이 모닥불 4칸 안에 있었다.
+- `StepRegionYear` 16ms. 정착지 둘레 숲·덤불 115칸을 태우고 한 해 돌리면 그 칸이 모두 풀밭으로 바뀐다. 40배속으로 41일을 넘기면 지역 코어의 해가 하나 오른다.
+- 40배속 57일에 15명 중 9명이 죽었다. 예전 지형으로 같은 조건을 돌리면 50일에 13명이 죽어 새 지형 때문은 아니다. 보통 속도의 식량 균형은 재지 않았다.
+- 스크린샷 `Captures/r1_region_map_full.png`, `r1_region_settlement.png`. 지도가 읽히는지는 사용자 판단 몫이다.
+- 확인하지 않은 것: 빙의·부족 고르기 입력, 3배속 장시간 플레이, 디버그 지도와의 눈 비교(같은 분류 함수를 쓴다).

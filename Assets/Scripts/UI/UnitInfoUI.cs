@@ -412,7 +412,7 @@ public class UnitInfoUI : MonoBehaviour
                 total++;
                 counts.TryGetValue(tile.TerrainType, out int n);
                 counts[tile.TerrainType] = n + 1;
-                water |= tile.TerrainType == TileType.Water || tile.TerrainType == TileType.River || tile.TerrainType == TileType.Coast;
+                water |= tile.TerrainType == TileType.Water || tile.TerrainType == TileType.River || tile.TerrainType == TileType.Coast || tile.TerrainType == TileType.Wetland;
 
                 if (tile.FoodAmount > 0)
                 {
@@ -460,7 +460,10 @@ public class UnitInfoUI : MonoBehaviour
             case TileType.Mountain: return "산";
             case TileType.Water: return "물";
             case TileType.River: return "강";
-            case TileType.Coast: return "해안";
+            case TileType.Coast: return "물가";
+            case TileType.Wetland: return "습지";
+            case TileType.Floodplain: return "범람원";
+            case TileType.Shrub: return "덤불";
             default: return type.ToString();
         }
     }

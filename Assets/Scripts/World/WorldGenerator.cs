@@ -55,6 +55,18 @@ public class WorldGenerator : MonoBehaviour
     [Tooltip("비어 있으면 장소를 만들지 않는다.")]
     [SerializeField] private LandmarkConfig landmarkConfig;
 
+    [Header("지역 코어 (재설계 계획 R1)")]
+    [Tooltip("연결하면 땅을 지역 코어(물 흐름·토양 수분·식생)에서 만든다 — 위 Terrain의 고도·강·숲 값은 쓰이지 않는다. 비어 있으면 예전의 노이즈 지형을 쓴다.")]
+    [SerializeField] private RegionCoreConfig regionCoreConfig;
+
+    private RegionSimulation region;
+    private bool[] regionMountain = Array.Empty<bool>();
+
+    /// <summary>이 지형 지도의 지역 코어. regionCoreConfig가 비어 있으면 null.</summary>
+    public RegionSimulation Region => region;
+    /// <summary>지형이 만들어지거나 바뀔 때마다 오른다 — 미니맵처럼 지형을 미리 그려 둔 쪽이 다시 그릴 때를 안다.</summary>
+    public int TerrainVersion { get; private set; }
+
     private TileType[] generatedTiles = Array.Empty<TileType>();
     private TileData[] generatedTileData = Array.Empty<TileData>();
     private readonly List<Landmark> landmarks = new List<Landmark>();
@@ -121,10 +133,182 @@ public class WorldGenerator : MonoBehaviour
 
         WarnForMissingTileAssets();
 
-        generatedTiles = BuildTileTypes();
+        region = null;
+
+        if (regionCoreConfig != null)
+        {
+            // 시작 전 사전 실행(물 자리 잡기 → 원래 식생 → 지난 가뭄의 흔적)까지 여기서 돈다. 256×256에서 몇 초 걸린다.
+            region = new RegionSimulation(width, height, seed, regionCoreConfig.Settings, regionCoreConfig.CreateClimate());
+            region.Prerun();
+            regionMountain = MarkRegionMountains();
+            generatedTiles = BuildRegionTileTypes();
+        }
+        else
+        {
+            generatedTiles = BuildTileTypes();
+        }
+
         generatedTileData = BuildTileData(generatedTiles);
+
+        if (region != null)
+        {
+            OpenFords();
+        }
+
         PaintTilemap(generatedTiles);
         BuildLandmarks();
+        TerrainVersion++;
+    }
+
+    /// <summary>
+    /// 지역 코어를 한 해 돌리고, 식생이 바뀐 칸(풀·언덕 ↔ 덤불 ↔ 숲)의 타일을 다시 칠한다. 바뀐 칸 수를 돌려준다.
+    /// 물·강·산·물가·습지·범람원 칸은 시작할 때 정한 그대로 둔다 — 통행 여부가 게임 도중에 바뀌지 않게.
+    /// 타일의 자원량은 건드리지 않는다(자원을 식생에서 내는 것은 재설계 계획 R2).
+    /// </summary>
+    public int StepRegionYear()
+    {
+        if (region == null || targetTilemap == null)
+        {
+            return 0;
+        }
+
+        region.StepYear();
+        int changed = 0;
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int index = ToIndex(x, y);
+                TileType old = generatedTiles[index];
+
+                if (!IsVegetationTile(old))
+                {
+                    continue;
+                }
+
+                TileType now = ClassifyRegionTile(index);
+
+                if (now == old || !IsVegetationTile(now))
+                {
+                    continue;
+                }
+
+                generatedTiles[index] = now;
+                generatedTileData[index].TerrainType = now;
+                targetTilemap.SetTile(new Vector3Int(origin.x + x, origin.y + y, origin.z), GetTileAsset(now));
+                changed++;
+            }
+        }
+
+        if (changed > 0)
+        {
+            TerrainVersion++;
+        }
+
+        return changed;
+    }
+
+    private static bool IsVegetationTile(TileType type)
+    {
+        return type == TileType.Plain || type == TileType.Hill || type == TileType.Shrub || type == TileType.Forest;
+    }
+
+    /// <summary>지역 코어의 땅 분류와 식생으로 타일 종류를 정한다. 호수와 맞닿은 풀밭은 물가로 바꾼다.</summary>
+    private TileType[] BuildRegionTileTypes()
+    {
+        TileType[] tileTypes = new TileType[width * height];
+
+        for (int i = 0; i < tileTypes.Length; i++)
+        {
+            tileTypes[i] = ClassifyRegionTile(i);
+        }
+
+        TileType[] source = (TileType[])tileTypes.Clone();
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int index = ToIndex(x, y);
+
+                if (source[index] == TileType.Plain && HasNeighborOfType(source, x, y, TileType.Water))
+                {
+                    tileTypes[index] = TileType.Coast;
+                }
+            }
+        }
+
+        return tileTypes;
+    }
+
+    /// <summary>
+    /// 한 칸의 타일 종류: 호수 → 물, 강 → 강, 습지, 범람원, 높은 땅 → 산, 그 밖에는 지금 식생(숲·덤불)이 먼저고
+    /// 나무가 없으면 강에서 높은 땅은 언덕, 낮은 땅은 평원. 지역 코어의 배열 인덱스(y * Width + x)는 이 클래스의 ToIndex와 같다.
+    /// </summary>
+    private TileType ClassifyRegionTile(int index)
+    {
+        RegionLandClass land = RegionLand.Classify(index, region.Terrain, region.Hydrology, region.Settings);
+
+        switch (land)
+        {
+            case RegionLandClass.Lake: return TileType.Water;
+            case RegionLandClass.River: return TileType.River;
+            case RegionLandClass.Wetland: return TileType.Wetland;
+            case RegionLandClass.Floodplain: return TileType.Floodplain;
+        }
+
+        if (regionMountain[index])
+        {
+            return TileType.Mountain;
+        }
+
+        switch (region.Vegetation.Current(index))
+        {
+            case RegionVegetationType.Forest: return TileType.Forest;
+            case RegionVegetationType.Shrub: return TileType.Shrub;
+            case RegionVegetationType.Marsh: return TileType.Wetland;
+        }
+
+        return land == RegionLandClass.Hill ? TileType.Hill : TileType.Plain;
+    }
+
+    /// <summary>고도가 높은 쪽부터 RegionCoreConfig.MountainTopFraction만큼의 칸을 산으로 표시한다.</summary>
+    private bool[] MarkRegionMountains()
+    {
+        double[] elevation = region.Terrain.Elevation;
+        bool[] mountain = new bool[elevation.Length];
+        int count = Mathf.FloorToInt(elevation.Length * regionCoreConfig.MountainTopFraction);
+
+        if (count <= 0)
+        {
+            return mountain;
+        }
+
+        double[] sorted = (double[])elevation.Clone();
+        Array.Sort(sorted);
+        double threshold = sorted[Mathf.Clamp(sorted.Length - count, 0, sorted.Length - 1)];
+
+        for (int i = 0; i < elevation.Length; i++)
+        {
+            mountain[i] = elevation[i] >= threshold;
+        }
+
+        return mountain;
+    }
+
+    /// <summary>얕은 물줄기(위쪽 유역이 작은 강 칸)는 걸어서 건널 수 있게 한다 — 모든 강이 막히면 지도가 강마다 끊긴다.</summary>
+    private void OpenFords()
+    {
+        float limit = region.Terrain.RiverThreshold * regionCoreConfig.FordAccumulationFactor;
+
+        for (int i = 0; i < generatedTileData.Length; i++)
+        {
+            if (generatedTiles[i] == TileType.River && region.Terrain.Accumulation[i] < limit)
+            {
+                generatedTileData[i].IsWalkable = true;
+            }
+        }
     }
 
     /// <summary>맵 전체에 눈에 띄는 장소를 놓는다. 시드가 같으면 자리도 같다.</summary>
@@ -315,6 +499,17 @@ public class WorldGenerator : MonoBehaviour
     public bool IsWalkable(Vector2Int position)
     {
         return TryGetTileData(position, out TileData tileData) && tileData.IsWalkable;
+    }
+
+    /// <summary>사람이 자리를 잡을 수 있는 마른 땅인가 — 걸을 수 있고, 강(건널 수 있는 얕은 물줄기 포함)·물·습지가 아닌 칸.</summary>
+    public bool IsDryGround(Vector2Int position)
+    {
+        if (!TryGetTileData(position, out TileData tileData) || !tileData.IsWalkable)
+        {
+            return false;
+        }
+
+        return tileData.TerrainType != TileType.River && tileData.TerrainType != TileType.Water && tileData.TerrainType != TileType.Wetland;
     }
 
     private TileType[] BuildTileTypes()
@@ -712,6 +907,11 @@ public class WorldGenerator : MonoBehaviour
                 return riverTile;
             case TileType.Coast:
                 return coastTile;
+            case TileType.Shrub:
+                return forestTile != null ? forestTile : plainTile;
+            case TileType.Wetland:
+            case TileType.Floodplain:
+                return plainTile; // 원래 PNG에는 이 종류의 그림이 없다 — 색으로 구분하려면 UseStyledTerrain을 켠다
             default:
                 return null;
         }

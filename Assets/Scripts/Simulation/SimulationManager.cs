@@ -42,6 +42,12 @@ namespace CivilizationSim.Simulation
         /// <summary>1층 사건 기록(Outcome·Clue) — 1층이 넣고 2층이 구독한다(3계층 개발 세부내역 N11). 연대기 로그(Events)와 따로다.</summary>
         public OutcomeLog Outcomes => outcomeLog;
 
+        /// <summary>지금 지형 지도의 지역 코어(물·토양·식생). WorldGenerator에 RegionCoreConfig가 없으면 null.</summary>
+        public RegionSimulation Region => worldGenerator != null ? worldGenerator.Region : null;
+
+        // 지역 코어를 마지막으로 돌린 게임 해. 해가 바뀌면 한 해를 돌린다.
+        private int lastRegionYear = 1;
+
         public IReadOnlyList<Human> Humans => humanManager != null ? humanManager.Humans : EmptyHumans;
         public IReadOnlyList<Tribe> Tribes => tribeManager != null ? tribeManager.Tribes : EmptyTribes;
         public IReadOnlyList<SimulationEvent> Events => eventLog.Events;
@@ -338,6 +344,22 @@ namespace CivilizationSim.Simulation
             }
 
             TryFoundSettlements(day);
+            StepRegionIfYearChanged();
+        }
+
+        /// <summary>게임의 해가 바뀌면 지역 코어를 한 해 돌린다(강수 → 물 수지 → 식생). 바뀐 식생은 WorldGenerator가 타일에 반영한다.</summary>
+        private void StepRegionIfYearChanged()
+        {
+            if (clock == null || worldGenerator == null || worldGenerator.Region == null)
+            {
+                return;
+            }
+
+            while (lastRegionYear < clock.Year)
+            {
+                lastRegionYear++;
+                worldGenerator.StepRegionYear();
+            }
         }
 
         /// <summary>

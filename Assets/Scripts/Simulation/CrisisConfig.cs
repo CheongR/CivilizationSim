@@ -54,6 +54,11 @@ namespace CivilizationSim.Simulation
         [Tooltip("위기가 피해 없이 지나간 Outcome(막음, 불가를 지켜 피해 없음)의 중요도(0~1).")]
         [SerializeField, Range(0f, 1f)] private float avertedStakes = 0.8f;
 
+        [Header("켜고 끄기")]
+        [Tooltip("꺼 두면 늑대 무리 위기가 시작되지 않는다. 재설계 동안 꺼 둔다(사용자 결정 2026-11-11) — 위기 설계를 정하는 R7에서 다시 켠다.")]
+        [SerializeField] private bool crisisEnabled = false;
+
+        public bool CrisisEnabled => crisisEnabled;
         public float StruckStakes => struckStakes;
         public float AvertedStakes => avertedStakes;
         public int FirstCrisisDay => firstCrisisDay;

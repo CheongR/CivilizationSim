@@ -10,17 +10,18 @@
 
 ## 1. 다음 할 일
 
-**다음 단계: R1 — 지역 코어를 256×256 게임 맵에 연결** (사용자 승인 뒤 시작)
+**다음 단계: R2 — 구역별 풍부도** (사용자 승인 뒤 시작)
 
-1. [ ] 늑대 무리 위기와 첫 시련을 Config로 끄기 (코드는 둠 — 사용자 결정)
-2. [ ] 맵 크기 200×200 → 256×256: 씬에 저장된 맵 크기, 시작 부족 배치 거리(`M0ScenarioConfig`), 미니맵·안개 텍스처, 카메라 범위
-3. [ ] `SimulationManager`가 `RegionSimulation`을 갖고 시작할 때 사전 실행, 해가 바뀔 때 `StepYear`
-4. [ ] `WorldGenerator`가 지역 코어(땅 분류 + 식생 단계)에서 타일을 만듦
-5. [ ] 확인: 게임 화면의 범람원·습지·숲이 디버그 지도와 같은 자리, 사람·동물·경로 탐색·부족 고르기·밤 모임이 그대로 돎
+1. [ ] 구역 크기 정하기(임시 8×8칸) — 사용자 결정
+2. [ ] `World/RegionZones`: 구역마다 식물성 식량·풀·나무를 `RegionVegetation.PlantFood/Forage/Wood`에서 채움 (headless 검증)
+3. [ ] 채집·벌목이 구역에서 빼고, 벌목은 `RegionVegetation.Cut`을 불러 식생을 바꿈
+4. [ ] `WildFoodRegenSystem`을 구역 갱신으로 바꾸고, 가뭄 해에 식량이 줄어드는지 확인
+5. [ ] 자원 아이콘(`ResourceOverlayManager`)이 식생 변화를 따라가게
 
 **사용자가 판단할 것** (지도 이미지)
-- [ ] 지역 코어 디버그 지도가 읽히는지 — `Captures/region_land_*.png`, `region_season_*.png` (게임 의도 문서 7장 1단계 완료 기준 4·5)
-- [ ] 식생 지도가 읽히는지 — `Captures/region_vegetation_1000.png`, `region_vegetation_burn_1000.png` (7장 2단계)
+- [ ] 게임 화면의 땅이 읽히는지 — `Captures/r1_region_map_full.png`, `r1_region_settlement.png` (재설계 계획 R1)
+- [ ] 지역 코어 디버그 지도 — `Captures/region_land_*.png`, `region_season_*.png` (게임 의도 문서 7장 1단계 완료 기준 4·5)
+- [ ] 식생 지도 — `Captures/region_vegetation_1000.png`, `region_vegetation_burn_1000.png` (7장 2단계)
 
 **남은 결정** (`Docs/Design/RedesignPlan.md` 5장)
 - [ ] 구역 크기(임시 8×8칸)와 표시 — R2 전
@@ -31,10 +32,13 @@
 ## 2. 재설계 단계 (R0~R7)
 
 - [x] **R0 문서 정리** — 기준 문서 순서, `CLAUDE.md` 2~5·9·10번, 문서 통폐합(확인 목록을 이 문서로, 옛 기획 문서 4개를 `Docs/Archive/`로)
-- [ ] **R1 지역 코어를 게임 맵에 연결**
+- [x] **R1 지역 코어를 게임 맵에 연결** (지도가 읽히는지는 사용자 판단 대기)
   - [x] 지역 코어: 고도·흐름·강·HAND, 계절별 물 수지 (headless — 완료 기준 1·2·3 수치 통과, 4·5는 사용자 판단 대기)
   - [x] 식생과 해마다의 강수, 사전 실행 280년, 터 예측 (headless — 지도 판단 대기)
-  - [ ] 게임 맵 연결 (위 "다음 할 일")
+  - [x] 늑대 무리 위기와 첫 시련을 Config로 끔
+  - [x] 맵 256×256 (씬의 `WorldGenerator`·`CameraController`)
+  - [x] `WorldGenerator`가 지역 코어에서 타일을 만듦 — 습지·범람원·덤불 타일 추가, 얕은 물줄기는 건널 수 있음
+  - [x] 게임의 해가 바뀌면 지역 코어를 한 해 돌리고 식생이 바뀐 칸을 다시 칠함
 - [ ] **R2 구역별 풍부도** — `RegionZones`, 채집·벌목이 구역에서 빼고 식생을 바꿈, 가뭄 해에 식량이 줄어듦
 - [ ] **R3 동물 개체 수와 계절 이동** — 구역별 개체 수, 풀·포식·사냥 압력, 화면의 개체는 표현
 - [ ] **R4 무리와 명령** — `BandOrders`(의존 → 터 → 불·개간 → 살피기), 흔적 기록(`TraceLog`), 연 단위 함수(`BandYearModel`)
@@ -49,10 +53,10 @@
 
 ## 3. 현재 상태 요약
 
-- 문서는 게임 의도 문서 기준으로 정리됐다. **코드는 아직 9~10월 기획(믿음 중심)과 11월 초의 3계층 정비 상태 그대로다** — 무리 명령·구역별 풍부도·흔적 기록·시대 전환·세계 지도·저장은 없다(차이는 재설계 계획 2.2).
-- 땅이 둘이다: 게임 맵(`WorldGenerator`·`TileData`, 200×200)과 지역 코어(`Region*`, headless). 지역 코어는 게임 코드에서 참조하지 않는다. R1에서 하나로 합친다.
-- 2층·3층 시스템(믿음·숙고·지도자·신탁·가호·이웃 부족·신격·갈림길)은 켜져 있고 동결 상태다(`CLAUDE.md` 5번). 늑대 무리 위기와 첫 시련은 아직 켜져 있다(R1에서 끈다).
-- **시간 기준**: 하루 30초(밤 9초는 모닥불 곁 모임), 계절 10일. 날짜로 세는 것(식량 소비·숙고·위기·시련·출생·건설)과 Tick(0.5초)으로 도는 것(작업·피로·이동)이 섞여 있어, 하루 길이를 바꾸면 하루 동안의 일의 양이 달라진다 — 바꿀 때는 채집 작업량(`BehaviorConfig.gatherFoodWorkRequired`)을 같이 본다.
+- 게임 화면의 땅은 지역 코어(물 흐름·토양 수분·식생)에서 나온다. 지형 지도는 256×256이고, 게임의 해(40일)가 바뀔 때마다 지역 코어가 한 해 돌아 식생이 바뀐 칸이 다시 칠해진다.
+- **자원·동물·사람의 계산은 아직 예전 방식이다** — 식량·나무는 타일 종류별 기본값이고 식생과 이어지지 않는다(R2). 무리 명령·흔적 기록·시대 전환·세계 지도·저장은 없다(차이는 재설계 계획 2.2).
+- 2층·3층 시스템(믿음·숙고·지도자·신탁·가호·이웃 부족·신격·갈림길)은 켜져 있고 동결 상태다(`CLAUDE.md` 5번). 늑대 무리 위기와 첫 시련은 꺼 두었다.
+- **시간 기준**: 하루 30초(밤 9초는 모닥불 곁 모임), 계절 10일, 한 해 40일(20분). 날짜로 세는 것(식량 소비·숙고·출생·건설)과 Tick(0.5초)으로 도는 것(작업·피로·이동)이 섞여 있어, 하루 길이를 바꾸면 하루 동안의 일의 양이 달라진다 — 바꿀 때는 채집 작업량(`BehaviorConfig.gatherFoodWorkRequired`)을 같이 본다.
 - 저장·불러오기는 없다.
 
 ## 4. 씬 구성 (`Assets/Scenes/SampleScene.unity`)
@@ -83,7 +87,7 @@
 
 | 단계 | 시스템 | 주요 파일 (Config) | 메모 |
 |---|---|---|---|
-| 기반 | 맵 생성(지형 7종, 광맥·숲은 노이즈 영역 + 타일 해시), 자원 아이콘, 야생 식량 재생 | `World/WorldGenerator`, `ResourceOverlayManager`, `WildFoodRegenSystem` (`WildFoodConfig`) | 지형은 코드로 그린 타일(`WorldVisualConfig.useStyledTerrain`) |
+| 기반 | 맵 생성: 256×256, 지형 10종(평원·숲·언덕·산·물·강·물가 + 습지·범람원·덤불). 땅은 지역 코어에서 만든다(아래 "게임 맵 연결"). 자원(식량·나무·돌·광석)은 타일 종류별 기본값 + 타일 해시, 자원 아이콘, 야생 식량 재생 | `World/WorldGenerator`, `TileType`, `TileData`, `ResourceOverlayManager`, `WildFoodRegenSystem` (`WildFoodConfig`) | 지형은 코드로 그린 타일(`WorldVisualConfig.useStyledTerrain`). `WorldGenerator.regionCoreConfig`를 비우면 예전의 노이즈 지형으로 돈다 |
 | 기반 | 시간: 하루 30초, 작업 Tick 0.5초, Space 멈춤·1/2/3 배속, 위 띠 속도 버튼. 계절 4개(10일씩, 봄 시작, 위 띠 표시 + 바뀔 때 기록창), 낮밤(하루의 뒤쪽 30%에 맵이 어두워짐) | `Simulation/SimulationClock`, `TimeControl`, `Core/Season`, `WorldEffectsManager` 밤 어둠 (`TimeConfig`) | 계절은 열매 재생량을 바꾼다(봄 1·여름 2·가을 2·겨울 0, `WildFoodConfig`). 밤에는 사람들이 모닥불 곁에 모인다(아래 "밤 모임·대화") |
 | 1 | 밤 모임·대화·소문: 밤이 되면 하던 일을 내려놓고 모닥불 2칸 안으로(따라가기·쉼은 예외), 3칸 안 같은 부족 사람과 무작위로 이야기(3초, 쉬는 틈 2초), 모여 있는 동안 피로가 풀림. 이야기로 아는 특이 개체를 전하고, 부족에 처음 퍼질 때 기록. 정착지 정보에 "도는 이야기" | `Jobs/JobAssignmentSystem.ProcessNight`·`Talked`, `Simulation/AwarenessSystem.HandleTalked`, `Human.NightGathering`·`KnownSacredAnimals`, `UI/UnitInfoUI`, `HumanActivityLabelManager` (`BehaviorConfig` 밤 모임·대화) | 소문의 시작은 특이 개체를 직접 본 사람뿐이다 |
 | 기반 | 카메라: WASD·방향키, 휠 줌, 엣지 스크롤(창 밖이면 가장자리로 클램프, 게임 창 포커스가 없으면 멈춤, 포커스를 얻은 뒤에는 빌드는 마우스가 화면에 들어오면·Editor는 게임 화면을 클릭하면 켜짐), 시작 시 첫 정착지로 | `World/CameraController` (`WorldVisualConfig`) | |
@@ -99,17 +103,18 @@
 | 1 | 특이 개체: 흰 사슴(사슴 무리에 섞여 삶)·금빛 새(새 4마리 무리에 섞여 삶)·은빛 늑대(늑대 4마리 무리의 우두머리 — 무리가 우두머리 곁을 따라다님) 각 1(부족에서 35칸 넘게 — 없으면 따로 낳음, 사람 10칸 안이면 달아남), 몸 색·둘레 빛, 처음 마주침 이상한 경험 15(+Clue), 깃들어 이끈 사냥 ×2, 굶주릴 때만 사냥, 잡으면 부족 믿음 -15(흉조), 포식자는 잡지 않음 | `Unit/Animal.IsSacred`, `AnimalManager.GetDisplayName`, `M0ScenarioSetup.MakeSacred`, `Simulation/AwarenessSystem`, `JobAssignmentSystem.SparesSacred`, `AnimalViewManager` (`AnimalSpeciesConfig` 이름·색, `GodConfig`, `M0ScenarioConfig`) | 흉조의 믿음 감소는 1층 사냥 결과에서 3층 자원을 직접 깎는다(8.5 목록과 같은 종류) |
 | 1 | 눈에 띄는 장소(샘·동굴·큰 나무·큰 바위 6곳 — 맵 전체 4, 시작 지점 가까이 2), 사람이 처음 다가가면 Clue(장소) | `World/WorldGenerator`, `Landmark`, `ResourceOverlayManager`, `Jobs/PlacePerception` (`LandmarkConfig`) | 시드로 재현. 이름은 시작 지점 기준 방향 |
 | 1 | 생애: 부모·짝·자녀 id, 죽은 사람 기록(까닭·날·자리) | `Unit/Human`, `Core/DeadRecord`, `SimulationManager.RegisterDeath`·`DeadRecords`, `Society/PopulationGrowthSystem` | 데이터만 있고 화면 표시는 없음. 혼인·연애·족보 시스템은 만들지 않음 |
-| 1 (자연) | 지역 코어: 고도 → 웅덩이 메우기 → 흐름·유역·강·HAND, 계절별 물 수지(눈·토양·지하수·웅덩이·유출·범람). 기후는 외부 입력. 물 단위 mm | `World/RegionTerrain`, `RegionHydrology`, `RegionClimate`, `RegionLand`, `RegionCoreValidator`, `RegionDebugView` (`RegionCoreConfig`) | 게임 화면·기존 맵과 연결하지 않음. Unity 없이 도는 코드(`RegionDebugView`·`RegionCoreConfig` 제외) |
-| 1 (자연) | 해마다의 강수(장기 추세 없음, 가뭄 13% 해) + 식생(원래 식생 고정, 사람·가뭄이 바꾼 곳은 맨땅 → 풀 → 덤불 → 숲으로 돌아감), 식생별 식물성 식량·풀·나무, 시작 전 사전 실행 280년, 터 예측 | `World/RegionWeather`, `RegionVegetation`, `RegionSimulation`, `RegionCoreValidator.CheckWeather`·`CheckVegetation`·`ForecastSite`, `RegionDebugView.RenderVegetation` (`RegionCoreConfig`) | 게임 화면과 연결하지 않음. 사람 쪽 입력은 `RegionVegetation.Burn`·`Cut`만 있고 호출하는 게임 코드는 없음 |
+| 1 (자연) | 지역 코어: 고도 → 웅덩이 메우기 → 흐름·유역·강·HAND, 계절별 물 수지(눈·토양·지하수·웅덩이·유출·범람). 기후는 외부 입력. 물 단위 mm | `World/RegionTerrain`, `RegionHydrology`, `RegionClimate`, `RegionLand`, `RegionCoreValidator`, `RegionDebugView` (`RegionCoreConfig`) | Unity 없이 도는 코드(`RegionDebugView`·`RegionCoreConfig` 제외). 게임 맵은 아래 "게임 맵 연결"로 이어진다 |
+| 1 (자연) | 해마다의 강수(장기 추세 없음, 가뭄 13% 해) + 식생(원래 식생 고정, 사람·가뭄이 바꾼 곳은 맨땅 → 풀 → 덤불 → 숲으로 돌아감), 식생별 식물성 식량·풀·나무, 시작 전 사전 실행 280년, 터 예측 | `World/RegionWeather`, `RegionVegetation`, `RegionSimulation`, `RegionCoreValidator.CheckWeather`·`CheckVegetation`·`ForecastSite`, `RegionDebugView.RenderVegetation` (`RegionCoreConfig`) | 사람 쪽 입력은 `RegionVegetation.Burn`·`Cut`만 있고 호출하는 게임 코드는 없음(R2·R4). 식생별 식량·풀·나무 값도 게임에서 아직 쓰지 않는다(R2) |
+| 1 (자연) | 게임 맵 연결: 시작할 때 지역 코어를 만들고 사전 실행(280년) → 땅 분류와 식생으로 타일을 정함(호수 → 물, 강, 습지, 범람원, 고도 위쪽 4% → 산, 숲·덤불, 강에서 높은 풀밭 → 언덕, 낮은 풀밭 → 평원, 호수 곁 평원 → 물가). 얕은 물줄기는 걸어서 건넘. 게임의 해가 바뀌면 지역 코어를 한 해 돌리고 식생이 바뀐 칸을 다시 칠함. 시작 자리·정착지·건물은 강·습지 칸을 피함 | `World/WorldGenerator`(`BuildRegionTileTypes`·`ClassifyRegionTile`·`StepRegionYear`·`OpenFords`·`IsDryGround`·`TerrainVersion`), `SimulationManager.Region`·`StepRegionIfYearChanged`, `UI/MinimapUI.ReadTerrain` (`RegionCoreConfig` 기후 입력·`mountainTopFraction`·`fordAccumulationFactor`, `WorldVisualConfig` 습지·범람원·덤불 색) | 물·강·산·물가·습지·범람원 칸은 시작할 때 정한 그대로다. 계절별 범람은 화면에 나오지 않는다. 사전 실행 때문에 Play 시작이 몇 초 늦다 |
 | 1 | 감정의 꿈 4종 | `Simulation/DreamSystem` (`BehaviorConfig`) | |
 | 1 | 믿음 자원(부족의 믿음을 플레이어가 빌려 씀) | `Simulation/GodManager`, `Society/BeliefSystem` (`BeliefConfig`, `GodConfig`) | 정착지 시야 30칸·지도자 시야 8칸도 `GodConfig` |
-| 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |
+| 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | **꺼 둠**(`CrisisConfig.crisisEnabled` 0). 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |
 | 1 | 긴급 이벤트: 위기 예고·습격 하루 전·큰 숙고 시작에 멈춤(플레이어가 풀 때까지) + 카메라를 사건 자리로(빙의 중이면 카메라는 그대로), 개입 바 상태 줄에 "긴급 — 이유" | `Simulation/UrgentEventSystem` (`UrgentEventConfig`) | |
 | 1 | 시작 부족 고르기: 부족 2~4개(서로 50칸 이상, 반지름 75칸 지역, 첫 자리는 맵 안쪽, 성향 무작위) → 짐승에 깃들어(무료·시간 무제한) 정착지 8칸 안에서 Enter → 플레이어 부족·성소, 나머지는 이웃 부족(수치, 정착지·건물 제거). 첫 위기(고른 날 + 7일)·첫 시련은 고른 날부터 | `Simulation/TribeSelectionSystem`, `SimulationManager.EnsureCandidateTribes`, `HumanManager.SpawnHumanGroups`, `RivalTribeSystem.AdoptAsNeighbor` (`M0ScenarioConfig`) | 상태 줄 안내는 `GodUI`. 시작 카메라는 시작 부족 전체가 보이게. 타 부족 수는 이웃 + 먼 부족 = `RivalConfig.RivalCount`(4) |
 | UI | 부족 정보(정착지·이웃 부족 표시 클릭 → 사람·지도자·창고·건물·도구·기질·믿음·주변 땅), 부족 색(사람 몸·정착 범위 원·이름표·이웃 부족 표시·건물) | `World/UnitSelector`(정착지 선택), `UI/UnitInfoUI`, `WorldVisualConfig.tribeColors` | 기질은 말로, 믿음은 3개 이름만 — 마음의 해상도 기준 전 임시 |
 | 1 | 초반 시나리오(시작 부족마다 식량 희소·동물 배치, 성소는 고른 부족에) | `Simulation/M0ScenarioSetup` (`M0ScenarioConfig`) | 상시 굶주림 압박. 시간 제한 위기와는 별개 |
 | 2 | 믿음 내용 18종 — 플레이어 개입 결과 8 + 숙고 결정 10(행동 효과·충돌·확산·망각·확인), 계보(`BeliefContent.Id/ParentId`), 개입 태그 일치 할인·어긋난 개입 벌칙 | `Society/BeliefSystem`, `BeliefContent*` (`BeliefConfig`, `Assets/Config/Beliefs/`) | 어떤 일이 생기기만 하면 붙던 이정표형 믿음(곳간·거처·도구·씨족·첫 죽음·잉여·지도자 교체·인물·굶주림 넘김·정복·흡수)은 없다 — 굶주림을 넘기면 믿음 자원만 오른다. 변형(메아리)은 없음. 신탁에서 생긴 믿음 2종은 겪은 일의 믿음보다 처음 강도가 낮고(30 < 40) 빨리 잊힘 |
-| 2 | 알아차림 → 첫 믿음, 첫 시련 | `Simulation/AwarenessSystem`, `TrialSystem` | 첫 시련 기한 40일 |
+| 2 | 알아차림 → 첫 믿음, 첫 시련 | `Simulation/AwarenessSystem`, `TrialSystem` | 첫 시련은 **꺼 둠**(`GodConfig.firstTrialEnabled` 0). 기한 40일 |
 | 2 | 부족의 숙고(플레이어는 꿈·가호·신탁으로 기울이고, 지도자 권위로 강행) — 곡물 발견·질병·계승·도전·관계·분열·갈림길 | `Society/DeliberationSystem`, `UI/DeliberationUI` (`DeliberationConfig`) | 숙고 중 자동 일시정지 없음. 기울기는 `TiltApplied` 이벤트로 맵·숙고 창·알림·기록(`DeliberationTilted`)에 보인다 |
 | 2 | 해석자·신탁·해석 테이블·예언 실현 | `Simulation/OracleSystem` (`OracleConfig`) | |
 | 2 | 믿음 기반 시야(안개 3단계) | `World/FogOfWar` | 지금은 `revealAll`로 전부 열려 있음. 타 부족 발견만 안개 규칙을 쓴다(`WasReached`) |
@@ -134,6 +139,9 @@
 - 플레이어 부족은 시작할 때 플레이어가 고른다(`TribeSelectionSystem`). 고르기 전에는 플레이어 부족이 없어서 위 띠의 인구가 모든 시작 부족을 더한 값이고 부족 현황 패널은 비어 있다. 고르기 전에 시작 부족이 모두 죽으면 게임 오버가 뜨지 않는다.
 - 마음의 해상도 미적용: 기록창·공통된 믿음 창이 정확한 값을 그대로 보여 준다(숙고 창은 적용됨)(재능·신뢰·권위는 믿는 자·지도자에게만, 작업은 플레이어 부족 사람에게만).
 - 공통된 믿음의 붕괴(실패 조건)는 없다. 게임 오버는 전멸만.
+- 자원은 아직 식생과 이어지지 않는다: 타일 종류별 기본값으로 한 번 정해지고, 식생이 바뀌어도(가뭄·해 넘김) 그 칸의 식량·나무 양과 나무 아이콘은 그대로다(R2에서 구역별 풍부도로 바꾼다).
+- 큰 강은 건널 수 없어 지도가 강을 따라 나뉜다. 강 건너편의 자원·사냥감에는 얕은 물줄기를 찾아 돌아가야 닿는다.
+- 40배속 시험에서 57일 동안 15명 중 9명이 죽었다(굶주림 7, 열병 2). 예전 노이즈 지형으로 같은 조건을 돌리면 50일에 13명이 굶어 죽어, 새 지형 때문은 아니다. 보통 속도(1~3배속)에서의 식량 균형은 재지 않았다.
 - 아트는 전부 placeholder(코드로 그린 스프라이트·아이콘). 글꼴은 Legacy Text + OS 대체 한글 글꼴.
 - 작은 Game 창(약 700px)에서는 패널끼리 겹친다.
 
@@ -167,6 +175,21 @@
 - [ ] **[결정]** 다른 지역에서 들어오는 강 유량은 넣지 않았다. 세계 지도를 만들 때 넣는다
 - [ ] **[결정]** 고도는 코어의 자체 노이즈로 만든다(`WorldGenerator`를 쓰지 않음). 게임에 연결할 때 합친다
 - [ ] **[결정]** 퇴적은 쌓이기만 하고 아직 아무것에도 쓰지 않는다(식생 단계에서 쓴다)
+
+### 게임 맵 연결 (재설계 계획 R1)
+
+- [ ] **[체감]** 게임 화면에서 땅이 읽히는지 — `Captures/r1_region_map_full.png`(지도 전체), `r1_region_settlement.png`(정착지 둘레). 파랑 = 호수·강, 밝은 연두 = 범람원, 청록 = 습지, 짙은 초록 = 숲, 초록 = 덤불, 누런 갈색 = 언덕, 회색 = 산
+- [ ] **[결정]** 타일 종류를 정하는 순서: 호수 → 물 / 강 / 습지 / 범람원 / 산 / 숲·덤불(지금 식생) / 나무가 없는 땅은 강에서의 높이 20m 이상이면 언덕, 아니면 평원 / 호수 곁 평원은 물가. 시드 12345에서 언덕 30%, 덤불 27%, 숲 17%, 범람원 10%, 산 4%, 평원 4%, 습지 3%, 물 3%, 강 2%. 풀밭 대부분이 "언덕"으로 나온다(언덕은 식량 기본값이 낮고 돌이 난다) — 언덕 기준을 높이거나 풀밭을 따로 둘지
+- [ ] **[결정]** 타일 종류 세 가지를 더했다: 습지·범람원·덤불. 성긴 풀·맨땅은 따로 두지 않고 평원·언덕으로 그린다
+- [ ] **[수치]** 산 = 고도 위쪽 4%(`mountainTopFraction`), 얕은 물줄기 = 위쪽 유역이 강 기준 면적의 6배 미만인 강 칸(`fordAccumulationFactor`, 시드 12345에서 강 칸 약 1,300개 중 1,011개) — `Assets/Config/RegionCoreConfig.asset`
+- [ ] **[수치]** 새 타일의 자원 기본값(R2 전까지 임시): 덤불 식량 8·나무 4, 범람원 식량 6, 습지 식량 5 — `TileData`. 색은 `WorldVisualConfig`(습지·범람원·덤불), 미니맵 색은 `MinimapUI.GetTerrainColor`
+- [ ] **[결정]** 기후는 검증에 쓰던 우기·건기 기후(연 1230mm)를 `RegionCoreConfig`에 넣어 쓴다. 세계 지도가 생기면 세계 타일이 넘겨 준다
+- [ ] **[결정]** 밭은 평원과 범람원에 짓는다. 범람이 밭에 주는 영향은 아직 없다
+- [ ] **[결정]** 지역 코어는 `WorldGenerator`가 갖는다(재설계 계획은 `SimulationManager`로 적었다). 둘 다 `World` 폴더라 타일을 만들 때 다른 폴더를 참조하지 않아도 된다. `SimulationManager.Region`으로 읽는다
+- [ ] **[결정]** 해 넘김 때 타일이 바뀌는 것은 식생 칸(평원·언덕·덤불·숲)뿐이다. 습지·범람원·호수의 범위는 시작할 때 정한 그대로다
+- [ ] **[체감]** Play를 누른 뒤 사전 실행(280년) 때문에 몇 초 멈춘다 — 시작 화면이나 진행 표시가 필요한지
+- [ ] **[관찰]** 시작 부족 세 곳이 모두 지도 남쪽(y 8~59)에 놓였다(시드 9911). 부족 배치는 고치지 않았다
+- [ ] **[관찰]** 덤불 칸마다 나무 기본값이 있어 나무를 벨 수 있는 칸이 43,700개(전체의 67%)다. 나무 아이콘은 숲 칸에만 그린다
 
 ### 시작 — 부족 고르기
 

@@ -69,6 +69,8 @@ namespace CivilizationSim.Simulation
         [Header("첫 시련")]
         [Tooltip("첫 시련 기한(날). 하루 = SimulationClock.realSecondsPerDay. '첫 알아차림은 5분 안에'(보관 문서 4.7)를 기준으로 잡는다.")]
         [SerializeField, Min(1)] private int trialDurationDays = 40;
+        [Tooltip("꺼 두면 첫 시련이 시작되지 않는다. 재설계 동안 꺼 둔다(사용자 결정 2026-11-11) — 2층을 다시 여는 R7에서 다시 켠다.")]
+        [SerializeField] private bool firstTrialEnabled = false;
         [FormerlySerializedAs("trialRewardPower")]
         [SerializeField, Min(0)] private int trialRewardBelief = 20;
         [FormerlySerializedAs("trialFailurePowerLoss")]
@@ -101,6 +103,7 @@ namespace CivilizationSim.Simulation
         public float PossessionAttributionSeconds => possessionAttributionSeconds;
 
         public int TrialDurationDays => trialDurationDays;
+        public bool FirstTrialEnabled => firstTrialEnabled;
         public int TrialRewardBelief => trialRewardBelief;
         public int TrialFailureBeliefLoss => trialFailureBeliefLoss;
     }

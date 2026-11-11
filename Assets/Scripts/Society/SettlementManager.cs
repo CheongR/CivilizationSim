@@ -36,7 +36,7 @@ namespace CivilizationSim.Society
                 return false;
             }
 
-            if (!tile.IsWalkable || tile.HasOwner || tile.HasBuilding)
+            if (!tile.IsWalkable || tile.HasOwner || tile.HasBuilding || !world.IsDryGround(position))
             {
                 return false;
             }

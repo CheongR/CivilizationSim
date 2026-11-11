@@ -134,6 +134,12 @@ namespace CivilizationSim.Simulation
 
         private void Update()
         {
+            // 꺼 두면 위기를 시작하지 않는다(CrisisConfig.CrisisEnabled). 켜는 날부터 첫 위기 날을 센다.
+            if (config == null || !config.CrisisEnabled)
+            {
+                return;
+            }
+
             // 첫 위기 날은 플레이어 부족이 정해진 날부터 센다(부족 고르기 — 고르기 전에는 위기가 없다)
             if (!firstCrisisScheduled && config != null && FindPlayerTribe() != null)
             {
@@ -162,7 +168,7 @@ namespace CivilizationSim.Simulation
 
         private void HandleDayAdvanced(int day)
         {
-            if (config == null || animalManager == null)
+            if (config == null || animalManager == null || !config.CrisisEnabled)
             {
                 return;
             }

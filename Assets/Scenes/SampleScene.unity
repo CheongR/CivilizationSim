@@ -319,8 +319,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.CameraController
   worldGenerator: {fileID: 1641457761}
-  mapWidth: 200
-  mapHeight: 200
+  mapWidth: 256
+  mapHeight: 256
   mapOrigin: {x: 0, y: 0}
   edgeScrollThickness: 80
   edgeScrollSpeed: 5
@@ -3022,8 +3022,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.WorldGenerator
   targetTilemap: {fileID: 1641457763}
   origin: {x: 0, y: 0, z: 0}
-  width: 200
-  height: 200
+  width: 256
+  height: 256
   seed: 12345
   generateOnStart: 1
   clearBeforeGenerate: 1
@@ -3050,6 +3050,7 @@ MonoBehaviour:
   coastTile: {fileID: 11400000, guid: 83fdfba38f9f21844918c725c14ff195, type: 2}
   visualConfig: {fileID: 11400000, guid: 6eb9410c8d1ece644b1eebdef41f82e9, type: 2}
   landmarkConfig: {fileID: 11400000, guid: 99948914e4c82644cac7a4c3f6dfac43, type: 2}
+  regionCoreConfig: {fileID: 11400000, guid: 8ae92d9d108f2b5498947c6bf1a9056f, type: 2}
 --- !u!483693784 &1641457762
 TilemapRenderer:
   serializedVersion: 2

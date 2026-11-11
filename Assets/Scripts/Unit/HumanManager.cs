@@ -70,7 +70,7 @@ namespace CivilizationSim.Unit
                 int offsetY = random.Next(-spawnClusterRadius, spawnClusterRadius + 1);
                 Vector2Int position = center.Value + new Vector2Int(offsetX, offsetY);
 
-                if (!world.IsWalkable(position))
+                if (!world.IsDryGround(position))
                 {
                     continue;
                 }
@@ -128,7 +128,7 @@ namespace CivilizationSim.Unit
                     attemptsRemaining--;
                     Vector2Int position = centers[g] + new Vector2Int(random.Next(-spawnClusterRadius, spawnClusterRadius + 1), random.Next(-spawnClusterRadius, spawnClusterRadius + 1));
 
-                    if (world.IsWalkable(position))
+                    if (world.IsDryGround(position))
                     {
                         group.Add(CreateHuman(position));
                     }
@@ -154,7 +154,7 @@ namespace CivilizationSim.Unit
             {
                 Vector2Int candidate = regionCenter + new Vector2Int(random.Next(-regionRadius, regionRadius + 1), random.Next(-regionRadius, regionRadius + 1));
 
-                if (!world.IsWalkable(candidate) || (candidate - regionCenter).sqrMagnitude > regionRadius * regionRadius)
+                if (!world.IsDryGround(candidate) || (candidate - regionCenter).sqrMagnitude > regionRadius * regionRadius)
                 {
                     continue;
                 }
@@ -205,7 +205,7 @@ namespace CivilizationSim.Unit
             {
                 Vector2Int candidate = new Vector2Int(random.Next(margin, world.Width - margin), random.Next(margin, world.Height - margin));
 
-                if (!world.IsWalkable(candidate))
+                if (!world.IsDryGround(candidate))
                 {
                     continue;
                 }

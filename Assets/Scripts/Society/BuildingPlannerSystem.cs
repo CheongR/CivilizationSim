@@ -331,6 +331,11 @@ namespace CivilizationSim.Society
                         return false;
                     }
 
+                    if (tile.TerrainType == TileType.River || tile.TerrainType == TileType.Wetland)
+                    {
+                        return false; // 건널 수 있는 얕은 물줄기와 습지에는 짓지 않는다
+                    }
+
                     if (strict)
                     {
                         if (tile.HasFood || tile.MaxFoodAmount > 0 || tile.HasWood || tile.HasStone || tile.HasOre)
@@ -338,7 +343,7 @@ namespace CivilizationSim.Society
                             return false;
                         }
 
-                        if (type == BuildingType.Farm && tile.TerrainType != TileType.Plain)
+                        if (type == BuildingType.Farm && tile.TerrainType != TileType.Plain && tile.TerrainType != TileType.Floodplain)
                         {
                             return false;
                         }
