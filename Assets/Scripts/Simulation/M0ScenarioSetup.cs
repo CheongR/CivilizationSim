@@ -110,17 +110,19 @@ namespace CivilizationSim.Simulation
                 {
                     int pick = random.Next(candidates.Count);
                     candidates[pick].IsSacred = true;
+                    candidates[pick].IsAlpha = species.SacredIsAlpha;
                     candidates.RemoveAt(pick);
                     continue;
                 }
 
-                // 흰 사슴처럼 무리에 섞여 사는 특이 개체는 무리 전체를 낳고 그중 한 마리를 고른다
-                int herdSize = species.SacredLivesInHerd ? Mathf.Max(1, species.HerdSize) : 1;
+                // 흰 사슴·은빛 늑대처럼 무리에 섞여 사는 특이 개체는 무리 전체를 낳고 그중 한 마리를 고른다
+                int herdSize = species.SacredLivesInHerd ? Mathf.Max(1, species.SacredHerdSize > 0 ? species.SacredHerdSize : species.HerdSize) : 1;
                 Animal born = SpawnFarFromTribes(index, species.CanFly, tribeCenters, minDistance, herdSize);
 
                 if (born != null)
                 {
                     born.IsSacred = true;
+                    born.IsAlpha = species.SacredIsAlpha; // 은빛 늑대는 그 무리의 우두머리
                 }
             }
         }

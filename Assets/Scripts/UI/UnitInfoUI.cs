@@ -402,7 +402,7 @@ public class UnitInfoUI : MonoBehaviour
     /// </summary>
     private string BuildAnimalText(Animal animal)
     {
-        string name = animalManager.GetDisplayName(animal) + (animal.IsSacred ? "  — 영묘한 짐승" : "");
+        string name = animalManager.GetDisplayName(animal) + (animal.IsSacred ? "  — 영묘한 짐승" : "") + (animal.IsAlpha ? " · 무리의 우두머리" : "");
         string state;
 
         if (animal.IsPossessed)

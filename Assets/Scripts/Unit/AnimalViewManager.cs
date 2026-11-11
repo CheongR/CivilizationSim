@@ -87,7 +87,8 @@ namespace CivilizationSim.Unit
 
                 view.transform.position = new Vector3(animal.Position.x + 0.5f, animal.Position.y + 0.5f, 0f);
                 view.color = animal.IsPossessed ? possessedTint : animal.IsSacred ? species.SacredColor : species.Color;
-                view.transform.localScale = animal.IsPossessed ? Vector3.one * 1.25f : Vector3.one;
+                // 깃든 짐승은 크게, 무리의 우두머리는 조금 크게
+                view.transform.localScale = animal.IsPossessed ? Vector3.one * 1.25f : animal.IsAlpha ? Vector3.one * 1.15f : Vector3.one;
 
                 // 왼쪽으로 가면 좌우를 뒤집는다
                 float dx = animal.IsPossessed ? animal.PossessInput.x : (animal.HasTarget ? animal.Target.x - animal.Position.x : 0f);

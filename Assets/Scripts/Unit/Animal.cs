@@ -27,6 +27,8 @@ namespace CivilizationSim.Unit
 
         /// <summary>특이 개체 — 영묘한 짐승(AnimalSpecies.SacredName). 사람들이 보기만 해도 이상하게 여기고, 굶주릴 때만 사냥한다.</summary>
         public bool IsSacred;
+        /// <summary>무리의 우두머리 — 다른 무리 짐승이 이 짐승 곁을 따라다닌다(은빛 늑대).</summary>
+        public bool IsAlpha;
 
         public bool IsPossessed;
         /// <summary>빙의 중 플레이어가 누르고 있는 방향(정규화 전). PossessionSystem이 매 프레임 넣는다.</summary>

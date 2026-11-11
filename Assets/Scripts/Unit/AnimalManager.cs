@@ -331,12 +331,42 @@ namespace CivilizationSim.Unit
 
                 bool reached = !animal.HasTarget || (animal.Position - (Vector2)animal.Target).sqrMagnitude < 0.05f;
 
+                // 우두머리가 있는 무리: 다른 짐승은 우두머리 곁을 따라다닌다(멀어지면 바로, 아니면 가끔). 우두머리는 무리 중심(영역) 둘레를 돈다
+                Animal alpha = FindAlpha(animal.HerdId);
+
+                if (alpha != null && alpha != animal)
+                {
+                    if ((animal.Position - alpha.Position).sqrMagnitude > AlphaFollowDistance * AlphaFollowDistance || (reached && random.NextDouble() < 0.35))
+                    {
+                        SetTargetNear(animal, species, alpha.Tile, 2);
+                    }
+
+                    continue;
+                }
+
                 if (reached && random.NextDouble() < 0.35)
                 {
                     Vector2Int anchor = herdAnchors.TryGetValue(animal.HerdId, out Vector2Int a) ? a : animal.Tile;
                     SetTargetNear(animal, species, anchor, species.WanderRadius);
                 }
             }
+        }
+
+        /// <summary>무리 짐승이 우두머리에게서 이 거리(칸)보다 멀어지면 바로 따라간다.</summary>
+        private const float AlphaFollowDistance = 3f;
+
+        /// <summary>그 무리의 살아 있는 우두머리. 없으면 null.</summary>
+        public Animal FindAlpha(int herdId)
+        {
+            for (int i = 0; i < animals.Count; i++)
+            {
+                if (animals[i].IsAlive && animals[i].IsAlpha && animals[i].HerdId == herdId)
+                {
+                    return animals[i];
+                }
+            }
+
+            return null;
         }
 
         private bool IsActiveNow(AnimalSpecies species)
