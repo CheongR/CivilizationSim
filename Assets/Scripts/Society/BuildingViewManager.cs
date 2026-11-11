@@ -19,6 +19,7 @@ namespace CivilizationSim.Society
         [SerializeField] private int sortingOrder = 1;
 
         private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
+        private SettlementViewManager settlementView;
         private Dictionary<BuildingType, Sprite> typeSprites;
 
         private void Awake()
@@ -27,6 +28,8 @@ namespace CivilizationSim.Society
             {
                 buildingManager = FindAnyObjectByType<BuildingManager>();
             }
+
+            settlementView = GetComponent<SettlementViewManager>();
 
             typeSprites = new Dictionary<BuildingType, Sprite>
             {
@@ -57,7 +60,15 @@ namespace CivilizationSim.Society
                 }
 
                 float alpha = building.IsComplete ? 1f : pendingAlpha;
-                renderer.color = new Color(1f, 1f, 1f, alpha);
+                Color tint = Color.white;
+
+                if (settlementView != null && settlementView.VisualConfig != null)
+                {
+                    // 부족 색을 옅게 섞는다 — 부족이 다르면 색으로 바로 구분된다
+                    tint = Color.Lerp(Color.white, settlementView.VisualConfig.GetTribeColor(building.TribeId), settlementView.VisualConfig.TribeBuildingTint);
+                }
+
+                renderer.color = new Color(tint.r, tint.g, tint.b, alpha);
             }
 
             // 없어진 건물(수치 부족이 된 부족 — 부족 고르기)의 표시를 지운다

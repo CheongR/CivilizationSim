@@ -11,7 +11,8 @@ namespace CivilizationSim.UI
 /// <summary>
 /// UnitSelector가 선택한 유닛의 정보를 화면에 보여주는 패널.
 ///
-/// - 선택 인원 0명: 동물을 골랐으면 그 동물(종·무리·상태), 아니면 패널을 숨긴다.
+/// - 선택 인원 0명: 정착지(모닥불·이웃 부족 표시)를 골랐으면 그 부족(사람·지도자·창고·건물·도구·기질·믿음·주변 땅),
+///   동물을 골랐으면 그 동물(종·무리·상태), 아니면 패널을 숨긴다.
 /// - 선택 인원 1명: 그 사람의 상세 정보(체력/배고픔/상태/소속 부족/현재 작업)를 보여준다.
 ///   정보 공개 규칙(CLAUDE.md 6.1): 이름·체력·상태 수치는 누구나, 현재 작업은 플레이어 부족 사람만,
 ///   신뢰·권위·재능은 믿는 자·지도자만 보인다.
@@ -30,6 +31,10 @@ public class UnitInfoUI : MonoBehaviour
     [SerializeField] private TribeManager tribeManager;
     [SerializeField] private AnimalManager animalManager;
     [SerializeField] private FogOfWar fogOfWar;
+    [SerializeField] private BuildingManager buildingManager;
+    [SerializeField] private WorldGenerator worldGenerator;
+    [Tooltip("부족 정보의 '주변 땅'을 세는 반경(칸).")]
+    [SerializeField, Min(1)] private int surroundingRadius = 10;
 
     private Image background;
     private Text bodyText;
@@ -66,6 +71,9 @@ public class UnitInfoUI : MonoBehaviour
             fogOfWar = FindAnyObjectByType<FogOfWar>();
         }
 
+        buildingManager = buildingManager != null ? buildingManager : FindAnyObjectByType<BuildingManager>();
+        worldGenerator = worldGenerator != null ? worldGenerator : FindAnyObjectByType<WorldGenerator>();
+
         BuildUi();
     }
 
@@ -83,6 +91,22 @@ public class UnitInfoUI : MonoBehaviour
         }
 
         int count = unitSelector.SelectedCount;
+
+        if (count <= 0 && unitSelector.HasSelectedTribe)
+        {
+            Tribe tribe = tribeManager != null ? tribeManager.GetTribe(unitSelector.SelectedTribeId) : null;
+
+            if (tribe == null || tribe.Dissolved)
+            {
+                unitSelector.ClearTribeSelection();
+                SetPanelVisible(false);
+                return;
+            }
+
+            SetPanelVisible(true);
+            bodyText.text = BuildTribeText(tribe);
+            return;
+        }
 
         if (count <= 0)
         {
@@ -176,6 +200,201 @@ public class UnitInfoUI : MonoBehaviour
             + $"배고픔: {human.Hunger} / 100   피로: {human.Fatigue:0} / 100\n"
             + $"소속 부족: {tribeName}{GetClanText(human)}{(human.Sick ? $"  · 앓는 중({human.SickDaysLeft}일)" : "")}"
             + (isPlayerMember ? $"\n현재 작업: {jobText}" : "");
+    }
+
+    /// <summary>
+    /// 부족 정보 — 정착지나 이웃 부족 표시를 클릭했을 때. 시작할 때 머물 부족을 고르는 재료이기도 하다(부족 고르기).
+    /// 사람 유닛으로 사는 부족: 사람 수·지도자·창고·건물·도구·기질·믿음·주변 땅. 이웃 부족(수치): 대략의 사람 수·도구·관계·기질·믿음·주변 땅.
+    /// ⚠ 임시: 기질은 수치 대신 낮음/보통/높음 말로, 믿음은 강한 것 3개 이름만 보여 준다 — 마음의 해상도(3번 원칙 4) 기준이 정해지면 그 규칙으로 바꾼다.
+    /// </summary>
+    private string BuildTribeText(Tribe tribe)
+    {
+        var text = new System.Text.StringBuilder();
+        string tag = tribe.IsPlayerControlled ? "  — 당신이 머무는 부족" : tribe.IsNumeric ? "  — 이웃 부족" : "";
+        text.Append(UITheme.Strong(tribe.Name)).Append(tag).Append('\n');
+
+        if (tribe.IsNumeric)
+        {
+            int rough = Mathf.Max(5, Mathf.RoundToInt(tribe.Population / 5f) * 5);
+            text.Append($"사람 약 {rough}명 · 도구 {ToolTierText.Name(tribe.ToolTier)}\n");
+            Tribe player = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
+            if (player != null)
+            {
+                text.Append($"우리와의 사이: {RelationText(tribe.GetRelationState(player.Id))}\n");
+            }
+        }
+        else
+        {
+            int alive = 0;
+
+            for (int i = 0; i < humanManager.Humans.Count; i++)
+            {
+                if (humanManager.Humans[i].IsAlive && humanManager.Humans[i].TribeId == tribe.Id)
+                {
+                    alive++;
+                }
+            }
+
+            Human leader = tribe.HasLeader ? humanManager.GetHuman(tribe.LeaderId) : null;
+            text.Append($"사람 {alive}명 · 지도자 {(leader != null ? leader.Name : "없음")}\n");
+            text.Append($"창고: 식량 {tribe.TotalFood} · 나무 {tribe.StoredWood} · 돌 {tribe.StoredStone}\n");
+            text.Append($"건물: {BuildingsText(tribe)}\n");
+            text.Append($"도구: {ToolTierText.Name(tribe.ToolTier)}\n");
+        }
+
+        text.Append($"기질: 무력 {TraitText(tribe.Militancy)} · 결속 {TraitText(tribe.Cohesion)} · 전통 {TraitText(tribe.Tradition)}\n");
+        text.Append($"믿음: {BeliefsText(tribe)}\n");
+        text.Append($"주변 {surroundingRadius}칸: {SurroundingText(tribe.SettlementPosition)}");
+        return text.ToString();
+    }
+
+    private string BuildingsText(Tribe tribe)
+    {
+        if (buildingManager == null)
+        {
+            return "알 수 없음";
+        }
+
+        var counts = new Dictionary<BuildingType, int>();
+        int pending = 0;
+
+        for (int i = 0; i < buildingManager.Buildings.Count; i++)
+        {
+            Building building = buildingManager.Buildings[i];
+
+            if (building.TribeId != tribe.Id)
+            {
+                continue;
+            }
+
+            if (!building.IsComplete)
+            {
+                pending++;
+                continue;
+            }
+
+            counts.TryGetValue(building.Type, out int n);
+            counts[building.Type] = n + 1;
+        }
+
+        if (counts.Count == 0 && pending == 0)
+        {
+            return "아직 없음";
+        }
+
+        var parts = new List<string>();
+
+        foreach (KeyValuePair<BuildingType, int> pair in counts)
+        {
+            parts.Add($"{BuildingTypeText.Name(pair.Key)} {pair.Value}");
+        }
+
+        if (pending > 0)
+        {
+            parts.Add($"짓는 중 {pending}");
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    private static string BeliefsText(Tribe tribe)
+    {
+        if (tribe.BeliefContents.Count == 0)
+        {
+            return "아직 함께 믿는 것이 없다";
+        }
+
+        var beliefs = new List<BeliefContent>(tribe.BeliefContents);
+        beliefs.Sort((a, b) => b.Strength.CompareTo(a.Strength));
+        var names = new List<string>();
+
+        for (int i = 0; i < beliefs.Count && i < 3; i++)
+        {
+            names.Add($"'{beliefs[i].Name}'");
+        }
+
+        return string.Join(", ", names) + (beliefs.Count > 3 ? $" 외 {beliefs.Count - 3}" : "");
+    }
+
+    /// <summary>정착지 둘레의 땅 — 많은 지형 두 가지의 비율, 물이 가까운지, 야생 식량이 있는 칸 수.</summary>
+    private string SurroundingText(Vector2Int center)
+    {
+        if (worldGenerator == null || !worldGenerator.HasGeneratedWorld)
+        {
+            return "알 수 없음";
+        }
+
+        var counts = new Dictionary<TileType, int>();
+        int total = 0;
+        int foodTiles = 0;
+        bool water = false;
+        int r = surroundingRadius;
+
+        for (int y = center.y - r; y <= center.y + r; y++)
+        {
+            for (int x = center.x - r; x <= center.x + r; x++)
+            {
+                if ((x - center.x) * (x - center.x) + (y - center.y) * (y - center.y) > r * r
+                    || !worldGenerator.TryGetTileData(new Vector2Int(x, y), out TileData tile))
+                {
+                    continue;
+                }
+
+                total++;
+                counts.TryGetValue(tile.TerrainType, out int n);
+                counts[tile.TerrainType] = n + 1;
+                water |= tile.TerrainType == TileType.Water || tile.TerrainType == TileType.River || tile.TerrainType == TileType.Coast;
+
+                if (tile.FoodAmount > 0)
+                {
+                    foodTiles++;
+                }
+            }
+        }
+
+        var sorted = new List<KeyValuePair<TileType, int>>(counts);
+        sorted.Sort((a, b) => b.Value.CompareTo(a.Value));
+        var parts = new List<string>();
+
+        for (int i = 0; i < sorted.Count && i < 2; i++)
+        {
+            parts.Add($"{TerrainText(sorted[i].Key)} {100 * sorted[i].Value / Mathf.Max(1, total)}%");
+        }
+
+        parts.Add(water ? "물 가까움" : "물 없음");
+        parts.Add($"열매 있는 칸 {foodTiles}");
+        return string.Join(" · ", parts);
+    }
+
+    private static string TraitText(int value)
+    {
+        return value < 20 ? "낮음" : value < 50 ? "보통" : "높음";
+    }
+
+    private static string RelationText(TribeRelationState state)
+    {
+        switch (state)
+        {
+            case TribeRelationState.Friendly: return "가깝다";
+            case TribeRelationState.Hostile: return "적대적이다";
+            default: return "덤덤하다";
+        }
+    }
+
+    private static string TerrainText(TileType type)
+    {
+        switch (type)
+        {
+            case TileType.Plain: return "평원";
+            case TileType.Forest: return "숲";
+            case TileType.Hill: return "언덕";
+            case TileType.Mountain: return "산";
+            case TileType.Water: return "물";
+            case TileType.River: return "강";
+            case TileType.Coast: return "해안";
+            default: return type.ToString();
+        }
     }
 
     /// <summary>

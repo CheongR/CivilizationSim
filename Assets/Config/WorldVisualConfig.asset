@@ -15,3 +15,49 @@ MonoBehaviour:
   startVisibleTiles: 24
   startFocusTimeout: 5
   cameraBackground: {r: 0.08627451, g: 0.1254902, b: 0.16470589, a: 1}
+  unitBodyColor: {r: 0.82, g: 0.82, b: 0.82, a: 1}
+  unitHeadColor: {r: 1, g: 1, b: 1, a: 1}
+  unitOutlineColor: {r: 0.043137256, g: 0.08627451, b: 0.1254902, a: 1}
+  unitOutlineWidth: 2
+  believerTint: {r: 1, g: 0.95, b: 0.7, a: 1}
+  sickTint: {r: 0.65, g: 0.85, b: 0.6, a: 1}
+  unitShadowColor: {r: 0, g: 0, b: 0, a: 0.45}
+  unitShadowSize: {x: 0.62, y: 0.2}
+  unitFeetOffset: -0.4
+  selectionRingColor: {r: 0.65882355, g: 0.85882354, b: 1, a: 1}
+  selectionRingSize: {x: 0.9, y: 0.34}
+  leaderStarColor: {r: 1, g: 0.84705883, b: 0.41960785, a: 1}
+  nameplateBackground: {r: 0.05490196, g: 0.0627451, b: 0.07450981, a: 0.8509804}
+  nameplateTextColor: {r: 0.9098039, g: 0.9019608, b: 0.88235295, a: 1}
+  nameplateFontPixels: 12
+  nameplateOffsetY: 0.95
+  settlementNameFontPixels: 14
+  settlementNameOffsetY: 0.85
+  settlementRangeColor: {r: 0.85, g: 0.87, b: 0.9, a: 0.2}
+  tribeColors:
+  - {r: 0.27, g: 0.55, b: 0.95, a: 1}
+  - {r: 0.93, g: 0.33, b: 0.27, a: 1}
+  - {r: 0.95, g: 0.95, b: 0.95, a: 1}
+  - {r: 0.98, g: 0.8, b: 0.25, a: 1}
+  - {r: 0.98, g: 0.55, b: 0.18, a: 1}
+  - {r: 0.68, g: 0.38, b: 0.88, a: 1}
+  - {r: 0.25, g: 0.85, b: 0.88, a: 1}
+  - {r: 0.95, g: 0.48, b: 0.75, a: 1}
+  tribeRangeAlpha: 0.45
+  tribeBuildingTint: 0.35
+  hostileMinDanger: 0.5
+  hostileRingColor: {r: 0.8980392, g: 0.40392157, b: 0.3529412, a: 1}
+  hostileRingSize: {x: 1, y: 0.38}
+  hostileNameColor: {r: 0.9411765, g: 0.5137255, b: 0.46666667, a: 1}
+  hostileNameFontPixels: 12
+  hostileNameOffsetY: 0.8
+  hostileRingHideAfterPossess: 6
+  useStyledTerrain: 1
+  plainColor: {r: 0.3372549, g: 0.42352942, b: 0.27450982, a: 1}
+  forestColor: {r: 0.22745098, g: 0.30980393, b: 0.2, a: 1}
+  hillColor: {r: 0.41568628, g: 0.41568628, b: 0.30588236, a: 1}
+  mountainColor: {r: 0.40392157, g: 0.39215687, b: 0.3764706, a: 1}
+  waterColor: {r: 0.24705882, g: 0.41568628, b: 0.5254902, a: 1}
+  riverColor: {r: 0.28235295, g: 0.4627451, b: 0.57254905, a: 1}
+  coastColor: {r: 0.5411765, g: 0.5176471, b: 0.38431373, a: 1}
+  terrainNoise: 0.05

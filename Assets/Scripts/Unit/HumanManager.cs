@@ -95,7 +95,9 @@ namespace CivilizationSim.Unit
             }
 
             System.Random random = new System.Random(seed);
-            Vector2Int? first = FindResourceRichSpawnCenter(world, random);
+            // 첫 무리는 맵 안쪽에서 고른다 — 가장자리에 걸리면 나머지 무리가 들어갈 땅이 모자란다
+            int margin = Mathf.Min(regionRadius / 2, Mathf.Min(world.Width, world.Height) / 4);
+            Vector2Int? first = FindResourceRichSpawnCenter(world, random, margin);
 
             if (first == null)
             {
@@ -191,7 +193,7 @@ namespace CivilizationSim.Unit
         /// 넉넉히 만족할 가능성을 높이기 위한 것 — 완전 무작위 지점이면 산·언덕처럼
         /// 자원이 적은 곳이 걸릴 수 있다.
         /// </summary>
-        private static Vector2Int? FindResourceRichSpawnCenter(WorldGenerator world, System.Random random)
+        private static Vector2Int? FindResourceRichSpawnCenter(WorldGenerator world, System.Random random, int margin = 0)
         {
             const int candidateCount = 40;
             const int resourceCheckRadius = 5;
@@ -201,7 +203,7 @@ namespace CivilizationSim.Unit
 
             for (int i = 0; i < candidateCount; i++)
             {
-                Vector2Int candidate = new Vector2Int(random.Next(0, world.Width), random.Next(0, world.Height));
+                Vector2Int candidate = new Vector2Int(random.Next(margin, world.Width - margin), random.Next(margin, world.Height - margin));
 
                 if (!world.IsWalkable(candidate))
                 {

@@ -28,6 +28,9 @@ namespace CivilizationSim.Society
         private readonly Dictionary<int, Transform> views = new Dictionary<int, Transform>();
         private Sprite markerSprite;
 
+        /// <summary>월드 표시 값 — 같은 오브젝트의 이웃 부족 표시·건물 표시가 부족 색을 읽는다.</summary>
+        public WorldVisualConfig VisualConfig => visualConfig;
+
         private void Awake()
         {
             if (settlementManager == null)
@@ -108,10 +111,19 @@ namespace CivilizationSim.Society
             {
                 // 모닥불은 1칸 크기 그대로, 자원 타일맵(1) 위에 — 이름표·범위 원은 자식
                 renderer.sortingOrder = sortingOrder + 1;
-                AddRangeCircle(markerObject.transform);
                 Tribe tribe = tribeManager != null ? tribeManager.GetTribe(settlement.TribeId) : null;
+                AddRangeCircle(markerObject.transform, tribe);
+                // 이름표 바탕을 부족 색으로 — 부족이 다르면 색으로 바로 구분된다
+                Color plateBackground = visualConfig.NameplateBackground;
+
+                if (tribe != null)
+                {
+                    Color tribeColor = visualConfig.GetTribeColor(tribe.Id) * 0.55f;
+                    plateBackground = new Color(tribeColor.r, tribeColor.g, tribeColor.b, Mathf.Max(0.85f, plateBackground.a));
+                }
+
                 WorldNameplate plate = WorldNameplate.Create(markerObject.transform, "NamePlate", visualConfig.SettlementNameWorldHeight,
-                    visualConfig.NameplateTextColor, visualConfig.NameplateBackground, sortingOrder + 20);
+                    visualConfig.NameplateTextColor, plateBackground, sortingOrder + 20);
                 plate.transform.localPosition = new Vector3(0f, visualConfig.SettlementNameOffsetY, 0f);
                 plate.SetText(tribe != null ? tribe.Name : settlement.Name); // 사용자 결정: 정착지 이름 대신 부족 이름
             }
@@ -125,7 +137,7 @@ namespace CivilizationSim.Society
             Debug.Log($"[SettlementViewManager] {settlement.Name} 정착지 마커 표시 at {settlement.Position}.");
         }
 
-        private void AddRangeCircle(Transform parent)
+        private void AddRangeCircle(Transform parent, Tribe tribe)
         {
             if (settlementManager == null)
             {
@@ -138,7 +150,15 @@ namespace CivilizationSim.Society
             circle.transform.localScale = new Vector3(diameter, diameter, 1f);
             SpriteRenderer renderer = circle.AddComponent<SpriteRenderer>();
             renderer.sprite = WorldSprites.DashedCircle();
-            renderer.color = visualConfig.SettlementRangeColor;
+            Color color = visualConfig.SettlementRangeColor;
+
+            if (tribe != null)
+            {
+                color = visualConfig.GetTribeColor(tribe.Id);
+                color.a = visualConfig.TribeRangeAlpha;
+            }
+
+            renderer.color = color;
             renderer.sortingLayerName = sortingLayerName;
             renderer.sortingOrder = sortingOrder; // 자원 타일맵과 같은 층 — 사람·모닥불 아래
         }

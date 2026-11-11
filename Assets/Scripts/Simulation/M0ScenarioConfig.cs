@@ -17,9 +17,9 @@ namespace CivilizationSim.Simulation
         [Tooltip("부족 하나의 시작 인원.")]
         [SerializeField, Min(1)] private int candidateTribeSize = 5;
         [Tooltip("시작 부족끼리 떨어진 최소 거리(타일). 굶주림 반경의 두 배보다 커야 서로의 굶주림 지대가 겹치지 않는다.")]
-        [SerializeField, Min(1)] private int candidateMinSpacing = 30;
+        [SerializeField, Min(1)] private int candidateMinSpacing = 50;
         [Tooltip("시작 부족들이 모이는 지역의 반지름(타일) — 첫 부족 자리를 중심으로.")]
-        [SerializeField, Min(1)] private int candidateRegionRadius = 45;
+        [SerializeField, Min(1)] private int candidateRegionRadius = 75;
         [Tooltip("깃든 짐승이 정착지에서 이 거리(타일) 안에 있으면 그 부족에 머물 수 있다.")]
         [SerializeField, Min(1)] private int chooseRadius = 8;
         [Tooltip("시작 부족 성향(무력·결속·전통, 0에서 시작)에 더하는 무작위 값의 범위는 0 ~ 이 값의 두 배.")]

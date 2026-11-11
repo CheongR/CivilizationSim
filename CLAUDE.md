@@ -351,7 +351,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1층 자연 환경의 방향 | `Docs/Design/GameIntent.md`를 따른다. 믿음·빙의·꿈은 유지해서 2층(사회 제도, 신앙)·3층에서 쓴다. 게임 의도 문서의 무리 명령과 3번 원칙 3의 충돌은 그 기능을 만들기 전에 정한다(ReviewList) |
 | 지역의 강수 | 장기 추세(점점 마르거나 젖는 변화)는 두지 않는다. 해마다 강수가 흔들리고 몇 해에 한 번 가뭄이 1~몇 해 이어진다. 평균 강수 배율은 1로 맞춘다 |
 | 지역의 식생 | 땅(주변의 평균 토양 수분·습지·물)이 정한 원래 식생은 스스로 바뀌지 않는다(자연 천이 고정). 바뀌는 곳은 사람이 손댄 곳과 심한 가뭄이 지나간 곳이고, 둘 다 맨땅 → 풀 → 덤불 → 숲 순서로 원래 식생까지 천천히 돌아간다. 가뭄은 그해 식량(열매·풀)도 줄인다 |
-| 시작 — 부족 고르기 | 한 지역(지금 게임 지도)에 부족 2~4개가 사람 유닛으로 스스로 산다. 플레이어는 짐승에 깃들어(이 동안은 믿음이 들지 않고 시간 제한 없음) 땅과 부족들을 살피고, 깃든 짐승이 정착지 곁에 있을 때 Enter로 그 부족에 머문다. 그 부족이 플레이어 부족이 되고(`IsPlayerControlled`) 성소가 그 정착지에 선다. 고르지 않은 부족은 사람 유닛이 빠지고 수치만 남는 이웃 부족이 된다(7번 LOD — 고르기 전에는 "타 부족"이 없어 모두 사람 유닛이다). 고르기 전에도 시간은 흐르고, 위기·긴급 멈춤·첫 시련은 고른 날부터 시작한다 |
+| 시작 — 부족 고르기 | 한 지역(지금 게임 지도)에 부족 2~4개가 서로 50칸 넘게 떨어져 사람 유닛으로 스스로 산다. 정착지를 클릭하면 그 부족의 정보가 뜨고, 부족마다 색이 다르다. 플레이어는 짐승에 깃들어(이 동안은 믿음이 들지 않고 시간 제한 없음) 땅과 부족들을 살피고, 깃든 짐승이 정착지 곁에 있을 때 Enter로 그 부족에 머문다. 그 부족이 플레이어 부족이 되고(`IsPlayerControlled`) 성소가 그 정착지에 선다. 고르지 않은 부족은 사람 유닛이 빠지고 수치만 남는 이웃 부족이 된다(7번 LOD — 고르기 전에는 "타 부족"이 없어 모두 사람 유닛이다). 고르기 전에도 시간은 흐르고, 위기·긴급 멈춤·첫 시련은 고른 날부터 시작한다 |
 | 식생을 바꾸는 손 | 플레이어는 식생·지형을 직접 바꾸지 않는다. 사람(유닛)의 채집·벌목·불이 바꾸고, 플레이어는 꿈·빙의로 사람을 움직여 간접적으로만 바꾼다 |
 | 지도 구조 | **지형 지도**(지금 구현된 세계)와 **세계 지도**(플레이어가 전 세계의 지형과 기후를 파악하는 지도)를 나눈다. 3번 원칙 1의 타일 좌표는 지형 지도 안의 기준이다 |
 | namespace | `CivilizationSim.<폴더명>` 그대로 둔다. 3계층 문서 코드 구조 규칙 6의 층별 namespace(`CivSim.Nature` 등)는 쓰지 않는다 — namespace는 의존을 막지 못하고, 141개 파일 이름 변경이 필요하며, 여러 층에 걸친 스크립트는 하나의 층 이름을 붙일 수 없다. 층은 클래스 요약 주석의 모듈 ID(N·H·S·D)로 적고, 의존 방향은 점검(grep)으로 확인한다. asmdef로 강제할지는 미정(3계층 문서 미정 항목) |
@@ -518,7 +518,8 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1 | 믿음 자원(부족의 믿음을 플레이어가 빌려 씀) | `Simulation/GodManager`, `Society/BeliefSystem` (`BeliefConfig`, `GodConfig`) | 정착지 시야 30칸·지도자 시야 8칸도 `GodConfig` |
 | 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |
 | 1 | 긴급 이벤트: 위기 예고·습격 하루 전·큰 숙고 시작에 멈춤(플레이어가 풀 때까지) + 카메라를 사건 자리로(빙의 중이면 카메라는 그대로), 개입 바 상태 줄에 "긴급 — 이유" | `Simulation/UrgentEventSystem` (`UrgentEventConfig`) | |
-| 1 | 시작 부족 고르기: 부족 2~4개(서로 30칸 이상, 반지름 45칸 지역, 성향 무작위) → 짐승에 깃들어(무료·시간 무제한) 정착지 8칸 안에서 Enter → 플레이어 부족·성소, 나머지는 이웃 부족(수치, 정착지·건물 제거). 첫 위기(고른 날 + 7일)·첫 시련은 고른 날부터 | `Simulation/TribeSelectionSystem`, `SimulationManager.EnsureCandidateTribes`, `HumanManager.SpawnHumanGroups`, `RivalTribeSystem.AdoptAsNeighbor` (`M0ScenarioConfig`) | 상태 줄 안내는 `GodUI`. 시작 카메라는 시작 부족 전체가 보이게. 타 부족 수는 이웃 + 먼 부족 = `RivalConfig.RivalCount`(4) |
+| 1 | 시작 부족 고르기: 부족 2~4개(서로 50칸 이상, 반지름 75칸 지역, 첫 자리는 맵 안쪽, 성향 무작위) → 짐승에 깃들어(무료·시간 무제한) 정착지 8칸 안에서 Enter → 플레이어 부족·성소, 나머지는 이웃 부족(수치, 정착지·건물 제거). 첫 위기(고른 날 + 7일)·첫 시련은 고른 날부터 | `Simulation/TribeSelectionSystem`, `SimulationManager.EnsureCandidateTribes`, `HumanManager.SpawnHumanGroups`, `RivalTribeSystem.AdoptAsNeighbor` (`M0ScenarioConfig`) | 상태 줄 안내는 `GodUI`. 시작 카메라는 시작 부족 전체가 보이게. 타 부족 수는 이웃 + 먼 부족 = `RivalConfig.RivalCount`(4) |
+| UI | 부족 정보(정착지·이웃 부족 표시 클릭 → 사람·지도자·창고·건물·도구·기질·믿음·주변 땅), 부족 색(사람 몸·정착 범위 원·이름표·이웃 부족 표시·건물) | `World/UnitSelector`(정착지 선택), `UI/UnitInfoUI`, `WorldVisualConfig.tribeColors` | 기질은 말로, 믿음은 3개 이름만 — 마음의 해상도 기준 전 임시 |
 | 1 | 초반 시나리오(시작 부족마다 식량 희소·동물 배치, 성소는 고른 부족에) | `Simulation/M0ScenarioSetup` (`M0ScenarioConfig`) | 상시 굶주림 압박. 시간 제한 위기와는 별개 |
 | 2 | 믿음 내용 18종 — 플레이어 개입 결과 8 + 숙고 결정 10(행동 효과·충돌·확산·망각·확인), 계보(`BeliefContent.Id/ParentId`), 개입 태그 일치 할인·어긋난 개입 벌칙 | `Society/BeliefSystem`, `BeliefContent*` (`BeliefConfig`, `Assets/Config/Beliefs/`) | 어떤 일이 생기기만 하면 붙던 이정표형 믿음(곳간·거처·도구·씨족·첫 죽음·잉여·지도자 교체·인물·굶주림 넘김·정복·흡수)은 없다 — 굶주림을 넘기면 믿음 자원만 오른다. 변형(메아리)은 없음. 신탁에서 생긴 믿음 2종은 겪은 일의 믿음보다 처음 강도가 낮고(30 < 40) 빨리 잊힘 |
 | 2 | 알아차림 → 첫 믿음, 첫 시련 | `Simulation/AwarenessSystem`, `TrialSystem` | 첫 시련 기한 40일 |
@@ -563,6 +564,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 
 - **컴파일 에러는 프로젝트 `Logs/Editor.log`에서 `error CS`로 찾는다.** MCP `read_console`에는 컴파일 에러가 나오지 않는다. `%LOCALAPPDATA%\Unity\Editor\Editor.log`는 이 PC에서 오래된 파일이다. 새 코드가 안 보이거나 Play가 안 들어가면 컴파일 실패부터 의심한다.
 - **씬·에셋 저장값 함정**: `[SerializeField]` 기본값이나 Config 코드 기본값을 바꿔도 씬·에셋에 저장된 값이 그대로 쓰인다. 값을 바꿀 때는 저장된 쪽도 같이 고친다.
+- Config에 새 필드를 넣은 뒤 코드 기본값을 바꾸면, 에셋 파일에 그 필드가 없어도 Editor가 메모리에 든 옛 값을 계속 쓴다(도메인 리로드 너머로 유지됨). 새 필드를 넣으면 `SerializedObject`로 에셋에 값을 써서 저장해 둔다.
 - **MCP 스크린샷은 Overlay UI를 자주 빠뜨린다.** UI 확인은 `include_image: false`(비동기 파일 저장) + `GetComponentsInChildren<Text>`로 실제 텍스트를 읽는다. 스크린샷에 UI가 없어도 바로 버그로 단정하지 않는다. 저장 위치는 `Captures/`.
 - `PlayerSettings.runInBackground = true`여야 포커스 없는 Editor에서 Play가 실시간으로 돈다(설정돼 있음).
 - Play 중 `EditorApplication.QueuePlayerLoopUpdate()`를 수동 호출하지 않는다(엔진 재귀 에러).

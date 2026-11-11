@@ -195,7 +195,8 @@
 - **구현 방식**: `SimulationManager.EnsureCandidateTribes`가 `HumanManager.SpawnHumanGroups`로 서로 떨어진 무리를 만들고 무리마다 `IsPlayerControlled = false` 부족을 만든다. 플레이어 부족을 찾는 코드는 원래 플래그만 보므로, 고르기 전에는 위기·긴급 멈춤·숙고 창·첫 시련이 저절로 돌지 않는다. `PossessionSystem`은 플레이어 부족이 없으면 비용·소모·시간 제한을 건너뛴다. `TribeSelectionSystem`이 깃든 짐승 근처 부족을 찾고 Enter에 플래그를 켠 뒤, 나머지 부족은 사람에 `Departed`를 켜고 정착지·건물을 지운 다음 `RivalTribeSystem.AdoptAsNeighbor`로 수치 부족으로 바꾼다(부족 분열이 쓰는 방식과 같다). 위기와 시련은 플레이어 부족이 처음 보이는 프레임에 날짜를 잡는다.
 - **사용 기술**: 플래그 전환, 기존 C# 이벤트 없이 폴링(위기·시련이 고르기 시스템을 몰라도 됨), 지워진 정착지·건물의 표시 정리
 - **트레이드오프**: 고르기 전에는 모든 시작 부족이 사람 유닛으로 모든 시스템(작업·건설·씨족·숙고 결정)을 돈다 — 고른 뒤 수치로 바꿀 때 씨족·믿음 내용은 그대로 남는다. 위기·시련이 매 프레임 플레이어 부족을 찾지만 정해지면 멈춘다. 고르지 않은 부족의 정착지·건물을 지워 이웃 부족 표시 하나만 남긴다.
-- **관련 파일**: `Simulation/TribeSelectionSystem.cs`, `SimulationManager.cs`, `M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `PossessionSystem.cs`, `CrisisSystem.cs`, `TrialSystem.cs`, `Unit/HumanManager.cs`, `Society/RivalTribeSystem.cs`, `SettlementManager.cs`, `BuildingManager.cs`, `SettlementViewManager.cs`, `BuildingViewManager.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
+- **화면**: 정착지(모닥불)·이웃 부족 표시를 클릭하면 `UnitSelector.SelectedTribeId` → `UnitInfoUI`가 부족 정보를 보여 준다(사람 → 정착지 → 동물 순서로 찾음). 부족 색은 `WorldVisualConfig.GetTribeColor(tribeId)` 하나에서 나오고, 사람 몸은 회색 바탕 스프라이트에 부족 색을 곱해 칠한다.
+- **관련 파일**: `Simulation/TribeSelectionSystem.cs`, `SimulationManager.cs`, `World/UnitSelector.cs`, `UI/UnitInfoUI.cs`, `World/WorldVisualConfig.cs`, `Unit/HumanViewManager.cs`, `Society/RivalTribeViewManager.cs`, `M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `PossessionSystem.cs`, `CrisisSystem.cs`, `TrialSystem.cs`, `Unit/HumanManager.cs`, `Society/RivalTribeSystem.cs`, `SettlementManager.cs`, `BuildingManager.cs`, `SettlementViewManager.cs`, `BuildingViewManager.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
 - **DevLog**: 2026-11-11
 
 ## 3. 앞으로 기록할 주제

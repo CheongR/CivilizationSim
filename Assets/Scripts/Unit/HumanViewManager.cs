@@ -127,8 +127,9 @@ namespace CivilizationSim.Unit
 
                 if (visualConfig != null)
                 {
-                    // 선택은 발밑 링으로 보여 주므로 몸 색은 믿음·병만 나타낸다
-                    view.color = human.Sick ? visualConfig.SickTint : human.IsBeliever ? visualConfig.BelieverTint : Color.white;
+                    // 몸 색 = 부족 색 × 믿음·병 색 — 부족이 다르면 몸 색으로 바로 구분된다. 선택은 발밑 링으로 보여 준다
+                    Color tribeColor = human.HasTribe ? visualConfig.GetTribeColor(human.TribeId) : Color.white;
+                    view.color = tribeColor * (human.Sick ? visualConfig.SickTint : human.IsBeliever ? visualConfig.BelieverTint : Color.white);
                 }
                 else
                 {

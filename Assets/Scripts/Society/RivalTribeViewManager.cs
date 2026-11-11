@@ -16,11 +16,13 @@ namespace CivilizationSim.Society
 
         private readonly Dictionary<int, SpriteRenderer> markers = new Dictionary<int, SpriteRenderer>();
         private Sprite sprite;
+        private SettlementViewManager settlementView;
 
         private void Awake()
         {
             rivalTribeSystem = rivalTribeSystem != null ? rivalTribeSystem : FindAnyObjectByType<RivalTribeSystem>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
+            settlementView = GetComponent<SettlementViewManager>();
         }
 
         private void LateUpdate()
@@ -43,6 +45,12 @@ namespace CivilizationSim.Society
 
                 SpriteRenderer marker = GetOrCreate(tribe);
                 marker.enabled = tribe.Known && !tribe.Dissolved;
+
+                // 부족 색 — 지붕이 흰색이라 색이 그대로 보인다
+                if (settlementView != null && settlementView.VisualConfig != null)
+                {
+                    marker.color = settlementView.VisualConfig.GetTribeColor(tribe.Id);
+                }
                 marker.transform.position = new Vector3(tribe.SettlementPosition.x + 0.5f, tribe.SettlementPosition.y + 0.5f, 0f);
             }
         }
@@ -75,7 +83,7 @@ namespace CivilizationSim.Society
 
             const int size = 16;
             Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-            Color roof = new Color(0.72f, 0.2f, 0.15f);
+            Color roof = new Color(0.95f, 0.95f, 0.95f); // 부족 색을 곱해 칠한다
             Color wall = new Color(0.45f, 0.32f, 0.22f);
             Color outline = new Color(0.1f, 0.07f, 0.05f);
 
