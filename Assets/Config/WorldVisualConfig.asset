@@ -45,6 +45,8 @@ MonoBehaviour:
   - {r: 0.95, g: 0.48, b: 0.75, a: 1}
   tribeRangeAlpha: 0.45
   tribeBuildingTint: 0.35
+  sacredGlowAlphaMin: 0.1
+  sacredGlowAlphaMax: 0.25
   hostileMinDanger: 0.5
   hostileRingColor: {r: 0.8980392, g: 0.40392157, b: 0.3529412, a: 1}
   hostileRingSize: {x: 1, y: 0.38}

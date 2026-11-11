@@ -80,6 +80,11 @@ namespace CivilizationSim.World
         [Tooltip("건물에 부족 색을 섞는 정도(0 = 원래 색).")]
         [SerializeField, Range(0f, 1f)] private float tribeBuildingTint = 0.35f;
 
+        [Header("특이 개체(영묘한 짐승) — 둘레 빛")]
+        [Tooltip("빛이 숨 쉬듯 바뀌는 불투명도의 아래·위 끝. 낮을수록 은은하다.")]
+        [SerializeField, Range(0f, 1f)] private float sacredGlowAlphaMin = 0.1f;
+        [SerializeField, Range(0f, 1f)] private float sacredGlowAlphaMax = 0.25f;
+
         [Header("적대 동물 — 붉은 링 + 이름표")]
         [Tooltip("종의 위험도(AnimalSpecies.Danger)가 이 값 이상이면 적대 동물로 표시한다. ⚠ 임시: 종으로만 정한다(위기 무리가 아닌 늑대도 표시됨).")]
         [SerializeField, Range(0f, 1f)] private float hostileMinDanger = 0.5f;
@@ -128,6 +133,8 @@ namespace CivilizationSim.World
         public float SettlementNameOffsetY => settlementNameOffsetY;
         public Color SettlementRangeColor => settlementRangeColor;
         public float TribeRangeAlpha => tribeRangeAlpha;
+        public float SacredGlowAlphaMin => sacredGlowAlphaMin;
+        public float SacredGlowAlphaMax => sacredGlowAlphaMax;
         public float TribeBuildingTint => tribeBuildingTint;
 
         /// <summary>부족의 색(불투명). 부족 id 순서로 색표를 돌려 쓴다.</summary>

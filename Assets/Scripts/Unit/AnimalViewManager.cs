@@ -153,7 +153,9 @@ namespace CivilizationSim.Unit
 
             float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 1.4f + animal.Id);
             Color color = species.SacredColor;
-            color.a = Mathf.Lerp(0.25f, 0.55f, breath);
+            float alphaMin = visualConfig != null ? visualConfig.SacredGlowAlphaMin : 0.1f;
+            float alphaMax = visualConfig != null ? visualConfig.SacredGlowAlphaMax : 0.25f;
+            color.a = Mathf.Lerp(alphaMin, alphaMax, breath);
             glow.color = color;
             float size = Mathf.Lerp(1.5f, 1.8f, breath);
             float aspect = glow.sprite.rect.height / glow.sprite.rect.width;
