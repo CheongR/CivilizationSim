@@ -42,8 +42,8 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(0)] private int leaderSightRadius = 8;
 
         [Header("알아차림 (결과 기반, M0 확정 사항 8번)")]
-        [Tooltip("이상한 경험이 이 값 이상이면 그 사람이 플레이어를 알아차린다 — 그 일이 첫 믿음 내용이 된다(BeliefSystem).")]
-        [SerializeField, Min(1)] private int awarenessThreshold = 60;
+        [Tooltip("이상한 경험이 이 값 이상이면 그 사람이 플레이어를 알아차린다 — 그 일이 첫 믿음 내용이 된다(BeliefSystem). 이끈 사냥(40)을 세 번 겪으면 넘도록 100(사용자 결정 2026-11-11).")]
+        [SerializeField, Min(1)] private int awarenessThreshold = 100;
         [Tooltip("알아차린 순간 그 사람의 믿음 공유 깊이(Human.Belief).")]
         [SerializeField, Range(1, 100)] private int initialBelief = 30;
         [Tooltip("플레이어가 이끈(빙의한) 무리를 사냥한 사람·목격자가 얻는 이상한 경험.")]

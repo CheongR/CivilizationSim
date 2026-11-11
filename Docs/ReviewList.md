@@ -104,6 +104,7 @@
 ## 3계층 뼈대 — 1층 사건 기록 (`Docs/3계층_개발_세부내역.md` N11)
 
 - [ ] **[수치]** 목격자 반경 6칸(알아차림 `GodConfig.witnessRadius`와 같은 값으로 시작), 죽음 중요도 1 — `SimulationEventLogConfig`
+- [ ] **[수치]** 알아차림 기준 100(이끈 사냥 40을 세 번 — 사용자 결정의 수치). 기준이 공통이라 용기의 꿈 사냥(40)도 세 번, 꿈 뒤 식량 찾기(25)는 네 번이다. 세 번은 사람마다 센다(사냥꾼 + 6칸 안 목격자) — `GodConfig.awarenessThreshold`
 - [ ] **[수치]** 사냥 Outcome 중요도 0.4 / 굶주릴 때 0.8, 채집·수확 0.1 / 굶주릴 때 0.5 — `BehaviorConfig` "사건 기록(Outcome)"
 - [ ] **[수치]** 위기 Outcome 중요도: 피해 1 / 피해 없이 지나감(막음·불가를 지킴) 0.8 — `CrisisConfig` "사건 기록(Outcome)"
 - [ ] **[결정]** 습격으로 죽은 사람은 죽음 Outcome을 따로 내지 않고 위기 Outcome 하나에 넣는다(2층이 같은 일을 두 번 받지 않게). 습격의 영역은 Safety, 굶어 죽음·열병은 Health, 전쟁 죽음은 Safety — `CrisisSystem.RecordStrikeOutcome`, `SimulationManager.RecordDeathOutcome`

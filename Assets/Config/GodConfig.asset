@@ -23,7 +23,7 @@ MonoBehaviour:
   believerSightPerBelief: 0.05
   settlementSightRadius: 30
   leaderSightRadius: 8
-  awarenessThreshold: 60
+  awarenessThreshold: 100
   initialBelief: 30
   experienceLedHunt: 40
   experienceDreamHunt: 40
