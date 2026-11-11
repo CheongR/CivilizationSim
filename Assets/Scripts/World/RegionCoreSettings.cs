@@ -104,5 +104,62 @@ namespace CivilizationSim.World
         /// <summary>전체 계절 가운데 이 비율 이상 잠기면 범람원이다.</summary>
         public double FloodplainFrequency = 0.05;
         public double HillHandMeters = 20.0;
+
+        // 해마다의 강수 — 장기 추세 없음, 가뭄 있음(사용자 결정). 평균 배율은 1로 맞춘다(RegionWeather)
+        /// <summary>보통 해의 강수 배율이 흔들리는 폭(±).</summary>
+        public double YearPrecipitationVariation = 0.15;
+        /// <summary>가뭄이 아닌 해에 가뭄이 시작될 확률.</summary>
+        public double DroughtChancePerYear = 0.07;
+        public int DroughtYearsMin = 1;
+        public int DroughtYearsMax = 3;
+        /// <summary>가뭄 해의 강수 배율 범위. 한 번의 가뭄 동안은 같은 값이다.</summary>
+        public double DroughtFactorMin = 0.35;
+        public double DroughtFactorMax = 0.6;
+
+        // 식생 — 원래 식생은 땅이 정하고 스스로 바뀌지 않는다. 사람과 심한 가뭄만 바꾸고, 바뀐 곳은 천천히 돌아간다
+        /// <summary>사전 실행: 처음 물 상태의 영향이 빠지기까지 식생에 적지 않는 해.</summary>
+        public int VegetationWarmupYears = 30;
+        /// <summary>사전 실행: 원래 식생을 정할 평균을 내는 해.</summary>
+        public int VegetationBaselineYears = 100;
+        /// <summary>사전 실행: 원래 식생을 채운 뒤 가뭄 흔적이 쌓이는 해. 이 기간이 끝난 상태에서 게임이 시작한다.</summary>
+        public int VegetationHistoryYears = 150;
+        /// <summary>원래 식생은 주변 이 칸 수 안의 평균 수분으로 정한다(물길마다 생기는 칸 단위 줄무늬를 없앤다).</summary>
+        public int VegetationSmoothRadius = 3;
+        /// <summary>그 평균 연 토양 수분(mm)이 이 이상이면 원래 식생이 숲.</summary>
+        public double ForestMinWaterMm = 108.0;
+        /// <summary>이 이상이면 덤불.</summary>
+        public double ShrubMinWaterMm = 96.0;
+        /// <summary>이 이상이면 풀, 아래는 성긴 풀.</summary>
+        public double GrassMinWaterMm = 50.0;
+        /// <summary>가뭄 해(RegionWeather)에 연평균 토양 수분이 그 칸의 평소 × 이 비율보다 적으면 그 칸은 마른 해다. 마른 해에는 바뀐 식생이 돌아가지 않는다.</summary>
+        public double DroughtDryRatio = 0.7;
+        /// <summary>주변 평균 수분이 그 식생의 기준 × (1 + 이 비율)보다 적은 가장자리 땅만 가뭄에 마른다.</summary>
+        public double DroughtMarginRatio = 0.02;
+        /// <summary>가장자리 땅에 마른 해가 이만큼 이어지면 숲 → 덤불, 덤불 → 풀로 한 단계 내려간다.</summary>
+        public int DroughtStressYears = 2;
+        /// <summary>맨땅 → 풀까지 걸리는 해.</summary>
+        public double RecoverBareYears = 2.0;
+        /// <summary>풀 → 덤불.</summary>
+        public double RecoverGrassYears = 8.0;
+        /// <summary>덤불 → 숲.</summary>
+        public double RecoverShrubYears = 25.0;
+        /// <summary>맨땅 → 습지 풀.</summary>
+        public double RecoverMarshYears = 3.0;
+
+        // 식생이 내는 것 — 표 순서는 RegionVegetationType(물·맨땅·성긴 풀·풀·덤불·숲·습지). 단위는 임시(타일·계절당 양)
+        public double[] PlantFoodByType = { 0.0, 0.0, 0.3, 1.0, 4.0, 2.0, 2.0 };
+        public double[] ForageByType = { 0.0, 0.5, 1.0, 4.0, 2.0, 1.0, 3.0 };
+        public double[] WoodByType = { 0.0, 0.0, 0.0, 0.0, 3.0, 10.0, 0.0 };
+        /// <summary>계절 순서(봄·여름·가을·겨울). 식물성 식량은 게임의 열매 재생량(WildFoodConfig)과 같은 모양.</summary>
+        public double[] PlantFoodBySeason = { 1.0, 2.0, 2.0, 0.0 };
+        public double[] ForageBySeason = { 2.0, 2.0, 1.0, 0.5 };
+        /// <summary>그 계절 토양 수분이 평소의 몇 배까지 수확을 늘리는가. 평소보다 마르면 그 비율만큼 준다.</summary>
+        public double YieldMoistureCap = 1.2;
+
+        /// <summary>값을 복사한다(검증에서 한 값만 바꿔 돌릴 때). 배열은 공유한다.</summary>
+        public RegionCoreSettings Clone()
+        {
+            return (RegionCoreSettings)MemberwiseClone();
+        }
     }
 }

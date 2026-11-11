@@ -9,6 +9,7 @@ namespace CivilizationSim.World
     /// 음영으로 높낮이를 보이고 강은 흐르는 물이 많을수록 굵게 그린다. 물이 거의 안 흐르면 마른 물길(모래색)이다.
     /// 땅 지도: 평균 토양 수분(메마름 황토 → 젖음 초록)에 높은 땅은 밝은 회색이 섞인다. 노랑 = 범람원, 청록 = 습지, 짙은 파랑 = 호수.
     /// 계절 지도: 그 계절의 토양 수분, 밝은 파랑 = 그 계절에 잠긴 땅, 청록 = 고인 물, 짙은 파랑 = 호수.
+    /// 식생 지도: 성긴 풀(모래색) → 풀(연두) → 덤불(초록) → 숲(짙은 초록), 청록 = 습지. 돌아가는 중인 칸은 주황(가뭄)·자홍(사람)으로 물든다.
     /// </summary>
     public static class RegionDebugView
     {
@@ -90,6 +91,47 @@ namespace CivilizationSim.World
             }
 
             return Finish(terrain, settings, tiles, flow, scale);
+        }
+
+        private static readonly Color[] VegetationColors =
+        {
+            new Color32(26, 66, 160, 255),   // 물
+            new Color32(150, 128, 104, 255), // 맨땅
+            new Color32(218, 202, 148, 255), // 성긴 풀
+            new Color32(172, 198, 98, 255),  // 풀
+            new Color32(108, 150, 68, 255),  // 덤불
+            new Color32(34, 92, 46, 255),    // 숲
+            new Color32(24, 140, 130, 255),  // 습지
+        };
+        private static readonly Color DroughtScarColor = new Color32(214, 120, 40, 255);
+        private static readonly Color HumanScarColor = new Color32(210, 50, 110, 255);
+
+        /// <summary>
+        /// 식생 지도 (GameIntent.md 7장 2단계). potential이면 땅이 정한 원래 식생, 아니면 지금 식생.
+        /// 지금 식생에서 원래대로 돌아가는 중인 칸은 까닭에 따라 물든다: 주황 = 가뭄, 자홍 = 사람.
+        /// </summary>
+        public static Color32[] RenderVegetation(RegionSimulation simulation, bool potential, int scale)
+        {
+            RegionTerrain terrain = simulation.Terrain;
+            RegionVegetation vegetation = simulation.Vegetation;
+            Color[] tiles = new Color[terrain.TileCount];
+            double[] flow = new double[tiles.Length];
+
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                RegionVegetationType type = potential ? vegetation.Potential[i] : vegetation.Current(i);
+                Color color = VegetationColors[(int)type];
+
+                if (!potential && vegetation.IsRecovering(i))
+                {
+                    color = Color.Lerp(color, vegetation.Cause[i] == RegionVegetationCause.Human ? HumanScarColor : DroughtScarColor, 0.45f);
+                }
+
+                flow[i] = type == RegionVegetationType.Water && !terrain.IsRiver[i] ? -1.0 : simulation.Hydrology.MeanDischarge(i);
+                tiles[i] = color;
+            }
+
+            return Finish(terrain, simulation.Settings, tiles, flow, scale);
         }
 
         /// <summary>같은 크기(픽셀)의 지도들을 가로로 이어 PNG로 저장한다. 지도 사이에 흰 줄이 들어간다.</summary>

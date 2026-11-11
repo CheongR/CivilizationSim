@@ -182,6 +182,14 @@
 - **관련 파일**: `World/RegionTerrain.cs`, `RegionHydrology.cs`, `RegionClimate.cs`, `RegionLand.cs`, `RegionCoreSettings.cs`, `RegionCoreConfig.cs`, `RegionCoreValidator.cs`, `RegionDebugView.cs`
 - **DevLog**: 2026-11-10
 
+### 2.18 지역 식생과 해마다의 강수
+- **설계 의도**: 플레이어가 지도에서 숲·덤불·풀의 자리를 보고 땅의 수분을 읽고, 그 위에 사람이 남긴 변화와 가뭄의 흔적을 구분해 볼 수 있게 한다(`Docs/Design/GameIntent.md` 7장 2단계). 원래 식생은 땅이 정하고 스스로 바뀌지 않으며, 사람과 심한 가뭄만 바꾼다. 바뀐 곳은 천천히 돌아간다. 강수에는 장기 추세가 없고 가뭄이 있다.
+- **구현 방식**: `RegionWeather`가 시드로 해마다 강수 배율을 차례로 만든다(보통 해는 삼각 분포, 가뭄은 시작 확률·길이·배율). 가뭄 해의 비율과 평균 배율로 보통 해의 배율을 맞춰 기대 평균이 1이 된다. `RegionHydrology.StepSeason`은 이 배율을 강수에 곱한다. `RegionVegetation`은 사전 실행의 기준 기간(100년) 동안 칸별 연평균 토양 수분과 계절별 평균을 모으고, 주변 3칸 안 땅의 평균 수분으로 원래 식생(숲·덤불·풀·성긴 풀, 강·호수 = 물, 자주 고이는 땅 = 습지)을 정한다. 지금 식생은 단계(0 맨땅 ~ 3 숲)로 들고, 원래 식생의 최대 단계까지만 해마다 돌아간다. 가뭄 해에 크게 마른 가장자리 땅은 2년 이어지면 한 단계 내려간다. 식량은 식생 표 × 계절 표 × 그 계절이 평소 대비 얼마나 젖었나로 낸다. `RegionSimulation`이 날씨 → 물 수지 4계절 → 식생을 한 해로 묶고 사전 실행(30 + 100 + 150년)을 맡는다.
+- **사용 기술**: 배열 중심 데이터, 고정 시드 난수 수열 캐시, 상자 평균(제외 칸이 있는 이웃 평균), 단계형 상태 기계
+- **트레이드오프**: 식생 상태를 피복률 같은 연속값이 아니라 4단계로 둬 지도와 식량 표가 단순하다 — 대신 단계가 바뀌는 해에 식량이 계단처럼 뛴다. 원래 식생을 주변 평균으로 정해 8방향 흐름의 줄무늬를 없앴지만, 평균 수분 분포가 좁아져 기준값에 민감하다. 가뭄 피해를 "가장자리 땅"으로 한정해 가뭄이 지도를 다시 그리지 않게 했다(넓게 마르게 했을 때는 숲이 원래 자리의 3분의 1만 남았다). 토양 수분이 해마다 거의 새로 차서 여러 해 가뭄의 누적 효과는 단계 하락으로만 나타난다.
+- **관련 파일**: `World/RegionWeather.cs`, `RegionVegetation.cs`, `RegionSimulation.cs`, `RegionHydrology.cs`(강수 배율), `RegionCoreSettings.cs`, `RegionCoreValidator.cs`(`CheckWeather`·`CheckVegetation`·`ForecastSite`), `RegionDebugView.cs`(`RenderVegetation`)
+- **DevLog**: 2026-11-11
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.

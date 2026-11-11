@@ -349,6 +349,9 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 이정표형 믿음 | 어떤 일이 생기기만 하면 자동으로 붙는 믿음(곳간이 굶주림을 이긴다, 씨족은 피로 묶인다 등 13종)은 두지 않는다 — 화면에 보이는 정보가 많아지고 이유 없이 생겨 어색하다(사용자 판단). 코드·에셋을 지웠다. 플레이어가 개입하지 않아도 생기는 믿음은 3계층 S2(기대 위반 × 중요도 → 직전에 본 것에 공)로 다시 만든다 |
 | 작업 순서 (3계층) | 층 사이 약속의 뼈대 → 1층 계열 완성 → 3층 시험용 → 2층 (`Docs/3계층_개발_세부내역.md` "개발 순서") |
 | 1층 자연 환경의 방향 | `Docs/Design/GameIntent.md`를 따른다. 믿음·빙의·꿈은 유지해서 2층(사회 제도, 신앙)·3층에서 쓴다. 게임 의도 문서의 무리 명령과 3번 원칙 3의 충돌은 그 기능을 만들기 전에 정한다(ReviewList) |
+| 지역의 강수 | 장기 추세(점점 마르거나 젖는 변화)는 두지 않는다. 해마다 강수가 흔들리고 몇 해에 한 번 가뭄이 1~몇 해 이어진다. 평균 강수 배율은 1로 맞춘다 |
+| 지역의 식생 | 땅(주변의 평균 토양 수분·습지·물)이 정한 원래 식생은 스스로 바뀌지 않는다(자연 천이 고정). 바뀌는 곳은 사람이 손댄 곳과 심한 가뭄이 지나간 곳이고, 둘 다 맨땅 → 풀 → 덤불 → 숲 순서로 원래 식생까지 천천히 돌아간다. 가뭄은 그해 식량(열매·풀)도 줄인다 |
+| 식생을 바꾸는 손 | 플레이어는 식생·지형을 직접 바꾸지 않는다. 사람(유닛)의 채집·벌목·불이 바꾸고, 플레이어는 꿈·빙의로 사람을 움직여 간접적으로만 바꾼다 |
 | 지도 구조 | **지형 지도**(지금 구현된 세계)와 **세계 지도**(플레이어가 전 세계의 지형과 기후를 파악하는 지도)를 나눈다. 3번 원칙 1의 타일 좌표는 지형 지도 안의 기준이다 |
 | namespace | `CivilizationSim.<폴더명>` 그대로 둔다. 3계층 문서 코드 구조 규칙 6의 층별 namespace(`CivSim.Nature` 등)는 쓰지 않는다 — namespace는 의존을 막지 못하고, 141개 파일 이름 변경이 필요하며, 여러 층에 걸친 스크립트는 하나의 층 이름을 붙일 수 없다. 층은 클래스 요약 주석의 모듈 ID(N·H·S·D)로 적고, 의존 방향은 점검(grep)으로 확인한다. asmdef로 강제할지는 미정(3계층 문서 미정 항목) |
 | 층 사이 약속의 자리 | 1층이 내보내는 형식 `Outcome`·`Clue`와 창구 `OutcomeLog`는 `Core`(모든 층이 공유), 2층이 1층에 거는 슬롯 `IBehaviorModifier`는 받는 쪽인 `Jobs`(1층)에 둔다 — 2층이 1층 인터페이스를 구현하므로 의존은 2층 → 1층 방향이다 |
@@ -509,6 +512,7 @@ RimWorld, WorldBox, 웹툰 『SSS급 죽어야 사는 헌터』의 종족 시뮬
 | 1 | 눈에 띄는 장소(샘·동굴·큰 나무·큰 바위 6곳 — 맵 전체 4, 시작 지점 가까이 2), 사람이 처음 다가가면 Clue(장소) | `World/WorldGenerator`, `Landmark`, `ResourceOverlayManager`, `Jobs/PlacePerception` (`LandmarkConfig`) | 시드로 재현. 이름은 시작 지점 기준 방향 |
 | 1 | 생애: 부모·짝·자녀 id, 죽은 사람 기록(까닭·날·자리) | `Unit/Human`, `Core/DeadRecord`, `SimulationManager.RegisterDeath`·`DeadRecords`, `Society/PopulationGrowthSystem` | 데이터만 있고 화면 표시는 없음. 혼인·연애·족보 시스템은 만들지 않음 |
 | 1 (자연) | 지역 코어: 고도 → 웅덩이 메우기 → 흐름·유역·강·HAND, 계절별 물 수지(눈·토양·지하수·웅덩이·유출·범람). 기후는 외부 입력. 물 단위 mm | `World/RegionTerrain`, `RegionHydrology`, `RegionClimate`, `RegionLand`, `RegionCoreValidator`, `RegionDebugView` (`RegionCoreConfig`) | 게임 화면·기존 맵과 연결하지 않음. Unity 없이 도는 코드(`RegionDebugView`·`RegionCoreConfig` 제외) |
+| 1 (자연) | 해마다의 강수(장기 추세 없음, 가뭄 13% 해) + 식생(원래 식생 고정, 사람·가뭄이 바꾼 곳은 맨땅 → 풀 → 덤불 → 숲으로 돌아감), 식생별 식물성 식량·풀·나무, 시작 전 사전 실행 280년, 터 예측 | `World/RegionWeather`, `RegionVegetation`, `RegionSimulation`, `RegionCoreValidator.CheckWeather`·`CheckVegetation`·`ForecastSite`, `RegionDebugView.RenderVegetation` (`RegionCoreConfig`) | 게임 화면과 연결하지 않음. 사람 쪽 입력은 `RegionVegetation.Burn`·`Cut`만 있고 호출하는 게임 코드는 없음 |
 | 1 | 감정의 꿈 4종 | `Simulation/DreamSystem` (`BehaviorConfig`) | |
 | 1 | 믿음 자원(부족의 믿음을 플레이어가 빌려 씀) | `Simulation/GodManager`, `Society/BeliefSystem` (`BeliefConfig`, `GodConfig`) | 정착지 시야 30칸·지도자 시야 8칸도 `GodConfig` |
 | 1 | 시간 제한 위기: 늑대 무리(예고 → 6일 접근 → 습격 / 위기 늑대에 깃들어 40칸 밖으로 데려가면 막음), 위기 시계 | `Simulation/CrisisSystem`, `UI/CrisisClockUI` (`CrisisConfig`) | 막으면 바로 믿음이 생김 — 6.1 결정과 다름(위기 설계 대기) |

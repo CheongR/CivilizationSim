@@ -123,10 +123,10 @@ namespace CivilizationSim.World
             return pondCapacity[i] >= settings.LakeMinDepthMm && MeanPond(i) >= settings.LakeMinMeanPondMm;
         }
 
-        /// <summary>한 계절을 돌린다. seasonIndex는 0~3이다.</summary>
-        public void StepSeason(int seasonIndex, RegionClimate climate)
+        /// <summary>한 계절을 돌린다. seasonIndex는 0~3이다. precipitationFactor는 그해의 강수 배율(RegionWeather)이다.</summary>
+        public void StepSeason(int seasonIndex, RegionClimate climate, double precipitationFactor = 1.0)
         {
-            double precipitation = climate.PrecipitationMm[seasonIndex];
+            double precipitation = climate.PrecipitationMm[seasonIndex] * precipitationFactor;
             double temperature = climate.TemperatureC[seasonIndex];
             int[] order = terrain.UpstreamFirst;
 
