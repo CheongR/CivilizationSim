@@ -1,13 +1,15 @@
 # CivilizationSim — 구현 계획
 
+> **보관 문서.** 10월 기획 기준으로 쓴 문서다. 지금 기준은 `Docs/Design/GameIntent.md`(게임 의도 문서)와 `Docs/Design/RedesignPlan.md`(재설계 계획)이고, 부딪히는 부분은 따르지 않는다. 2층(사회 제도·신앙)을 다시 열 때 참고한다. 본문에 적힌 `CLAUDE.md` 절 번호와 단계는 쓴 때의 것이다.
+
 > 사용자가 준 「구현 계획」 원문이다(구분선 아래 본문은 원문 그대로).
 >
 > **저장소 내 대응**
 >
 > | 원문의 표현 | 저장소 위치 |
 > |---|---|
-> | 「게임 기획서 v3」, "기획서 N.N" | `Docs/Design/CivilizationVision.md` |
-> | 「세부 설계 보관 (v2)」, "보관 문서 N.N" | `Docs/Design/GameConcept.md` (절 번호 그대로) |
+> | 「게임 기획서 v3」, "기획서 N.N" | `Docs/Archive/CivilizationVision.md` |
+> | 「세부 설계 보관 (v2)」, "보관 문서 N.N" | `Docs/Archive/GameConcept.md` (절 번호 그대로) |
 > | 0단계 ⑤의 진행 문서 | `Docs/Progress.md` |
 > | `CLAUDE.md` 8절 | `CLAUDE.md` 8번 "현재 상태" |
 >

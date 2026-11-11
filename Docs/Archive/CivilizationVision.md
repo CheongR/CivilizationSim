@@ -1,14 +1,16 @@
 # CivilizationSim — 게임 기획서 v3
 
+> **보관 문서.** 9~10월 기획 기준으로 쓴 문서다. 지금 기준은 `Docs/Design/GameIntent.md`(게임 의도 문서)와 `Docs/Design/RedesignPlan.md`(재설계 계획)이고, 부딪히는 부분은 따르지 않는다. 2층(사회 제도·신앙)을 다시 열 때 참고한다. 본문에 적힌 `CLAUDE.md` 절 번호와 단계는 쓴 때의 것이다.
+
 > 사용자가 준 「게임 기획서 v3」(v3.1 추가분 포함) 원문이다. 구분선 아래 본문은 원문 그대로이고, 일부 문장만 `CLAUDE.md` 12번 문서 작성 지침에 맞게 다듬었다(설계 내용은 같다).
 >
 > **문서 구성과 저장소 위치** — 원문 0장의 세 문서는 저장소에서 아래 파일이다.
 >
 > | 원문의 문서 | 저장소 파일 | 역할 |
 > |---|---|---|
-> | 게임 기획서 v3 (이 문서) | `Docs/Design/CivilizationVision.md` | 무엇을 만드는가 — **최상위 기준** |
-> | 구현 계획 | `Docs/Design/StateTransitionPlan.md` | 어떤 순서로 만드는가 (0~6단계) |
-> | 세부 설계 보관 (v2) | `Docs/Design/GameConcept.md` | 세부 시스템 전체. 원문의 "보관 문서 N.N"은 **이 파일의 절 번호**다 |
+> | 게임 기획서 v3 (이 문서) | `Docs/Archive/CivilizationVision.md` | 무엇을 만드는가 — **최상위 기준** |
+> | 구현 계획 | `Docs/Archive/StateTransitionPlan.md` | 어떤 순서로 만드는가 (0~6단계) |
+> | 세부 설계 보관 (v2) | `Docs/Archive/GameConcept.md` | 세부 시스템 전체. 원문의 "보관 문서 N.N"은 **이 파일의 절 번호**다 |
 >
 > - 충돌 시 우선순위: **기획서 v3 > 구현 계획 > 세부 설계 보관(v2)**. 보관 문서의 시스템은 삭제된 것이 아니라 **아직 구현하지 않는 것**이다.
 > - 요약은 `CLAUDE.md` 2·3번, 구현 범위·현재 단계는 `CLAUDE.md` 4·8번.
