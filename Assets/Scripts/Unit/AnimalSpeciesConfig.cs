@@ -60,6 +60,8 @@ namespace CivilizationSim.Unit
         public Color SacredColor = Color.white;
         [Tooltip("특이 개체는 사람이 이 거리(칸) 안에 오면 달아난다 — 사람이 보는 거리(GodConfig.sacredSightRadius)보다 커서 평소 활동으로는 마주치기 어렵다. 깃든 동안은 달아나지 않는다.")]
         public int SacredFleeRadius = 10;
+        [Tooltip("특이 개체가 같은 종 무리에 섞여 사는가(흰 사슴). 켜면 따로 낳을 때 무리 전체(HerdSize)를 낳고 그중 한 마리를 특이 개체로 삼는다.")]
+        public bool SacredLivesInHerd;
 
         [Header("생태 — 1층 N5 ⚠ 임시값. 자연 무리에만 적용되고 위기 무리는 빠진다")]
         [Tooltip("한 무리의 수. 봄에 이 수까지 늘어난다.")]

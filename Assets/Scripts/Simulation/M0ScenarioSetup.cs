@@ -95,7 +95,8 @@ namespace CivilizationSim.Simulation
 
             foreach (Animal animal in animalManager.Animals)
             {
-                if (animal.IsAlive && animal.SpeciesIndex == index && !animal.IsSacred && FarFromTribes(animal.Tile, tribeCenters, minDistance))
+                if (animal.IsAlive && animal.SpeciesIndex == index && !animal.IsSacred && FarFromTribes(animal.Tile, tribeCenters, minDistance)
+                    && (!animalManager.SpeciesConfig.Get(index).SacredLivesInHerd || CountHerd(animal.HerdId) > 1))
                 {
                     candidates.Add(animal);
                 }
@@ -113,13 +114,30 @@ namespace CivilizationSim.Simulation
                     continue;
                 }
 
-                Animal born = SpawnFarFromTribes(index, species.CanFly, tribeCenters, minDistance);
+                // 흰 사슴처럼 무리에 섞여 사는 특이 개체는 무리 전체를 낳고 그중 한 마리를 고른다
+                int herdSize = species.SacredLivesInHerd ? Mathf.Max(1, species.HerdSize) : 1;
+                Animal born = SpawnFarFromTribes(index, species.CanFly, tribeCenters, minDistance, herdSize);
 
                 if (born != null)
                 {
                     born.IsSacred = true;
                 }
             }
+        }
+
+        private int CountHerd(int herdId)
+        {
+            int count = 0;
+
+            foreach (Animal animal in animalManager.Animals)
+            {
+                if (animal.IsAlive && animal.HerdId == herdId)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private static bool FarFromTribes(Vector2Int tile, List<Vector2Int> tribeCenters, int minDistance)
@@ -135,8 +153,8 @@ namespace CivilizationSim.Simulation
             return true;
         }
 
-        /// <summary>어느 시작 부족 둘레 [minDistance, minDistance + 15] 거리, 다른 부족에서도 minDistance보다 먼 자리에 한 마리짜리 무리를 낳는다.</summary>
-        private Animal SpawnFarFromTribes(int speciesIndex, bool canFly, List<Vector2Int> tribeCenters, int minDistance)
+        /// <summary>어느 시작 부족 둘레 [minDistance, minDistance + 15] 거리, 다른 부족에서도 minDistance보다 먼 자리에 herdSize마리 무리를 낳고 그중 한 마리를 돌려준다.</summary>
+        private Animal SpawnFarFromTribes(int speciesIndex, bool canFly, List<Vector2Int> tribeCenters, int minDistance, int herdSize)
         {
             if (tribeCenters.Count == 0)
             {
@@ -158,19 +176,25 @@ namespace CivilizationSim.Simulation
                     continue;
                 }
 
-                if (animalManager.SpawnHerd(speciesIndex, spot, 1, natural: true) <= 0)
+                if (animalManager.SpawnHerd(speciesIndex, spot, herdSize, natural: true) <= 0)
                 {
                     continue;
                 }
 
                 int herdId = animalManager.LastSpawnedHerdId;
+                List<Animal> members = new List<Animal>();
 
                 foreach (Animal animal in animalManager.Animals)
                 {
                     if (animal.HerdId == herdId)
                     {
-                        return animal;
+                        members.Add(animal);
                     }
+                }
+
+                if (members.Count > 0)
+                {
+                    return members[random.Next(members.Count)];
                 }
             }
 

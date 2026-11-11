@@ -30,6 +30,7 @@ MonoBehaviour:
     SacredName: "\uD770 \uC0AC\uC2B4"
     SacredColor: {r: 0.97, g: 0.97, b: 0.94, a: 1}
     SacredFleeRadius: 10
+    SacredLivesInHerd: 1
     HerdSize: 4
     Active: 1
     Prey: 
@@ -54,6 +55,7 @@ MonoBehaviour:
     SacredName: "\uC740\uBE5B \uB291\uB300"
     SacredColor: {r: 0.8, g: 0.86, b: 0.95, a: 1}
     SacredFleeRadius: 10
+    SacredLivesInHerd: 0
     HerdSize: 1
     Active: 2
     Prey: 00000000
@@ -78,6 +80,7 @@ MonoBehaviour:
     SacredName: "\uAE08\uBE5B \uC0C8"
     SacredColor: {r: 1, g: 0.82, b: 0.3, a: 1}
     SacredFleeRadius: 10
+    SacredLivesInHerd: 0
     HerdSize: 1
     Active: 1
     Prey: 
