@@ -336,10 +336,16 @@ namespace CivilizationSim.World
             return Table(settings.PlantFoodByType, Current(i)) * settings.PlantFoodBySeason[seasonIndex];
         }
 
-        /// <summary>그 계절 이 칸에서 초식동물이 먹을 풀. 계산 방식은 PlantFood와 같다.</summary>
+        /// <summary>
+        /// 그 계절 이 칸에서 초식동물이 먹을 풀. 계산 방식은 PlantFood와 같다.
+        /// 겨울에는 식생 종류별 표가 다르다(ForageWinterByType) — 풀밭은 마르고 숲·덤불에 먹을 것이 남는다.
+        /// </summary>
         public double Forage(int i, int seasonIndex)
         {
-            return Table(settings.ForageByType, Current(i)) * settings.ForageBySeason[seasonIndex] * Moisture(i, seasonIndex);
+            double[] table = seasonIndex == settings.WinterSeasonIndex && settings.ForageWinterByType != null && settings.ForageWinterByType.Length > 0
+                ? settings.ForageWinterByType
+                : settings.ForageByType;
+            return Table(table, Current(i)) * settings.ForageBySeason[seasonIndex] * Moisture(i, seasonIndex);
         }
 
         /// <summary>이 칸에 서 있는 나무의 양. 계절·가뭄과 무관하다.</summary>

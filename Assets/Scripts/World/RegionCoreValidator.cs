@@ -581,6 +581,200 @@ namespace CivilizationSim.World
         }
 
         /// <summary>터 예측: 터 둘레 구역에서 평소 해에 지금 식생으로 한 해 동안 나는 식물성 식량(게임의 식량 단위). 그해의 가뭄은 넣지 않는다.</summary>
+        /// <summary>
+        /// 동물 개체 수 검증 (재설계 계획 R3). ① 안정성·재현 ② 계절 이동(여름 풀밭 ↔ 겨울 숲·덤불) ③ 가뭄 해 ④ 사냥 압력과 회복.
+        /// huntPerYear: 터 둘레 radius칸에서 한 해에 잡는 사슴 수, huntYears 동안 잡고 그 뒤 recoverYears 동안 쉰다.
+        /// </summary>
+        public static string CheckFauna(RegionCoreSettings settings, int width, int height, int seed, RegionClimate climate, int years, int radius, int daysPerSeason, double huntPerYear, int huntYears, int recoverYears)
+        {
+            StringBuilder report = new StringBuilder();
+            RegionSimulation a = new RegionSimulation(width, height, seed, settings, climate);
+            RegionSimulation b = new RegionSimulation(width, height, seed, settings, climate);
+            a.Prerun();
+            b.Prerun();
+            RegionFauna fauna = a.Fauna;
+            report.AppendLine($"[동물] 시드 {seed}, 구역 {fauna.ZonesX}×{fauna.ZonesY}개, {years}년, 하루 = 계절의 1/{daysPerSeason}");
+            report.AppendLine($"  시작(사전 실행 뒤): 초식 {fauna.TotalHerbivores():F0}, 포식 {fauna.TotalPredators():F1}");
+
+            // 구역을 지금 식생으로 나눈다: 풀밭이 많은 구역 / 숲·덤불이 많은 구역
+            bool[] openZone = new bool[fauna.ZoneCount];
+            bool[] woodZone = new bool[fauna.ZoneCount];
+            int[] openTiles = new int[fauna.ZoneCount];
+            int[] woodTiles = new int[fauna.ZoneCount];
+
+            for (int i = 0; i < a.Terrain.TileCount; i++)
+            {
+                RegionVegetationType type = a.Vegetation.Current(i);
+                int zone = a.Zones.ZoneOf(i);
+
+                if (type == RegionVegetationType.Grass || type == RegionVegetationType.Sparse)
+                {
+                    openTiles[zone]++;
+                }
+                else if (type == RegionVegetationType.Forest || type == RegionVegetationType.Shrub)
+                {
+                    woodTiles[zone]++;
+                }
+            }
+
+            int tilesPerZone = a.Zones.ZoneSize * a.Zones.ZoneSize;
+            int openZones = 0;
+            int woodZones = 0;
+
+            for (int z = 0; z < fauna.ZoneCount; z++)
+            {
+                openZone[z] = openTiles[z] * 2 > tilesPerZone;
+                woodZone[z] = woodTiles[z] * 2 > tilesPerZone;
+                openZones += openZone[z] ? 1 : 0;
+                woodZones += woodZone[z] ? 1 : 0;
+            }
+
+            double minH = double.MaxValue;
+            double maxH = 0.0;
+            double minP = double.MaxValue;
+            double maxP = 0.0;
+            bool broken = false;
+            bool same = true;
+            double[] seasonH = new double[RegionClimate.SeasonCount];
+            double[] seasonP = new double[RegionClimate.SeasonCount];
+            double[] seasonOpen = new double[RegionClimate.SeasonCount];
+            double[] seasonWood = new double[RegionClimate.SeasonCount];
+            double droughtWinter = 0.0;
+            double normalWinter = 0.0;
+            int droughtYears = 0;
+            int normalYears = 0;
+            double starved = 0.0;
+            double predated = 0.0;
+
+            for (int k = 0; k < years; k++)
+            {
+                bool drought = a.Weather.IsDrought(a.Year);
+                a.StepYear();
+                b.StepYear();
+
+                for (int season = 0; season < RegionClimate.SeasonCount; season++)
+                {
+                    for (int d = 0; d < daysPerSeason; d++)
+                    {
+                        a.Fauna.Step(season, 1.0 / daysPerSeason);
+                        b.Fauna.Step(season, 1.0 / daysPerSeason);
+                        starved += a.Fauna.LastStarved;
+                        predated += a.Fauna.LastPredated;
+                    }
+
+                    double h = 0.0;
+                    double p = 0.0;
+                    double open = 0.0;
+                    double wood = 0.0;
+
+                    for (int z = 0; z < fauna.ZoneCount; z++)
+                    {
+                        double value = fauna.Herbivores[z];
+                        broken |= double.IsNaN(value) || double.IsInfinity(value) || value < 0.0 || double.IsNaN(fauna.Predators[z]) || fauna.Predators[z] < 0.0;
+                        same &= value == b.Fauna.Herbivores[z] && fauna.Predators[z] == b.Fauna.Predators[z];
+                        h += value;
+                        p += fauna.Predators[z];
+                        open += openZone[z] ? value : 0.0;
+                        wood += woodZone[z] ? value : 0.0;
+                    }
+
+                    minH = Math.Min(minH, h);
+                    maxH = Math.Max(maxH, h);
+                    minP = Math.Min(minP, p);
+                    maxP = Math.Max(maxP, p);
+                    seasonH[season] += h / years;
+                    seasonP[season] += p / years;
+                    seasonOpen[season] += open / years;
+                    seasonWood[season] += wood / years;
+
+                    if (season == RegionClimate.SeasonCount - 1)
+                    {
+                        if (drought)
+                        {
+                            droughtWinter += h;
+                            droughtYears++;
+                        }
+                        else
+                        {
+                            normalWinter += h;
+                            normalYears++;
+                        }
+                    }
+                }
+            }
+
+            report.AppendLine($"  ① 안정성: 초식 {minH:F0}~{maxH:F0}, 포식 {minP:F1}~{maxP:F1}, NaN·음수 {(broken ? "있음" : "없음")} / 재현(같은 시드 두 번): {(same ? "같음" : "다름")}");
+            report.AppendLine($"     계절 끝의 평균 — 초식: 봄 {seasonH[0]:F0} 여름 {seasonH[1]:F0} 가을 {seasonH[2]:F0} 겨울 {seasonH[3]:F0} / 포식: 봄 {seasonP[0]:F1} 여름 {seasonP[1]:F1} 가을 {seasonP[2]:F1} 겨울 {seasonP[3]:F1}");
+            report.AppendLine($"     한 해 평균: 굶어 죽음 {starved / years:F0}, 포식자에게 잡힘 {predated / years:F0}");
+            report.AppendLine($"  ② 계절 이동: 풀밭 구역({openZones}개)의 구역당 수 — 여름 {seasonOpen[1] / Math.Max(1, openZones):F2} → 겨울 {seasonOpen[3] / Math.Max(1, openZones):F2} / 숲·덤불 구역({woodZones}개) — 여름 {seasonWood[1] / Math.Max(1, woodZones):F2} → 겨울 {seasonWood[3] / Math.Max(1, woodZones):F2}");
+            report.AppendLine($"  ③ 가뭄: 겨울 끝의 초식 — 가뭄 해({droughtYears}) {(droughtYears > 0 ? droughtWinter / droughtYears : 0.0):F0} / 평소 해({normalYears}) {(normalYears > 0 ? normalWinter / normalYears : 0.0):F0}");
+
+            // ④ 사냥 압력: 같은 시드 두 벌 — 한쪽만 터 둘레에서 잡는다
+            RegionSimulation hunted = new RegionSimulation(width, height, seed, settings, climate);
+            RegionSimulation control = new RegionSimulation(width, height, seed, settings, climate);
+            hunted.Prerun();
+            control.Prerun();
+            int site = FindSite(hunted, radius);
+            int sx = site % width;
+            int sy = site / width;
+            List<int> near = ZonesAround(hunted, sx, sy, radius);
+            List<int> wide = ZonesAround(hunted, sx, sy, radius * 3);
+            report.AppendLine($"  ④ 사냥: 터 ({sx},{sy}) 둘레 {radius}칸(구역 {near.Count}개)에서 한 해 {huntPerYear:F0}마리씩 {huntYears}년, 그 뒤 {recoverYears}년 쉼. 겨울 끝의 수(사냥한 쪽 / 안 한 쪽)");
+            double takenTotal = 0.0;
+
+            for (int k = 0; k < huntYears + recoverYears; k++)
+            {
+                hunted.StepYear();
+                control.StepYear();
+                double taken = 0.0;
+
+                for (int season = 0; season < RegionClimate.SeasonCount; season++)
+                {
+                    for (int d = 0; d < daysPerSeason; d++)
+                    {
+                        hunted.Fauna.Step(season, 1.0 / daysPerSeason);
+                        control.Fauna.Step(season, 1.0 / daysPerSeason);
+
+                        if (k < huntYears)
+                        {
+                            // 겨울에는 사냥하지 않는 것으로 두고 세 계절에 나눠 잡는다
+                            double want = season < 3 ? huntPerYear / (3.0 * daysPerSeason) : 0.0;
+
+                            for (int i = 0; i < near.Count && want > 1e-9; i++)
+                            {
+                                double got = hunted.Fauna.RemoveHerbivores(near[i], want, 0);
+                                want -= got;
+                                taken += got;
+                            }
+                        }
+                    }
+                }
+
+                takenTotal += taken;
+                bool print = k < 3 || k == huntYears - 1 || k == huntYears || k == huntYears + 1 || k == huntYears + 2 || k == huntYears + 4 || k == huntYears + recoverYears - 1 || (k < huntYears && k % 5 == 4);
+
+                if (print)
+                {
+                    report.AppendLine($"     {k + 1,2}년째{(k < huntYears ? $"(잡은 수 {taken:F1})" : "(쉼)")}: 둘레 {radius}칸 {SumZones(hunted.Fauna.Herbivores, near):F1} / {SumZones(control.Fauna.Herbivores, near):F1}, 둘레 {radius * 3}칸 {SumZones(hunted.Fauna.Herbivores, wide):F1} / {SumZones(control.Fauna.Herbivores, wide):F1}, 포식(둘레 {radius * 3}칸) {SumZones(hunted.Fauna.Predators, wide):F2} / {SumZones(control.Fauna.Predators, wide):F2}");
+                }
+            }
+
+            report.AppendLine($"     잡은 수 합계 {takenTotal:F0} (바란 수 {huntPerYear * huntYears:F0})");
+            return report.ToString();
+        }
+
+        private static double SumZones(double[] values, List<int> zones)
+        {
+            double sum = 0.0;
+
+            for (int i = 0; i < zones.Count; i++)
+            {
+                sum += values[zones[i]];
+            }
+
+            return sum;
+        }
+
         public static double SiteFoodForecast(RegionSimulation simulation, int x, int y, int radius)
         {
             double sum = 0.0;

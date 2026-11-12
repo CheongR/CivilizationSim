@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CivilizationSim.Core;
 using CivilizationSim.Simulation;
@@ -38,6 +39,27 @@ namespace CivilizationSim.Unit
         private int nextHerdId = 1;
         private float aiTimer;
 
+        // 구역 개체 수(R3)를 화면에 옮긴 무리: 무리 id → 어느 구역 묶음의 무리인가
+        private sealed class FaunaHerd
+        {
+            public bool Predator;
+            public int Block;
+            public int AnchorZone = -1;
+        }
+
+        private readonly Dictionary<int, FaunaHerd> faunaHerds = new Dictionary<int, FaunaHerd>();
+        private readonly Dictionary<int, int> herbivoreHerdByBlock = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> predatorHerdByBlock = new Dictionary<int, int>();
+        private readonly List<Animal> deadLastSync = new List<Animal>();
+        private readonly List<Animal> predatorsNow = new List<Animal>();
+        private bool faunaPopulated;
+        private bool silentKill;
+
+        /// <summary>죽은 짐승을 목록에서 뺐다 — 그리는 쪽이 그 짐승의 오브젝트를 치운다.</summary>
+        public event Action<Animal> AnimalRemoved;
+        /// <summary>구역 개체 수(지역 코어)를 화면의 동물로 옮기고 있는가.</summary>
+        public bool HasFauna => faunaPopulated;
+
         public IReadOnlyList<Animal> Animals => animals;
         /// <summary>마지막 SpawnHerd가 만든 무리 id(위기가 자기 무리를 기억할 때).</summary>
         public int LastSpawnedHerdId { get; private set; }
@@ -64,6 +86,7 @@ namespace CivilizationSim.Unit
             if (clock != null)
             {
                 clock.SeasonChanged += HandleSeasonChanged;
+                clock.DayAdvanced += HandleDayAdvanced;
             }
         }
 
@@ -72,6 +95,7 @@ namespace CivilizationSim.Unit
             if (clock != null)
             {
                 clock.SeasonChanged -= HandleSeasonChanged;
+                clock.DayAdvanced -= HandleDayAdvanced;
             }
         }
 
@@ -87,7 +111,8 @@ namespace CivilizationSim.Unit
             {
                 AnimalSpecies species = speciesConfig != null ? speciesConfig.Get(herd.Value) : null;
 
-                if (species == null || species.SpringBirths <= 0 || !herdAnchors.TryGetValue(herd.Key, out Vector2Int anchor))
+                // 구역 개체 수를 옮긴 무리는 지역 코어가 늘린다(SyncFauna)
+                if (species == null || species.SpringBirths <= 0 || faunaHerds.ContainsKey(herd.Key) || !herdAnchors.TryGetValue(herd.Key, out Vector2Int anchor))
                 {
                     continue;
                 }
@@ -224,8 +249,376 @@ namespace CivilizationSim.Unit
                 return;
             }
 
+            // 구역 개체 수를 옮긴 무리의 짐승이 잡혔으면(사람의 사냥·늑대의 사냥) 그 구역의 수에서 뺀다 — 사냥 압력이 땅에 남는 길
+            if (animal.IsAlive && !silentKill && !animal.IsSacred && faunaHerds.TryGetValue(animal.HerdId, out FaunaHerd herd)
+                && worldGenerator != null && worldGenerator.Region != null)
+            {
+                RegionSimulation region = worldGenerator.Region;
+                Vector2Int tile = animal.Tile;
+                int zone = region.Zones.ZoneAt(Mathf.Clamp(tile.x, 0, worldGenerator.Width - 1), Mathf.Clamp(tile.y, 0, worldGenerator.Height - 1));
+
+                if (herd.Predator)
+                {
+                    region.Fauna.RemovePredators(zone, 1.0);
+                }
+                else
+                {
+                    region.Fauna.RemoveHerbivores(zone, 1.0);
+                }
+            }
+
             animal.IsAlive = false;
             animal.HasTarget = false;
+        }
+
+        // ───────── 구역 개체 수 → 화면의 동물 (재설계 계획 R3) ─────────
+
+        /// <summary>
+        /// 지역 코어의 구역 개체 수만큼 지도 전체에 사슴·늑대 무리를 둔다(처음 한 번). 지역 코어가 없으면 아무것도 하지 않는다.
+        /// 시작 시나리오(M0ScenarioSetup)가 동물을 놓기 전에 부른다 — 특이 개체는 이 무리들 가운데서 고른다.
+        /// </summary>
+        public void EnsureFaunaPopulated()
+        {
+            if (faunaPopulated || worldGenerator == null || !worldGenerator.HasGeneratedWorld || worldGenerator.Region == null || speciesConfig == null)
+            {
+                return;
+            }
+
+            faunaPopulated = true;
+            // 플레이 중에는 화면의 늑대가 사슴을 잡는 것이 포식이다 — 구역 계산의 포식은 끈다(건너뛰는 시간·검증에서는 켠 채로 돈다)
+            worldGenerator.Region.Fauna.PredationByField = false;
+            SyncFauna(true);
+            Debug.Log($"[AnimalManager] 구역 개체 수에서 동물 {animals.Count}마리를 두었다 (무리 {faunaHerds.Count}).");
+        }
+
+        private void HandleDayAdvanced(int day)
+        {
+            if (worldGenerator == null || !worldGenerator.HasGeneratedWorld || worldGenerator.Region == null)
+            {
+                return;
+            }
+
+            EnsureFaunaPopulated();
+            int daysPerSeason = clock != null && clock.Config != null ? Mathf.Max(1, clock.Config.DaysPerSeason) : 10;
+            int season = clock != null ? (int)clock.CurrentSeason : 0;
+            worldGenerator.Region.Fauna.Step(season, 1.0 / daysPerSeason);
+            SyncFauna(false);
+        }
+
+        /// <summary>풀을 먹고 사람이 사냥하는 종(사슴). ⚠ 종의 역할을 Config 칸 대신 성질로 정한다 — 종이 늘면 칸을 둔다.</summary>
+        private int FindHerbivoreSpecies()
+        {
+            for (int i = 0; i < speciesConfig.Count; i++)
+            {
+                AnimalSpecies species = speciesConfig.Get(i);
+
+                if (species.Huntable && !species.CanFly && (species.Prey == null || species.Prey.Length == 0))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>다른 짐승을 잡아먹는 종(늑대).</summary>
+        private int FindPredatorSpecies()
+        {
+            for (int i = 0; i < speciesConfig.Count; i++)
+            {
+                AnimalSpecies species = speciesConfig.Get(i);
+
+                if (species.Prey != null && species.Prey.Length > 0)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>화면의 동물 수를 구역 개체 수에 맞춘다. 하루에 한 번.</summary>
+        private void SyncFauna(bool initial)
+        {
+            PruneDead();
+            RegionFauna fauna = worldGenerator.Region.Fauna;
+            SyncFaunaRole(false, FindHerbivoreSpecies(), speciesConfig.HerbivoreBlockZones, fauna.Herbivores, herbivoreHerdByBlock, initial);
+            SyncFaunaRole(true, FindPredatorSpecies(), speciesConfig.PredatorBlockZones, fauna.Predators, predatorHerdByBlock, initial);
+        }
+
+        /// <summary>
+        /// 구역을 blockZones×blockZones개씩 묶고, 묶음마다 무리 하나를 둔다. 무리의 수는 그 묶음의 구역 개체 수 합(반올림)이고,
+        /// 무리가 머무는 곳은 묶음 안에서 수가 가장 많은 구역이다 — 계절에 따라 그 구역이 바뀌면 무리가 걸어서 옮긴다.
+        /// 수가 남는 묶음의 짐승은 모자란 이웃 묶음의 무리로 옮겨 가고(걸어간다), 그래도 남으면 사라지고 모자라면 태어난다.
+        /// 특이 개체와 플레이어가 빙의한 짐승은 세지도 없애지도 않는다.
+        /// </summary>
+        private void SyncFaunaRole(bool predator, int speciesIndex, int blockZones, double[] values, Dictionary<int, int> herdByBlock, bool initial)
+        {
+            AnimalSpecies species = speciesConfig.Get(speciesIndex);
+
+            if (species == null)
+            {
+                return;
+            }
+
+            RegionSimulation region = worldGenerator.Region;
+            RegionFauna fauna = region.Fauna;
+            int size = Mathf.Max(1, blockZones);
+            int blocksX = (fauna.ZonesX + size - 1) / size;
+            int blocksY = (fauna.ZonesY + size - 1) / size;
+            int blockCount = blocksX * blocksY;
+            double[] target = new double[blockCount];
+            int[] bestZone = new int[blockCount];
+            double[] bestValue = new double[blockCount];
+            List<Animal>[] members = new List<Animal>[blockCount];
+
+            for (int b = 0; b < blockCount; b++)
+            {
+                bestZone[b] = -1;
+                members[b] = new List<Animal>();
+            }
+
+            for (int z = 0; z < fauna.ZoneCount; z++)
+            {
+                int b = z / fauna.ZonesX / size * blocksX + z % fauna.ZonesX / size;
+                target[b] += values[z];
+
+                if (bestZone[b] < 0 || values[z] > bestValue[b])
+                {
+                    bestZone[b] = z;
+                    bestValue[b] = values[z];
+                }
+            }
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal animal = animals[i];
+
+                if (animal.IsAlive && !animal.IsSacred && faunaHerds.TryGetValue(animal.HerdId, out FaunaHerd herd) && herd.Predator == predator)
+                {
+                    members[herd.Block].Add(animal);
+                }
+            }
+
+            // 묶음마다 둘 마릿수: 지역 전체의 수(반올림)를 묶음에 나눈다 — 묶음의 수에서 소수점을 버린 만큼 먼저 주고,
+            // 남은 마릿수는 소수점 아래가 큰 묶음부터 한 마리씩 준다. 지역 전체가 수십 마리라서 묶음마다 따로 반올림하면 합이 어긋난다.
+            int[] desired = new int[blockCount];
+            double sum = 0.0;
+            int given = 0;
+
+            for (int b = 0; b < blockCount; b++)
+            {
+                sum += target[b];
+                desired[b] = (int)Math.Floor(target[b]);
+                given += desired[b];
+            }
+
+            int left = (int)Math.Round(sum) - given;
+            float keep = initial ? 0f : speciesConfig.FaunaCountDeadband;
+
+            while (left > 0)
+            {
+                int pick = -1;
+                double pickScore = double.MinValue;
+
+                for (int b = 0; b < blockCount; b++)
+                {
+                    if (desired[b] > (int)Math.Floor(target[b]))
+                    {
+                        continue; // 이미 한 마리 더 받았다
+                    }
+
+                    // 지금 그 수만큼 살고 있는 묶음을 먼저 채운다 — 날마다 다른 묶음으로 옮겨 다니지 않게
+                    double score = target[b] - Math.Floor(target[b]) + (members[b].Count > desired[b] ? keep : 0.0);
+
+                    if (score > pickScore)
+                    {
+                        pickScore = score;
+                        pick = b;
+                    }
+                }
+
+                if (pick < 0)
+                {
+                    break;
+                }
+
+                desired[pick]++;
+                left--;
+            }
+
+            for (int b = 0; b < blockCount; b++)
+            {
+                int alive = members[b].Count;
+
+                if (desired[b] <= 0 && alive <= 0)
+                {
+                    continue;
+                }
+
+                if (!herdByBlock.TryGetValue(b, out int herdId))
+                {
+                    herdId = nextHerdId++;
+                    herdByBlock[b] = herdId;
+                    naturalHerds[herdId] = speciesIndex;
+                    faunaHerds[herdId] = new FaunaHerd { Predator = predator, Block = b };
+                }
+
+                FaunaHerd info = faunaHerds[herdId];
+
+                // 플레이어가 데려간 무리는 한동안 데려간 곳에 머문다
+                if (bestZone[b] >= 0 && bestValue[b] > 0.0 && info.AnchorZone != bestZone[b] && !WasHerdPossessedWithin(herdId, speciesConfig.FaunaHoldSeconds)
+                    && TryFindStandableInZone(species, region.Zones, bestZone[b], out Vector2Int anchor))
+                {
+                    info.AnchorZone = bestZone[b];
+                    herdAnchors[herdId] = anchor;
+                }
+                else if (!herdAnchors.ContainsKey(herdId) && bestZone[b] >= 0 && TryFindStandableInZone(species, region.Zones, bestZone[b], out Vector2Int first))
+                {
+                    herdAnchors[herdId] = first;
+                }
+            }
+
+            if (!initial)
+            {
+                // 남는 묶음 → 모자란 이웃 묶음: 짐승이 무리를 바꿔 걸어간다
+                for (int b = 0; b < blockCount; b++)
+                {
+                    if (!herdByBlock.ContainsKey(b))
+                    {
+                        continue;
+                    }
+
+                    for (int dy = -1; dy <= 1 && members[b].Count < desired[b]; dy++)
+                    {
+                        for (int dx = -1; dx <= 1 && members[b].Count < desired[b]; dx++)
+                        {
+                            int nx = b % blocksX + dx;
+                            int ny = b / blocksX + dy;
+
+                            if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= blocksX || ny >= blocksY)
+                            {
+                                continue;
+                            }
+
+                            int n = ny * blocksX + nx;
+
+                            while (members[b].Count < desired[b] && members[n].Count > desired[n])
+                            {
+                                Animal mover = TakeFreeMember(members[n]);
+
+                                if (mover == null)
+                                {
+                                    break;
+                                }
+
+                                mover.HerdId = herdByBlock[b];
+                                mover.HasTarget = false;
+                                members[b].Add(mover);
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (int b = 0; b < blockCount; b++)
+            {
+                while (members[b].Count > desired[b])
+                {
+                    Animal gone = TakeFreeMember(members[b]);
+
+                    if (gone == null)
+                    {
+                        break;
+                    }
+
+                    silentKill = true;
+                    Kill(gone);
+                    silentKill = false;
+                }
+
+                int missing = desired[b] - members[b].Count;
+
+                if (missing > 0 && animals.Count < speciesConfig.FaunaMaxAnimals && herdByBlock.TryGetValue(b, out int herdId) && herdAnchors.TryGetValue(herdId, out Vector2Int anchor))
+                {
+                    AddToHerd(herdId, speciesIndex, species, anchor, missing);
+                }
+            }
+        }
+
+        /// <summary>목록에서 플레이어가 빙의하지 않은 짐승 하나를 꺼낸다(뒤에서부터).</summary>
+        private static Animal TakeFreeMember(List<Animal> list)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (!list[i].IsPossessed)
+                {
+                    Animal animal = list[i];
+                    list.RemoveAt(i);
+                    return animal;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>구역 안에서 이 종이 설 수 있는 칸(가운데에서 가까운 순서).</summary>
+        private bool TryFindStandableInZone(AnimalSpecies species, RegionZones zones, int zone, out Vector2Int tile)
+        {
+            int size = zones.ZoneSize;
+            Vector2Int center = new Vector2Int(zone % zones.ZonesX * size + size / 2, zone / zones.ZonesX * size + size / 2);
+
+            for (int radius = 0; radius <= size / 2; radius++)
+            {
+                for (int dy = -radius; dy <= radius; dy++)
+                {
+                    for (int dx = -radius; dx <= radius; dx++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != radius)
+                        {
+                            continue;
+                        }
+
+                        Vector2Int candidate = center + new Vector2Int(dx, dy);
+
+                        if (CanStand(species, candidate))
+                        {
+                            tile = candidate;
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            tile = center;
+            return false;
+        }
+
+        /// <summary>
+        /// 죽은 짐승을 목록에서 뺀다 — 지난번 맞춤 때 이미 죽어 있던 것만(그 사이에 사냥 기록·작업이 끝난다).
+        /// 특이 개체와 플레이어가 빙의한 적 있는 짐승은 기록이 가리킬 수 있어 남긴다.
+        /// </summary>
+        private void PruneDead()
+        {
+            for (int i = 0; i < deadLastSync.Count; i++)
+            {
+                if (animals.Remove(deadLastSync[i]))
+                {
+                    AnimalRemoved?.Invoke(deadLastSync[i]);
+                }
+            }
+
+            deadLastSync.Clear();
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal animal = animals[i];
+
+                if (!animal.IsAlive && !animal.IsSacred && !animal.IsPossessed && float.IsNegativeInfinity(animal.LastPossessedTime))
+                {
+                    deadLastSync.Add(animal);
+                }
+            }
         }
 
         /// <summary>무리가 머무는 중심점. 빙의한 짐승이 있으면 그 짐승을 따라 바뀐다.</summary>
@@ -280,6 +673,19 @@ namespace CivilizationSim.Unit
 
         private void DecideTargets()
         {
+            // 먹이가 달아날 상대(포식자)만 따로 모아 둔다 — 짐승 수가 수백이라 모든 짐승끼리 견주지 않는다
+            predatorsNow.Clear();
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                AnimalSpecies s = animals[i].IsAlive ? speciesConfig.Get(animals[i].SpeciesIndex) : null;
+
+                if (s != null && s.Prey != null && s.Prey.Length > 0)
+                {
+                    predatorsNow.Add(animals[i]);
+                }
+            }
+
             for (int i = 0; i < animals.Count; i++)
             {
                 Animal animal = animals[i];
@@ -448,9 +854,9 @@ namespace CivilizationSim.Unit
             bool threatened = false;
 
             // 자기를 잡아먹는 짐승에게서도 달아난다
-            for (int i = 0; i < animals.Count; i++)
+            for (int i = 0; i < predatorsNow.Count; i++)
             {
-                Animal other = animals[i];
+                Animal other = predatorsNow[i];
                 AnimalSpecies otherSpecies = other != animal && other.IsAlive ? speciesConfig.Get(other.SpeciesIndex) : null;
 
                 if (otherSpecies == null || !otherSpecies.Eats(species.Shape))

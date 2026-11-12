@@ -94,3 +94,8 @@ MonoBehaviour:
     HuntIntervalSeconds: 90
     Danger: 0
     SpringBirths: 0
+  herbivoreBlockZones: 8
+  predatorBlockZones: 16
+  faunaCountDeadband: 0.3
+  faunaHoldSeconds: 90
+  faunaMaxAnimals: 200

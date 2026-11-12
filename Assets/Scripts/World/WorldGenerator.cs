@@ -231,6 +231,7 @@ public class WorldGenerator : MonoBehaviour
         }
 
         region.Zones.MarkDirty();
+        region.Fauna.MarkDirty();
         TileType old = generatedTiles[index];
         TileType now = ClassifyRegionTile(index);
 
@@ -581,6 +582,77 @@ public class WorldGenerator : MonoBehaviour
     public bool IsWalkable(Vector2Int position)
     {
         return TryGetTileData(position, out TileData tileData) && tileData.IsWalkable;
+    }
+
+    private int[] walkAreas = Array.Empty<int>();
+    private int walkAreasVersion = -1;
+
+    /// <summary>
+    /// a에서 b까지 걸어서 갈 수 있는가(4방향으로 이어진 걸을 수 있는 땅 덩어리가 같은가). 강 건너편·섬은 false.
+    /// 덩어리 번호는 지형이 바뀐 뒤 처음 물을 때 한 번 매긴다 — 길 찾기(A*)를 돌리지 않고 닿을 수 없는 목표를 걸러 내는 데 쓴다.
+    /// </summary>
+    public bool CanWalkBetween(Vector2Int a, Vector2Int b)
+    {
+        if (!HasGeneratedWorld || !IsInside(a.x, a.y) || !IsInside(b.x, b.y))
+        {
+            return false;
+        }
+
+        if (walkAreasVersion != TerrainVersion || walkAreas.Length != generatedTileData.Length)
+        {
+            BuildWalkAreas();
+        }
+
+        int areaA = walkAreas[ToIndex(a.x, a.y)];
+        return areaA > 0 && areaA == walkAreas[ToIndex(b.x, b.y)];
+    }
+
+    private void BuildWalkAreas()
+    {
+        int mapWidth = Width;
+        int mapHeight = Height;
+        walkAreas = new int[generatedTileData.Length];
+        walkAreasVersion = TerrainVersion;
+        Stack<int> stack = new Stack<int>();
+        int next = 0;
+
+        for (int start = 0; start < walkAreas.Length; start++)
+        {
+            if (walkAreas[start] != 0 || !generatedTileData[start].IsWalkable)
+            {
+                continue;
+            }
+
+            next++;
+            walkAreas[start] = next;
+            stack.Push(start);
+
+            while (stack.Count > 0)
+            {
+                int current = stack.Pop();
+                int x = current % mapWidth;
+                int y = current / mapWidth;
+
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0);
+                    int ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+
+                    if (nx < 0 || ny < 0 || nx >= mapWidth || ny >= mapHeight)
+                    {
+                        continue;
+                    }
+
+                    int neighbor = ny * mapWidth + nx;
+
+                    if (walkAreas[neighbor] == 0 && generatedTileData[neighbor].IsWalkable)
+                    {
+                        walkAreas[neighbor] = next;
+                        stack.Push(neighbor);
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>사람이 자리를 잡을 수 있는 마른 땅인가 — 걸을 수 있고, 강(건널 수 있는 얕은 물줄기 포함)·물·습지가 아닌 칸.</summary>

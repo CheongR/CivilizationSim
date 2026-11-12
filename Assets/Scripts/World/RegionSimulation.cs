@@ -15,6 +15,8 @@ namespace CivilizationSim.World
         public RegionVegetation Vegetation { get; }
         /// <summary>구역별 풍부도(식량·나무). 열매 자리는 사전 실행이 끝날 때 정한다.</summary>
         public RegionZones Zones { get; }
+        /// <summary>구역별 동물 개체 수(R3). 사전 실행이 끝날 때 자리 잡는다. 계절이 흐르는 것(Fauna.Step)은 부르는 쪽이 돌린다.</summary>
+        public RegionFauna Fauna { get; }
         /// <summary>다음에 돌릴 해(0부터). 사전 실행한 해도 센다.</summary>
         public int Year { get; private set; }
 
@@ -29,6 +31,7 @@ namespace CivilizationSim.World
             Weather = new RegionWeather(unchecked(seed * 7919 + 17), settings);
             Vegetation = new RegionVegetation(Terrain, settings);
             Zones = new RegionZones(Terrain, Vegetation, settings);
+            Fauna = new RegionFauna(Terrain, Vegetation, Zones, settings);
             this.seed = seed;
         }
 
@@ -63,6 +66,8 @@ namespace CivilizationSim.World
 
             Zones.BuildPatches(seed);
             Zones.Settle();
+            Fauna.MarkDirty();
+            Fauna.Settle(Settings.FaunaSettleYears);
         }
 
         /// <summary>한 해를 돌린다. 원래 식생이 정해진 뒤에만 식생이 움직인다.</summary>
@@ -77,6 +82,7 @@ namespace CivilizationSim.World
             }
 
             Zones.MarkDirty();
+            Fauna.MarkDirty();
         }
 
         private void StepWater(bool recordVegetation)

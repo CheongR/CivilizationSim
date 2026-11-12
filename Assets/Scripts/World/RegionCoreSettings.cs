@@ -168,6 +168,40 @@ namespace CivilizationSim.World
         /// <summary>거두지 않은 식량이 한 계절 뒤에 남는 비율. 낮을수록 빨리 상해서 겨울에 먹을 것이 일찍 떨어진다.</summary>
         public double ZoneFoodKeepPerSeason = 0.35;
 
+        // 동물 개체 수 (RegionFauna) — 구역마다 초식동물(사슴)과 포식자(늑대)의 수. 영양 단계: 풀 → 초식 → 육식
+        /// <summary>겨울에 초식동물이 먹을 것(식생 종류별). 풀밭의 풀은 마르고 숲·덤불의 가지와 나무껍질이 남는다 — 이 차이가 계절 이동을 만든다. ForageBySeason의 겨울 값이 곱해진다.</summary>
+        public double[] ForageWinterByType = { 0.0, 0.2, 0.3, 1.0, 3.0, 3.0, 2.0 };
+        /// <summary>겨울인 계절 번호(봄 0).</summary>
+        public int WinterSeasonIndex = 3;
+        /// <summary>영양 단계 효율: 풀이 낸 양 가운데 초식동물의 몸이 되는 비율, 초식동물 가운데 포식자의 몸이 되는 비율.</summary>
+        public double TrophicEfficiency = 0.1;
+        /// <summary>초식동물 한 마리가 한 계절을 나는 데 드는 양(풀 × 영양 단계 효율의 단위). 클수록 같은 풀에서 사는 수가 준다.</summary>
+        public double HerbivoreNeedPerSeason = 260.0;
+        /// <summary>봄 한 철 동안 초식동물이 늘어나는 비율(먹을 것이 넉넉할 때).</summary>
+        public double HerbivoreBirthRate = 0.6;
+        /// <summary>먹을 것보다 많은 초식동물 가운데 한 계절에 굶어 죽는 비율.</summary>
+        public double HerbivoreStarveRate = 0.5;
+        /// <summary>초식동물이 한 계절에 먹을 것이 많은 이웃 구역으로 옮겨 가는 정도. 0이면 옮기지 않는다.</summary>
+        public double HerbivoreMobility = 1.5;
+        /// <summary>포식자 한 마리가 살려면 그 구역에 있어야 하는 초식동물 수. 영양 단계 효율 0.1이면 10마리쯤이고, 지역의 초식동물이 수십 마리라서 효율 그대로 잡았다.</summary>
+        public double PredatorNeedHerbivores = 10.0;
+        /// <summary>포식자 한 마리가 한 계절에 잡는 초식동물 수(먹이가 넉넉할 때).</summary>
+        public double PredatorKillsPerSeason = 1.0;
+        /// <summary>구역의 초식동물이 이 수일 때 포식자가 잡는 수가 절반으로 준다(먹이가 드물면 덜 잡는다).</summary>
+        public double PredatorPreyHalf = 0.02;
+        /// <summary>봄 한 철 동안 포식자가 늘어나는 비율.</summary>
+        public double PredatorBirthRate = 0.4;
+        /// <summary>먹이보다 많은 포식자 가운데 한 계절에 굶어 죽는 비율.</summary>
+        public double PredatorStarveRate = 0.3;
+        /// <summary>포식자가 한 계절에 먹이가 많은 이웃 구역으로 옮겨 가는 정도.</summary>
+        public double PredatorMobility = 2.5;
+        /// <summary>지역 밖에서 들어오는 동물: 지도 가장자리 구역에 한 계절마다 그 구역 상한의 이 비율만큼 들어온다(상한까지). 사냥으로 사라진 땅에 다시 돌아오는 길.</summary>
+        public double FaunaEdgeInflow = 0.05;
+        /// <summary>지역 한 곳에서 한 종의 수가 넘지 않는 상한(사용자 결정: 50). 넘으면 모든 구역에서 같은 비율로 줄인다.</summary>
+        public double FaunaMaxPerSpecies = 50.0;
+        /// <summary>사전 실행: 동물 수가 자리 잡게 미리 돌리는 해.</summary>
+        public int FaunaSettleYears = 40;
+
         /// <summary>값을 복사한다(검증에서 한 값만 바꿔 돌릴 때). 배열은 공유한다.</summary>
         public RegionCoreSettings Clone()
         {

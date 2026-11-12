@@ -47,6 +47,8 @@ namespace CivilizationSim.Simulation
             }
 
             isSetUp = true;
+            // 지역 코어가 있으면 사슴·늑대는 구역 개체 수에서 나온다 — 특이 개체를 고르기 전에 먼저 둔다
+            animalManager?.EnsureFaunaPopulated();
             List<Vector2Int> centers = FindTribeCenters(humanManager.Humans);
             Vector2Int regionCenter = Average(centers);
 
@@ -304,6 +306,11 @@ namespace CivilizationSim.Simulation
             for (int i = 0; i < config.BirdCount && bird >= 0; i++)
             {
                 SpawnAt(bird, center, config.BirdMinDistance, config.BirdMaxDistance, species.Get(bird).HerdSize, canFly: true);
+            }
+
+            if (animalManager.HasFauna)
+            {
+                return; // 사슴·늑대가 어디에 얼마나 사는지는 땅(풀)이 정한다 — 시작 부족 둘레에 따로 놓지 않는다
             }
 
             for (int i = 0; i < config.DeerHerdCount && deer >= 0; i++)

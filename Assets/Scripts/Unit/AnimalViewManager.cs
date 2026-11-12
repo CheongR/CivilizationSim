@@ -47,6 +47,42 @@ namespace CivilizationSim.Unit
             }
         }
 
+        private void OnEnable()
+        {
+            if (animalManager == null)
+            {
+                animalManager = FindAnyObjectByType<AnimalManager>();
+            }
+
+            if (animalManager != null)
+            {
+                animalManager.AnimalRemoved += HandleAnimalRemoved;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (animalManager != null)
+            {
+                animalManager.AnimalRemoved -= HandleAnimalRemoved;
+            }
+        }
+
+        /// <summary>목록에서 빠진 짐승의 오브젝트를 치운다(둘레 표시·이름표·빛은 그 자식이라 같이 없어진다).</summary>
+        private void HandleAnimalRemoved(Animal animal)
+        {
+            if (views.TryGetValue(animal.Id, out SpriteRenderer view) && view != null)
+            {
+                Destroy(view.gameObject);
+            }
+
+            views.Remove(animal.Id);
+            selectionRings.Remove(animal.Id);
+            hostileRings.Remove(animal.Id);
+            hostilePlates.Remove(animal.Id);
+            sacredGlows.Remove(animal.Id);
+        }
+
         private void LateUpdate()
         {
             if (animalManager == null)

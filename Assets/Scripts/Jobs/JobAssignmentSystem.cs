@@ -1081,6 +1081,12 @@ namespace CivilizationSim.Jobs
                     continue;
                 }
 
+                // 강 건너편처럼 걸어서 닿을 수 없는 짐승은 쫓지 않는다 — 쫓다가 포기하기를 되풀이해 다른 일을 못 한다
+                if (worldGenerator != null && !worldGenerator.CanWalkBetween(human.Position, tile))
+                {
+                    continue;
+                }
+
                 // 감지 범위 안이면 그중 사냥꾼에게 가장 가까운 것을 쫓는다.
                 int distance = Mathf.Abs(tile.x - human.Position.x) + Mathf.Abs(tile.y - human.Position.y);
 
@@ -1492,6 +1498,11 @@ namespace CivilizationSim.Jobs
                 if ((tile - center).sqrMagnitude > radius * radius)
                 {
                     continue;
+                }
+
+                if (worldGenerator != null && !worldGenerator.CanWalkBetween(human.Position, tile))
+                {
+                    continue; // 걸어서 닿을 수 없는 짐승(강 건너편)
                 }
 
                 int distance = Mathf.Abs(tile.x - human.Position.x) + Mathf.Abs(tile.y - human.Position.y);
