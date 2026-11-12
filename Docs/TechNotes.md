@@ -227,6 +227,15 @@
 - **관련 파일**: `World/RegionZones.cs`, `RegionSimulation.cs`, `RegionVegetation.cs`(`PlantFoodNormal`), `RegionCoreSettings.cs`(`Zone*`), `RegionCoreValidator.cs`, `WorldGenerator.cs`(`BuildRegionZones`·`CutVegetation`·`RegionWood`·`TileTerrainChanged`), `WildFoodRegenSystem.cs`, `ResourceOverlayManager.cs`, `Jobs/JobAssignmentSystem.cs`(`HarvestJob`), `Simulation/M0ScenarioSetup.cs`(`DepleteFood`)
 - **DevLog**: 2026-11-11
 
+### 2.23 구역별 동물 개체 수 (풀 → 사슴 → 늑대, 사냥 → 개체 수)
+- **설계 의도**: 플레이어가 지도에서 사슴 무리가 어디에 있고 계절마다 어디로 옮기는지를 보고 터와 사냥 의존을 판단하게 한다. 한 곳에서 사냥을 많이 하면 그 둘레의 사슴이 줄고, 쉬면 몇 해 뒤 돌아온다. 가뭄과 벌목은 풀을 줄여 사슴 수로 이어진다(재설계 계획 R3, 3.9 D "먹이사슬").
+- **구현 방식**: `RegionFauna`(순수 C#, `RegionSimulation.Fauna`)가 구역(8×8칸)마다 사슴·늑대 수를 실수로 든다. 사슴의 상한은 구역의 풀(`RegionVegetation.Forage`) × 영양 단계 효율 ÷ 한 마리가 드는 양이고, 늑대의 상한은 구역의 사슴 ÷ `PredatorNeedHerbivores`다. 하루마다 `Step`이 가장자리 유입 → 봄 번식 → 이웃 구역으로 이동 → 포식 → 굶주림 순서로 돌고, 종마다 지역 전체가 `FaunaMaxPerSpecies`(50)를 넘으면 같은 비율로 줄인다. 이동은 이웃 구역 사이에 (수a × 상한b − 수b × 상한a) ÷ (상한a + 상한b)에 비례해 옮겨 "수 ÷ 상한"이 같아지는 쪽으로 흐른다. 겨울에는 식생별 풀 표가 달라(`ForageWinterByType`) 여름에는 풀밭, 겨울에는 숲·덤불로 모인다. 화면 쪽은 `AnimalManager.SyncFauna`가 하루에 한 번 맞춘다: 구역을 묶음(사슴 8×8구역, 늑대 16×16구역)으로 나눠 묶음마다 무리 하나를 두고, 지역 전체 수(반올림)를 묶음에 나눠(소수점 아래가 큰 묶음부터) 남는 짐승은 이웃 묶음의 무리로 걸어가게 하고 그래도 남으면 없애고 모자라면 낳는다. 무리는 묶음에서 수가 가장 많은 구역에 머문다. 사람이나 늑대가 짐승을 잡으면 `AnimalManager.Kill`이 그 구역의 수에서 1을 뺀다.
+- **사용 기술**: 배열 중심 데이터, 계절별 구역 풀 캐시(식생·해가 바뀔 때만 다시 계산), 보존되는 이웃 교환(작은 단계로 나눠 안정), 큰 나머지 방식 배분, 죽은 개체 정리 이벤트(`AnimalRemoved`), 걸을 수 있는 땅 덩어리 번호(`WorldGenerator.CanWalkBetween`)
+- **트레이드오프**: 구역 수는 실수이고 화면은 정수라서 하루 한 번 맞출 때 짐승이 생기거나 사라지는 것이 보일 수 있다. 플레이 중의 포식은 화면의 늑대가 잡는 것으로만 세고(`PredationByField` 끔) 건너뛰는 시간·headless는 구역 계산이 포식한다 — 두 계산의 포식량이 같다는 보장은 없다. 동물은 직선으로 움직여 무리의 자리가 강 건너로 바뀌면 따라가지 못한다. 종의 역할(초식·포식)은 Config 칸 없이 종의 성질로 정한다.
+- **검증**: `RegionCoreValidator.CheckFauna`(headless) — 200년 안정성·같은 시드 재현, 풀밭 구역과 숲·덤불 구역의 여름·겨울 수, 가뭄 해의 겨울 수, 터 둘레 사냥 15년과 쉼 15년.
+- **관련 파일**: `World/RegionFauna.cs`, `RegionSimulation.cs`, `RegionVegetation.cs`(`Forage`), `RegionCoreSettings.cs`(동물 개체 수 값), `RegionCoreValidator.cs`(`CheckFauna`), `WorldGenerator.cs`(`CanWalkBetween`), `Unit/AnimalManager.cs`(`SyncFauna`·`Kill`·`EnsureFaunaPopulated`), `AnimalSpeciesConfig.cs`(묶음 크기), `AnimalViewManager.cs`, `Simulation/M0ScenarioSetup.cs`, `Jobs/JobAssignmentSystem.cs`(사냥감 고르기)
+- **DevLog**: 2026-11-13
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.
