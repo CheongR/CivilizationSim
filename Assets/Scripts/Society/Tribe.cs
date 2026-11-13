@@ -106,6 +106,15 @@ namespace CivilizationSim.Society
         public bool Dissolved;
         public int LastInteractionDay;
 
+        // 정찰 — 부족이 아는 사냥감 무리의 자리(JobAssignmentSystem의 정찰·사냥패). 행동 기억이라 저장하지 않는다.
+        /// <summary>정찰꾼이 사냥감 무리를 보고 온 것이 있는가. 다음 날 사냥패가 떠나면 지운다.</summary>
+        [NonSerialized] public bool HasHerdSighting;
+        [NonSerialized] public Vector2Int HerdSightingTile;
+        [NonSerialized] public int HerdSightingHerdId;
+        [NonSerialized] public int HerdSightingDay;
+        /// <summary>다음 정찰이 나갈 방향(8방향 가운데 몇 번째). 날마다 다음 방향으로 돈다.</summary>
+        [NonSerialized] public int ScoutDirectionIndex = -1;
+
         public Clan GetClan(int clanId)
         {
             for (int i = 0; i < Clans.Count; i++)

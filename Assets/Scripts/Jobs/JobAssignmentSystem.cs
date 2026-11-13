@@ -253,6 +253,12 @@ namespace CivilizationSim.Jobs
                 placePerception.Tick(humans, worldGenerator.Landmarks, worldGenerator.LandmarkConfig.PerceptionRadius, placeSeenFunc);
             }
 
+            if (!night && nightClock != null && nightClock.CurrentDay != lastForayDay)
+            {
+                lastForayDay = nightClock.CurrentDay;
+                BeginForays(humans);
+            }
+
             for (int i = 0; i < humans.Count; i++)
             {
                 Human human = humans[i];
@@ -320,6 +326,7 @@ namespace CivilizationSim.Jobs
                             human.ClearMoveTarget();
                         }
 
+                        EndForay(human);
                         StartRest(human, dropped);
                         continue;
                     }
@@ -331,6 +338,10 @@ namespace CivilizationSim.Jobs
                     {
                         ProcessWorkingHuman(human);
                     }
+                }
+                else if ((human.OnScout || human.OnHuntTrip) && ProcessForay(human))
+                {
+                    // 정찰꾼·사냥패는 목적지에 닿을 때까지 다른 일을 고르지 않는다
                 }
                 else if (human.State == HumanState.Idle && !human.HasMoveTarget
                     && (populationGrowthSystem == null || !populationGrowthSystem.IsChild(human)))
@@ -369,6 +380,11 @@ namespace CivilizationSim.Jobs
                 return false; // 플레이어가 이끄는 짐승을 따라가는 중이면 밤에도 따라간다
             }
 
+            if (human.OnHuntTrip)
+            {
+                return false; // 사냥패는 밤에도 돌아오지 않고 무리를 쫓는다(먼 무리는 하루 낮에 다녀올 수 없다) — 한 마리를 잡거나 지치거나 다음 날 아침이 되면 돌아온다
+            }
+
             if (!human.NightGathering)
             {
                 human.Resting = false; // 쉬던 사람도 모닥불 곁에서 쉰다
@@ -383,6 +399,7 @@ namespace CivilizationSim.Jobs
                 }
 
                 human.NightGathering = true;
+                EndForay(human);
                 Vector2Int spot = FindGatherSpot(tribe.SettlementPosition);
 
                 if (spot != human.Position)
@@ -1059,7 +1076,7 @@ namespace CivilizationSim.Jobs
         /// 감지 반경 안의 가장 가까운 사냥감을 쫓는 Job을 만든다. 같은 동물을 여러 명이 쫓을 수 있다(무리 사냥).
         /// 사냥꾼은 플레이어와 달리 자기 눈으로 본다 — 안개(플레이어의 시야)와 무관하게 반경 안이면 알아챈다.
         /// </summary>
-        private bool TryAssignHuntJob(Human human)
+        private bool TryAssignHuntJob(Human human, bool fromForayTarget = false)
         {
             if (animalManager == null || behaviorConfig == null || Time.time < human.HuntBlockedUntil)
             {
@@ -1068,7 +1085,8 @@ namespace CivilizationSim.Jobs
 
             // 채집과 같은 기준점(정착지)에서 직선 거리로 잰다 — 사람 위치 기준이면 나무하러 멀리 나간 사람이
             // 거기서 또 반경만큼 더 봐서, 플레이어가 이끌지 않아도 먼 사슴 무리에 닿았다(2026-10-20 Play 확인).
-            Vector2Int origin = GetForageOrigin(human);
+            // 사냥패는 정찰꾼이 무리를 본 자리를 기준으로 찾는다
+            Vector2Int origin = fromForayTarget ? human.ForayTarget : GetForageOrigin(human);
             int radius = Mathf.Max(2, behaviorConfig.HuntDetectRadius + GetRadiusBonus(human, forHunt: true));
             Animal best = null;
             int bestDistance = int.MaxValue;
@@ -1187,6 +1205,286 @@ namespace CivilizationSim.Jobs
 
             HuntFailed?.Invoke(human, animal);
             RecordHuntOutcome(human, animal, false, 0);
+        }
+
+        // ---------- 정찰과 사냥패 (부족의 자율 행동) ----------
+        // 부족마다 하루에 한 사람이 정착지 둘레의 한 방향(날마다 다음 방향)으로 정찰을 다녀온다. 가는 길에 사냥감 무리를 보면
+        // 부족이 그 자리를 기억하고(Tribe.HerdSighting*), 다음 날 아침 여러 사람이 사냥패를 이뤄 그쪽으로 간다.
+        // 플레이어가 시키는 것이 아니라 부족이 스스로 한다 — 개인에게 명령하는 경로가 아니다(CLAUDE.md 3번 원칙 3).
+
+        private int lastForayDay = -1;
+        private readonly List<Human> forayCandidates = new List<Human>();
+
+        private static readonly Vector2Int[] ScoutDirections =
+        {
+            new Vector2Int(1, 0), new Vector2Int(1, 1), new Vector2Int(0, 1), new Vector2Int(-1, 1),
+            new Vector2Int(-1, 0), new Vector2Int(-1, -1), new Vector2Int(0, -1), new Vector2Int(1, -1),
+        };
+
+        /// <summary>아침: 부족마다 어제 본 무리가 있으면 사냥패를 보내고, 정찰꾼 한 사람을 다음 방향으로 보낸다.</summary>
+        private void BeginForays(IReadOnlyList<Human> humans)
+        {
+            if (behaviorConfig == null || !behaviorConfig.ScoutEnabled || tribeManager == null || animalManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Tribe> tribes = tribeManager.Tribes;
+
+            for (int t = 0; t < tribes.Count; t++)
+            {
+                Tribe tribe = tribes[t];
+
+                if (tribe.IsNumeric || !SimulationIds.IsAssigned(tribe.SettlementId))
+                {
+                    continue;
+                }
+
+                forayCandidates.Clear();
+
+                for (int i = 0; i < humans.Count; i++)
+                {
+                    Human human = humans[i];
+
+                    if (human.IsAlive && human.TribeId == tribe.Id && !human.Sick && !human.Resting && !human.HasJob
+                        && (populationGrowthSystem == null || !populationGrowthSystem.IsChild(human)))
+                    {
+                        EndForay(human);
+                        forayCandidates.Add(human);
+                    }
+                }
+
+                if (forayCandidates.Count < behaviorConfig.ScoutMinAdults)
+                {
+                    tribe.HasHerdSighting = false;
+                    continue;
+                }
+
+                // 덜 지친 사람부터 나선다
+                forayCandidates.Sort((a, b) => a.Fatigue.CompareTo(b.Fatigue));
+                int used = 0;
+
+                if (tribe.HasHerdSighting)
+                {
+                    tribe.HasHerdSighting = false;
+                    int party = Mathf.Min(behaviorConfig.HuntPartySize, Mathf.FloorToInt(forayCandidates.Count * behaviorConfig.HuntPartyMaxShare));
+                    Vector2Int target = tribe.HerdSightingTile;
+
+                    if (party > 0 && TryFindHerdMember(tribe.HerdSightingHerdId, target, out Animal seen))
+                    {
+                        target = seen.Tile; // 무리가 밤사이 옮겼으면 지금 있는 곳으로
+                    }
+
+                    for (; used < party; used++)
+                    {
+                        Human hunter = forayCandidates[used];
+                        hunter.OnHuntTrip = true;
+                        hunter.ForayTarget = target;
+                        hunter.ForayHerdId = tribe.HerdSightingHerdId;
+                        hunter.ForayTries = 0;
+                        hunter.ForayDay = nightClock.CurrentDay;
+                    }
+
+                    if (party > 0)
+                    {
+                        simulationManager?.RecordEvent(new SimulationEvent(nightClock.CurrentDay, SimulationEventType.Scouting,
+                            $"{tribe.Name} 사람 {party}명이 어제 본 짐승 무리를 쫓아 {DirectionName(tribe.SettlementPosition, target)}으로 떠났다.",
+                            tribeId: tribe.Id));
+                    }
+                }
+
+                if (used < forayCandidates.Count)
+                {
+                    Human scout = forayCandidates[used];
+                    tribe.ScoutDirectionIndex = tribe.ScoutDirectionIndex < 0 ? tribe.Id % ScoutDirections.Length : (tribe.ScoutDirectionIndex + 1) % ScoutDirections.Length;
+
+                    if (TryFindScoutTarget(tribe, scout, out Vector2Int scoutTarget))
+                    {
+                        scout.OnScout = true;
+                        scout.ForayTarget = scoutTarget;
+                        scout.ForayTries = 0;
+                    }
+                }
+            }
+        }
+
+        /// <summary>정찰 목적지: 정착지에서 이번 방향으로 ScoutDistance칸. 걸어서 닿을 수 없으면 거리를 줄여 본다.</summary>
+        private bool TryFindScoutTarget(Tribe tribe, Human scout, out Vector2Int target)
+        {
+            Vector2 direction = ((Vector2)ScoutDirections[tribe.ScoutDirectionIndex]).normalized;
+
+            for (int distance = behaviorConfig.ScoutDistance; distance >= 6; distance -= 3)
+            {
+                Vector2Int candidate = tribe.SettlementPosition + Vector2Int.RoundToInt(direction * distance);
+
+                if (worldGenerator.IsWalkable(candidate) && worldGenerator.CanWalkBetween(scout.Position, candidate))
+                {
+                    target = candidate;
+                    return true;
+                }
+            }
+
+            target = scout.Position;
+            return false;
+        }
+
+        /// <summary>정찰꾼·사냥패의 한 Tick. 이 사람을 여기서 처리했으면 true(다른 일을 고르지 않는다).</summary>
+        private bool ProcessForay(Human human)
+        {
+            if (behaviorConfig == null || animalManager == null)
+            {
+                EndForay(human);
+                return false;
+            }
+
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+
+            if (tribe == null)
+            {
+                EndForay(human);
+                return false;
+            }
+
+            if (human.OnScout)
+            {
+                Animal seen = FindPreyNear(human.Position, behaviorConfig.ScoutSightRadius, human);
+
+                if (seen != null)
+                {
+                    tribe.HasHerdSighting = true;
+                    tribe.HerdSightingTile = seen.Tile;
+                    tribe.HerdSightingHerdId = seen.HerdId;
+                    tribe.HerdSightingDay = nightClock != null ? nightClock.CurrentDay : 0;
+                    simulationManager?.RecordEvent(new SimulationEvent(tribe.HerdSightingDay, SimulationEventType.Scouting,
+                        $"정찰을 나간 {KoreanText.IGa(human.Name)} {DirectionName(tribe.SettlementPosition, seen.Tile)}에서 {animalManager.GetDisplayName(seen)} 무리를 보았다.",
+                        tribeId: tribe.Id, humanId: human.Id));
+                    ReturnFromForay(human, tribe);
+                    return true;
+                }
+
+                if (human.HasMoveTarget)
+                {
+                    return true;
+                }
+
+                if ((human.Position - human.ForayTarget).sqrMagnitude <= 4 || human.ForayTries >= 3)
+                {
+                    ReturnFromForay(human, tribe); // 끝까지 가 봤지만 아무것도 없었다
+                    return true;
+                }
+
+                human.ForayTries++;
+                human.SetMoveTarget(human.ForayTarget, HumanState.Moving);
+                return true;
+            }
+
+            // 사냥패: 본 자리 가까이 가면 둘레의 사냥감을 쫓는다(쫓는 동안은 Hunt 작업이 처리한다)
+            if (nightClock != null && nightClock.CurrentDay > human.ForayDay)
+            {
+                EndForay(human); // 밤새 잡지 못했다 — 아침에 돌아간다
+                return false;
+            }
+
+            int arrive = behaviorConfig.HuntTripArriveRadius;
+
+            if ((human.Position - human.ForayTarget).sqrMagnitude <= arrive * arrive)
+            {
+                human.ClearMoveTarget();
+
+                if (TryAssignHuntJob(human, fromForayTarget: true))
+                {
+                    return true;
+                }
+
+                // 둘레에 없다 — 그 무리가 옮겨 갔으면 따라가고, 사라졌으면 돌아간다
+                if (Time.time >= human.HuntBlockedUntil && TryFindHerdMember(human.ForayHerdId, human.Position, out Animal moved)
+                    && (moved.Tile - human.ForayTarget).sqrMagnitude > arrive * arrive && human.ForayTries < 6
+                    && worldGenerator.CanWalkBetween(human.Position, moved.Tile))
+                {
+                    human.ForayTries++;
+                    human.ForayTarget = moved.Tile;
+                    return true;
+                }
+
+                if (Time.time < human.HuntBlockedUntil)
+                {
+                    return true; // 놓친 뒤 숨을 고르는 중
+                }
+
+                EndForay(human);
+                return false;
+            }
+
+            if (human.HasMoveTarget)
+            {
+                return true;
+            }
+
+            if (human.ForayTries >= 6)
+            {
+                EndForay(human);
+                return false;
+            }
+
+            human.ForayTries++;
+            human.SetMoveTarget(human.ForayTarget, HumanState.Moving);
+            return true;
+        }
+
+        /// <summary>그 무리의 살아 있는 짐승 가운데 from에서 가장 가까운 것.</summary>
+        private bool TryFindHerdMember(int herdId, Vector2Int from, out Animal nearest)
+        {
+            nearest = null;
+            int best = int.MaxValue;
+            IReadOnlyList<Animal> animals = animalManager.Animals;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                Animal animal = animals[i];
+
+                if (!animal.IsAlive || animal.HerdId != herdId || animal.IsSacred)
+                {
+                    continue;
+                }
+
+                int distance = (animal.Tile - from).sqrMagnitude;
+
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = animal;
+                }
+            }
+
+            return nearest != null;
+        }
+
+        /// <summary>정찰·사냥패를 끝낸다(밤·탈진·사냥 성공·목적지에 아무것도 없음).</summary>
+        private static void EndForay(Human human)
+        {
+            human.OnScout = false;
+            human.OnHuntTrip = false;
+            human.ForayTries = 0;
+        }
+
+        /// <summary>정찰을 마치고 정착지로 돌아간다 — 닿으면 평소처럼 일을 고른다.</summary>
+        private void ReturnFromForay(Human human, Tribe tribe)
+        {
+            EndForay(human);
+            Vector2Int home = FindGatherSpot(tribe.SettlementPosition);
+
+            if (home != human.Position)
+            {
+                human.SetMoveTarget(home, HumanState.Moving);
+            }
+        }
+
+        private static string DirectionName(Vector2Int from, Vector2Int to)
+        {
+            Vector2 d = to - from;
+            float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            string[] names = { "동", "북동", "북", "북서", "서", "남서", "남", "남동" };
+            return names[Mathf.RoundToInt(((angle + 360f) % 360f) / 45f) % 8] + "쪽";
         }
 
         // ---------- 징조 따라가기 (2026-10-21) ----------
@@ -1547,6 +1845,7 @@ namespace CivilizationSim.Jobs
 
             human.ClearJob();
             human.ClearMoveTarget();
+            EndForay(human); // 사냥패는 한 마리를 잡으면 돌아간다
             Debug.Log($"[JobAssignmentSystem] Human {human.Id} hunted animal {animal.Id} (+{meat} food).");
             HuntSucceeded?.Invoke(human, animal, meat);
             RecordHuntOutcome(human, animal, true, meat);

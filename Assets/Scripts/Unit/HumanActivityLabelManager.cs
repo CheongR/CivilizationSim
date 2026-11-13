@@ -96,6 +96,16 @@ namespace CivilizationSim.Unit
 
             Job job = jobManager != null && human.HasJob ? jobManager.GetJob(human.CurrentJobId) : null;
 
+            if (job == null && human.OnScout)
+            {
+                return "정찰";
+            }
+
+            if (job == null && human.OnHuntTrip)
+            {
+                return "사냥 나감";
+            }
+
             if (job != null)
             {
                 switch (job.Type)

@@ -43,6 +43,22 @@ namespace CivilizationSim.Jobs
         [Tooltip("자는 동안 피로가 풀리는 속도(nightRestRecoveryPerTick에 곱함). ⚠ 임시값")]
         [SerializeField, Min(0f)] private float sleepRecoveryMultiplier = 1.5f;
 
+        [Header("정찰과 사냥패 (부족의 자율 행동) ⚠ 임시값")]
+        [Tooltip("켜면 부족마다 하루에 한 사람이 정착지 둘레의 한 방향으로 정찰을 다녀오고, 사냥감 무리를 보면 다음 날 사냥패가 그쪽으로 간다.")]
+        [SerializeField] private bool scoutEnabled = true;
+        [Tooltip("정찰꾼이 정착지에서 나가는 거리(칸). 사람은 1초에 2칸을 가고 낮은 21초다 — 24칸이면 가는 데 12초.")]
+        [SerializeField, Min(4)] private int scoutDistance = 24;
+        [Tooltip("정찰꾼이 사냥감 무리를 알아보는 거리(칸).")]
+        [SerializeField, Min(1)] private int scoutSightRadius = 10;
+        [Tooltip("일할 수 있는 어른이 이 수보다 적은 부족은 정찰을 보내지 않는다.")]
+        [SerializeField, Min(1)] private int scoutMinAdults = 4;
+        [Tooltip("사냥패의 사람 수(최대).")]
+        [SerializeField, Min(1)] private int huntPartySize = 3;
+        [Tooltip("사냥패가 부족의 일할 수 있는 어른 가운데 차지할 수 있는 최대 비율.")]
+        [SerializeField, Range(0.1f, 1f)] private float huntPartyMaxShare = 0.5f;
+        [Tooltip("사냥패가 본 자리에서 이 거리(칸) 안에 닿으면 둘레의 사냥감을 찾아 쫓는다.")]
+        [SerializeField, Min(1)] private int huntTripArriveRadius = 6;
+
         [Header("짓기 (부족 자율 건설, 2026-10-28)")]
         [Tooltip("부족이 무언가를 짓기로 정했는데 나무가 모자라면 나무 베기에 더하는 점수. 나무 베기(2점)가 굶주리지 않을 때의 채집(3점)을 넘게.")]
         [SerializeField] private float plannedBuildingWoodBonus = 1.5f;
@@ -208,6 +224,13 @@ namespace CivilizationSim.Jobs
         public int TalkCooldownTicks => talkCooldownTicks;
         public float NightRestRecoveryPerTick => nightRestRecoveryPerTick;
         public float NightSleepStart => nightSleepStart;
+        public bool ScoutEnabled => scoutEnabled;
+        public int ScoutDistance => scoutDistance;
+        public int ScoutSightRadius => scoutSightRadius;
+        public int ScoutMinAdults => scoutMinAdults;
+        public int HuntPartySize => huntPartySize;
+        public float HuntPartyMaxShare => huntPartyMaxShare;
+        public int HuntTripArriveRadius => huntTripArriveRadius;
         public float SleepRecoveryMultiplier => sleepRecoveryMultiplier;
         public int HuntDetectRadius => huntDetectRadius;
         public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;

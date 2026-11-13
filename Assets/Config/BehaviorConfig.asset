@@ -23,6 +23,13 @@ MonoBehaviour:
   nightRestRecoveryPerTick: 4
   nightSleepStart: 0.55
   sleepRecoveryMultiplier: 1.5
+  scoutEnabled: 1
+  scoutDistance: 24
+  scoutSightRadius: 10
+  scoutMinAdults: 4
+  huntPartySize: 3
+  huntPartyMaxShare: 0.5
+  huntTripArriveRadius: 6
   plannedBuildingWoodBonus: 1.5
   woodStockTarget: 60
   buildWorkBonus: 1.5

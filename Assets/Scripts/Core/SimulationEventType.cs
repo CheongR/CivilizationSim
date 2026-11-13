@@ -79,5 +79,6 @@ namespace CivilizationSim.Core
         DeliberationTilted, // 플레이어의 개입(꿈·가호·신탁)이 숙고를 기울임 — Intervention에 개입 종류, Decision에 지금 앞선 선택지 키
         SeasonChanged,      // 계절이 바뀜
         TribeChosen,        // 플레이어가 시작 부족 가운데 하나에 머물기로 함(부족 고르기) — TribeId에 그 부족
+        Scouting,           // 부족의 정찰꾼이 사냥감 무리를 봄 / 사냥패가 그쪽으로 떠남
     }
 }
