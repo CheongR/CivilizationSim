@@ -1286,8 +1286,9 @@ namespace CivilizationSim.Jobs
                     continue;
                 }
 
-                // 본 무리가 사라졌으면 잊는다
-                if (tribe.HasHerdSighting && !TryFindHerdMember(tribe.HerdSightingHerdId, tribe.HerdSightingTile, out _))
+                // 본 무리가 사라졌거나 본 지 오래됐으면 잊는다(다시 살피러 나간다)
+                if (tribe.HasHerdSighting && (today - tribe.HerdSightingDay > behaviorConfig.HerdSightingKeepDays
+                    || !TryFindHerdMember(tribe.HerdSightingHerdId, tribe.HerdSightingTile, out _)))
                 {
                     tribe.HasHerdSighting = false;
                 }
@@ -1323,16 +1324,21 @@ namespace CivilizationSim.Jobs
                     if (party > 0)
                     {
                         simulationManager?.RecordEvent(new SimulationEvent(nightClock.CurrentDay, SimulationEventType.Scouting,
-                            $"{tribe.Name} 사람 {party}명이 어제 본 짐승 무리를 쫓아 {DirectionName(tribe.SettlementPosition, target)}으로 떠났다.",
+                            $"{tribe.Name} 사람 {party}명이 정찰꾼이 본 짐승 무리를 쫓아 {DirectionName(tribe.SettlementPosition, target)}으로 떠났다.",
                             tribeId: tribe.Id));
                     }
                 }
 
-                // 정찰: 나가 있는 정찰꾼이 없으면 한 사람
-                if (!scoutOut && used < forayCandidates.Count)
+                // 정찰: 나가 있는 정찰꾼이 없으면 한 사람. 사냥패를 기다리는 무리를 이미 알고 있으면 보내지 않는다 — 무리를 찾은 뒤에는 정찰이 준다
+                // 무리를 본 방향이 있는 부족은 다음 사냥패를 보낼 수 있는 날의 ScoutLeadDays 전부터만 살핀다(사냥패 간격에 한 번쯤).
+                // 가 봤더니 무리가 작았으면 그날부터 같은 날수를 다시 기다린다
+                bool waitingForPartyDay = KnowsHerdDirection(tribe)
+                    && today - Mathf.Max(tribe.LastHuntPartyDay, tribe.LastSmallHerdDay) < behaviorConfig.HuntPartyCooldownDays - behaviorConfig.ScoutLeadDays;
+
+                if (!scoutOut && !tribe.HasHerdSighting && !waitingForPartyDay && used < forayCandidates.Count)
                 {
                     Human scout = forayCandidates[used];
-                    tribe.ScoutDirectionIndex = tribe.ScoutDirectionIndex < 0 ? tribe.Id % ScoutDirections.Length : (tribe.ScoutDirectionIndex + 1) % ScoutDirections.Length;
+                    tribe.ScoutDirectionIndex = NextScoutDirection(tribe);
 
                     if (TryFindScoutTarget(tribe, scout, out Vector2Int scoutTarget))
                     {
@@ -1347,13 +1353,67 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>
-        /// 정찰 목적지: 정착지에서 이번 방향으로 그 방향의 정찰 거리만큼. 처음 가는 방향은 ScoutDistance칸이고,
+        /// 다음 정찰 방향: 8방향을 차례로 돈다. 사냥감 무리를 본 방향이 하나라도 있으면(Tribe.HerdKnownInDirection) 그 방향들만 돈다 —
+        /// 무리를 찾은 부족은 다른 방향의 먼 정찰을 그만둔다. 아는 방향이 모두 비면 다시 여덟 방향을 돈다.
+        /// </summary>
+        private static int NextScoutDirection(Tribe tribe)
+        {
+            int count = ScoutDirections.Length;
+
+            if (tribe.ScoutDirectionIndex < 0)
+            {
+                return tribe.Id % count;
+            }
+
+            bool anyKnown = KnowsHerdDirection(tribe);
+
+            for (int step = 1; step <= count; step++)
+            {
+                int direction = (tribe.ScoutDirectionIndex + step) % count;
+
+                if (!anyKnown || tribe.HerdKnownInDirection[direction])
+                {
+                    return direction;
+                }
+            }
+
+            return (tribe.ScoutDirectionIndex + 1) % count;
+        }
+
+        /// <summary>정찰꾼이 사냥패를 보낼 만한 무리를 본 방향이 하나라도 있는가.</summary>
+        private static bool KnowsHerdDirection(Tribe tribe)
+        {
+            for (int d = 0; d < tribe.HerdKnownInDirection.Length; d++)
+            {
+                if (tribe.HerdKnownInDirection[d])
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 정찰 목적지: 정착지에서 이번 방향으로 그 방향의 정찰 거리만큼. 무리를 본 적이 있는 방향이면 마지막으로 본 칸. 처음 가는 방향은 ScoutDistance칸이고,
         /// 지난번에 끝까지 가서 무리를 못 본 방향은 더 멀리 간다(Tribe.ScoutReach). 걸어서 닿을 수 없으면 거리를 줄여 본다.
         /// </summary>
         private bool TryFindScoutTarget(Tribe tribe, Human scout, out Vector2Int target)
         {
+            // 무리를 본 적이 있는 방향이면 마지막으로 본 칸으로 간다
+            if (tribe.HerdKnownInDirection[tribe.ScoutDirectionIndex])
+            {
+                Vector2Int known = tribe.HerdKnownTile[tribe.ScoutDirectionIndex];
+
+                if (worldGenerator.IsWalkable(known) && worldGenerator.CanWalkBetween(scout.Position, known))
+                {
+                    target = known;
+                    return true;
+                }
+            }
+
             Vector2 direction = ((Vector2)ScoutDirections[tribe.ScoutDirectionIndex]).normalized;
-            int reach = Mathf.Clamp(tribe.ScoutReach[tribe.ScoutDirectionIndex], behaviorConfig.ScoutDistance, behaviorConfig.ScoutDistanceMax);
+            int reach =Mathf.Clamp(tribe.ScoutReach[tribe.ScoutDirectionIndex], behaviorConfig.ScoutDistance, behaviorConfig.ScoutDistanceMax);
 
             for (int distance = reach; distance >= 6; distance -= 3)
             {
@@ -1402,12 +1462,31 @@ namespace CivilizationSim.Jobs
 
                 if (seen != null)
                 {
-                    tribe.HasHerdSighting = true;
-                    tribe.HerdSightingTile = seen.Tile;
-                    tribe.HerdSightingHerdId = seen.HerdId;
-                    tribe.HerdSightingDay = nightClock != null ? nightClock.CurrentDay : 0;
-                    simulationManager?.RecordEvent(new SimulationEvent(tribe.HerdSightingDay, SimulationEventType.Scouting,
-                        $"정찰을 나간 {KoreanText.IGa(human.Name)} {DirectionName(tribe.SettlementPosition, seen.Tile)}에서 {animalManager.GetDisplayName(seen)} 무리를 보았다.",
+                    // 부족이 무리를 본 방향과 칸을 기억한다 — 그 뒤로는 그 방향만, 사냥패 간격에 한 번쯤 살핀다.
+                    // 사냥패를 보낼 만한 무리(HuntPartyMinHerd마리 이상)면 사냥패가 갈 자리로도 적는다. 작은 무리는 불어날 때까지 두고 다음에 다시 본다
+                    bool worthHunting = CountHerd(seen.HerdId) >= behaviorConfig.HuntPartyMinHerd;
+                    int today = nightClock != null ? nightClock.CurrentDay : 0;
+
+                    if (human.ForayDirection >= 0 && human.ForayDirection < tribe.HerdKnownInDirection.Length)
+                    {
+                        tribe.HerdKnownInDirection[human.ForayDirection] = true;
+                        tribe.HerdKnownTile[human.ForayDirection] = seen.Tile;
+                    }
+
+                    if (worthHunting)
+                    {
+                        tribe.HasHerdSighting = true;
+                        tribe.HerdSightingTile = seen.Tile;
+                        tribe.HerdSightingHerdId = seen.HerdId;
+                        tribe.HerdSightingDay = today;
+                    }
+                    else
+                    {
+                        tribe.LastSmallHerdDay = today;
+                    }
+
+                    simulationManager?.RecordEvent(new SimulationEvent(today, SimulationEventType.Scouting,
+                        $"정찰을 나간 {KoreanText.IGa(human.Name)} {DirectionName(tribe.SettlementPosition, seen.Tile)}에서 {(worthHunting ? "" : "작은 ")}{animalManager.GetDisplayName(seen)} 무리를 보았다.",
                         tribeId: tribe.Id, humanId: human.Id));
                     ReturnFromForay(human, tribe);
                     return true;
@@ -1493,6 +1572,7 @@ namespace CivilizationSim.Jobs
                 return;
             }
 
+            tribe.HerdKnownInDirection[direction] = false; // 전에 무리를 본 방향이었어도 이제는 없다
             int reached = Mathf.Max(tribe.ScoutReach[direction], behaviorConfig.ScoutDistance);
             tribe.ScoutReach[direction] = Mathf.Min(reached + behaviorConfig.ScoutDistanceStep, behaviorConfig.ScoutDistanceMax);
         }

@@ -116,6 +116,12 @@ namespace CivilizationSim.Society
         [NonSerialized] public int ScoutDirectionIndex = -1;
         /// <summary>방향(8방향)마다 다음 정찰이 나갈 거리(칸). 0이면 아직 가 보지 않은 방향 — BehaviorConfig.ScoutDistance로 간다. 끝까지 가서 무리를 못 본 방향은 ScoutDistanceStep만큼 늘어난다.</summary>
         [NonSerialized] public int[] ScoutReach = new int[8];
+        /// <summary>방향(8방향)마다 정찰꾼이 사냥감 무리를 본 적이 있는가. 하나라도 있으면 정찰은 그 방향들만 돈다. 가 봤는데 무리가 없으면 지운다.</summary>
+        [NonSerialized] public bool[] HerdKnownInDirection = new bool[8];
+        /// <summary>HerdKnownInDirection이 켜진 방향에서 무리를 마지막으로 본 칸 — 그 방향의 다음 정찰은 이 칸으로 간다.</summary>
+        [NonSerialized] public Vector2Int[] HerdKnownTile = new Vector2Int[8];
+        /// <summary>정찰꾼이 마지막으로 "무리가 작다"(BehaviorConfig.HuntPartyMinHerd 미만)고 보고 온 날 — 그 뒤 한동안은 다시 살피러 가지 않는다.</summary>
+        [NonSerialized] public int LastSmallHerdDay = -1000;
         /// <summary>마지막으로 사냥패가 떠난 날. 그 뒤 BehaviorConfig.HuntPartyCooldownDays 동안은 다시 보내지 않는다.</summary>
         [NonSerialized] public int LastHuntPartyDay = -1000;
 

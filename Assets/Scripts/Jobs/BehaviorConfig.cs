@@ -58,6 +58,10 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(0)] private int huntPartyCooldownDays = 15;
         [Tooltip("본 무리의 살아 있는 짐승이 이 수보다 적으면 사냥패를 보내지 않는다 — 작은 무리는 남겨 둔다.")]
         [SerializeField, Min(1)] private int huntPartyMinHerd = 4;
+        [Tooltip("부족이 본 무리의 자리를 기억하는 날수. 기억하는 동안은 정찰꾼을 보내지 않고 사냥패 차례를 기다린다. 지나면 잊고 다시 살피러 나간다.")]
+        [SerializeField, Min(1)] private int herdSightingKeepDays = 30;
+        [Tooltip("무리를 본 방향이 있는 부족은 다음 사냥패를 보낼 수 있는 날의 이 날수 전부터만 정찰꾼을 보낸다 — 먼 무리는 다녀오는 데 이틀쯤 걸린다.")]
+        [SerializeField, Min(0)] private int scoutLeadDays = 3;
         [Tooltip("정찰꾼이 사냥감 무리를 알아보는 거리(칸).")]
         [SerializeField, Min(1)] private int scoutSightRadius = 10;
         [Tooltip("일할 수 있는 어른이 이 수보다 적은 부족은 정찰을 보내지 않는다.")]
@@ -244,6 +248,8 @@ namespace CivilizationSim.Jobs
         public float HuntPartyMaxShare => huntPartyMaxShare;
         public int HuntTripArriveRadius => huntTripArriveRadius;
         public int ForayMaxDays => forayMaxDays;
+        public int HerdSightingKeepDays => herdSightingKeepDays;
+        public int ScoutLeadDays => scoutLeadDays;
         public int HuntPartyCooldownDays => huntPartyCooldownDays;
         public int HuntPartyMinHerd => huntPartyMinHerd;
         public float SleepRecoveryMultiplier => sleepRecoveryMultiplier;

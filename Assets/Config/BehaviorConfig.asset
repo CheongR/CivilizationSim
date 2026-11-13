@@ -30,6 +30,8 @@ MonoBehaviour:
   forayMaxDays: 3
   huntPartyCooldownDays: 15
   huntPartyMinHerd: 4
+  herdSightingKeepDays: 30
+  scoutLeadDays: 3
   scoutSightRadius: 10
   scoutMinAdults: 4
   huntPartySize: 3
