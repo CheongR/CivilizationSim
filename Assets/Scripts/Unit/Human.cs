@@ -128,7 +128,7 @@ namespace CivilizationSim.Unit
         /// <summary>사냥에 실패한 뒤 이 시각(Time.time)까지는 사냥에 나서지 않는다. 행동 기억이라 저장하지 않는다.</summary>
         [NonSerialized] public float HuntBlockedUntil = float.NegativeInfinity;
 
-        /// <summary>오늘 부족의 정찰꾼으로 나가 있는가(JobAssignmentSystem의 정찰). 밤이 되거나 사냥감 무리를 보면 끝난다.</summary>
+        /// <summary>부족의 정찰꾼으로 나가 있는가(JobAssignmentSystem의 정찰). 사냥감 무리를 보거나 끝까지 가 보거나 BehaviorConfig.ForayMaxDays가 지나면 끝난다.</summary>
         [NonSerialized] public bool OnScout;
         /// <summary>오늘 부족의 사냥패로 나가 있는가 — 어제 정찰꾼이 본 무리 쪽으로 간다. 한 마리를 잡거나 밤이 되면 끝난다.</summary>
         [NonSerialized] public bool OnHuntTrip;
@@ -138,8 +138,10 @@ namespace CivilizationSim.Unit
         [NonSerialized] public int ForayHerdId;
         /// <summary>목적지로 길을 다시 잡아 본 횟수 — 길이 없으면 그만둔다.</summary>
         [NonSerialized] public int ForayTries;
-        /// <summary>사냥패로 떠난 날 — 다음 날 아침까지 잡지 못하면 돌아간다.</summary>
+        /// <summary>정찰·사냥패로 떠난 날 — BehaviorConfig.ForayMaxDays가 지나면 돌아간다.</summary>
         [NonSerialized] public int ForayDay;
+        /// <summary>정찰꾼이 나간 방향(8방향 가운데 몇 번째) — 무리를 못 보고 돌아오면 부족이 그 방향의 정찰 거리를 늘린다.</summary>
+        [NonSerialized] public int ForayDirection;
 
         /// <summary>부족을 떠나 수치 부족이 된 사람(분열) — 개별 유닛으로는 더 이상 시뮬레이션하지 않는다. 죽음과 구분한다.</summary>
         public bool Departed;

@@ -326,7 +326,16 @@ namespace CivilizationSim.Jobs
                             human.ClearMoveTarget();
                         }
 
-                        EndForay(human);
+                        // 정찰꾼·사냥패는 지치면 그 자리에서 쉬었다가 이어 간다(사람은 쉬지 않고 34칸쯤 걷는다 — 먼 정찰은 도중에 쉬어야 닿는다)
+                        if (human.OnScout || human.OnHuntTrip)
+                        {
+                            human.ForayTries = Mathf.Max(0, human.ForayTries - 1); // 쉬느라 멈춘 것은 길을 못 찾은 횟수로 세지 않는다
+                            human.Resting = true;
+                            human.State = HumanState.Resting;
+                            RestStarted?.Invoke(human, true);
+                            continue;
+                        }
+
                         StartRest(human, dropped);
                         continue;
                     }
@@ -1331,17 +1340,22 @@ namespace CivilizationSim.Jobs
                         scout.ForayTarget = scoutTarget;
                         scout.ForayTries = 0;
                         scout.ForayDay = today;
+                        scout.ForayDirection = tribe.ScoutDirectionIndex;
                     }
                 }
             }
         }
 
-        /// <summary>정찰 목적지: 정착지에서 이번 방향으로 ScoutDistance칸. 걸어서 닿을 수 없으면 거리를 줄여 본다.</summary>
+        /// <summary>
+        /// 정찰 목적지: 정착지에서 이번 방향으로 그 방향의 정찰 거리만큼. 처음 가는 방향은 ScoutDistance칸이고,
+        /// 지난번에 끝까지 가서 무리를 못 본 방향은 더 멀리 간다(Tribe.ScoutReach). 걸어서 닿을 수 없으면 거리를 줄여 본다.
+        /// </summary>
         private bool TryFindScoutTarget(Tribe tribe, Human scout, out Vector2Int target)
         {
             Vector2 direction = ((Vector2)ScoutDirections[tribe.ScoutDirectionIndex]).normalized;
+            int reach = Mathf.Clamp(tribe.ScoutReach[tribe.ScoutDirectionIndex], behaviorConfig.ScoutDistance, behaviorConfig.ScoutDistanceMax);
 
-            for (int distance = behaviorConfig.ScoutDistance; distance >= 6; distance -= 3)
+            for (int distance = reach; distance >= 6; distance -= 3)
             {
                 Vector2Int candidate = tribe.SettlementPosition + Vector2Int.RoundToInt(direction * distance);
 
@@ -1379,6 +1393,7 @@ namespace CivilizationSim.Jobs
             {
                 if (overdue)
                 {
+                    RememberEmptyDirection(human, tribe);
                     ReturnFromForay(human, tribe);
                     return true;
                 }
@@ -1405,6 +1420,7 @@ namespace CivilizationSim.Jobs
 
                 if ((human.Position - human.ForayTarget).sqrMagnitude <= 4 || human.ForayTries >= 3)
                 {
+                    RememberEmptyDirection(human, tribe);
                     ReturnFromForay(human, tribe); // 끝까지 가 봤지만 아무것도 없었다
                     return true;
                 }
@@ -1465,6 +1481,20 @@ namespace CivilizationSim.Jobs
             human.ForayTries++;
             human.SetMoveTarget(human.ForayTarget, HumanState.Moving);
             return true;
+        }
+
+        /// <summary>정찰꾼이 간 방향에 무리가 없었다 — 부족이 기억하고 다음에 그 방향으로 갈 때 ScoutDistanceStep만큼 더 멀리 간다(ScoutDistanceMax까지).</summary>
+        private void RememberEmptyDirection(Human scout, Tribe tribe)
+        {
+            int direction = scout.ForayDirection;
+
+            if (direction < 0 || direction >= tribe.ScoutReach.Length)
+            {
+                return;
+            }
+
+            int reached = Mathf.Max(tribe.ScoutReach[direction], behaviorConfig.ScoutDistance);
+            tribe.ScoutReach[direction] = Mathf.Min(reached + behaviorConfig.ScoutDistanceStep, behaviorConfig.ScoutDistanceMax);
         }
 
         /// <summary>그 무리의 살아 있는 짐승 가운데 from에서 가장 가까운 것.</summary>

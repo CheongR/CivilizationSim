@@ -114,6 +114,8 @@ namespace CivilizationSim.Society
         [NonSerialized] public int HerdSightingDay;
         /// <summary>다음 정찰이 나갈 방향(8방향 가운데 몇 번째). 날마다 다음 방향으로 돈다.</summary>
         [NonSerialized] public int ScoutDirectionIndex = -1;
+        /// <summary>방향(8방향)마다 다음 정찰이 나갈 거리(칸). 0이면 아직 가 보지 않은 방향 — BehaviorConfig.ScoutDistance로 간다. 끝까지 가서 무리를 못 본 방향은 ScoutDistanceStep만큼 늘어난다.</summary>
+        [NonSerialized] public int[] ScoutReach = new int[8];
         /// <summary>마지막으로 사냥패가 떠난 날. 그 뒤 BehaviorConfig.HuntPartyCooldownDays 동안은 다시 보내지 않는다.</summary>
         [NonSerialized] public int LastHuntPartyDay = -1000;
 

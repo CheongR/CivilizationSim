@@ -46,10 +46,14 @@ namespace CivilizationSim.Jobs
         [Header("정찰과 사냥패 (부족의 자율 행동) ⚠ 임시값")]
         [Tooltip("켜면 부족마다 하루에 한 사람이 정착지 둘레의 한 방향으로 정찰을 다녀오고, 사냥감 무리를 보면 다음 날 사냥패가 그쪽으로 간다.")]
         [SerializeField] private bool scoutEnabled = true;
-        [Tooltip("정찰꾼이 정착지에서 나가는 거리(칸). 사람은 1초에 2칸쯤 가고 낮은 21초다 — 45칸이면 가는 데 하루 가까이 걸려서 정찰꾼은 밤에도 걷고 다음 날 돌아온다.")]
-        [SerializeField, Min(4)] private int scoutDistance = 45;
-        [Tooltip("정찰꾼·사냥패가 나가 있는 최대 날수(떠난 날 포함). 넘으면 돌아온다.")]
-        [SerializeField, Min(1)] private int forayMaxDays = 2;
+        [Tooltip("정찰꾼이 어떤 방향으로 처음 나갈 때의 거리(칸). 사람은 1초에 2칸쯤 가고 낮은 21초다 — 24칸이면 가는 데 12초.")]
+        [SerializeField, Min(4)] private int scoutDistance = 24;
+        [Tooltip("어떤 방향을 끝까지 가 봤는데 사냥감 무리가 없었으면, 부족이 그것을 기억하고 다음에 그 방향으로 갈 때 이만큼(칸) 더 멀리 간다.")]
+        [SerializeField, Min(0)] private int scoutDistanceStep = 12;
+        [Tooltip("정찰 거리의 상한(칸). 먼 정찰은 하루 낮에 다녀올 수 없어 정찰꾼이 밤에도 걷고 다음 날 돌아온다 — 60칸이면 오가는 데 이틀.")]
+        [SerializeField, Min(4)] private int scoutDistanceMax = 60;
+        [Tooltip("정찰꾼·사냥패가 나가 있는 최대 날수(떠난 날 포함). 넘으면 돌아온다. 사람은 쉬지 않고 34칸쯤 걷고 지치면 그 자리에서 쉬었다 간다 — 60칸을 가는 데 이틀째 아침까지 걸린다.")]
+        [SerializeField, Min(1)] private int forayMaxDays = 3;
         [Tooltip("사냥패가 한 번 떠난 뒤 다시 떠나기까지의 날수. 길수록 사냥감이 천천히 준다. 15면 한 해(40일)에 두세 번.")]
         [SerializeField, Min(0)] private int huntPartyCooldownDays = 15;
         [Tooltip("본 무리의 살아 있는 짐승이 이 수보다 적으면 사냥패를 보내지 않는다 — 작은 무리는 남겨 둔다.")]
@@ -232,6 +236,8 @@ namespace CivilizationSim.Jobs
         public float NightSleepStart => nightSleepStart;
         public bool ScoutEnabled => scoutEnabled;
         public int ScoutDistance => scoutDistance;
+        public int ScoutDistanceStep => scoutDistanceStep;
+        public int ScoutDistanceMax => Mathf.Max(scoutDistance, scoutDistanceMax);
         public int ScoutSightRadius => scoutSightRadius;
         public int ScoutMinAdults => scoutMinAdults;
         public int HuntPartySize => huntPartySize;
