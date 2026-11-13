@@ -38,6 +38,10 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(0)] private int talkCooldownTicks = 2;
         [Tooltip("모닥불 곁에서 쉬는 동안 Tick마다 풀리는 피로. 이야기하는 동안은 이 값의 절반.")]
         [SerializeField, Min(0f)] private float nightRestRecoveryPerTick = 4f;
+        [Tooltip("밤의 이 지점(0~1)부터 모닥불 곁에서 잔다. 그 전에는 모여서 이야기한다. 0.55면 밤 9초 가운데 뒤쪽 4초쯤. 1이면 자지 않는다. ⚠ 임시값")]
+        [SerializeField, Range(0f, 1f)] private float nightSleepStart = 0.55f;
+        [Tooltip("자는 동안 피로가 풀리는 속도(nightRestRecoveryPerTick에 곱함). ⚠ 임시값")]
+        [SerializeField, Min(0f)] private float sleepRecoveryMultiplier = 1.5f;
 
         [Header("짓기 (부족 자율 건설, 2026-10-28)")]
         [Tooltip("부족이 무언가를 짓기로 정했는데 나무가 모자라면 나무 베기에 더하는 점수. 나무 베기(2점)가 굶주리지 않을 때의 채집(3점)을 넘게.")]
@@ -203,6 +207,8 @@ namespace CivilizationSim.Jobs
         public int TalkTicks => talkTicks;
         public int TalkCooldownTicks => talkCooldownTicks;
         public float NightRestRecoveryPerTick => nightRestRecoveryPerTick;
+        public float NightSleepStart => nightSleepStart;
+        public float SleepRecoveryMultiplier => sleepRecoveryMultiplier;
         public int HuntDetectRadius => huntDetectRadius;
         public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;
         public float CourageHuntBonus => courageHuntBonus;

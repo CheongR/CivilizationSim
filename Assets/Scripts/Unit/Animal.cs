@@ -22,6 +22,8 @@ namespace CivilizationSim.Unit
         public bool IsFleeing;
         /// <summary>활동 시간이 아니라 쉬는 중(N5).</summary>
         public bool IsResting;
+        /// <summary>자는 중 — 활동 시간대가 아닌 동안의 가운데 짧은 구간(AnimalSpeciesConfig.offPeriodSleepShare).</summary>
+        public bool IsSleeping;
         /// <summary>먹이를 쫓는 중(N5).</summary>
         public bool IsHunting;
 

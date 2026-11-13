@@ -23,6 +23,8 @@ namespace CivilizationSim.Simulation
         public int DaysPerSeason => daysPerSeason;
         public Season StartSeason => startSeason;
         public Color NightTint => nightTint;
+        /// <summary>하루 가운데 밤이 시작되는 지점(0~1).</summary>
+        public float NightStart => nightStart;
 
         /// <summary>하루 진행도(0~1)에서 얼마나 밤인가(0~1).</summary>
         public float GetNightAmount(float dayProgress)

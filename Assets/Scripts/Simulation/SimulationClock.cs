@@ -31,6 +31,22 @@ namespace CivilizationSim.Simulation
         /// <summary>지금 얼마나 밤인가(0 = 낮, 1 = 한밤).</summary>
         public float NightAmount => timeConfig != null ? timeConfig.GetNightAmount(DayProgress) : 0f;
         public bool IsNight => NightAmount >= 0.5f;
+        /// <summary>밤(어두워지기 시작한 때부터 하루의 끝까지)인가. 사람의 밤 모임과 짐승의 활동 시간대가 이 기준을 쓴다.</summary>
+        public bool IsNightPart => timeConfig != null && DayProgress >= timeConfig.NightStart;
+        /// <summary>지금 시간대(낮 또는 밤)가 얼마나 지났는가(0~1). 낮이면 낮의 진행도, 밤이면 밤의 진행도.</summary>
+        public float DayPartProgress
+        {
+            get
+            {
+                if (timeConfig == null)
+                {
+                    return DayProgress;
+                }
+
+                float start = timeConfig.NightStart;
+                return DayProgress >= start ? Mathf.InverseLerp(start, 1f, DayProgress) : Mathf.InverseLerp(0f, start, DayProgress);
+            }
+        }
 
         public event Action<int> DayAdvanced;
         /// <summary>계절이 바뀜(새 계절). 그날의 DayAdvanced 뒤에 온다.</summary>

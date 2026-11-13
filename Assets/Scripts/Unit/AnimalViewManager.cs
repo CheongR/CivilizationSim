@@ -28,6 +28,7 @@ namespace CivilizationSim.Unit
         private readonly Dictionary<int, SpriteRenderer> hostileRings = new Dictionary<int, SpriteRenderer>();
         private readonly Dictionary<int, WorldNameplate> hostilePlates = new Dictionary<int, WorldNameplate>();
         private readonly Dictionary<int, SpriteRenderer> sacredGlows = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, SpriteRenderer> sleepMarks = new Dictionary<int, SpriteRenderer>();
 
         private void Awake()
         {
@@ -81,6 +82,7 @@ namespace CivilizationSim.Unit
             hostileRings.Remove(animal.Id);
             hostilePlates.Remove(animal.Id);
             sacredGlows.Remove(animal.Id);
+            sleepMarks.Remove(animal.Id);
         }
 
         private void LateUpdate()
@@ -115,6 +117,7 @@ namespace CivilizationSim.Unit
 
                 SyncSelectionRing(animal, view, visible && unitSelector != null && unitSelector.SelectedAnimalId == animal.Id);
                 SyncSacredGlow(animal, species, view, visible && animal.IsSacred);
+                SyncSleepMark(animal, view, visible && animal.IsSleeping);
 
                 if (!visible)
                 {
@@ -197,6 +200,35 @@ namespace CivilizationSim.Unit
             float size = Mathf.Lerp(1.5f, 1.8f, breath);
             float aspect = glow.sprite.rect.height / glow.sprite.rect.width;
             glow.transform.localScale = new Vector3(size, size / aspect, 1f);
+        }
+
+        /// <summary>자는 짐승 머리 위에 "z"를 띄운다(천천히 떠오르며 흐려지기를 되풀이). 멈춘 동안에도 움직인다.</summary>
+        private void SyncSleepMark(Animal animal, SpriteRenderer view, bool show)
+        {
+            if (!sleepMarks.TryGetValue(animal.Id, out SpriteRenderer mark) || mark == null)
+            {
+                if (!show)
+                {
+                    return;
+                }
+
+                GameObject markObject = new GameObject("SleepMark");
+                markObject.transform.SetParent(view.transform, false);
+                mark = markObject.AddComponent<SpriteRenderer>();
+                mark.sprite = WorldSprites.SleepMark();
+                mark.sortingLayerID = view.sortingLayerID;
+                mark.sortingOrder = sortingOrder + 2;
+                sleepMarks[animal.Id] = mark;
+            }
+
+            mark.enabled = show;
+
+            if (show)
+            {
+                float rise = Mathf.Repeat(Time.unscaledTime * 0.5f + animal.Id * 0.37f, 1f);
+                mark.transform.localPosition = new Vector3(0.3f, 0.4f + rise * 0.3f, 0f);
+                mark.color = new Color(1f, 1f, 1f, 1f - rise * 0.8f);
+            }
         }
 
         /// <summary>클릭으로 고른 동물 발밑에 사람과 같은 선택 링을 그린다(정보 보기용 선택).</summary>

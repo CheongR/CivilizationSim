@@ -488,6 +488,10 @@ public class UnitInfoUI : MonoBehaviour
         {
             state = "먹이를 쫓는 중";
         }
+        else if (animal.IsSleeping)
+        {
+            state = "자는 중";
+        }
         else if (animal.IsResting)
         {
             state = "쉬는 중";
@@ -552,6 +556,7 @@ public class UnitInfoUI : MonoBehaviour
             case HumanState.WorkingJob: return "작업 중";
             case HumanState.Resting: return "쉬는 중";
             case HumanState.Talking: return "대화 중";
+            case HumanState.Sleeping: return "자는 중";
             default: return state.ToString();
         }
     }

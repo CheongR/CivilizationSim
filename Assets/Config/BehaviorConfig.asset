@@ -21,6 +21,8 @@ MonoBehaviour:
   talkTicks: 4
   talkCooldownTicks: 2
   nightRestRecoveryPerTick: 4
+  nightSleepStart: 0.55
+  sleepRecoveryMultiplier: 1.5
   plannedBuildingWoodBonus: 1.5
   woodStockTarget: 60
   buildWorkBonus: 1.5

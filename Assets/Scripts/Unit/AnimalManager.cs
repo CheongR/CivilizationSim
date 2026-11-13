@@ -342,17 +342,45 @@ namespace CivilizationSim.Unit
         {
             PruneDead();
             RegionFauna fauna = worldGenerator.Region.Fauna;
-            SyncFaunaRole(false, FindHerbivoreSpecies(), speciesConfig.HerbivoreBlockZones, fauna.Herbivores, herbivoreHerdByBlock, initial);
-            SyncFaunaRole(true, FindPredatorSpecies(), speciesConfig.PredatorBlockZones, fauna.Predators, predatorHerdByBlock, initial);
+
+            // 사슴: 지역 코어가 고른 무리의 터마다 무리 하나(터가 없으면 구역 묶음마다). 늑대: 구역 묶음마다 무리 하나.
+            if (fauna.GroundZones.Length > 0)
+            {
+                SyncFaunaRole(false, FindHerbivoreSpecies(), fauna.GroundOfZone, fauna.GroundZones.Length, 0, fauna.Herbivores, herbivoreHerdByBlock, initial);
+            }
+            else
+            {
+                int[] herbivoreBlocks = GridBlocks(fauna, speciesConfig.HerbivoreBlockZones, out int herbivoreBlocksX, out int herbivoreBlockCount);
+                SyncFaunaRole(false, FindHerbivoreSpecies(), herbivoreBlocks, herbivoreBlockCount, herbivoreBlocksX, fauna.Herbivores, herbivoreHerdByBlock, initial);
+            }
+
+            int[] predatorBlocks = GridBlocks(fauna, speciesConfig.PredatorBlockZones, out int predatorBlocksX, out int predatorBlockCount);
+            SyncFaunaRole(true, FindPredatorSpecies(), predatorBlocks, predatorBlockCount, predatorBlocksX, fauna.Predators, predatorHerdByBlock, initial);
+        }
+
+        /// <summary>구역을 blockZones×blockZones개씩 묶는다: 구역 번호 → 묶음 번호.</summary>
+        private static int[] GridBlocks(RegionFauna fauna, int blockZones, out int blocksX, out int blockCount)
+        {
+            int size = Mathf.Max(1, blockZones);
+            blocksX = (fauna.ZonesX + size - 1) / size;
+            blockCount = blocksX * ((fauna.ZonesY + size - 1) / size);
+            int[] blockOf = new int[fauna.ZoneCount];
+
+            for (int z = 0; z < blockOf.Length; z++)
+            {
+                blockOf[z] = z / fauna.ZonesX / size * blocksX + z % fauna.ZonesX / size;
+            }
+
+            return blockOf;
         }
 
         /// <summary>
-        /// 구역을 blockZones×blockZones개씩 묶고, 묶음마다 무리 하나를 둔다. 무리의 수는 그 묶음의 구역 개체 수 합(반올림)이고,
+        /// 구역을 묶고(blockOf: 구역 → 묶음 — 사슴은 무리의 터, 늑대는 구역 격자), 묶음마다 무리 하나를 둔다. 무리의 수는 그 묶음의 구역 개체 수 합(반올림)이고,
         /// 무리가 머무는 곳은 묶음 안에서 수가 가장 많은 구역이다 — 계절에 따라 그 구역이 바뀌면 무리가 걸어서 옮긴다.
-        /// 수가 남는 묶음의 짐승은 모자란 이웃 묶음의 무리로 옮겨 가고(걸어간다), 그래도 남으면 사라지고 모자라면 태어난다.
+        /// 격자 묶음(blocksX > 0)이면 수가 남는 묶음의 짐승이 모자란 이웃 묶음의 무리로 옮겨 가고(걸어간다), 그래도 남으면 사라지고 모자라면 태어난다.
         /// 특이 개체와 플레이어가 빙의한 짐승은 세지도 없애지도 않는다.
         /// </summary>
-        private void SyncFaunaRole(bool predator, int speciesIndex, int blockZones, double[] values, Dictionary<int, int> herdByBlock, bool initial)
+        private void SyncFaunaRole(bool predator, int speciesIndex, int[] blockOf, int blockCount, int blocksX, double[] values, Dictionary<int, int> herdByBlock, bool initial)
         {
             AnimalSpecies species = speciesConfig.Get(speciesIndex);
 
@@ -363,10 +391,7 @@ namespace CivilizationSim.Unit
 
             RegionSimulation region = worldGenerator.Region;
             RegionFauna fauna = region.Fauna;
-            int size = Mathf.Max(1, blockZones);
-            int blocksX = (fauna.ZonesX + size - 1) / size;
-            int blocksY = (fauna.ZonesY + size - 1) / size;
-            int blockCount = blocksX * blocksY;
+            int blocksY = blocksX > 0 ? blockCount / blocksX : 0;
             double[] target = new double[blockCount];
             int[] bestZone = new int[blockCount];
             double[] bestValue = new double[blockCount];
@@ -380,7 +405,7 @@ namespace CivilizationSim.Unit
 
             for (int z = 0; z < fauna.ZoneCount; z++)
             {
-                int b = z / fauna.ZonesX / size * blocksX + z % fauna.ZonesX / size;
+                int b = blockOf[z];
                 target[b] += values[z];
 
                 // 무리가 머물 구역은 설 수 있는 칸이 있는 구역 가운데서 고른다 — 수가 가장 많은 구역이 습지·물뿐이면 무리를 둘 자리가 없다
@@ -480,7 +505,7 @@ namespace CivilizationSim.Unit
                 }
             }
 
-            if (!initial)
+            if (!initial && blocksX > 0)
             {
                 // 남는 묶음 → 모자란 이웃 묶음: 짐승이 무리를 바꿔 걸어간다
                 for (int b = 0; b < blockCount; b++)
@@ -693,6 +718,7 @@ namespace CivilizationSim.Unit
 
                 if (!animal.IsAlive || animal.IsPossessed)
                 {
+                    animal.IsSleeping = false;
                     continue;
                 }
 
@@ -704,7 +730,11 @@ namespace CivilizationSim.Unit
                 }
 
                 animal.IsResting = false;
+                animal.IsSleeping = false;
                 animal.IsHunting = false;
+                // 활동 시간대에는 판단 한 번에 0.35의 확률로 새 목적지를 잡는다. 활동 시간대가 아니면 덜, 좁게 움직인다
+                float moveChance = 0.35f;
+                int wanderRadius = species.WanderRadius;
 
                 if (TryFlee(animal, species))
                 {
@@ -725,12 +755,19 @@ namespace CivilizationSim.Unit
                 {
                     if (!IsActiveNow(species))
                     {
-                        animal.IsResting = true;
-                        animal.HasTarget = false;
-                        continue;
-                    }
+                        // 활동 시간대가 아닐 때: 가운데 짧은 구간만 자고, 나머지는 깨어서 조금씩 움직인다(사냥은 하지 않는다)
+                        if (IsSleepTime(animal))
+                        {
+                            animal.IsSleeping = true;
+                            animal.HasTarget = false;
+                            continue;
+                        }
 
-                    if (TryHunt(animal, species))
+                        animal.IsResting = true;
+                        moveChance = speciesConfig.OffPeriodMoveChance;
+                        wanderRadius = Mathf.Max(1, Mathf.RoundToInt(species.WanderRadius * speciesConfig.OffPeriodWanderScale));
+                    }
+                    else if (TryHunt(animal, species))
                     {
                         continue;
                     }
@@ -743,7 +780,7 @@ namespace CivilizationSim.Unit
 
                 if (alpha != null && alpha != animal)
                 {
-                    if ((animal.Position - alpha.Position).sqrMagnitude > AlphaFollowDistance * AlphaFollowDistance || (reached && random.NextDouble() < 0.35))
+                    if ((animal.Position - alpha.Position).sqrMagnitude > AlphaFollowDistance * AlphaFollowDistance || (reached && random.NextDouble() < moveChance))
                     {
                         SetTargetNear(animal, species, alpha.Tile, 2);
                     }
@@ -751,10 +788,10 @@ namespace CivilizationSim.Unit
                     continue;
                 }
 
-                if (reached && random.NextDouble() < 0.35)
+                if (reached && random.NextDouble() < moveChance)
                 {
                     Vector2Int anchor = herdAnchors.TryGetValue(animal.HerdId, out Vector2Int a) ? a : animal.Tile;
-                    SetTargetNear(animal, species, anchor, species.WanderRadius);
+                    SetTargetNear(animal, species, anchor, wanderRadius);
                 }
             }
         }
@@ -783,7 +820,24 @@ namespace CivilizationSim.Unit
                 return true;
             }
 
-            return species.Active == AnimalActivePeriod.Night ? clock.IsNight : !clock.IsNight;
+            return species.Active == AnimalActivePeriod.Night ? clock.IsNightPart : !clock.IsNightPart;
+        }
+
+        /// <summary>
+        /// 활동 시간대가 아닌 지금이 자는 구간인가. 그 시간대의 가운데 OffPeriodSleepShare만큼만 잔다 —
+        /// 낮에 사는 종은 한밤에, 밤에 사는 종은 한낮에 잠깐 자고 그 앞뒤로는 깨어 있다. 짐승마다 조금씩 어긋나게 잠든다.
+        /// </summary>
+        private bool IsSleepTime(Animal animal)
+        {
+            float share = speciesConfig.OffPeriodSleepShare;
+
+            if (clock == null || share <= 0f)
+            {
+                return false;
+            }
+
+            float offset = ((animal.Id * 37) % 11 - 5) * 0.01f;
+            return Mathf.Abs(clock.DayPartProgress - 0.5f - offset) < share * 0.5f;
         }
 
         /// <summary>

@@ -89,7 +89,9 @@ namespace CivilizationSim.Unit
 
             if (human.NightGathering)
             {
-                return human.HasMoveTarget ? "돌아가는 중" : CivilizationSim.Core.SimulationIds.IsAssigned(human.TalkPartnerId) ? "대화" : "모닥불 곁";
+                return human.HasMoveTarget ? "돌아가는 중"
+                    : human.State == HumanState.Sleeping ? "자는 중"
+                    : CivilizationSim.Core.SimulationIds.IsAssigned(human.TalkPartnerId) ? "대화" : "모닥불 곁";
             }
 
             Job job = jobManager != null && human.HasJob ? jobManager.GetJob(human.CurrentJobId) : null;

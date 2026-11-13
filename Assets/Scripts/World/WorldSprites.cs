@@ -13,6 +13,7 @@ namespace CivilizationSim.World
         private static Sprite softEllipse;
         private static Sprite ellipseRing;
         private static Sprite star;
+        private static Sprite sleepMark;
         private static Sprite pill;
         private static Sprite campfire;
         private static Sprite dashedCircle;
@@ -144,6 +145,52 @@ namespace CivilizationSim.World
             texture.Apply();
             star = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
             return star;
+        }
+
+        /// <summary>
+        /// 자는 유닛 머리 위에 띄우는 "z" 표시(7x7 픽셀 글자 + 어두운 테두리, 0.4칸). 사람과 짐승이 같이 쓴다.
+        /// </summary>
+        public static Sprite SleepMark()
+        {
+            if (sleepMark != null)
+            {
+                return sleepMark;
+            }
+
+            const int size = 9;
+            Texture2D texture = NewTexture(size, size, FilterMode.Point);
+            bool[,] letter = new bool[size, size];
+
+            for (int i = 1; i <= 7; i++)
+            {
+                letter[i, 7] = true;      // 윗줄
+                letter[i, 1] = true;      // 아랫줄
+                letter[i, i] = true;      // 대각선(왼쪽 아래 → 오른쪽 위)
+            }
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool near = false;
+
+                    for (int dy = -1; dy <= 1 && !near; dy++)
+                    {
+                        for (int dx = -1; dx <= 1 && !near; dx++)
+                        {
+                            int nx = x + dx;
+                            int ny = y + dy;
+                            near = nx >= 0 && ny >= 0 && nx < size && ny < size && letter[nx, ny];
+                        }
+                    }
+
+                    texture.SetPixel(x, y, letter[x, y] ? Color.white : near ? new Color(0.05f, 0.07f, 0.12f, 1f) : Color.clear);
+                }
+            }
+
+            texture.Apply();
+            sleepMark = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 22f);
+            return sleepMark;
         }
 
         /// <summary>

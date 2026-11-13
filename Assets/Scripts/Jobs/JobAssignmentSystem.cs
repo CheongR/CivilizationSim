@@ -346,6 +346,7 @@ namespace CivilizationSim.Jobs
         /// 밤 모임 한 Tick. 이 사람을 밤 모임으로 처리했으면 true. 플레이어가 이끄는 짐승을 따라가는 사람과 정착지가 없는 부족은 빼고(false).
         /// 쉬던 사람도 모닥불 곁으로 합류한다(모닥불 곁에서도 피로가 풀린다).
         /// 모닥불 곁에 닿으면 같은 부족 사람과 이야기하거나(Talk) 쉰다. 둘 다 피로가 풀린다.
+        /// 밤의 뒤쪽(BehaviorConfig.NightSleepStart부터)에는 하던 이야기를 마치고 그 자리에서 잔다 — 아침에 깬다.
         /// </summary>
         private bool ProcessNight(Human human)
         {
@@ -425,6 +426,15 @@ namespace CivilizationSim.Jobs
                     }
                 }
 
+                return true;
+            }
+
+            // 밤이 깊으면 잔다(사람마다 조금씩 어긋나게 잠든다). 새 이야기는 꺼내지 않는다
+            if (nightClock != null && nightClock.IsNightPart
+                && nightClock.DayPartProgress >= behaviorConfig.NightSleepStart + human.Id % 4 * 0.03f)
+            {
+                human.State = HumanState.Sleeping;
+                human.Fatigue = Mathf.Max(0f, human.Fatigue - behaviorConfig.NightRestRecoveryPerTick * behaviorConfig.SleepRecoveryMultiplier);
                 return true;
             }
 
@@ -514,6 +524,7 @@ namespace CivilizationSim.Jobs
                 Human other = humans[i];
 
                 if (other == human || !other.IsAlive || other.TribeId != human.TribeId || !other.NightGathering || other.HasMoveTarget
+                    || other.State == HumanState.Sleeping
                     || SimulationIds.IsAssigned(other.TalkPartnerId) || other.TalkCooldownTicks > 0 || other.Sick)
                 {
                     continue;

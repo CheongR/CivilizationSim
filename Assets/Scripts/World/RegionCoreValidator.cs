@@ -717,6 +717,16 @@ namespace CivilizationSim.World
             int site = FindSite(hunted, radius);
             int sx = site % width;
             int sy = site / width;
+
+            // 사슴은 무리의 터에 모여 산다 — 고른 터에서 가장 가까운 무리의 터 가운데에서 사냥한다
+            if (hunted.Fauna.GroundZones.Length > 0)
+            {
+                int nearestGround = hunted.Fauna.GroundZones[hunted.Fauna.GroundOfZone[hunted.Zones.ZoneAt(sx, sy)]];
+                int zoneSize = hunted.Zones.ZoneSize;
+                sx = nearestGround % hunted.Fauna.ZonesX * zoneSize + zoneSize / 2;
+                sy = nearestGround / hunted.Fauna.ZonesX * zoneSize + zoneSize / 2;
+            }
+
             List<int> near = ZonesAround(hunted, sx, sy, radius);
             List<int> wide = ZonesAround(hunted, sx, sy, radius * 3);
             report.AppendLine($"  ④ 사냥: 터 ({sx},{sy}) 둘레 {radius}칸(구역 {near.Count}개)에서 한 해 {huntPerYear:F0}마리씩 {huntYears}년, 그 뒤 {recoverYears}년 쉼. 겨울 끝의 수(사냥한 쪽 / 안 한 쪽)");

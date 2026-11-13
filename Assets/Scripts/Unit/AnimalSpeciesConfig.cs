@@ -141,7 +141,7 @@ namespace CivilizationSim.Unit
         };
 
         [Header("구역 개체 수를 화면에 옮기기 (재설계 계획 R3) ⚠ 임시값")]
-        [Tooltip("초식동물(사슴)은 구역을 이 수 × 이 수개씩 묶어 묶음마다 무리 하나를 둔다. 구역 하나는 8칸. 지역 전체가 50마리 이하라서 8(64칸)이면 무리 하나가 두세 마리다.")]
+        [Tooltip("초식동물(사슴)은 구역을 이 수 × 이 수개씩 묶어 묶음마다 무리 하나를 둔다. 구역 하나는 8칸. 지역 코어가 무리의 터를 고르면(RegionCoreSettings.FaunaGroundCount > 0) 터마다 무리 하나를 두고 이 값은 쓰지 않는다.")]
         [SerializeField, Min(1)] private int herbivoreBlockZones = 8;
         [Tooltip("포식자(늑대)의 묶음 크기(구역 수). 수가 적어서 넓게 묶는다.")]
         [SerializeField, Min(1)] private int predatorBlockZones = 16;
@@ -152,6 +152,17 @@ namespace CivilizationSim.Unit
         [Tooltip("화면에 두는 동물 수의 상한(성능 보호). 넘으면 더 태어나지 않는다.")]
         [SerializeField, Min(0)] private int faunaMaxAnimals = 200;
 
+        [Header("활동 시간대가 아닐 때 (낮에 사는 종의 밤, 밤에 사는 종의 낮) ⚠ 임시값")]
+        [Tooltip("활동 시간대가 아닌 동안 가운데 이 비율만큼만 잔다(0~1). 나머지 시간에는 깨어서 조금씩 움직인다. 0이면 자지 않고 1이면 내내 잔다.")]
+        [SerializeField, Range(0f, 1f)] private float offPeriodSleepShare = 0.4f;
+        [Tooltip("활동 시간대가 아닐 때 깨어 있는 짐승이 판단 한 번에 새 목적지를 잡을 확률. 활동 시간대에는 0.35다 — 낮을수록 덜 움직인다.")]
+        [SerializeField, Range(0f, 1f)] private float offPeriodMoveChance = 0.12f;
+        [Tooltip("활동 시간대가 아닐 때 돌아다니는 범위(WanderRadius에 곱함).")]
+        [SerializeField, Range(0.1f, 1f)] private float offPeriodWanderScale = 0.5f;
+
+        public float OffPeriodSleepShare => offPeriodSleepShare;
+        public float OffPeriodMoveChance => offPeriodMoveChance;
+        public float OffPeriodWanderScale => offPeriodWanderScale;
         public int HerbivoreBlockZones => herbivoreBlockZones;
         public int PredatorBlockZones => predatorBlockZones;
         public float FaunaCountDeadband => faunaCountDeadband;

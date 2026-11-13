@@ -176,7 +176,7 @@ namespace CivilizationSim.World
         /// <summary>영양 단계 효율: 풀이 낸 양 가운데 초식동물의 몸이 되는 비율, 초식동물 가운데 포식자의 몸이 되는 비율.</summary>
         public double TrophicEfficiency = 0.1;
         /// <summary>초식동물 한 마리가 한 계절을 나는 데 드는 양(풀 × 영양 단계 효율의 단위). 클수록 같은 풀에서 사는 수가 준다.</summary>
-        public double HerbivoreNeedPerSeason = 260.0;
+        public double HerbivoreNeedPerSeason = 110.0;
         /// <summary>봄 한 철 동안 초식동물이 늘어나는 비율(먹을 것이 넉넉할 때).</summary>
         public double HerbivoreBirthRate = 0.6;
         /// <summary>먹을 것보다 많은 초식동물 가운데 한 계절에 굶어 죽는 비율.</summary>
@@ -197,8 +197,18 @@ namespace CivilizationSim.World
         public double PredatorMobility = 2.5;
         /// <summary>지역 밖에서 들어오는 동물: 지도 가장자리 구역에 한 계절마다 그 구역 상한의 이 비율만큼 들어온다(상한까지). 사냥으로 사라진 땅에 다시 돌아오는 길.</summary>
         public double FaunaEdgeInflow = 0.05;
-        /// <summary>지역 한 곳에서 한 종의 수가 넘지 않는 상한(사용자 결정: 50). 넘으면 모든 구역에서 같은 비율로 줄인다.</summary>
-        public double FaunaMaxPerSpecies = 50.0;
+        /// <summary>지역 한 곳에서 한 종의 수가 넘지 않는 상한. 평소의 수는 풀이 정하고(HerbivoreNeedPerSeason) 이 값은 봄에 불어나는 수를 막는다. 넘으면 모든 구역에서 같은 비율로 줄인다.</summary>
+        public double FaunaMaxPerSpecies = 120.0;
+        /// <summary>무리의 터: 초식동물이 모여 사는 곳의 수. 지역의 사슴이 이 수만큼의 무리로 나뉜다. 0이면 풀의 양대로 지도 전체에 고르게 퍼진다.</summary>
+        public int FaunaGroundCount = 12;
+        /// <summary>무리의 터끼리 떨어지는 거리(구역 수). 6이면 48칸.</summary>
+        public double FaunaGroundSpacingZones = 6.0;
+        /// <summary>무리의 터 하나의 크기(구역 수, 가운데에서 이만큼 떨어지면 상한이 약 60%로 준다).</summary>
+        public double FaunaGroundRadiusZones = 1.5;
+        /// <summary>무리의 터 밖 구역의 상한(터 가운데를 1로 본 비율). 0이면 터 밖에는 살지 않는다 — 사냥으로 비운 터에 둘레에서 돌아오는 속도를 정한다.</summary>
+        public double FaunaGroundOutside = 0.03;
+        /// <summary>무리의 터를 고를 때 "둘레의 풀"을 재는 범위(구역 수). 2면 구역 5×5개(40×40칸).</summary>
+        public int FaunaGroundSurveyZones = 2;
         /// <summary>사전 실행: 동물 수가 자리 잡게 미리 돌리는 해.</summary>
         public int FaunaSettleYears = 40;
 

@@ -47,6 +47,7 @@ namespace CivilizationSim.Unit
 
         private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
         private readonly Dictionary<int, SpriteRenderer> dreamMarkers = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, SpriteRenderer> sleepMarks = new Dictionary<int, SpriteRenderer>();
         private Sprite dreamMarkerSprite;
         private readonly Dictionary<int, SpriteRenderer> blessingAuras = new Dictionary<int, SpriteRenderer>();
         private Sprite blessingAuraSprite;
@@ -111,6 +112,7 @@ namespace CivilizationSim.Unit
                 marker.enabled = visible && human.ActiveDream != DreamEmotion.None;
                 SpriteRenderer aura = GetOrCreateBlessingAura(human.Id, view);
                 aura.enabled = visible && human.HasBlessing;
+                SyncSleepMark(human, view, visible && human.State == HumanState.Sleeping);
                 bool selected = unitSelector != null && unitSelector.IsSelected(human.Id);
 
                 if (visualConfig != null)
@@ -302,6 +304,36 @@ namespace CivilizationSim.Unit
             // PPU 20 — 32px = 1.6칸. 사람 스프라이트(1칸)보다 한 겹 크게 둘러싼다(2026-10-28 스크린샷: 1칸이면 몸에 가려 거의 안 보였다).
             blessingAuraSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 20f);
             return blessingAuraSprite;
+        }
+
+        /// <summary>자는 사람 머리 위에 "z"를 띄운다(천천히 떠오르며 흐려지기를 되풀이). 멈춘 동안에도 움직인다.</summary>
+        private void SyncSleepMark(Human human, SpriteRenderer view, bool sleeping)
+        {
+
+            if (!sleepMarks.TryGetValue(human.Id, out SpriteRenderer mark) || mark == null)
+            {
+                if (!sleeping)
+                {
+                    return;
+                }
+
+                GameObject markObject = new GameObject("SleepMark");
+                markObject.transform.SetParent(view.transform, false);
+                mark = markObject.AddComponent<SpriteRenderer>();
+                mark.sprite = WorldSprites.SleepMark();
+                mark.sortingLayerName = sortingLayerName;
+                mark.sortingOrder = sortingOrder + 2;
+                sleepMarks[human.Id] = mark;
+            }
+
+            mark.enabled = sleeping;
+
+            if (sleeping)
+            {
+                float rise = Mathf.Repeat(Time.unscaledTime * 0.5f + human.Id * 0.37f, 1f);
+                mark.transform.localPosition = new Vector3(0.3f, 0.45f + rise * 0.3f, 0f);
+                mark.color = new Color(1f, 1f, 1f, 1f - rise * 0.8f);
+            }
         }
 
         private SpriteRenderer GetOrCreateDreamMarker(int humanId, SpriteRenderer view)
