@@ -24,7 +24,10 @@ MonoBehaviour:
   nightSleepStart: 0.55
   sleepRecoveryMultiplier: 1.5
   scoutEnabled: 1
-  scoutDistance: 24
+  scoutDistance: 45
+  forayMaxDays: 2
+  huntPartyCooldownDays: 15
+  huntPartyMinHerd: 4
   scoutSightRadius: 10
   scoutMinAdults: 4
   huntPartySize: 3

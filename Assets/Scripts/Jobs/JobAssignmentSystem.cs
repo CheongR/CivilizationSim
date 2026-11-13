@@ -380,9 +380,9 @@ namespace CivilizationSim.Jobs
                 return false; // 플레이어가 이끄는 짐승을 따라가는 중이면 밤에도 따라간다
             }
 
-            if (human.OnHuntTrip)
+            if (human.OnHuntTrip || human.OnScout)
             {
-                return false; // 사냥패는 밤에도 돌아오지 않고 무리를 쫓는다(먼 무리는 하루 낮에 다녀올 수 없다) — 한 마리를 잡거나 지치거나 다음 날 아침이 되면 돌아온다
+                return false; // 정찰꾼과 사냥패는 밤에도 돌아오지 않는다(먼 곳은 하루 낮에 다녀올 수 없다) — 일을 마치거나 지치거나 ForayMaxDays가 지나면 돌아온다
             }
 
             if (!human.NightGathering)
@@ -1241,32 +1241,58 @@ namespace CivilizationSim.Jobs
                 }
 
                 forayCandidates.Clear();
+                bool scoutOut = false;
+                int today = nightClock.CurrentDay;
 
                 for (int i = 0; i < humans.Count; i++)
                 {
                     Human human = humans[i];
 
-                    if (human.IsAlive && human.TribeId == tribe.Id && !human.Sick && !human.Resting && !human.HasJob
+                    if (!human.IsAlive || human.TribeId != tribe.Id)
+                    {
+                        continue;
+                    }
+
+                    // 아직 나가 있는 정찰꾼·사냥패는 그대로 둔다(ForayMaxDays가 지나면 스스로 돌아온다)
+                    if (human.OnScout)
+                    {
+                        scoutOut = true;
+                        continue;
+                    }
+
+                    if (human.OnHuntTrip)
+                    {
+                        continue;
+                    }
+
+                    if (!human.Sick && !human.Resting && !human.HasJob
                         && (populationGrowthSystem == null || !populationGrowthSystem.IsChild(human)))
                     {
-                        EndForay(human);
                         forayCandidates.Add(human);
                     }
                 }
 
                 if (forayCandidates.Count < behaviorConfig.ScoutMinAdults)
                 {
-                    tribe.HasHerdSighting = false;
                     continue;
+                }
+
+                // 본 무리가 사라졌으면 잊는다
+                if (tribe.HasHerdSighting && !TryFindHerdMember(tribe.HerdSightingHerdId, tribe.HerdSightingTile, out _))
+                {
+                    tribe.HasHerdSighting = false;
                 }
 
                 // 덜 지친 사람부터 나선다
                 forayCandidates.Sort((a, b) => a.Fatigue.CompareTo(b.Fatigue));
                 int used = 0;
 
-                if (tribe.HasHerdSighting)
+                // 사냥패: 지난번에 떠난 뒤 HuntPartyCooldownDays가 지났고, 본 무리가 HuntPartyMinHerd마리 이상일 때만 — 사냥감이 천천히 줄게
+                if (tribe.HasHerdSighting && today - tribe.LastHuntPartyDay >= behaviorConfig.HuntPartyCooldownDays
+                    && CountHerd(tribe.HerdSightingHerdId) >= behaviorConfig.HuntPartyMinHerd)
                 {
                     tribe.HasHerdSighting = false;
+                    tribe.LastHuntPartyDay = today;
                     int party = Mathf.Min(behaviorConfig.HuntPartySize, Mathf.FloorToInt(forayCandidates.Count * behaviorConfig.HuntPartyMaxShare));
                     Vector2Int target = tribe.HerdSightingTile;
 
@@ -1293,7 +1319,8 @@ namespace CivilizationSim.Jobs
                     }
                 }
 
-                if (used < forayCandidates.Count)
+                // 정찰: 나가 있는 정찰꾼이 없으면 한 사람
+                if (!scoutOut && used < forayCandidates.Count)
                 {
                     Human scout = forayCandidates[used];
                     tribe.ScoutDirectionIndex = tribe.ScoutDirectionIndex < 0 ? tribe.Id % ScoutDirections.Length : (tribe.ScoutDirectionIndex + 1) % ScoutDirections.Length;
@@ -1303,6 +1330,7 @@ namespace CivilizationSim.Jobs
                         scout.OnScout = true;
                         scout.ForayTarget = scoutTarget;
                         scout.ForayTries = 0;
+                        scout.ForayDay = today;
                     }
                 }
             }
@@ -1345,8 +1373,16 @@ namespace CivilizationSim.Jobs
                 return false;
             }
 
+            bool overdue = nightClock != null && nightClock.CurrentDay >= human.ForayDay + behaviorConfig.ForayMaxDays;
+
             if (human.OnScout)
             {
+                if (overdue)
+                {
+                    ReturnFromForay(human, tribe);
+                    return true;
+                }
+
                 Animal seen = FindPreyNear(human.Position, behaviorConfig.ScoutSightRadius, human);
 
                 if (seen != null)
@@ -1379,9 +1415,9 @@ namespace CivilizationSim.Jobs
             }
 
             // 사냥패: 본 자리 가까이 가면 둘레의 사냥감을 쫓는다(쫓는 동안은 Hunt 작업이 처리한다)
-            if (nightClock != null && nightClock.CurrentDay > human.ForayDay)
+            if (overdue)
             {
-                EndForay(human); // 밤새 잡지 못했다 — 아침에 돌아간다
+                EndForay(human); // 끝내 잡지 못했다 — 돌아간다
                 return false;
             }
 
@@ -1459,7 +1495,24 @@ namespace CivilizationSim.Jobs
             return nearest != null;
         }
 
-        /// <summary>정찰·사냥패를 끝낸다(밤·탈진·사냥 성공·목적지에 아무것도 없음).</summary>
+        /// <summary>그 무리의 살아 있는 짐승 수(특이 개체 제외).</summary>
+        private int CountHerd(int herdId)
+        {
+            int count = 0;
+            IReadOnlyList<Animal> animals = animalManager.Animals;
+
+            for (int i = 0; i < animals.Count; i++)
+            {
+                if (animals[i].IsAlive && animals[i].HerdId == herdId && !animals[i].IsSacred)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>정찰·사냥패를 끝낸다(탈진·사냥 성공·목적지에 아무것도 없음·ForayMaxDays 지남).</summary>
         private static void EndForay(Human human)
         {
             human.OnScout = false;
