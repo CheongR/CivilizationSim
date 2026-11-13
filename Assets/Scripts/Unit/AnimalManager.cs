@@ -383,7 +383,8 @@ namespace CivilizationSim.Unit
                 int b = z / fauna.ZonesX / size * blocksX + z % fauna.ZonesX / size;
                 target[b] += values[z];
 
-                if (bestZone[b] < 0 || values[z] > bestValue[b])
+                // 무리가 머물 구역은 설 수 있는 칸이 있는 구역 가운데서 고른다 — 수가 가장 많은 구역이 습지·물뿐이면 무리를 둘 자리가 없다
+                if ((bestZone[b] < 0 || values[z] > bestValue[b]) && TryFindStandableInZone(species, region.Zones, z, out _))
                 {
                     bestZone[b] = z;
                     bestValue[b] = values[z];
