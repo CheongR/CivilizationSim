@@ -347,6 +347,15 @@ namespace CivilizationSim.Simulation
             StepRegionIfYearChanged();
         }
 
+        /// <summary>시대 전환이 건너뛴 해는 EraTransition이 이미 계산했다 — 그 해들을 다시 돌리지 않게 맞춘다.</summary>
+        public void SyncRegionYear()
+        {
+            if (clock != null)
+            {
+                lastRegionYear = clock.Year;
+            }
+        }
+
         /// <summary>게임의 해가 바뀌면 지역 코어를 한 해 돌린다(강수 → 물 수지 → 식생). 바뀐 식생은 WorldGenerator가 타일에 반영한다.</summary>
         private void StepRegionIfYearChanged()
         {

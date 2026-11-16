@@ -46,6 +46,8 @@ namespace CivilizationSim.World
         public int[] Footfalls { get; }
         public List<Site> Sites { get; } = new List<Site>();
         public List<Burn> Burns { get; } = new List<Burn>();
+        /// <summary>불에 탄 적이 있는 칸(y * Width + x).</summary>
+        public HashSet<int> BurnedTiles { get; } = new HashSet<int>();
 
         public TraceLog(int width, int height)
         {
@@ -105,6 +107,14 @@ namespace CivilizationSim.World
             if (open != null)
             {
                 open.ToDay = today;
+            }
+        }
+
+        public void AddBurnedTile(Vector2Int tile)
+        {
+            if (tile.x >= 0 && tile.y >= 0 && tile.x < Width && tile.y < Height)
+            {
+                BurnedTiles.Add(tile.y * Width + tile.x);
             }
         }
 

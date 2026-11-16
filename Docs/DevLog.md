@@ -1998,3 +1998,22 @@ M0 진행 순서 4~10번을 한 번에 구현했다 — 가벼운 Utility 행동
 
 **확인하지 않은 것**
 - 실제 마우스 클릭으로 자리 고르기(코드로 `OrderMove`·`OrderFire`를 불렀다), 탄 자리의 여러 해 회복, 다른 시드.
+
+## 2026-11-16 — R4 연 단위 함수, R5 시대 넘기기(100년, 같은 터)
+
+**한 일**
+- `Society/BandYearModel`(순수 C#), `Simulation/EraTransition` + `EraConfig`(에셋 `Assets/Config/EraConfig.asset`), 명령 창에 [시대를 넘긴다]. 씬에 `EraTransition` 오브젝트 하나.
+- 곁들여 고친 것: `WorldGenerator.RefreshRegionTiles`(해 넘김의 다시 칠하기를 떼어 냄), `SimulationClock.JumpToDay`, `SimulationManager.SyncRegionYear`, `BuildingManager.TryPlaceFinishedBuilding`, `BuildingPlannerSystem.TryFindSite` 공개, `TraceLog.BurnedTiles`, `BandOrderSystem.ApplyTracesToLand`.
+
+**왜 이렇게 했는가**
+- 건너뛰기 조건·단위는 정해지지 않은 항목이라 Config의 임시값(40일 뒤, 100년, 한 번)으로 두고 확인 목록에 올렸다.
+- 100년을 한 프레임에 계산하지 않고 해마다 한 프레임씩 쉰다: 계산이 15~20초 걸려 화면이 멎는 것을 피하고, 식생이 해마다 바뀌는 것이 그대로 보인다.
+- 불 놓은 자리를 건너뛴 끝에 풀밭으로 되돌린다: 식생 계산대로 두면 100년 뒤에는 숲으로 돌아가 흔적이 사라진다. 게임 의도 문서의 "흔적 발견"에 필요해서 "후손이 풀밭으로 두었다"로 처리했다 — 식생 계산과 어긋나는 처리라 확인 목록에 [결정]으로 적었다.
+- 성장 함수(`SettlementGrowth`)는 따로 만들지 않았다: 지금 필요한 것은 사람 수 → 집·창고 수뿐이고, 자리는 `BuildingPlannerSystem.TryFindSite`를 그대로 쓴다.
+
+**막힌 점·해결**
+- 첫 100년에서 사냥이 0마리였다. 원인 셋: (1) 먹을 것이 모자랄 때만 사냥하게 써서 식물만으로 차면 사냥하지 않았다 → 해마다 둘레 사슴의 정해진 비율을 잡게 했다. (2) `RegionSimulation.StepYear`는 동물 개체 수를 돌리지 않는다(플레이 중에는 `AnimalManager`가 날마다 돌린다) → `BandYearModel.StepFaunaYear`를 건너뛰는 해마다 부른다. (3) `RegionFauna.HerbivoresIn`은 칸이 아니라 구역 좌표를 받는다 → 구역 좌표로 넘겼다. 사냥이 닿는 거리도 채집(2구역)과 따로 6구역으로 두었다(사냥패는 60칸까지 간다).
+- 고친 뒤 60년 계산: "사냥에 기댄다"에서 둘레의 사슴 14 → 4마리로 줄어 유지, 사람 6 → 19.5명.
+
+**확인하지 않은 것**
+- 고친 사냥 계산으로 [시대를 넘긴다]를 끝까지 돌린 것(고치기 전 판으로 화면을 확인했고, 고친 뒤에는 계산만 60년 돌렸다), 터를 옮긴 판의 시대 전환, 사람이 줄거나 0이 되는 경우, 다른 시드, 실제 마우스 입력.

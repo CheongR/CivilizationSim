@@ -176,6 +176,19 @@ public class WorldGenerator : MonoBehaviour
         }
 
         region.StepYear();
+        return RefreshRegionTiles();
+    }
+
+    /// <summary>
+    /// 식생이 타일과 달라진 칸을 모두 다시 칠한다(해 넘김, 연 단위 함수가 벤 자리). 바뀐 칸 수를 돌려준다.
+    /// </summary>
+    public int RefreshRegionTiles()
+    {
+        if (region == null || targetTilemap == null)
+        {
+            return 0;
+        }
+
         int changed = 0;
 
         for (int y = 0; y < height; y++)

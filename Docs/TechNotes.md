@@ -247,6 +247,15 @@
 - **관련 파일**: `Society/BandOrders.cs`, `Society/BandOrderSystem.cs`, `World/TraceLog.cs`, `UI/BandOrdersUI.cs`, `Jobs/JobAssignmentSystem.cs`(의존·살피기·불 놓기 작업), `Jobs/BehaviorConfig.cs`("무리 명령"), `World/WorldGenerator.cs`(`BurnVegetation`·`BurnableStage`), `Society/BuildingManager.cs`(`AbandonBuildingsOfTribe`)
 - **DevLog**: 2026-11-16
 
+### 2.25 연 단위 함수와 시대 넘기기
+
+- **설계 의도**: 플레이어가 한 터에서 살아 본 뒤 먼 뒷날로 넘어가, 자기가 남긴 것(불 놓은 자리, 다닌 길, 벤 숲, 사냥당한 사슴 무리, 커진 마을)을 지도에서 찾게 한다. 건너뛴 시간도 같은 땅 계산 위에서 흐른다 — 따로 꾸며 낸 결과를 붙이지 않는다.
+- **구현 방식**: `EraTransition.SkipRoutine`(코루틴)이 시간을 멈추고(`TimeControl.AddHold`) 해마다 `WorldGenerator.StepRegionYear`(강수·물·식생 + 타일 다시 칠하기) → `BandYearModel.StepFaunaYear`(사슴·늑대) → `BandYearModel.StepYear`(사람 수·사냥·벌목)를 돌린다. 끝나면 `BandOrderSystem.ApplyTracesToLand`(불 자리 → 풀밭, 많이 다닌 칸 → 길), 날짜 넘김(`SimulationClock.JumpToDay` + `SimulationManager.SyncRegionYear`), 사람 바꾸기(옛 사람 `Departed`, 새 사람 `HumanManager.CreateHuman`), 마을 세우기(`BuildingManager.TryPlaceFinishedBuilding`) 순서다. `BandYearModel`은 Unity를 참조하지 않는 순수 C#이고 상태(`State`)와 값(`Settings`)을 밖에서 받는다.
+- **사용 기술**: 코루틴(해마다 한 프레임), `[Serializable]` 설정 클래스를 ScriptableObject(`EraConfig`)에 넣어 Inspector에서 조절.
+- **트레이드오프·대안**: 연 단위 함수의 값은 사람 유닛 계산에 맞춘 것이 아니라 두 계산이 다른 사람 수를 낼 수 있다(재설계 계획 3.3의 headless 비교가 남았다). 날짜를 건너뛰는 동안 `DayAdvanced`를 부르지 않아 날마다 도는 시스템(믿음·숙고·질병 등 동결된 것 포함)은 100년을 겪지 않는다.
+- **관련 파일**: `Simulation/EraTransition.cs`, `Simulation/EraConfig.cs`, `Society/BandYearModel.cs`, `Society/BandOrderSystem.cs`(`ApplyTracesToLand`), `World/TraceLog.cs`, `UI/BandOrdersUI.cs`
+- **DevLog**: 2026-11-16
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.

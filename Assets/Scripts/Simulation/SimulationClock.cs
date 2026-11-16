@@ -84,6 +84,16 @@ namespace CivilizationSim.Simulation
             elapsedDayTime = 0f;
         }
 
+        /// <summary>
+        /// 날짜를 한꺼번에 넘긴다(시대 전환). 그 사이 날의 DayAdvanced·SeasonChanged는 부르지 않는다 —
+        /// 건너뛴 시간의 계산은 부른 쪽(EraTransition)이 맡는다.
+        /// </summary>
+        public void JumpToDay(int day)
+        {
+            CurrentDay = Mathf.Max(CurrentDay, day);
+            elapsedDayTime = 0f;
+        }
+
         private void AdvanceDay()
         {
             Season before = CurrentSeason;

@@ -265,7 +265,7 @@ namespace CivilizationSim.Society
         /// — 먹을 것과 나무를 밀어내고 짓지 않는다 — 밭은 평원을 고른다. 그런 자리가 없으면 조건을 풀어 다시 찾는다.
         /// 건물끼리는 한 칸씩 띄운다(사람이 지나다닐 길, 마을처럼 보이게).
         /// </summary>
-        private bool TryFindSite(Tribe tribe, BuildingType type, out Vector2Int site)
+        public bool TryFindSite(Tribe tribe, BuildingType type, out Vector2Int site)
         {
             EnsureSiteOffsets();
 

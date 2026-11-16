@@ -11,6 +11,7 @@ namespace CivilizationSim.UI
     /// - 의존(사냥과 채집 가운데 어느 쪽에 기댈지): 다섯 칸 가운데 하나를 누르면 <see cref="BandOrders.HuntLean"/>이 바뀐다.
     /// - 터: [터 옮기기]를 누른 뒤 지도에서 옮길 자리를 왼쪽 클릭한다(Esc·오른쪽 클릭으로 취소). 그 땅이 좋은지는 알려 주지 않는다 —
     ///   못 가는 자리일 때만 이유를 보여 준다.
+    /// - 시대: [시대를 넘긴다]를 누르면 여러 해가 지나간다(EraTransition). 지나가는 동안 몇 해째인지만 보여 주고, 끝난 뒤에는 설명 없이 지도를 둔다.
     /// - 땅에 손대기: [불 놓기]를 누른 뒤 지도에서 불을 놓을 칸을 왼쪽 클릭한다. 부족의 한 사람이 걸어가 불을 놓는다.
     /// 믿음 자원을 쓰지 않고 바로 적용된다. 사람 개인에게 내리는 명령은 여기에 두지 않는다.
     /// 숫자는 보여 주지 않고 말("사냥 쪽으로")로만 보여 준다.
@@ -22,7 +23,10 @@ namespace CivilizationSim.UI
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         private const float Width = 300f;
-        private const float PanelHeight = 312f;
+        private const float PanelHeight = 376f;
+        private const string EraHintIdle = "먼 뒷날로 넘어간다. 이 터에 남긴 것이 어떻게 되었는지는 지도에서 찾는다";
+
+        [SerializeField] private EraTransition eraTransition;
         private const string ScoutHintIdle = "방향을 누르면 다음 아침 한 사람이 그쪽을 살피러 간다";
         private const string FireHintIdle = "한 사람이 가서 불을 놓는다. 불은 풀과 숲을 따라 번진다";
         private const string FireHintPicking = "불을 놓을 자리를 지도에서 누른다 (Esc: 취소)";
@@ -47,6 +51,8 @@ namespace CivilizationSim.UI
         private bool pickingFire;
         private readonly Image[] scoutButtons = new Image[8];
         private Text scoutHint;
+        private Image eraButton;
+        private Text eraHint;
         private Camera cam;
 
         private void Awake()
@@ -54,6 +60,7 @@ namespace CivilizationSim.UI
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             bandOrderSystem = bandOrderSystem != null ? bandOrderSystem : FindAnyObjectByType<BandOrderSystem>();
             godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
+            eraTransition = eraTransition != null ? eraTransition : FindAnyObjectByType<EraTransition>();
             BuildUi();
             SetVisible(false);
         }
@@ -111,6 +118,36 @@ namespace CivilizationSim.UI
             {
                 scoutHint.text = ScoutHintIdle; // 정찰꾼이 떠났다
             }
+
+            if (eraTransition != null && eraTransition.IsSkipping)
+            {
+                eraButton.color = UITheme.ToggleActive;
+                eraHint.text = eraTransition.YearsDone + "해째";
+            }
+            else
+            {
+                eraButton.color = UITheme.ButtonNormal;
+
+                if (eraHint.text.EndsWith("해째"))
+                {
+                    eraHint.text = EraHintIdle;
+                }
+            }
+        }
+
+        private void OnEraClicked()
+        {
+            string reason = null;
+
+            if (eraTransition == null || !eraTransition.TrySkip(out reason))
+            {
+                eraHint.text = reason ?? "지금은 넘길 수 없다";
+                return;
+            }
+
+            SetPicking(false);
+            pickingFire = false;
+            eraHint.text = "0해째";
         }
 
         /// <summary>살피기: 다음 정찰꾼을 보낼 방향을 정한다. 같은 방향을 다시 누르면 거둔다.</summary>
@@ -469,6 +506,42 @@ namespace CivilizationSim.UI
 
             scoutHint = CreateText(contentRect, "ScoutHint", new Vector2(12f, -298f), new Vector2(Width - 24f, 14f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
             scoutHint.text = ScoutHintIdle;
+
+            // 시대
+            Text eraTitle = CreateText(contentRect, "EraTitle", new Vector2(12f, -322f), new Vector2(120f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
+            eraTitle.fontSize = UITheme.BodySize + 1;
+            eraTitle.text = "시대";
+
+            GameObject era = new GameObject("EraButton", typeof(RectTransform));
+            era.transform.SetParent(contentRect, false);
+            RectTransform eraRect = (RectTransform)era.transform;
+            eraRect.anchorMin = new Vector2(0f, 1f);
+            eraRect.anchorMax = new Vector2(0f, 1f);
+            eraRect.pivot = new Vector2(0f, 1f);
+            eraRect.anchoredPosition = new Vector2(Width - 12f - 120f, -320f);
+            eraRect.sizeDelta = new Vector2(120f, 28f);
+            eraButton = era.AddComponent<Image>();
+            UITheme.ApplyButtonStyle(eraButton, UITheme.ButtonNormal);
+            UITheme.ButtonBorder(era);
+            Button eraUiButton = era.AddComponent<Button>();
+            eraUiButton.targetGraphic = eraButton;
+            eraUiButton.onClick.AddListener(OnEraClicked);
+
+            GameObject eraLabelObject = new GameObject("Label", typeof(RectTransform));
+            eraLabelObject.transform.SetParent(era.transform, false);
+            RectTransform eraLabelRect = (RectTransform)eraLabelObject.transform;
+            eraLabelRect.anchorMin = Vector2.zero;
+            eraLabelRect.anchorMax = Vector2.one;
+            eraLabelRect.offsetMin = Vector2.zero;
+            eraLabelRect.offsetMax = Vector2.zero;
+            Text eraLabel = UITheme.StyleText(eraLabelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
+            eraLabel.fontSize = UITheme.CaptionSize + 1;
+            eraLabel.alignment = TextAnchor.MiddleCenter;
+            eraLabel.raycastTarget = false;
+            eraLabel.text = "시대를 넘긴다";
+
+            eraHint = CreateText(contentRect, "EraHint", new Vector2(12f, -354f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            eraHint.text = EraHintIdle;
         }
 
         private Text CreateText(RectTransform parent, string name, Vector2 position, Vector2 size, UITheme.TextRole role, TextAnchor anchor)

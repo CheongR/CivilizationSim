@@ -35,6 +35,8 @@ namespace CivilizationSim.Society
         [Tooltip("불이 붙어 있는 칸의 색(임시값).")]
         [SerializeField] private Color flameColor = new Color(1f, 0.55f, 0.15f, 0.85f);
         [SerializeField] private int scorchSortingOrder = 1;
+        [Tooltip("시대가 넘어간 뒤 길로 남은 칸의 색(임시값).")]
+        [SerializeField] private Color pathColor = new Color(0.62f, 0.52f, 0.36f, 0.55f);
         [Tooltip("사람이 다닌 칸을 세는 간격(초).")]
         [SerializeField, Min(0.1f)] private float footfallInterval = 0.5f;
 
@@ -357,6 +359,11 @@ namespace CivilizationSim.Society
                 fireBurned++;
                 ShowScorch(tile, scorchColor);
 
+                if (EnsureTrace())
+                {
+                    trace.AddBurnedTile(tile);
+                }
+
                 for (int n = 0; n < Neighbors.Length; n++)
                 {
                     Vector2Int next = tile + Neighbors[n];
@@ -401,22 +408,99 @@ namespace CivilizationSim.Society
             }
         }
 
+        /// <summary>
+        /// 흔적 기록을 땅에 남긴다(시대 전환이 건너뛴 해의 끝에 부른다).
+        /// - 사람이 많이 다닌 칸: 나무·덤불이 서지 않은 길로 남는다(칸마다 길 표시).
+        /// - 불 놓은 자리: 후손이 풀밭으로 두어 숲으로 돌아가지 않았다.
+        /// 길로 남긴 칸 수를 돌려준다. 목록이나 점수로 보여 주지 않는다 — 지도에만 남는다.
+        /// </summary>
+        public int ApplyTracesToLand(int minFootfalls, float shareOfMax, int maxTiles)
+        {
+            if (!EnsureTrace() || worldGenerator == null)
+            {
+                return 0;
+            }
+
+            // 탄 자리 표시는 지운다(풀이 돌아온 지 오래다)
+            foreach (KeyValuePair<Vector2Int, SpriteRenderer> pair in scorchViews)
+            {
+                if (pair.Value != null)
+                {
+                    Destroy(pair.Value.gameObject);
+                }
+            }
+
+            scorchViews.Clear();
+
+            foreach (int index in trace.BurnedTiles)
+            {
+                worldGenerator.CutVegetation(new Vector2Int(index % trace.Width, index / trace.Width));
+            }
+
+            int max = 0;
+
+            for (int i = 0; i < trace.Footfalls.Length; i++)
+            {
+                max = Mathf.Max(max, trace.Footfalls[i]);
+            }
+
+            int threshold = Mathf.Max(minFootfalls, Mathf.CeilToInt(max * shareOfMax));
+            List<KeyValuePair<int, int>> walked = new List<KeyValuePair<int, int>>();
+
+            for (int i = 0; i < trace.Footfalls.Length; i++)
+            {
+                if (trace.Footfalls[i] >= threshold)
+                {
+                    walked.Add(new KeyValuePair<int, int>(trace.Footfalls[i], i));
+                }
+            }
+
+            walked.Sort((a, b) => b.Key.CompareTo(a.Key));
+            int paths = 0;
+
+            for (int i = 0; i < walked.Count && paths < maxTiles; i++)
+            {
+                Vector2Int tile = new Vector2Int(walked[i].Value % trace.Width, walked[i].Value / trace.Width);
+
+                if (!worldGenerator.TryGetTileData(tile, out TileData data) || !data.IsWalkable || data.HasBuilding)
+                {
+                    continue;
+                }
+
+                worldGenerator.CutVegetation(tile);
+                ShowMark(pathViews, tile, pathColor, "Path_");
+                paths++;
+            }
+
+            return paths;
+        }
+
+        /// <summary>지도에 보이는 길 칸의 수.</summary>
+        public int PathTileCount => pathViews.Count;
+
+        private readonly Dictionary<Vector2Int, SpriteRenderer> pathViews = new Dictionary<Vector2Int, SpriteRenderer>();
+
         private void ShowScorch(Vector2Int tile, Color color)
         {
-            if (!scorchViews.TryGetValue(tile, out SpriteRenderer view) || view == null)
+            ShowMark(scorchViews, tile, color, "Scorch_");
+        }
+
+        private void ShowMark(Dictionary<Vector2Int, SpriteRenderer> views, Vector2Int tile, Color color, string prefix)
+        {
+            if (!views.TryGetValue(tile, out SpriteRenderer view) || view == null)
             {
                 if (scorchSprite == null)
                 {
                     scorchSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
                 }
 
-                GameObject go = new GameObject("Scorch_" + tile.x + "_" + tile.y);
+                GameObject go = new GameObject(prefix + tile.x + "_" + tile.y);
                 go.transform.SetParent(transform, false);
                 go.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f, 0f);
                 view = go.AddComponent<SpriteRenderer>();
                 view.sprite = scorchSprite;
                 view.sortingOrder = scorchSortingOrder;
-                scorchViews[tile] = view;
+                views[tile] = view;
             }
 
             view.color = color;

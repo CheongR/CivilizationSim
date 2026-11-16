@@ -894,6 +894,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.BandOrdersUI
   tribeManager: {fileID: 0}
   refreshInterval: 0.25
+  eraTransition: {fileID: 0}
   bandOrderSystem: {fileID: 0}
   godManager: {fileID: 0}
 --- !u!1 &536374602
@@ -1882,6 +1883,12 @@ MonoBehaviour:
   simulationManager: {fileID: 0}
   clock: {fileID: 0}
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  jobManager: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
+  scorchColor: {r: 0.1, g: 0.08, b: 0.06, a: 0.6}
+  flameColor: {r: 1, g: 0.55, b: 0.15, a: 0.85}
+  scorchSortingOrder: 1
+  pathColor: {r: 0.62, g: 0.52, b: 0.36, a: 0.55}
   footfallInterval: 0.5
 --- !u!4 &886312683
 Transform:
@@ -3430,6 +3437,61 @@ MonoBehaviour:
   expandedHeight: 440
   highlightSeconds: 2.5
   toggleKey: 285
+--- !u!1 &1871353268
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1871353270}
+  - component: {fileID: 1871353269}
+  m_Layer: 0
+  m_Name: EraTransition
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1871353269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1871353268}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64db032b85406b541a4bb21206e7a395, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.EraTransition
+  config: {fileID: 11400000, guid: 46adf3fd52bd22941bee0a93e1b7ba8c, type: 2}
+  clock: {fileID: 0}
+  timeControl: {fileID: 0}
+  simulationManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  tribeManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  buildingManager: {fileID: 0}
+  buildingPlanner: {fileID: 0}
+  bandOrderSystem: {fileID: 0}
+  tribeSelection: {fileID: 0}
+--- !u!4 &1871353270
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1871353268}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2095388373
 GameObject:
   m_ObjectHideFlags: 0
@@ -3581,3 +3643,4 @@ SceneRoots:
   - {fileID: 878279102}
   - {fileID: 1189950556}
   - {fileID: 886312683}
+  - {fileID: 1871353270}
