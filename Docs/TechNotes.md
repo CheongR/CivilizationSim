@@ -238,6 +238,15 @@
 - **관련 파일**: `World/RegionFauna.cs`, `RegionSimulation.cs`, `RegionVegetation.cs`(`Forage`), `RegionCoreSettings.cs`(동물 개체 수 값), `RegionCoreValidator.cs`(`CheckFauna`), `WorldGenerator.cs`(`CanWalkBetween`), `Unit/AnimalManager.cs`(`SyncFauna`·`Kill`·`EnsureFaunaPopulated`), `AnimalSpeciesConfig.cs`(묶음 크기), `AnimalViewManager.cs`, `Simulation/M0ScenarioSetup.cs`, `Jobs/JobAssignmentSystem.cs`(사냥감 고르기)
 - **DevLog**: 2026-11-13
 
+### 2.24 무리 명령과 흔적 기록 (3층 → 1층)
+
+- **설계 의도**: 플레이어가 사람 개인이 아니라 무리에게 명령한다 — 무엇에 기댈지(의존), 어디에 살지(터), 땅을 어떻게 바꿀지(불), 어느 쪽을 살필지. 명령은 목표와 비중만 정하고 누가 할지는 작업 AI의 점수가 정한다. 명령의 결과(버려진 터, 탄 자리, 준 사슴 무리)가 지도에 남아 다음 판단의 재료가 된다.
+- **구현 방식**: `BandOrders`는 `Tribe.Orders`에 붙은 데이터(의존 칸, 불 놓을 칸, 살필 방향). `BandOrderSystem`이 터 옮기기(`TryMoveSettlement` — 정착지 자리·타일 소유·배회 범위를 새 칸으로, 건물은 `BuildingManager.AbandonBuildingsOfTribe`, 창고는 사람 수 × 드는 양까지)와 불(`TryOrderFire` → `JobType.SetFire` 작업 → `JobAssignmentSystem.FireLit` → 한 겹씩 번지는 너비 우선 탐색, 칸마다 `WorldGenerator.BurnVegetation`)을 실행한다. 의존과 살피기는 작업 AI가 `tribe.Orders`를 직접 읽는다(사냥 점수, 사냥패 간격·사람 수, 다음 정찰 방향). `TraceLog`는 화면과 분리된 순수 데이터로 `BandOrderSystem.Trace`가 들고 있다.
+- **사용 기술**: C# 이벤트(`FireLit`, `SettlementMoved`), 시드가 있는 `System.Random`(같은 날 같은 칸의 불은 같은 모양), 칸마다 `SpriteRenderer` 하나인 탄 자리 표시.
+- **트레이드오프·대안**: 터 옮기기는 이동 중 상태가 없어 단순하지만, 명령하는 순간 시야·성소가 먼저 새 터로 간다. 불 놓기 작업은 부족을 가리지 않고 가장 가까운 사람이 예약한다(지금은 플레이어 부족만 불을 명령한다). 탄 자리 표시는 칸마다 오브젝트라 큰 불이 여러 번이면 수백 개가 된다 — 늘어나면 텍스처 한 장으로 바꾼다.
+- **관련 파일**: `Society/BandOrders.cs`, `Society/BandOrderSystem.cs`, `World/TraceLog.cs`, `UI/BandOrdersUI.cs`, `Jobs/JobAssignmentSystem.cs`(의존·살피기·불 놓기 작업), `Jobs/BehaviorConfig.cs`("무리 명령"), `World/WorldGenerator.cs`(`BurnVegetation`·`BurnableStage`), `Society/BuildingManager.cs`(`AbandonBuildingsOfTribe`)
+- **DevLog**: 2026-11-16
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.
