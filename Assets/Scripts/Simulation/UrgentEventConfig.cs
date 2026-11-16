@@ -20,6 +20,14 @@ namespace CivilizationSim.Simulation
                  "곡물 발견(grain)·질병(disease)은 넣지 않았다.")]
         [SerializeField] private string[] urgentDeliberationTopics = { "succession", "challenge", "split", "crossroads", "rival" };
 
+        [Header("굶주림 (땅에서 오는 위기 — 임시안)")]
+        [Tooltip("플레이어 부족의 창고에 먹을 것이 하나도 없는 날이 이만큼 이어지면 멈춘다. 0이면 멈추지 않는다. 먹을 것이 다시 생긴 뒤에야 다음에 또 멈춘다.")]
+        [SerializeField, Min(0)] private int pauseAfterHungryDays = 3;
+        [Tooltip("그때 1층 사건 기록(Outcome)에 남기는 굶주림의 중요도(0~1).")]
+        [SerializeField, Range(0f, 1f)] private float hungerStakes = 0.9f;
+
+        public int PauseAfterHungryDays => pauseAfterHungryDays;
+        public float HungerStakes => hungerStakes;
         public bool PauseOnCrisisWarning => pauseOnCrisisWarning;
         public int PauseDaysBeforeStrike => pauseDaysBeforeStrike;
 

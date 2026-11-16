@@ -20,3 +20,5 @@ MonoBehaviour:
   - split
   - crossroads
   - rival
+  pauseAfterHungryDays: 3
+  hungerStakes: 0.9

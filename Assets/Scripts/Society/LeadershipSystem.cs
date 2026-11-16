@@ -61,11 +61,38 @@ namespace CivilizationSim.Society
             random = new System.Random(config != null ? config.TalentSeed : 0);
         }
 
+        /// <summary>
+        /// 권위 획득: 인구 × 만족도에 비례해 날마다 쌓이고, 창고에 먹을 것이 남으면 더 쌓인다. 권위는 지도자 개인의 수치라 지도자에게 쌓인다.
+        /// 1층(TribeManager)이 하루치 필요를 치른 뒤 보내는 신호(NeedsTicked)를 받아 2층에서 올린다.
+        /// </summary>
+        private void ApplyAuthorityGain(Tribe tribe)
+        {
+            TraitsAuthorityConfig authority = tribeManager != null ? tribeManager.AuthorityConfig : null;
+            Human leader = tribeManager != null ? tribeManager.GetLeader(tribe) : null;
+
+            if (authority == null || leader == null)
+            {
+                return;
+            }
+
+            leader.ChangeAuthority(authority.AuthorityGainPerPopulationPerDay * tribe.Population * (tribe.Satisfaction / 100f));
+
+            if (tribe.TotalFood >= tribe.Population * authority.FoodSurplusMultiplier)
+            {
+                leader.ChangeAuthority(authority.AuthorityBonusOnSurplusPerDay);
+            }
+        }
+
         private void OnEnable()
         {
             if (clock != null)
             {
                 clock.DayAdvanced += HandleDayAdvanced;
+            }
+
+            if (tribeManager != null)
+            {
+                tribeManager.NeedsTicked += ApplyAuthorityGain;
             }
 
             if (jobAssignmentSystem != null)
@@ -81,6 +108,11 @@ namespace CivilizationSim.Society
             if (clock != null)
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
+            }
+
+            if (tribeManager != null)
+            {
+                tribeManager.NeedsTicked -= ApplyAuthorityGain;
             }
 
             if (jobAssignmentSystem != null)

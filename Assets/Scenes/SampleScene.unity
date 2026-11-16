@@ -1278,6 +1278,9 @@ MonoBehaviour:
   humanManager: {fileID: 0}
   possessionSystem: {fileID: 0}
   fogOfWar: {fileID: 0}
+  clock: {fileID: 0}
+  tribeManager: {fileID: 0}
+  simulationManager: {fileID: 0}
 --- !u!114 &536374618
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2149,6 +2152,55 @@ MonoBehaviour:
   settlementManager: {fileID: 0}
   crossroadsSystem: {fileID: 0}
   refreshInterval: 0.25
+--- !u!1 &1118686630
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1118686632}
+  - component: {fileID: 1118686631}
+  m_Layer: 0
+  m_Name: MeaningSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1118686631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1118686630}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d20bd1ca70725a14b862dfee15929571, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.MeaningSystem
+  config: {fileID: 11400000, guid: a30a20667716b624687366bcea32faf1, type: 2}
+  simulationManager: {fileID: 0}
+  tribeManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  clock: {fileID: 0}
+--- !u!4 &1118686632
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1118686630}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1150441799
 GameObject:
   m_ObjectHideFlags: 0
@@ -3765,3 +3817,4 @@ SceneRoots:
   - {fileID: 886312683}
   - {fileID: 1871353270}
   - {fileID: 1340691568}
+  - {fileID: 1118686632}

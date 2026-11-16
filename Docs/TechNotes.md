@@ -256,6 +256,24 @@
 - **관련 파일**: `Simulation/EraTransition.cs`, `Simulation/EraConfig.cs`, `Society/BandYearModel.cs`, `Society/BandOrderSystem.cs`(`ApplyTracesToLand`), `World/TraceLog.cs`, `UI/BandOrdersUI.cs`
 - **DevLog**: 2026-11-16
 
+### 2.26 세계 지도 (육각 타일)와 먼 땅으로 떠나기
+
+- **설계 의도**: 플레이어가 지금 사는 땅 밖의 지형과 기후를 세계 지도에서 읽고, 살피러 보낸 뒤 떠날지 버틸지, 모두 갈지 일부만 갈지를 정하게 한다. 세계 타일 한 칸이 지형 지도 한 장이고, 그 타일의 기후가 지형 지도의 식생·사슴 수를 바꾼다.
+- **구현 방식**: `HexWorld`(순수 C#)가 시드에서 대륙·고도 → 기온(위도 + 고도) → 강수(위도 곡선 × 바다에서 먼 정도 × 산 뒤편) → 큰 강(웅덩이 메우기 → 흐름 누적) → 기반암 → 바이옴 이름표(`Classify`)를 만든다. 좌표는 뾰족한 쪽이 위인 육각 타일의 (열, 줄)이고 홀수 줄을 반 칸 민다(`Neighbor`). `ToRegionClimate`가 타일의 연 강수 비율과 기온 차이를 기준 기후에 입혀 지역 코어에 넘기고, 지형 지도의 시드는 `RegionSeed`(세계 시드 + 타일 번호)다. `WorldSession`(정적)이 지금 타일·살핀 타일(`Reveal` — 살핀 타일의 이웃은 멀리서 본 타일)·남은 갈래·들고 가는 것(`Arrival`)을 갖는다. `WorldMapSystem.TryScout`는 정해 둔 날수 뒤에 맞닿은 타일을 살핀 것으로 바꾸고, `TryMigrate`는 `Arrival`을 채운 뒤 씬을 다시 연다 — 새 씬의 `WorldGenerator`가 `WorldSession.CurrentRegionSeed`·`CurrentClimate`로 지형 지도를 만들고, 떠나온 무리가 그 땅에 서서 플레이어 부족이 된다. `WorldMapUI`는 열려 있는 동안 시간을 멈추고(`TimeControl.AddHold`), 타일 정보를 말로만 보여 준다.
+- **사용 기술**: 육각 격자의 offset 좌표, priority-flood 방식의 웅덩이 메우기와 흐름 누적, 씬 다시 열기 너머로 남는 정적 상태, `[Serializable]` 설정을 ScriptableObject(`WorldMapConfig`)에 넣기.
+- **트레이드오프·대안**: 씬을 다시 여는 방식이라 사람 이름·2층 상태·흔적 기록이 이어지지 않고, 떠나온 땅의 지형 지도(건물·바뀐 식생)는 남지 않는다 — 방문 기록과 따라잡기(R6-4)는 저장과 함께 만든다. 타일 가장자리 맞춤, 큰 강이 지형 지도로 들어오고 나가는 자리, 기반암에 따른 자원 배치는 만들지 않았다. 남은 갈래는 강수에서 나온 상한으로만 늘고 준다(`BandYearModel`을 쓰지 않음).
+- **관련 파일**: `World/HexWorld.cs`, `World/WorldSession.cs`, `World/WorldGenerator.cs`, `Simulation/WorldMapSystem.cs`, `Simulation/WorldMapConfig.cs`, `UI/WorldMapUI.cs`
+- **DevLog**: 2026-11-16
+
+### 2.27 기대와 공 돌리기 (2층 — S1·S2), 굶주림 멈춤
+
+- **설계 의도**: 플레이어가 개입하지 않아도 부족이 겪은 일에서 믿음의 씨앗이 생기게 한다. 어떤 일이 생기기만 하면 붙던 이정표형 믿음 대신, "기대와 어긋난 중요한 일 → 그 직전에 본 것에 공이나 탓"이라는 한 가지 규칙에서 나온다. 1층은 일어난 일만 내보내고, 뜻은 2층이 붙인다.
+- **구현 방식**: `MeaningSystem`이 `SimulationManager.Outcomes.OutcomeRecorded`를 구독한다(창구가 `Awake`에서 만들어져 `Update`에서 한 번 건다). 부족마다 영역 셋(먹을 것·몸·안전)의 기대(0~1)를 갖고, 일이 올 때마다 `기대 += (결과 − 기대) × 배우는 비율 × 중요도`로 움직인다. `|결과 − 기대| × 중요도`가 기준을 넘으면 그 Outcome의 `Clues` 가운데 `눈에 띈 정도 × 해석 틀(종류별 값)`이 가장 큰 것을 골라 `Attribution`(대상 종류·ID·이름, 쌓인 값, 횟수, 처음·마지막 날, 출처 영역, 부모 ID)에 좋은 일이면 더하고 나쁜 일이면 뺀다. 본 것이 없으면 세기만 한다(`UnexplainedCount`). 쌓인 값의 크기가 기준을 넘으면 한 번 `Formed` 이벤트 + 기록창 한 줄(`SimulationEventType.BeliefBorn`) + `BeliefSystem.AddBelief`. 마지막으로 공이 돌아간 지 오래된 것은 날마다 0 쪽으로 옅어지다 지워진다. 굶주림은 `UrgentEventSystem.HandleDayAdvanced`가 플레이어 부족의 창고가 빈 날을 세어, 정해 둔 날수에 Outcome(먹을 것·나쁜 일)을 내고 `Raise`로 멈춘다. 권위가 쌓이는 계산은 `TribeManager.NeedsTicked`(1층 신호)를 받은 `LeadershipSystem.ApplyAuthorityGain`(2층)이 한다.
+- **사용 기술**: C# 이벤트 구독(1층 → 2층 한 방향), 지수 이동 평균 꼴의 기대 갱신, ScriptableObject Config(`MeaningConfig`, `UrgentEventConfig`).
+- **트레이드오프·대안**: 믿음 내용 18종(`BeliefContent`)에 태워 넣지 않고 따로 둔다 — 18종은 정해 둔 목록이고 여기는 본 대상마다 생겨서 한 구조에 넣으면 동결된 코드를 고쳐야 한다. 그래서 지금은 공이 돌아간 대상이 사람의 행동을 바꾸지 않는다(의미 슬롯 S8이 없다). 기대는 부족 단위다(사람마다 두지 않음 — 사회적 값은 부족 레벨). 같은 쪽 일이 거듭되면 기대가 따라가 어긋난 정도가 줄어, 늘 좋은 터에서는 좋은 일에 공이 돌아가지 않는다. 플레이어가 관여한 일은 Config로 빼 두었다(알아차림과 두 번 세지 않게).
+- **관련 파일**: `Society/MeaningSystem.cs`, `Society/MeaningConfig.cs`, `Simulation/UrgentEventSystem.cs`, `Simulation/UrgentEventConfig.cs`, `Society/LeadershipSystem.cs`, `Society/TribeManager.cs`, `Core/Outcome.cs`, `Core/OutcomeLog.cs`
+- **DevLog**: 2026-11-16
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.

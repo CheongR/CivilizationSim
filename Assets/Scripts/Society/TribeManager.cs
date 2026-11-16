@@ -40,6 +40,8 @@ namespace CivilizationSim.Society
 
         /// <summary>누군가 굶어 죽음 (부족, 사람). SimulationManager가 기록한다.</summary>
         public event Action<Tribe, Human> StarvedToDeath;
+        /// <summary>부족이 하루치 필요(먹을 것·만족·통제)를 치렀다 — 1층이 2층에 알리는 신호. 받는 쪽이 없어도 1층은 그대로 돈다.</summary>
+        public event Action<Tribe> NeedsTicked;
 
         /// <summary>
         /// 정착지 없이 부족만 먼저 만든다 (5번 "확정된 설계 결정": 부족 → 유닛 소속 → 정착지 건설).
@@ -200,7 +202,8 @@ namespace CivilizationSim.Society
                     tribe.Control = Mathf.Clamp(tribe.Control - 1, 0, 100);
                 }
 
-                ApplyAuthorityGain(tribe);
+                // 하루치 필요를 치렀다 — 권위 같은 2층의 값은 이 신호를 받은 쪽(LeadershipSystem)이 올린다
+                NeedsTicked?.Invoke(tribe);
             }
         }
 
@@ -266,28 +269,8 @@ namespace CivilizationSim.Society
             }
         }
 
-        /// <summary>
-        /// 5번 "권위" 획득 경로: 인구×만족도 비례 자동 축적 + 식량 잉여 보너스(필수 22). 2026-10-28부터 권위는 **지도자 개인의 수치**라
-        /// 지도자에게 쌓인다(6.2 "저장된 식량을 관리하는 자가 힘을 얻는다"). 지도자가 없으면 아무도 얻지 않는다.
-        /// </summary>
-        private void ApplyAuthorityGain(Tribe tribe)
-        {
-            Human leader = GetLeader(tribe);
-
-            if (traitsAuthorityConfig == null || leader == null)
-            {
-                return;
-            }
-
-            leader.ChangeAuthority(traitsAuthorityConfig.AuthorityGainPerPopulationPerDay * tribe.Population * (tribe.Satisfaction / 100f));
-
-            // 잉여 판정: 창고 식량(수렵채집+농경 합산)이 인구 대비 기준을 넘으면 추가 권위.
-            // 기준·보너스 둘 다 미확정 값(6번) — TraitsAuthorityConfig에서 바꾼다.
-            if (tribe.TotalFood >= tribe.Population * traitsAuthorityConfig.FoodSurplusMultiplier)
-            {
-                leader.ChangeAuthority(traitsAuthorityConfig.AuthorityBonusOnSurplusPerDay);
-            }
-        }
+        /// <summary>권위의 값(씬에서 이 컴포넌트에 연결돼 있다). 권위를 올리는 LeadershipSystem이 읽는다.</summary>
+        public TraitsAuthorityConfig AuthorityConfig => traitsAuthorityConfig;
 
         /// <summary>부족의 지도자(살아 있을 때만). 없으면 null.</summary>
         public Human GetLeader(Tribe tribe)

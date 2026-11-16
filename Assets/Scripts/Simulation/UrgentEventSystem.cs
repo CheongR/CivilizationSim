@@ -1,3 +1,4 @@
+using CivilizationSim.Core;
 using CivilizationSim.Society;
 using CivilizationSim.Unit;
 using CivilizationSim.World;
@@ -23,6 +24,12 @@ namespace CivilizationSim.Simulation
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private PossessionSystem possessionSystem;
         [SerializeField] private FogOfWar fogOfWar;
+        [SerializeField] private SimulationClock clock;
+        [SerializeField] private TribeManager tribeManager;
+        [SerializeField] private SimulationManager simulationManager;
+
+        private int hungryDays;
+        private bool hungerRaised;
 
         private bool strikeWarned;
 
@@ -41,6 +48,9 @@ namespace CivilizationSim.Simulation
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
             possessionSystem = possessionSystem != null ? possessionSystem : FindAnyObjectByType<PossessionSystem>();
             fogOfWar = fogOfWar != null ? fogOfWar : FindAnyObjectByType<FogOfWar>();
+            clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
+            tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
+            simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
         }
 
         private void OnEnable()
@@ -54,6 +64,11 @@ namespace CivilizationSim.Simulation
             if (deliberationSystem != null)
             {
                 deliberationSystem.Started += HandleDeliberationStarted;
+            }
+
+            if (clock != null)
+            {
+                clock.DayAdvanced += HandleDayAdvanced;
             }
         }
 
@@ -69,6 +84,56 @@ namespace CivilizationSim.Simulation
             {
                 deliberationSystem.Started -= HandleDeliberationStarted;
             }
+
+            if (clock != null)
+            {
+                clock.DayAdvanced -= HandleDayAdvanced;
+            }
+        }
+
+        /// <summary>
+        /// 굶주림(땅에서 오는 위기 — 임시안): 플레이어 부족의 창고가 며칠째 비어 있으면 멈추고, 그 일을 1층 사건 기록(나쁜 일, 먹을 것)에 남긴다.
+        /// 막는 방법을 알려 주지 않는다 — 터를 옮길지, 무엇에 기댈지는 플레이어가 지도를 보고 정한다.
+        /// </summary>
+        private void HandleDayAdvanced(int day)
+        {
+            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
+            if (config == null || config.PauseAfterHungryDays <= 0 || tribe == null || tribe.Population <= 0)
+            {
+                return;
+            }
+
+            if (tribe.TotalFood > 0)
+            {
+                hungryDays = 0;
+                hungerRaised = false;
+                return;
+            }
+
+            hungryDays++;
+
+            if (hungerRaised || hungryDays < config.PauseAfterHungryDays)
+            {
+                return;
+            }
+
+            hungerRaised = true;
+
+            if (simulationManager != null)
+            {
+                Outcome outcome = new Outcome
+                {
+                    Domain = OutcomeDomain.Food,
+                    Good = false,
+                    Stakes = config.HungerStakes,
+                    TribeId = tribe.Id,
+                    Summary = $"{day}일째, {KoreanText.EunNeun(tribe.Name)} 며칠째 먹을 것이 없다.",
+                };
+                simulationManager.RecordOutcome(outcome, tribe.SettlementPosition);
+            }
+
+            Raise("먹을 것이 바닥났다", SettlementCenter(tribe));
         }
 
         private void Update()

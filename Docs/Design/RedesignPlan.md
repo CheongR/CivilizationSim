@@ -46,10 +46,10 @@
 `Docs/Progress.md`와 `DevLog` 11-06 점검에서 확인된 것 중 아직 남은 것.
 
 - **여러 층에 걸친 스크립트**: `JobAssignmentSystem`(1층 작업 + 징조·밤 모임·Outcome 기록), `Human`(몸 + 신뢰·권위·역할·믿음 깊이·꿈·가호), `Tribe`(자원 + 성향·지도자 + 믿음 내용 + 믿음 자원 + 신탁 상태), `AwarenessSystem`(지각 + 귀인 + 소문 + 흉조), `CrisisSystem`(위협 + 막음 판정 + 믿음 쓰기), `SimulationManager`(배선 + 시작 부족 생성 + Outcome·죽음 기록).
-- **1층 → 2층 직접 호출**: `TribeManager`(굶주림 처리 안에서 권위 증가), `DiseaseSystem`(숙고·믿음·권위 직접 호출).
+- **1층 → 2층 직접 호출**: `DiseaseSystem`(숙고·믿음·권위 직접 호출).
 - **3층이 믿음을 직접 쓰는 곳**: `CrisisSystem.Avert`, `BlessingSystem`, `OracleSystem`, 시련 보상(`TrialSystem`·`TrialBoardSystem`·`DivinitySystem`), 특이 개체 흉조(`AwarenessSystem.HandleSacredKilled`).
 - **숨은 값으로 하는 귀인**: `ProcessFollowSign`의 `IsPossessed`, `AwarenessSystem.ClassifyHunt`의 `WasHerdPossessedWithin`.
-- **2B 의미 구조가 없음**: 기대(S1), Outcome에서 믿음을 만드는 경로(S2), 의미 슬롯(S8). `OutcomeLog`는 내보내기만 하고 구독자가 없다.
+- **2B 의미 구조가 일부만 있음**: 기대(S1)와 Outcome에서 공을 돌리는 경로(S2)는 `MeaningSystem`에 있다. 공이 돌아간 대상을 사람의 행동에 잇는 의미 슬롯(S8)이 없고, 믿음 내용 18종과 이어져 있지 않다.
 
 ### 2.4 그대로 쓸 수 있는 것
 
