@@ -159,6 +159,17 @@ namespace CivilizationSim.World
                         if (new Vector2(x - 7.5f, y - 10f).magnitude <= 5.8f) return crown;
                         return y < 6 && x >= 6 && x <= 9 ? trunk : Color.clear;
                     });
+                case LandmarkKind.Grave:
+                    Color earth = new Color(0.45f, 0.34f, 0.24f);
+                    Color pale = new Color(0.82f, 0.8f, 0.74f);
+                    return CreateIconSprite(16, (x, y) =>
+                    {
+                        // 낮은 흙무더기 위에 세운 돌 하나
+                        if (x >= 7 && x <= 8 && y >= 6 && y <= 12) return pale;
+                        float mx = (x - 7.5f) / 6.5f;
+                        float my = (y - 2f) / 4.5f;
+                        return y >= 2 && mx * mx + my * my <= 1f ? earth : Color.clear;
+                    });
                 default:
                     Color stone = new Color(0.62f, 0.62f, 0.6f);
                     Color shade = new Color(0.42f, 0.42f, 0.42f);

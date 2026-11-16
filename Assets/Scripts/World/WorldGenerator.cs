@@ -493,7 +493,7 @@ public class WorldGenerator : MonoBehaviour
             return;
         }
 
-        int kindCount = Enum.GetValues(typeof(LandmarkKind)).Length;
+        int kindCount = NaturalLandmarkKinds;
 
         for (int i = 0; i < landmarkConfig.NearStartCount; i++)
         {
@@ -519,10 +519,22 @@ public class WorldGenerator : MonoBehaviour
         NameLandmarks(center);
     }
 
+    /// <summary>땅이 만든 장소의 종류 수(샘·동굴·큰 나무·큰 바위). 그 뒤의 종류(무덤 터)는 사람이 만든다.</summary>
+    private const int NaturalLandmarkKinds = 4;
+
     /// <summary>종류를 차례로 돌려 네 종류가 고르게 나오게 한다.</summary>
     private LandmarkKind NextLandmarkKind()
     {
-        return (LandmarkKind)(landmarks.Count % Enum.GetValues(typeof(LandmarkKind)).Length);
+        return (LandmarkKind)(landmarks.Count % NaturalLandmarkKinds);
+    }
+
+    /// <summary>사람이 만든 장소(무덤 터)를 지도에 세운다. 이름은 부르는 쪽이 정하고, 다른 장소처럼 사람이 보면 Clue가 된다.</summary>
+    public Landmark AddLandmark(LandmarkKind kind, string name, Vector2Int position)
+    {
+        Landmark landmark = new Landmark { Id = landmarks.Count, Kind = kind, Name = name, Position = position };
+        landmarks.Add(landmark);
+        LandmarksVersion++;
+        return landmark;
     }
 
     private bool TryPlaceLandmark(LandmarkKind kind, int spacing, Func<Vector2Int> pick)
@@ -576,6 +588,12 @@ public class WorldGenerator : MonoBehaviour
 
         for (int i = 0; i < landmarks.Count; i++)
         {
+            if (landmarks[i].Kind == LandmarkKind.Grave)
+            {
+                used.Add(landmarks[i].Name); // 사람이 만든 장소는 지은 이름을 그대로 둔다
+                continue;
+            }
+
             Vector2 delta = landmarks[i].Position - reference;
             float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
             string direction = directions[Mathf.RoundToInt(((angle + 360f) % 360f) / 45f) % 8];

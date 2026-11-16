@@ -541,6 +541,7 @@ GameObject:
   - component: {fileID: 419929629}
   - component: {fileID: 419929630}
   - component: {fileID: 419929631}
+  - component: {fileID: 419929632}
   m_Layer: 0
   m_Name: SocietySystem
   m_TagString: Untagged
@@ -796,10 +797,7 @@ MonoBehaviour:
   behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
   tribeManager: {fileID: 0}
   humanManager: {fileID: 0}
-  beliefSystem: {fileID: 0}
-  deliberationSystem: {fileID: 0}
   populationGrowthSystem: {fileID: 0}
-  oracleSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
   randomSeed: 2468
@@ -909,6 +907,23 @@ MonoBehaviour:
   trialBoardSystem: {fileID: 0}
   clock: {fileID: 0}
   simulationManager: {fileID: 0}
+--- !u!114 &419929632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 419929612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4da713bafa8ee34a925c94783e7188c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.DiseaseResponse
+  diseaseSystem: {fileID: 0}
+  tribeManager: {fileID: 0}
+  beliefSystem: {fileID: 0}
+  deliberationSystem: {fileID: 0}
+  oracleSystem: {fileID: 0}
 --- !u!1 &434274015
 GameObject:
   m_ObjectHideFlags: 0
@@ -2186,6 +2201,9 @@ MonoBehaviour:
   tribeManager: {fileID: 0}
   beliefSystem: {fileID: 0}
   clock: {fileID: 0}
+  jobAssignmentSystem: {fileID: 0}
+  animalManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
 --- !u!4 &1118686632
 Transform:
   m_ObjectHideFlags: 0

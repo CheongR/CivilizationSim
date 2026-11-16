@@ -26,3 +26,15 @@ MonoBehaviour:
   includeDivineOutcomes: 0
   forgetAfterDays: 30
   forgetPerDay: 0.02
+  witnessScalePerPerson: 0.15
+  witnessMaxScale: 2
+  normFollowWeight: 1.5
+  slotDays: 6
+  practicalSupport: 1
+  environmentSupportBase: 0.5
+  environmentSupportPerShare: 2
+  environmentMinShare: 0.03
+  beliefSupportBase: 0.5
+  slotOutcomeScale: 1.5
+  funeralSearchRadius: 14
+  groundMinDistance: 5

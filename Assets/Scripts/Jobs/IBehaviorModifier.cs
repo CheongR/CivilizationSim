@@ -11,7 +11,7 @@ namespace CivilizationSim.Jobs
     {
         /// <summary>
         /// 이 사람이 이 일을 할 때 점수에 더할 값(음수면 피함). targetId는 대상(짐승 id 등)이 정해진 판단일 때만 쓰고,
-        /// 일 종류만 고를 때는 SimulationIds.None이다.
+        /// 일 종류만 고를 때는 SimulationIds.None이다. 대상이 정해진 판단에서 float.NegativeInfinity를 돌려주면 1층은 그 대상을 고르지 않는다.
         /// </summary>
         float GetWeight(Human human, JobType job, int targetId);
     }

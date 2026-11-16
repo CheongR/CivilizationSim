@@ -33,6 +33,7 @@ public class UnitInfoUI : MonoBehaviour
     [SerializeField] private FogOfWar fogOfWar;
     [SerializeField] private BuildingManager buildingManager;
     [SerializeField] private WorldGenerator worldGenerator;
+    private MeaningSystem meaningSystem;
     [Tooltip("부족 정보의 '주변 땅'을 세는 반경(칸).")]
     [SerializeField, Min(1)] private int surroundingRadius = 10;
 
@@ -366,11 +367,14 @@ public class UnitInfoUI : MonoBehaviour
         return string.Join(" · ", parts);
     }
 
-    private static string BeliefsText(Tribe tribe)
+    private string BeliefsText(Tribe tribe)
     {
+        meaningSystem = meaningSystem != null ? meaningSystem : FindAnyObjectByType<MeaningSystem>();
+        string sayings = meaningSystem != null ? meaningSystem.Describe(tribe.Id) : "";
+
         if (tribe.BeliefContents.Count == 0)
         {
-            return "아직 함께 믿는 것이 없다";
+            return sayings.Length > 0 ? sayings : "아직 함께 믿는 것이 없다";
         }
 
         var beliefs = new List<BeliefContent>(tribe.BeliefContents);
@@ -382,7 +386,7 @@ public class UnitInfoUI : MonoBehaviour
             names.Add($"'{beliefs[i].Name}'");
         }
 
-        return string.Join(", ", names) + (beliefs.Count > 3 ? $" 외 {beliefs.Count - 3}" : "");
+        return string.Join(", ", names) + (beliefs.Count > 3 ? $" 외 {beliefs.Count - 3}" : "") + (sayings.Length > 0 ? " · " + sayings : "");
     }
 
     /// <summary>정착지 둘레의 땅 — 많은 지형 두 가지의 비율, 물이 가까운지, 야생 식량이 있는 칸 수.</summary>

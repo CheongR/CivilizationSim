@@ -9,6 +9,8 @@ namespace CivilizationSim.World
         Cave,
         GreatTree,
         GreatRock,
+        /// <summary>죽은 이를 두는 자리. 땅이 만든 곳이 아니라 부족이 관습에 따라 잡은 곳이다 — 지도를 만들 때는 놓지 않는다.</summary>
+        Grave,
     }
 
     /// <summary>

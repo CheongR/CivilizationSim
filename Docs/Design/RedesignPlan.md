@@ -46,10 +46,9 @@
 `Docs/Progress.md`와 `DevLog` 11-06 점검에서 확인된 것 중 아직 남은 것.
 
 - **여러 층에 걸친 스크립트**: `JobAssignmentSystem`(1층 작업 + 징조·밤 모임·Outcome 기록), `Human`(몸 + 신뢰·권위·역할·믿음 깊이·꿈·가호), `Tribe`(자원 + 성향·지도자 + 믿음 내용 + 믿음 자원 + 신탁 상태), `AwarenessSystem`(지각 + 귀인 + 소문 + 흉조), `CrisisSystem`(위협 + 막음 판정 + 믿음 쓰기), `SimulationManager`(배선 + 시작 부족 생성 + Outcome·죽음 기록).
-- **1층 → 2층 직접 호출**: `DiseaseSystem`(숙고·믿음·권위 직접 호출).
 - **3층이 믿음을 직접 쓰는 곳**: `CrisisSystem.Avert`, `BlessingSystem`, `OracleSystem`, 시련 보상(`TrialSystem`·`TrialBoardSystem`·`DivinitySystem`), 특이 개체 흉조(`AwarenessSystem.HandleSacredKilled`).
 - **숨은 값으로 하는 귀인**: `ProcessFollowSign`의 `IsPossessed`, `AwarenessSystem.ClassifyHunt`의 `WasHerdPossessedWithin`.
-- **2B 의미 구조가 일부만 있음**: 기대(S1)와 Outcome에서 공을 돌리는 경로(S2)는 `MeaningSystem`에 있다. 공이 돌아간 대상을 사람의 행동에 잇는 의미 슬롯(S8)이 없고, 믿음 내용 18종과 이어져 있지 않다.
+- **2B 의미 구조가 일부만 있음**: 기대(S1)와 Outcome에서 공을 돌리는 경로(S2)는 `MeaningSystem`에 있다. 규범(S4)과 사건형 의미 슬롯 한 가지(S8 — 죽은 이를 둘 자리)도 거기에 있다. 전환형 슬롯(H1~H9)과 숙고 슬롯(S6)이 없고, 믿음 내용 18종과 이어져 있지 않다.
 
 ### 2.4 그대로 쓸 수 있는 것
 
@@ -118,7 +117,7 @@
 | 고침 | `WorldGenerator`(코어에서 타일 생성), `TileData`(자원 필드 → 구역), `WildFoodRegenSystem`(구역 갱신), `JobAssignmentSystem`(자원 읽는 곳만), `AnimalManager`(개체 수의 표현), `BuildingPlannerSystem`(성장 함수 호출), `SettlementManager`(이전), `WorkPriorityManager`(의존 명령 입력), `SimulationClock`(해 단위 신호), `RivalTribeSystem`(연 단위 함수 사용) |
 | 신규 | `RegionZones`, `BandYearModel`, `SettlementGrowth`, `BandOrders` + 명령 UI, `TraceLog`, `EraTransition`, 저장, (뒤에) 세계 생성·세계 지도 화면·두 지도 잇기·정찰·이주(3.9) |
 | 동결 | 2층·3층 시스템 전부(3.6) |
-| 꺼 둠 | `CrisisSystem`(늑대 무리 위기), `TrialSystem`의 첫 시련 — 코드는 두고 Config로 끈다. R7에서 위기 설계와 함께 다시 켠다 |
+| 꺼 둠 | `TrialSystem`의 첫 시련 — 코드는 두고 Config로 끈다. `CrisisSystem`(늑대 무리 위기)은 R7의 임시안(겨울에 사슴이 모자랄 때만 옴)으로 켜 두었다 |
 | 계속 휴면 | `Federation*`, `EventQueueManager`·`EventModalUI`, `JobType.Haul` |
 
 ### 3.8 층 사이의 약속

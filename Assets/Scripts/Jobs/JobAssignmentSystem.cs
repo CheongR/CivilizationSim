@@ -1141,7 +1141,7 @@ namespace CivilizationSim.Jobs
                 AnimalSpecies species = animalManager.GetSpecies(animal);
 
                 // 플레이어가 빙의한(또는 빙의가 방금 끝난) 짐승은 사냥하지 않는다 — 사람들에게 그것은 사냥감이 아니라 징조다(2026-10-21 사용자 피드백).
-                if (!animal.IsAlive || species == null || !species.Huntable || IsSign(animal) || SparesSacred(animal, human))
+                if (!animal.IsAlive || species == null || !species.Huntable || IsSign(animal) || SparesSacred(animal, human) || IsForbiddenTarget(human, animal))
                 {
                     continue;
                 }
@@ -1777,6 +1777,12 @@ namespace CivilizationSim.Jobs
             return animal.IsSacred && !IsTribeStarving(human);
         }
 
+        /// <summary>2층의 규범이 이 짐승을 잡지 못하게 하는가(행동 가중치 슬롯이 이 대상에 음의 무한대를 돌려줌). 슬롯이 비면 늘 false.</summary>
+        private bool IsForbiddenTarget(Human human, Animal animal)
+        {
+            return float.IsNegativeInfinity(GetBehaviorModifierWeight(human, JobType.Hunt, animal.Id));
+        }
+
         /// <summary>징조인 짐승 — 플레이어가 지금 빙의하고 있거나 빙의가 끝난 지 SignSparedSeconds가 안 됐다. 사냥하지 않는다.</summary>
         private bool IsSign(Animal animal)
         {
@@ -2010,7 +2016,7 @@ namespace CivilizationSim.Jobs
                 Animal animal = animals[i];
                 AnimalSpecies species = animalManager.GetSpecies(animal);
 
-                if (!animal.IsAlive || IsSign(animal) || species == null || !species.Huntable || SparesSacred(animal, human))
+                if (!animal.IsAlive || IsSign(animal) || species == null || !species.Huntable || SparesSacred(animal, human) || IsForbiddenTarget(human, animal))
                 {
                     continue;
                 }

@@ -104,6 +104,8 @@ namespace CivilizationSim.Simulation
         /// <summary>
         /// 죽은 사람을 기록에 남긴다(N8). 부모·배우자·자녀의 id를 함께 적고, 살아 있는 짝의 연결을 끊는다. 같은 사람은 한 번만 적는다.
         /// </summary>
+        public event System.Action<DeadRecord> DeathRegistered;
+
         public void RegisterDeath(Human human, DeathCause cause)
         {
             if (human == null || !deadIds.Add(human.Id))
@@ -144,6 +146,7 @@ namespace CivilizationSim.Simulation
 
             human.SpouseId = SimulationIds.None;
             deadRecords.Add(record);
+            DeathRegistered?.Invoke(record);
         }
 
         /// <summary>사람 하나의 죽음을 기록하고 Outcome으로 남긴다. sentence는 "굶주림을 이기지 못했다." 처럼 문장 뒷부분이다.</summary>

@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.CrisisConfig
   firstCrisisDay: 8
   daysBetweenCrises: 20
+  triggerByHungryWolves: 1
+  deerPerWolfBelow: 6
   daysToStrike: 6
   startDistance: 34
   strikeDistance: 3
@@ -29,4 +31,4 @@ MonoBehaviour:
   avertedBelief: 10
   struckStakes: 1
   avertedStakes: 0.8
-  crisisEnabled: 0
+  crisisEnabled: 1

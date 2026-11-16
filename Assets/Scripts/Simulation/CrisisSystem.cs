@@ -183,7 +183,7 @@ namespace CivilizationSim.Simulation
 
             if (CurrentPhase == Phase.Waiting)
             {
-                if (day >= nextCrisisDay)
+                if (day >= nextCrisisDay && (!config.TriggerByHungryWolves || WolvesAreHungry()))
                 {
                     StartCrisis(tribe);
                 }
@@ -209,6 +209,23 @@ namespace CivilizationSim.Simulation
             }
 
             CrisisApproached?.Invoke(tribe, DaysLeft, GetDistance());
+        }
+
+        /// <summary>
+        /// 굶주린 늑대(임시안): 겨울이고, 지역의 사슴이 늑대 수에 견주어 모자랄 때. 사슴 수는 강수·풀·사냥에서 나오므로
+        /// 가뭄이 든 해나 사람이 사슴을 많이 잡은 해의 겨울에 무리가 마을로 온다.
+        /// </summary>
+        private bool WolvesAreHungry()
+        {
+            RegionSimulation region = worldGenerator != null ? worldGenerator.Region : null;
+
+            if (clock == null || clock.CurrentSeason != Season.Winter || region == null || region.Fauna == null)
+            {
+                return false;
+            }
+
+            double wolves = region.Fauna.TotalPredators();
+            return wolves >= 1.0 && region.Fauna.TotalHerbivores() < wolves * config.DeerPerWolfBelow;
         }
 
         private void StartCrisis(Tribe tribe)

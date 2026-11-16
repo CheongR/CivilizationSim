@@ -15,6 +15,10 @@ namespace CivilizationSim.Simulation
         [SerializeField, Min(1)] private int firstCrisisDay = 8;
         [Tooltip("위기가 끝난 뒤(막았든 못 막았든) 다음 위기까지의 날. 20일 = 100초 — '10분에 개입이 필요한 위기 2회 이상'(공통 위험 신호)을 넘기게.")]
         [SerializeField, Min(1)] private int daysBetweenCrises = 20;
+        [Tooltip("켜면 날수만으로 오지 않는다(임시안): 겨울이고 지역의 사슴이 늑대 한 마리에 deerPerWolfBelow마리보다 적을 때만 무리가 마을로 온다 — "
+                 + "가뭄이 든 해나 사슴을 많이 잡은 해의 겨울에 온다. 앞 위기에서 daysBetweenCrises가 지난 뒤여야 한다. 끄면 날수마다 온다.")]
+        [SerializeField] private bool triggerByHungryWolves = true;
+        [SerializeField, Min(0f)] private float deerPerWolfBelow = 6f;
 
         [Header("다가옴 (위기 시계)")]
         [Tooltip("예고부터 습격까지의 날. 6일 = 30초.")]
@@ -55,14 +59,16 @@ namespace CivilizationSim.Simulation
         [SerializeField, Range(0f, 1f)] private float avertedStakes = 0.8f;
 
         [Header("켜고 끄기")]
-        [Tooltip("꺼 두면 늑대 무리 위기가 시작되지 않는다. 재설계 동안 꺼 둔다(사용자 결정 2026-11-11) — 위기 설계를 정하는 R7에서 다시 켠다.")]
-        [SerializeField] private bool crisisEnabled = false;
+        [Tooltip("꺼 두면 늑대 무리 위기가 시작되지 않는다. R7의 임시안(굶주린 늑대 — triggerByHungryWolves)으로 켜 두었다.")]
+        [SerializeField] private bool crisisEnabled = true;
 
         public bool CrisisEnabled => crisisEnabled;
         public float StruckStakes => struckStakes;
         public float AvertedStakes => avertedStakes;
         public int FirstCrisisDay => firstCrisisDay;
         public int DaysBetweenCrises => daysBetweenCrises;
+        public bool TriggerByHungryWolves => triggerByHungryWolves;
+        public float DeerPerWolfBelow => deerPerWolfBelow;
         public int DaysToStrike => daysToStrike;
         public int StartDistance => startDistance;
         public int StrikeDistance => strikeDistance;
