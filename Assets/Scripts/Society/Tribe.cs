@@ -106,6 +106,9 @@ namespace CivilizationSim.Society
         public bool Dissolved;
         public int LastInteractionDay;
 
+        /// <summary>무리 명령(터·의존·땅에 손대기·살피기). 모든 부족이 같은 구조로 갖고, 플레이어 부족의 값은 화면에서 바뀐다.</summary>
+        public BandOrders Orders = new BandOrders();
+
         // 정찰 — 부족이 아는 사냥감 무리의 자리(JobAssignmentSystem의 정찰·사냥패). 행동 기억이라 저장하지 않는다.
         /// <summary>정찰꾼이 사냥감 무리를 보고 온 것이 있는가. 다음 날 사냥패가 떠나면 지운다.</summary>
         [NonSerialized] public bool HasHerdSighting;

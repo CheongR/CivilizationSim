@@ -775,6 +775,18 @@ namespace CivilizationSim.Jobs
                 }
             }
 
+            // 무리 명령(의존): 사냥 쪽으로 기울이면 사냥 점수가 오르고, 채집 쪽으로 기울이면 내려 채집(기본 3)이 먼저가 된다.
+            // 채집 점수는 건드리지 않는다 — 내리면 벌목·채광(2)보다 뒤로 밀려 먹을 것을 구하지 않게 된다
+            if (type == JobType.Hunt)
+            {
+                Tribe orderTribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+
+                if (orderTribe != null && orderTribe.Orders != null)
+                {
+                    modifier += orderTribe.Orders.HuntLean * behaviorConfig.OrderLeanScorePerStep;
+                }
+            }
+
             // 2층이 건 행동 가중치(믿음 내용, 신탁 등 IBehaviorModifier) — 등록된 것이 없으면 0
             modifier += GetBehaviorModifierWeight(human, type, SimulationIds.None);
 
@@ -1298,12 +1310,16 @@ namespace CivilizationSim.Jobs
                 int used = 0;
 
                 // 사냥패: 지난번에 떠난 뒤 HuntPartyCooldownDays가 지났고, 본 무리가 HuntPartyMinHerd마리 이상일 때만 — 사냥감이 천천히 줄게
-                if (tribe.HasHerdSighting && today - tribe.LastHuntPartyDay >= behaviorConfig.HuntPartyCooldownDays
+                // 간격과 사람 수는 무리 명령(의존)에 따라 달라진다 — 사냥에 기댈수록 자주, 여럿이 간다
+                int leanIndex = tribe.Orders != null ? tribe.Orders.LeanIndex : -1;
+                int partyCooldown = behaviorConfig.GetHuntPartyCooldownDays(leanIndex);
+
+                if (tribe.HasHerdSighting && today - tribe.LastHuntPartyDay >= partyCooldown
                     && CountHerd(tribe.HerdSightingHerdId) >= behaviorConfig.HuntPartyMinHerd)
                 {
                     tribe.HasHerdSighting = false;
                     tribe.LastHuntPartyDay = today;
-                    int party = Mathf.Min(behaviorConfig.HuntPartySize, Mathf.FloorToInt(forayCandidates.Count * behaviorConfig.HuntPartyMaxShare));
+                    int party = Mathf.Min(behaviorConfig.GetHuntPartySize(leanIndex), Mathf.FloorToInt(forayCandidates.Count * behaviorConfig.HuntPartyMaxShare));
                     Vector2Int target = tribe.HerdSightingTile;
 
                     if (party > 0 && TryFindHerdMember(tribe.HerdSightingHerdId, target, out Animal seen))
@@ -1333,7 +1349,7 @@ namespace CivilizationSim.Jobs
                 // 무리를 본 방향이 있는 부족은 다음 사냥패를 보낼 수 있는 날의 ScoutLeadDays 전부터만 살핀다(사냥패 간격에 한 번쯤).
                 // 가 봤더니 무리가 작았으면 그날부터 같은 날수를 다시 기다린다
                 bool waitingForPartyDay = KnowsHerdDirection(tribe)
-                    && today - Mathf.Max(tribe.LastHuntPartyDay, tribe.LastSmallHerdDay) < behaviorConfig.HuntPartyCooldownDays - behaviorConfig.ScoutLeadDays;
+                    && today - Mathf.Max(tribe.LastHuntPartyDay, tribe.LastSmallHerdDay) < partyCooldown - behaviorConfig.ScoutLeadDays;
 
                 if (!scoutOut && !tribe.HasHerdSighting && !waitingForPartyDay && used < forayCandidates.Count)
                 {

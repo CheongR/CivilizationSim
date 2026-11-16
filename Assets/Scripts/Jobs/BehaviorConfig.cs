@@ -237,6 +237,31 @@ namespace CivilizationSim.Jobs
         public int TalkTicks => talkTicks;
         public int TalkCooldownTicks => talkCooldownTicks;
         public float NightRestRecoveryPerTick => nightRestRecoveryPerTick;
+        [Header("무리 명령 — 의존 (BandOrders.HuntLean −2 ~ +2)")]
+        [Tooltip("의존을 한 칸 기울일 때마다 사냥 점수에 더하는 값(임시값, 채집 쪽이면 뺀다). 사냥 기본 3.5, 채집 기본 3 — 채집 쪽으로 한 칸이면 채집이 먼저가 된다.")]
+        [SerializeField, Min(0f)] private float orderLeanScorePerStep = 0.75f;
+        [Tooltip("의존 다섯 칸(채집에 기댄다 → 사냥에 기댄다)마다 사냥패를 다시 보내기까지의 날수(임시값). 가운데 칸은 huntPartyCooldownDays와 같게 둔다.")]
+        [SerializeField] private int[] orderLeanPartyCooldownDays = { 40, 24, 15, 10, 6 };
+        [Tooltip("의존 다섯 칸마다 사냥패의 사람 수(최대)에 더하는 값(임시값).")]
+        [SerializeField] private int[] orderLeanPartySizeBonus = { -1, 0, 0, 1, 2 };
+
+        public float OrderLeanScorePerStep => orderLeanScorePerStep;
+
+        /// <summary>의존 칸(0~4)에 따른 사냥패 간격(날). 표가 비어 있으면 huntPartyCooldownDays.</summary>
+        public int GetHuntPartyCooldownDays(int leanIndex)
+        {
+            return orderLeanPartyCooldownDays != null && leanIndex >= 0 && leanIndex < orderLeanPartyCooldownDays.Length
+                ? Mathf.Max(0, orderLeanPartyCooldownDays[leanIndex]) : huntPartyCooldownDays;
+        }
+
+        /// <summary>의존 칸(0~4)에 따른 사냥패의 사람 수(최대). 1명 아래로 내려가지 않는다.</summary>
+        public int GetHuntPartySize(int leanIndex)
+        {
+            int bonus = orderLeanPartySizeBonus != null && leanIndex >= 0 && leanIndex < orderLeanPartySizeBonus.Length
+                ? orderLeanPartySizeBonus[leanIndex] : 0;
+            return Mathf.Max(1, huntPartySize + bonus);
+        }
+
         public float NightSleepStart => nightSleepStart;
         public bool ScoutEnabled => scoutEnabled;
         public int ScoutDistance => scoutDistance;

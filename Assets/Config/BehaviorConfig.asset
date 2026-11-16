@@ -86,3 +86,6 @@ MonoBehaviour:
   huntStakesStarving: 0.8
   gatherStakes: 0.1
   gatherStakesStarving: 0.5
+  orderLeanScorePerStep: 0.75
+  orderLeanPartyCooldownDays: 28000000180000000f0000000a00000006000000
+  orderLeanPartySizeBonus: ffffffff00000000000000000100000002000000
