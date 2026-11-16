@@ -99,6 +99,7 @@ namespace CivilizationSim.UI
             }
 
             // 씬이 Build Settings에 있어야 다시 열 수 있다
+            CivilizationSim.World.WorldSession.Reset(); // 세계 지도와 떠나온 갈래도 처음으로
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

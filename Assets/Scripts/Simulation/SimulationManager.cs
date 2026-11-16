@@ -387,7 +387,16 @@ namespace CivilizationSim.Simulation
 
             System.Random random = new System.Random(startingHumanSeed);
             int count = random.Next(config.CandidateTribeMin, config.CandidateTribeMax + 1);
-            List<List<Human>> groups = humanManager.SpawnHumanGroups(worldGenerator, count, config.CandidateTribeSize,
+            int groupSize = config.CandidateTribeSize;
+
+            // 먼 땅에서 옮겨 온 판: 부족을 고르지 않고, 옮겨 온 무리 하나만 이 땅에 선다(WorldMapSystem이 플레이어 부족으로 삼는다)
+            if (WorldSession.Arrival != null)
+            {
+                count = 1;
+                groupSize = Mathf.Max(1, WorldSession.Arrival.Population);
+            }
+
+            List<List<Human>> groups = humanManager.SpawnHumanGroups(worldGenerator, count, groupSize,
                 config.CandidateMinSpacing, config.CandidateRegionRadius, startingHumanSeed);
 
             if (groups.Count == 0)

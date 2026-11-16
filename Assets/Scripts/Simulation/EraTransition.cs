@@ -81,6 +81,12 @@ namespace CivilizationSim.Simulation
             chosenDay = clock != null ? clock.CurrentDay : 1;
         }
 
+        /// <summary>먼 땅으로 옮겨 온 뒤(씬을 다시 열었다) 넘긴 시대 수를 잇는다.</summary>
+        public void RestoreSkipCount(int count)
+        {
+            SkipCount = Mathf.Max(0, count);
+        }
+
         /// <summary>지금 시대를 넘길 수 있는가. 안 되면 화면에 보일 이유를 돌려준다.</summary>
         public bool CanSkip(out string reason)
         {

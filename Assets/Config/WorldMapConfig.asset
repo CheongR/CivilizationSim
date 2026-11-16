@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fee2ad5776cb054d9b8abfa75c13b81, type: 3}
+  m_Name: WorldMapConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.WorldMapConfig
+  worldSeed: 2026
+  world:
+    Width: 24
+    Height: 16
+    NorthLatitude: 68
+    SouthLatitude: 8
+    SeaLevel: 0.42
+    HillLevel: 0.62
+    MountainLevel: 0.76
+    ContinentScale: 9
+    EquatorTemperatureC: 31
+    TemperaturePerLatitude: 0.46
+    TemperatureLapse: 14
+    PrecipitationByLatitude:
+    - 2200
+    - 1300
+    - 380
+    - 900
+    - 700
+    - 300
+    InlandDryingPerTile: 0.09
+    InlandDryingFloor: 0.4
+    RainShadowReach: 3
+    RainShadowFactor: 0.55
+    RiverAccumulationMm: 4500
+    DroughtFactor: 0.75
+  scoutDays: 6
+  carryPerPerson: 20
+  minMigrants: 3
+  splitShare: 0.5
+  travelDays: 10
+  leftBandGrowth: 0.03
+  leftBandCapacityPerMm: 0.02

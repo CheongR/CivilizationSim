@@ -13,6 +13,8 @@ public class WorldGenerator : MonoBehaviour
     [SerializeField, Min(1)] private int width = 100;
     [SerializeField, Min(1)] private int height = 100;
     [SerializeField] private int seed = 12345;
+    [Tooltip("세계 지도 설정. 비워 두면 세계 지도 없이 씬의 시드와 기준 기후로만 지형 지도를 만든다.")]
+    [SerializeField] private WorldMapConfig worldMapConfig;
     [SerializeField] private bool generateOnStart = true;
     [SerializeField] private bool clearBeforeGenerate = true;
 
@@ -140,7 +142,17 @@ public class WorldGenerator : MonoBehaviour
         if (regionCoreConfig != null)
         {
             // 시작 전 사전 실행(물 자리 잡기 → 원래 식생 → 지난 가뭄의 흔적)까지 여기서 돈다. 256×256에서 몇 초 걸린다.
-            region = new RegionSimulation(width, height, seed, regionCoreConfig.Settings, regionCoreConfig.CreateClimate());
+            RegionClimate climate = regionCoreConfig.CreateClimate();
+
+            // 세계 지도가 있으면 지금 무리가 있는 세계 타일의 시드와 기후로 지형 지도를 만든다. 시작 타일은 씬의 시드와 기준 기후 그대로다
+            if (worldMapConfig != null)
+            {
+                WorldSession.EnsureWorld(worldMapConfig.WorldSeed, worldMapConfig.World, climate, seed);
+                seed = WorldSession.CurrentRegionSeed;
+                climate = WorldSession.CurrentClimate(climate);
+            }
+
+            region = new RegionSimulation(width, height, seed, regionCoreConfig.Settings, climate);
             region.Prerun();
             regionMountain = MarkRegionMountains();
             generatedTiles = BuildRegionTileTypes();
