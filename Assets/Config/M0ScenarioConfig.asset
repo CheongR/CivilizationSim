@@ -12,10 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 632d584bd1bd2394b8b51945bc8e197f, type: 3}
   m_Name: M0ScenarioConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.M0ScenarioConfig
+  candidateTribeMin: 2
+  candidateTribeMax: 4
+  candidateTribeSize: 5
+  candidateMinSpacing: 50
+  candidateRegionRadius: 75
+  chooseRadius: 8
+  candidateTraitSpread: 20
+  sacredDeerCount: 1
+  sacredBirdCount: 1
+  sacredWolfCount: 1
+  sacredMinTribeDistance: 35
   foodDepletionRadius: 12
   foodKeepRatio: 0.12
   deerHerdCount: 2
-  deerPerHerd: 4
   deerMinDistance: 19
   deerMaxDistance: 25
   wolfCount: 2

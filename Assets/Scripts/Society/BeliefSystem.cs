@@ -12,22 +12,24 @@ namespace CivilizationSim.Society
     /// 공통된 믿음 — 믿음(자원)의 증감과 믿음 내용의 탄생·확인·망각 (GameConcept.md 4.2, 4.6, 4.7, 6.3).
     ///
     /// **믿음은 문명의 것이다.** 크기는 <see cref="Tribe.BeliefPool"/>, 내용은 <see cref="Tribe.BeliefContents"/>.
-    /// 플레이어 신은 GodManager를 통해 플레이어 부족의 믿음을 빌려 쓴다.
+    /// 플레이어는 GodManager를 통해 플레이어 부족의 믿음을 빌려 쓴다.
     ///
     /// 믿음 내용이 생기는 길(M0):
-    /// - 신의 개입이 좋은 결과를 내고 누군가 "알아차림"에 이름 → 그 개입(과 이끈 짐승의 태그)에 맞는 믿음이 생긴다
-    ///   (새를 따라가 찾은 사냥 → "새가 사냥감 있는 곳을 알려준다", 신이 몰고 온 사슴 무리 사냥 → "사슴이 굶주린 사람을 이끈다",
+    /// - 플레이어의 개입이 좋은 결과를 내고 누군가 "알아차림"에 이름 → 그 개입(과 이끈 짐승의 태그)에 맞는 믿음이 생긴다
+    ///   (새를 따라가 찾은 사냥 → "새가 사냥감 있는 곳을 알려준다", 플레이어가 몰고 온 사슴 무리 사냥 → "사슴이 굶주린 사람을 이끈다",
     ///   꿈 → "꿈은 뜻이 있다").
     ///   무엇이 생길지는 개입의 종류가 정한다 — 해석 테이블(M1)이 생기면 해석자·문화·상황 가중치로 바뀐다.
-    /// - 며칠 동안의 굶주림을 함께 넘김 → "함께 견디면 굶주림도 지나간다". **신이 없어도 생긴다.**
+    /// - 부족이 숙고로 고른 결정(농경·병 대처·계승·분열) → 그 결정의 믿음.
+    /// 어떤 일이 생기기만 하면 자동으로 붙던 이정표형 믿음(곳간·거처·도구·씨족·첫 죽음·잉여·지도자 교체·인물·굶주림 넘김·정복·흡수)은
+    /// 없앴다(2026-11-06 사용자 결정). 플레이어가 개입하지 않아도 생기는 믿음은 2층 믿음 형성(3계층 S2)에서 다시 만든다.
     /// 같은 일이 다시 일어나면 그 믿음이 확인된다(강도 ↑, 믿음 ↑). 오래 확인되지 않으면 잊힌다.
     ///
-    /// 믿음(자원)이 오르는 것: 신이 깃든 땅의 기운(임시 안전장치), 믿음 내용 하나하나(강도 비례, 전승),
+    /// 믿음(자원)이 오르는 것: 플레이어 거점의 기운(임시 안전장치), 믿음 내용 하나하나(강도 비례, 전승),
     /// 믿음의 확인, 함께 넘긴 위기. 줄어드는 것: 개입 비용, 빙의한 동물의 죽음, 시련 실패(각 시스템이 GodManager로).
     /// 믿음의 배신은 <see cref="Betray"/> — 지금은 가호의 실패만 부른다(2026-10-28). 신탁 빗나감 등은 그 시스템이 생길 때.
     /// ⚠ 아직 없는 감소: 분열, 흡수, 믿음과 어긋난 개입 — 해당 시스템이 생길 때.
     /// </summary>
-    public class BeliefSystem : MonoBehaviour
+    public class BeliefSystem : MonoBehaviour, IBehaviorModifier
     {
         [SerializeField] private BeliefConfig config;
         [SerializeField] private BehaviorConfig behaviorConfig;
@@ -36,13 +38,7 @@ namespace CivilizationSim.Society
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
         [SerializeField] private HumanManager humanManager;
-        [SerializeField] private BuildingPlannerSystem buildingPlannerSystem;
-        [SerializeField] private ToolProgressionSystem toolProgressionSystem;
-        [SerializeField] private LeadershipSystem leadershipSystem;
-
-        // 부족별 살아 있는 사람 수(죽음 감지)와 잉여가 이어진 날 수
-        private readonly Dictionary<int, int> aliveCount = new Dictionary<int, int>();
-        private readonly Dictionary<int, int> plentyStreak = new Dictionary<int, int>();
+        [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
 
         // 부족별 연속으로 굶주린 날 수
         private readonly Dictionary<int, int> starvingDays = new Dictionary<int, int>();
@@ -54,6 +50,8 @@ namespace CivilizationSim.Society
         public event Action<Tribe, BeliefContent> BeliefConfirmed;
         /// <summary>오래 확인되지 않아 잊힘.</summary>
         public event Action<Tribe, BeliefContent> BeliefForgotten;
+        /// <summary>며칠 이어진 굶주림을 벗어남(부족, 굶주린 날 수) — "함께 넘긴 위기"로 믿음(자원)이 오른 뒤. 시련판이 받는다.</summary>
+        public event Action<Tribe, int> HungerOvercome;
 
         public BeliefConfig Config => config;
         private int Day => simulationManager != null ? simulationManager.CurrentDay : 0;
@@ -65,9 +63,7 @@ namespace CivilizationSim.Society
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
-            buildingPlannerSystem = buildingPlannerSystem != null ? buildingPlannerSystem : FindAnyObjectByType<BuildingPlannerSystem>();
-            toolProgressionSystem = toolProgressionSystem != null ? toolProgressionSystem : FindAnyObjectByType<ToolProgressionSystem>();
-            leadershipSystem = leadershipSystem != null ? leadershipSystem : FindAnyObjectByType<LeadershipSystem>();
+            jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
         }
 
         private void OnEnable()
@@ -82,20 +78,7 @@ namespace CivilizationSim.Society
                 awarenessSystem.ExperienceGained += HandleExperienceGained;
             }
 
-            if (buildingPlannerSystem != null)
-            {
-                buildingPlannerSystem.BuildingCompleted += HandleBuildingCompleted;
-            }
-
-            if (toolProgressionSystem != null)
-            {
-                toolProgressionSystem.ToolTierAdvanced += HandleToolTierAdvanced;
-            }
-
-            if (leadershipSystem != null)
-            {
-                leadershipSystem.LeaderChanged += HandleLeaderChanged;
-            }
+            jobAssignmentSystem?.AddBehaviorModifier(this);
         }
 
         private void OnDisable()
@@ -110,24 +93,21 @@ namespace CivilizationSim.Society
                 awarenessSystem.ExperienceGained -= HandleExperienceGained;
             }
 
-            if (buildingPlannerSystem != null)
-            {
-                buildingPlannerSystem.BuildingCompleted -= HandleBuildingCompleted;
-            }
+            jobAssignmentSystem?.RemoveBehaviorModifier(this);
+        }
 
-            if (toolProgressionSystem != null)
-            {
-                toolProgressionSystem.ToolTierAdvanced -= HandleToolTierAdvanced;
-            }
-
-            if (leadershipSystem != null)
-            {
-                leadershipSystem.LeaderChanged -= HandleLeaderChanged;
-            }
+        /// <summary>믿음 내용이 하는 일을 기울인다("땅은 기른 자를 먹인다" → 농경 ↑).</summary>
+        public float GetWeight(Human human, JobType job, int targetId)
+        {
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null ? tribe.GetBeliefJobBonus(job) : 0f;
         }
 
         /// <summary>
-        /// 묶는 힘(6.3) — 믿음 / 인구를 BindingBeliefPerPerson으로 나눈 0~1. 인구에 비해 믿음이 모자라면 낮아지고, 분열 압력이 된다(필수 28).
+        /// 묶는 힘(6.3) — 인구에 비해 **공통된 믿음 내용**이 얼마나 되는가(0~1). 모자라면 분열 압력이 된다(필수 28).
+        /// 묶이는 사람 = BindingKinshipPeople(믿음 없이도 서로 아는 수) + 공통된 믿음 / BindingCommonBeliefPerPerson, 이것을 인구로 나눈다.
+        /// 공통된 믿음 = 부족 전체가 공유하는 믿음 내용의 강도 합 × 평균 믿음 공유 깊이/100. 씨족끼리만 믿는 것은 넣지 않는다.
+        /// 플레이어가 쓰는 믿음(크기, <see cref="Tribe.BeliefPool"/>)은 쓰지 않는다 — 그 자원은 플레이어의 개입에만 쓰인다(기획서 v3 4.2, 2026-10-30).
         /// </summary>
         public float GetBindingForce(Tribe tribe)
         {
@@ -136,10 +116,47 @@ namespace CivilizationSim.Society
                 return 1f;
             }
 
-            return Mathf.Clamp01(tribe.BeliefPool / tribe.Population / config.BindingBeliefPerPerson);
+            float strength = 0f;
+
+            for (int i = 0; i < tribe.BeliefContents.Count; i++)
+            {
+                if (tribe.BeliefContents[i].Scope == BeliefScope.Tribe)
+                {
+                    strength += tribe.BeliefContents[i].Strength;
+                }
+            }
+
+            // 몇 안 되는 사람은 믿음 없이도 서로를 안다(혈연·얼굴) — 그 너머를 공통된 믿음이 묶는다
+            float common = strength * GetAverageSharing(tribe) / 100f;
+            float bound = config.BindingKinshipPeople + common / config.BindingCommonBeliefPerPerson;
+            return Mathf.Clamp01(bound / tribe.Population);
         }
 
-        /// <summary>계기만으로 믿음을 낳거나 확인한다(태그로 고를 필요가 없는 계기 — 숙고 결과, 건물, 죽음 등).</summary>
+        /// <summary>부족 사람들의 평균 믿음 공유 깊이(0~100). 개별 유닛이 없는 부족(수치 부족)은 모두가 깊이 공유한다고 본다.</summary>
+        private float GetAverageSharing(Tribe tribe)
+        {
+            if (humanManager == null)
+            {
+                return 100f;
+            }
+
+            int count = 0;
+            float total = 0f;
+            IReadOnlyList<Human> humans = humanManager.Humans;
+
+            for (int i = 0; i < humans.Count; i++)
+            {
+                if (humans[i].IsAlive && humans[i].TribeId == tribe.Id)
+                {
+                    total += humans[i].Belief;
+                    count++;
+                }
+            }
+
+            return count > 0 ? total / count : 100f;
+        }
+
+        /// <summary>계기만으로 믿음을 낳거나 확인한다(태그로 고를 필요가 없는 계기 — 숙고 결과 등).</summary>
         public void BirthOrConfirm(Tribe tribe, BeliefOrigin origin, string reason, Human by = null)
         {
             BeliefContentDefinition definition = config != null ? config.FindByOrigin(origin) : null;
@@ -158,33 +175,6 @@ namespace CivilizationSim.Society
             else
             {
                 Birth(tribe, definition, reason, by);
-            }
-        }
-
-        // ---------- 사건 → 믿음 (2026-10-28) ----------
-
-        private void HandleBuildingCompleted(Tribe tribe, Building building)
-        {
-            if (building.Type == BuildingType.Warehouse)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.StorehouseBuilt, "첫 곳간을 채웠다");
-            }
-            else if (building.Type == BuildingType.Residence)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.HearthBuilt, "한 지붕 아래 불을 피웠다");
-            }
-        }
-
-        private void HandleToolTierAdvanced(Tribe tribe, ToolTier tier)
-        {
-            BirthOrConfirm(tribe, BeliefOrigin.ToolAdvanced, $"{ToolTierText.Name(tier)} 도구를 처음 만들었다");
-        }
-
-        private void HandleLeaderChanged(Tribe tribe, Human newLeader, Human previous)
-        {
-            if (previous != null && previous.IsAlive)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.LeaderReplaced, $"사람들이 {KoreanText.EulReul(previous.Name)} 두고 {KoreanText.EulReul(newLeader.Name)} 따랐다", newLeader);
             }
         }
 
@@ -215,51 +205,6 @@ namespace CivilizationSim.Society
                 {
                     human.ChangeBelief(Mathf.Min(gain, cap - human.Belief));
                 }
-            }
-        }
-
-        /// <summary>처음 죽음 → "죽은 자는 지켜본다"(조상 믿음의 시작), 그 뒤의 죽음은 확인.</summary>
-        private void CheckDeaths(Tribe tribe)
-        {
-            if (humanManager == null)
-            {
-                return;
-            }
-
-            // 죽은 사람 수로 센다 — 분열로 떠난 사람(Departed)은 죽음이 아니다(2026-10-28)
-            int dead = 0;
-            IReadOnlyList<Human> humans = humanManager.Humans;
-
-            for (int i = 0; i < humans.Count; i++)
-            {
-                if (humans[i].Health <= 0 && humans[i].TribeId == tribe.Id)
-                {
-                    dead++;
-                }
-            }
-
-            if (aliveCount.TryGetValue(tribe.Id, out int before) && dead > before)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.FirstDeath, "처음으로 함께 살던 사람을 땅에 묻었다");
-            }
-
-            aliveCount[tribe.Id] = dead;
-        }
-
-        private void CheckPlenty(Tribe tribe)
-        {
-            if (tribe.IsNumeric)
-            {
-                return; // 수치 부족의 곳간은 실제로 먹고 남는 양이 아니다 — 같은 날 네 부족이 한꺼번에 "넉넉함"을 믿게 되던 문제(2026-10-28 M1 빌드 검증)
-            }
-
-            plentyStreak.TryGetValue(tribe.Id, out int streak);
-            streak = tribe.TotalFood >= tribe.Population * config.PlentyFoodPerPerson ? streak + 1 : 0;
-            plentyStreak[tribe.Id] = streak;
-
-            if (streak == config.PlentyDays)
-            {
-                BirthOrConfirm(tribe, BeliefOrigin.PlentyShared, $"{config.PlentyDays}일 동안 곳간이 넉넉했고, 사람들은 나누어 먹었다");
             }
         }
 
@@ -396,7 +341,7 @@ namespace CivilizationSim.Society
             }
         }
 
-        // ---------- 신의 개입이 좋은 결과를 냄 (AwarenessSystem) ----------
+        // ---------- 플레이어의 개입이 좋은 결과를 냄 (AwarenessSystem) ----------
 
         private void HandleExperienceGained(Human human, string reason, DivineInterventionType intervention, bool noticed, BeliefTag tags)
         {
@@ -461,8 +406,6 @@ namespace CivilizationSim.Society
                 AddBelief(tribe, gain);
                 UpdateCrisis(tribe, day);
                 SpreadSharing(tribe);
-                CheckDeaths(tribe);
-                CheckPlenty(tribe);
             }
         }
 
@@ -488,7 +431,7 @@ namespace CivilizationSim.Society
             BeliefForgotten?.Invoke(tribe, content);
         }
 
-        /// <summary>며칠 굶주리다 벗어나면 "함께 넘긴 위기"(4.6) — 믿음이 오르고, 처음이면 믿음 내용이 생긴다.</summary>
+        /// <summary>며칠 굶주리다 벗어나면 "함께 넘긴 위기"(4.6) — 믿음(자원)이 오른다. 믿음 내용은 생기지 않는다.</summary>
         private void UpdateCrisis(Tribe tribe, int day)
         {
             if (behaviorConfig == null)
@@ -517,24 +460,7 @@ namespace CivilizationSim.Society
                 $"{days}일의 굶주림이 지나갔다. 사람들은 함께 견뎌냈다.",
                 tribeId: tribe.Id,
                 changes: new[] { new SimulationEventChange("Belief", Mathf.RoundToInt(config.CrisisOvercomeBelief)) }));
-
-            BeliefContentDefinition definition = config.FindByOrigin(BeliefOrigin.CrisisOvercome);
-
-            if (definition == null)
-            {
-                return;
-            }
-
-            BeliefContent existing = tribe.FindBelief(definition);
-
-            if (existing != null)
-            {
-                Confirm(tribe, existing);
-            }
-            else
-            {
-                Birth(tribe, definition, $"{days}일의 굶주림을 함께 넘겼다", null);
-            }
+            HungerOvercome?.Invoke(tribe, days);
         }
 
         // ---------- 탄생 · 확인 ----------

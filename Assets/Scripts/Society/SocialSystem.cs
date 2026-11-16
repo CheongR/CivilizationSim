@@ -1,8 +1,8 @@
 namespace CivilizationSim.Society
 {
     /// <summary>
-    /// 사회 체제 (M1 종료 지점 / 추장사회 입구, CLAUDE.md 5번 "사회 체제 갈림길"). 체제는 그 사회가 **어떤 믿음 위에서 다스려지는가**다.
-    /// ⚠ 임시 목록(6번 미확정) — 체제마다 바탕 믿음·연결 성향은 CrossroadsConfig에서 바꾼다. 체제의 실제 효과는 M2.
+    /// 사회 체제 (추장사회 입구, CLAUDE.md 5번 "사회 체제 갈림길"). 체제는 그 사회가 **어떤 믿음 위에서 다스려지는가**다.
+    /// ⚠ 임시 목록(6번 미확정) — 체제마다 바탕 믿음·연결 성향은 CrossroadsConfig에서 바꾼다. 체제의 실제 효과는 추장사회(구현 계획 6단계).
     /// </summary>
     public enum SocialSystem
     {

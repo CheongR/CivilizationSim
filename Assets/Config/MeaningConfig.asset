@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39f7ce79c016536488f31186df16a2df, type: 3}
+  m_Name: MeaningConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.MeaningConfig
+  startHope: 0.5
+  hopeLearnRate: 0.15
+  surpriseThreshold: 0.3
+  frameByKind:
+  - 1
+  - 0.8
+  - 0.9
+  - 0.6
+  formThreshold: 1.2
+  beliefGainOnForm: 8
+  beliefGainOnConfirm: 2
+  includeDivineOutcomes: 0
+  forgetAfterDays: 30
+  forgetPerDay: 0.02
+  witnessScalePerPerson: 0.15
+  witnessMaxScale: 2
+  normFollowWeight: 1.5
+  slotDays: 6
+  practicalSupport: 1
+  environmentSupportBase: 0.5
+  environmentSupportPerShare: 2
+  environmentMinShare: 0.03
+  beliefSupportBase: 0.5
+  slotOutcomeScale: 1.5
+  funeralSearchRadius: 14
+  groundMinDistance: 5

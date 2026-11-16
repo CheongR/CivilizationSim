@@ -3,7 +3,7 @@ using System;
 namespace CivilizationSim.Core
 {
     /// <summary>
-    /// 숙고의 선택지가 어느 쪽 마음에 기대는가 (GameConcept.md 4.4). 신의 개입은 선택지를 직접 고르지 않고 이 방향을 기울인다 —
+    /// 숙고의 선택지가 어느 쪽 마음에 기대는가 (GameConcept.md 4.4). 플레이어의 개입은 선택지를 직접 고르지 않고 이 방향을 기울인다 —
     /// 용기의 꿈 → 과감, 두려움 → 신중, 분노 → 공격, 평온 → 화평. 믿음 내용도 이 방향에 편향을 준다(BeliefContentDefinition.LeanBias).
     /// 여러 개를 함께 붙일 수 있어서 [Flags].
     /// </summary>

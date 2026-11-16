@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CivilizationSim.Society
 {
-    public class TribeManager : MonoBehaviour
+    public class TribeManager : MonoBehaviour, IBehaviorScale
     {
         private readonly List<Tribe> tribes = new List<Tribe>();
 
@@ -33,8 +33,15 @@ namespace CivilizationSim.Society
         [SerializeField] private HumanManager humanManager;
         [Tooltip("가호 효과 수치(2026-10-28) — 건강의 가호가 배고픔을 줄인다.")]
         [SerializeField] private CivilizationSim.Simulation.BlessingConfig blessingConfig;
+        [Tooltip("굶주림 피해·체력 회복(1단계, 2026-10-30). 비어 있으면 예전처럼 하루 체력 −1.")]
+        [SerializeField] private SurvivalConfig survivalConfig;
 
         public IReadOnlyList<Tribe> Tribes => tribes;
+
+        /// <summary>누군가 굶어 죽음 (부족, 사람). SimulationManager가 기록한다.</summary>
+        public event Action<Tribe, Human> StarvedToDeath;
+        /// <summary>부족이 하루치 필요(먹을 것·만족·통제)를 치렀다 — 1층이 2층에 알리는 신호. 받는 쪽이 없어도 1층은 그대로 돈다.</summary>
+        public event Action<Tribe> NeedsTicked;
 
         /// <summary>
         /// 정착지 없이 부족만 먼저 만든다 (5번 "확정된 설계 결정": 부족 → 유닛 소속 → 정착지 건설).
@@ -107,6 +114,34 @@ namespace CivilizationSim.Society
             return config.GetDreamStrength(IsLeader(human)) * beliefMultiplier;
         }
 
+        /// <summary>부족이 이 종의 짐승에 맞는 믿음 내용을 가지면 그 짐승을 더 따르고 더 잘 알아본다.</summary>
+        public float GetAnimalRegard(Human human, AnimalSpecies species)
+        {
+            Tribe tribe = human != null && human.HasTribe ? GetTribe(human.TribeId) : null;
+            return tribe != null && species != null ? tribe.GetEffectMultiplier(species.BeliefTags) : 1f;
+        }
+
+        /// <summary>믿음을 나눈 사람은 짐승의 신호를 더 잘 본다.</summary>
+        public float GetSignAttention(Human human, BehaviorConfig config)
+        {
+            return human != null && config != null && human.IsBeliever ? config.SignBelieverMultiplier : 1f;
+        }
+
+        private void OnEnable()
+        {
+            FindAnyObjectByType<JobAssignmentSystem>()?.SetBehaviorScale(this);
+        }
+
+        private void OnDisable()
+        {
+            JobAssignmentSystem jobs = FindAnyObjectByType<JobAssignmentSystem>();
+
+            if (jobs != null)
+            {
+                jobs.SetBehaviorScale(null);
+            }
+        }
+
         /// <summary>이 사람이 자기 부족의 지도자인가(Tribe.LeaderId). 선정은 LeadershipSystem이 한다.</summary>
         public bool IsLeader(Human human)
         {
@@ -143,17 +178,13 @@ namespace CivilizationSim.Society
                     continue;
                 }
 
-                // 생계 구분(필수 20): 수렵채집(StoredFood)과 농경(StoredGrain) 둘 다 같은 식량
-                // 수요를 채운다 — "둘 다 끝까지 유효한 길"(5번)이어야 하므로 소비도 합산해서 뺀다.
-                // 수렵채집 비축분을 먼저 쓰고, 모자라면 곡물로 채운다(순서에 큰 의미는 없음).
+                // 생계 구분(필수 20): 수렵채집(열매·고기)과 농경(곡물) 모두 같은 식량 수요를 채운다 —
+                // "둘 다 끝까지 유효한 길"(5번)이어야 하므로 소비도 합산해서 뺀다. 먹는 순서는 Tribe.ConsumeFood.
                 int foodNeed = tribe.Population;
-                int fromWild = Mathf.Min(tribe.StoredFood, foodNeed);
-                tribe.StoredFood -= fromWild;
-                int fromGrain = Mathf.Min(tribe.StoredGrain, foodNeed - fromWild);
-                tribe.StoredGrain -= fromGrain;
+                int eaten = tribe.ConsumeFood(foodNeed);
 
-                bool hadShortage = (fromWild + fromGrain) < foodNeed;
-                ApplyHunger(tribe, fromWild + fromGrain);
+                bool hadShortage = eaten < foodNeed;
+                ApplyHunger(tribe, eaten);
 
                 if (!hadShortage && tribe.TotalFood >= tribe.Population * 2)
                 {
@@ -171,7 +202,8 @@ namespace CivilizationSim.Society
                     tribe.Control = Mathf.Clamp(tribe.Control - 1, 0, 100);
                 }
 
-                ApplyAuthorityGain(tribe);
+                // 하루치 필요를 치렀다 — 권위 같은 2층의 값은 이 신호를 받은 쪽(LeadershipSystem)이 올린다
+                NeedsTicked?.Invoke(tribe);
             }
         }
 
@@ -212,6 +244,12 @@ namespace CivilizationSim.Society
                 {
                     fedCount--;
                     human.Hunger = Mathf.Max(0, human.Hunger - behaviorConfig.FedHungerRecovery);
+
+                    if (survivalConfig != null && human.Hunger <= survivalConfig.RecoverBelowHunger)
+                    {
+                        human.Health = Mathf.Min(100, human.Health + survivalConfig.HealthRecoveryPerDay);
+                    }
+
                     continue;
                 }
 
@@ -221,32 +259,18 @@ namespace CivilizationSim.Society
                 {
                     multiplier *= blessingConfig.GetHungerMultiplier(human); // 건강의 가호
                 }
-                human.TickNeeds(Mathf.RoundToInt(behaviorConfig.StarvingHungerIncrease * multiplier));
+                human.TickNeeds(Mathf.RoundToInt(behaviorConfig.StarvingHungerIncrease * multiplier),
+                    survivalConfig != null ? survivalConfig.StarvingHealthLossPerDay : 1);
+
+                if (!human.IsAlive)
+                {
+                    StarvedToDeath?.Invoke(tribe, human);
+                }
             }
         }
 
-        /// <summary>
-        /// 5번 "권위" 획득 경로: 인구×만족도 비례 자동 축적 + 식량 잉여 보너스(필수 22). 2026-10-28부터 권위는 **지도자 개인의 수치**라
-        /// 지도자에게 쌓인다(6.2 "저장된 식량을 관리하는 자가 힘을 얻는다"). 지도자가 없으면 아무도 얻지 않는다.
-        /// </summary>
-        private void ApplyAuthorityGain(Tribe tribe)
-        {
-            Human leader = GetLeader(tribe);
-
-            if (traitsAuthorityConfig == null || leader == null)
-            {
-                return;
-            }
-
-            leader.ChangeAuthority(traitsAuthorityConfig.AuthorityGainPerPopulationPerDay * tribe.Population * (tribe.Satisfaction / 100f));
-
-            // 잉여 판정: 창고 식량(수렵채집+농경 합산)이 인구 대비 기준을 넘으면 추가 권위.
-            // 기준·보너스 둘 다 미확정 값(6번) — TraitsAuthorityConfig에서 바꾼다.
-            if (tribe.TotalFood >= tribe.Population * traitsAuthorityConfig.FoodSurplusMultiplier)
-            {
-                leader.ChangeAuthority(traitsAuthorityConfig.AuthorityBonusOnSurplusPerDay);
-            }
-        }
+        /// <summary>권위의 값(씬에서 이 컴포넌트에 연결돼 있다). 권위를 올리는 LeadershipSystem이 읽는다.</summary>
+        public TraitsAuthorityConfig AuthorityConfig => traitsAuthorityConfig;
 
         /// <summary>부족의 지도자(살아 있을 때만). 없으면 null.</summary>
         public Human GetLeader(Tribe tribe)

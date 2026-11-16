@@ -44,7 +44,7 @@ namespace CivilizationSim.Simulation
     /// - 선택: 무력이 높거나 "강한 자가 먼저 갖는다"를 믿으면 **"다음 부족을 평화롭게 받아들이게 하라"**(성향과 충돌 — 잠금 방지 탈출구 3, 보상 큼),
     ///   인물이 없으면 "평민 가운데서 인물이 나게 하라"
     /// 넘기면 믿음 보상(관문이면 권능 선택 + 신격 진척), 기한을 넘기면 믿음을 조금 잃는다 — 실패해도 게임은 끝나지 않는다.
-    /// "누가 신을 시험하는가"는 미정(6번) — 지금은 "세계 자체의 시험".
+    /// "누가 플레이어를 시험하는가"는 미정(6번) — 지금은 "세계 자체의 시험".
     /// </summary>
     public class TrialBoardSystem : MonoBehaviour
     {
@@ -94,7 +94,7 @@ namespace CivilizationSim.Simulation
             if (clock != null) clock.DayAdvanced += HandleDayAdvanced;
             if (blessingSystem != null) blessingSystem.BlessingSucceeded += HandleBlessingSucceeded;
             if (oracleSystem != null) oracleSystem.ProphecyResolved += HandleProphecy;
-            if (beliefSystem != null) { beliefSystem.BeliefBorn += HandleBeliefBorn; beliefSystem.BeliefConfirmed += HandleBeliefConfirmed; }
+            if (beliefSystem != null) { beliefSystem.HungerOvercome += HandleHungerOvercome; }
             if (diseaseSystem != null) diseaseSystem.DiedOfSickness += HandleSicknessDeath;
             if (figureSystem != null) figureSystem.FigureRecognized += HandleFigure;
             if (rivalTribeSystem != null) rivalTribeSystem.Absorbed += HandleAbsorbed;
@@ -105,7 +105,7 @@ namespace CivilizationSim.Simulation
             if (clock != null) clock.DayAdvanced -= HandleDayAdvanced;
             if (blessingSystem != null) blessingSystem.BlessingSucceeded -= HandleBlessingSucceeded;
             if (oracleSystem != null) oracleSystem.ProphecyResolved -= HandleProphecy;
-            if (beliefSystem != null) { beliefSystem.BeliefBorn -= HandleBeliefBorn; beliefSystem.BeliefConfirmed -= HandleBeliefConfirmed; }
+            if (beliefSystem != null) { beliefSystem.HungerOvercome -= HandleHungerOvercome; }
             if (diseaseSystem != null) diseaseSystem.DiedOfSickness -= HandleSicknessDeath;
             if (figureSystem != null) figureSystem.FigureRecognized -= HandleFigure;
             if (rivalTribeSystem != null) rivalTribeSystem.Absorbed -= HandleAbsorbed;
@@ -134,12 +134,9 @@ namespace CivilizationSim.Simulation
             if (fulfilled && tribe.IsPlayerControlled) Report(TrialGoal.ProphecyFulfilled);
         }
 
-        private void HandleBeliefBorn(Tribe tribe, BeliefContent content, Human by) => CheckCrisisBelief(tribe, content);
-        private void HandleBeliefConfirmed(Tribe tribe, BeliefContent content) => CheckCrisisBelief(tribe, content);
-
-        private void CheckCrisisBelief(Tribe tribe, BeliefContent content)
+        private void HandleHungerOvercome(Tribe tribe, int days)
         {
-            if (tribe.IsPlayerControlled && content.Definition.Origin == BeliefOrigin.CrisisOvercome) Report(TrialGoal.CrisisOvercome);
+            if (tribe.IsPlayerControlled) Report(TrialGoal.CrisisOvercome);
         }
 
         private void HandleSicknessDeath(Tribe tribe, Human human)
@@ -226,7 +223,7 @@ namespace CivilizationSim.Simulation
             // 선택 — ≤2
             if (Count(TrialKind.Choice) < 2)
             {
-                bool warlike = tribe.Militancy >= 50 || tribe.FindBeliefByOrigin(BeliefOrigin.ConquestVictory) != null;
+                bool warlike = tribe.Militancy >= 50;
 
                 if (warlike && HasKnownRival() && Find(TrialGoal.PeacefulAbsorption) == null)
                 {

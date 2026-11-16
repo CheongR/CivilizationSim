@@ -15,10 +15,13 @@ namespace CivilizationSim.Society
         [SerializeField] private BuildingManager buildingManager;
         [SerializeField, Range(0.05f, 1f)] private float pendingAlpha = 0.45f;
         [SerializeField, Range(0.1f, 2f)] private float markerScale = 0.9f;
+        [Tooltip("부족이 터를 옮기며 두고 간 건물의 색(임시값).")]
+        [SerializeField] private Color AbandonedTint = new Color(0.45f, 0.42f, 0.4f);
         [SerializeField] private string sortingLayerName = "Default";
         [SerializeField] private int sortingOrder = 1;
 
         private readonly Dictionary<int, SpriteRenderer> views = new Dictionary<int, SpriteRenderer>();
+        private SettlementViewManager settlementView;
         private Dictionary<BuildingType, Sprite> typeSprites;
 
         private void Awake()
@@ -27,6 +30,8 @@ namespace CivilizationSim.Society
             {
                 buildingManager = FindAnyObjectByType<BuildingManager>();
             }
+
+            settlementView = GetComponent<SettlementViewManager>();
 
             typeSprites = new Dictionary<BuildingType, Sprite>
             {
@@ -57,7 +62,51 @@ namespace CivilizationSim.Society
                 }
 
                 float alpha = building.IsComplete ? 1f : pendingAlpha;
-                renderer.color = new Color(1f, 1f, 1f, alpha);
+                Color tint = Color.white;
+
+                if (settlementView != null && settlementView.VisualConfig != null)
+                {
+                    // 부족 색을 옅게 섞는다 — 부족이 다르면 색으로 바로 구분된다
+                    tint = Color.Lerp(Color.white, settlementView.VisualConfig.GetTribeColor(building.TribeId), settlementView.VisualConfig.TribeBuildingTint);
+                }
+
+                if (building.Abandoned)
+                {
+                    tint = AbandonedTint; // 두고 간 건물은 부족 색 없이 어둡게
+                }
+
+                renderer.color = new Color(tint.r, tint.g, tint.b, alpha);
+            }
+
+            // 없어진 건물(수치 부족이 된 부족 — 부족 고르기)의 표시를 지운다
+            if (views.Count > buildings.Count)
+            {
+                HashSet<int> alive = new HashSet<int>();
+
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    alive.Add(buildings[i].Id);
+                }
+
+                List<int> stale = new List<int>();
+
+                foreach (KeyValuePair<int, SpriteRenderer> pair in views)
+                {
+                    if (!alive.Contains(pair.Key))
+                    {
+                        stale.Add(pair.Key);
+                    }
+                }
+
+                for (int i = 0; i < stale.Count; i++)
+                {
+                    if (views[stale[i]] != null)
+                    {
+                        Destroy(views[stale[i]].gameObject);
+                    }
+
+                    views.Remove(stale[i]);
+                }
             }
         }
 

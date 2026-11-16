@@ -1,0 +1,169 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db20d678b4bea8d46a3cd156a4a8b737, type: 3}
+  m_Name: RegionCoreConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.World.RegionCoreConfig
+  settings:
+    TileSizeMeters: 100
+    ReliefMeters: 350
+    ReliefExponent: 2.2
+    TiltMeters: 120
+    NoiseScale: 4
+    NoiseOctaves: 5
+    NoisePersistence: 0.5
+    FillEpsilon: 0.001
+    ErosionIterations: 30
+    ErosionStrength: 0.02
+    ErosionAreaExponent: 0.5
+    FloodplainBandMeters: 8
+    FloodplainBandExponent: 0.4
+    FloodplainCompress: 0.05
+    LakeCount: 3
+    LakeRadiusMin: 8
+    LakeRadiusMax: 16
+    LakeDepthMeters: 3
+    LakeRimMeters: 6
+    WetlandPatchCount: 14
+    WetlandRadiusMin: 4
+    WetlandRadiusMax: 10
+    WetlandDepthMeters: 0.6
+    WetlandRimMeters: 1.5
+    WetlandMaxHandMeters: 2
+    RiverMinAreaTiles: 600
+    SoilCapacityFlatMm: 300
+    SoilCapacitySteepMm: 80
+    SteepSlope: 0.15
+    LapseCelsiusPerKm: 6.5
+    PetMmPerDegree: 16
+    MeltMmPerDegree: 45
+    DrainRate: 0.25
+    BaseflowRate: 0.25
+    RunOnFraction: 0.6
+    QuickRunoffFlat: 0.05
+    QuickRunoffSteep: 0.3
+    SecondsPerSeason: 7776000
+    PeakFactor: 12
+    StageCoefficient: 0.3
+    StageExponent: 0.4
+    BankfullRunoffMm: 180
+    FloodFillFraction: 0.3
+    FloodMaxDrawFraction: 0.4
+    MaxFloodHandMeters: 12
+    MaxPondDepthMm: 4000
+    SedimentPerFloodMm: 1
+    MaxSedimentMm: 1000
+    WetlandPondMm: 50
+    LakeMinDepthMm: 1000
+    LakeMinMeanPondMm: 500
+    WetlandFrequency: 0.5
+    FloodplainFrequency: 0.05
+    HillHandMeters: 20
+    YearPrecipitationVariation: 0.15
+    DroughtChancePerYear: 0.07
+    DroughtYearsMin: 1
+    DroughtYearsMax: 3
+    DroughtFactorMin: 0.35
+    DroughtFactorMax: 0.6
+    VegetationWarmupYears: 30
+    VegetationBaselineYears: 100
+    VegetationHistoryYears: 150
+    VegetationSmoothRadius: 3
+    ForestMinWaterMm: 108
+    ShrubMinWaterMm: 96
+    GrassMinWaterMm: 50
+    DroughtDryRatio: 0.7
+    DroughtMarginRatio: 0.02
+    DroughtStressYears: 2
+    RecoverBareYears: 2
+    RecoverGrassYears: 8
+    RecoverShrubYears: 25
+    RecoverMarshYears: 3
+    PlantFoodByType:
+    - 0
+    - 0
+    - 0.3
+    - 1
+    - 4
+    - 2
+    - 2
+    ForageByType:
+    - 0
+    - 0.5
+    - 1
+    - 4
+    - 2
+    - 1
+    - 3
+    WoodByType:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 3
+    - 10
+    - 0
+    PlantFoodBySeason:
+    - 1
+    - 2
+    - 2
+    - 0
+    ForageBySeason:
+    - 2
+    - 2
+    - 1
+    - 0.5
+    YieldMoistureCap: 1.2
+    ZoneSize: 8
+    ZoneFoodScale: 0.2
+    ZoneFoodPortion: 6
+    ZonePatchDensity: 0.25
+    ZoneFoodKeepPerSeason: 0.35
+    ForageWinterByType:
+    - 0
+    - 0.2
+    - 0.3
+    - 1
+    - 3
+    - 3
+    - 2
+    WinterSeasonIndex: 3
+    TrophicEfficiency: 0.1
+    HerbivoreNeedPerSeason: 110
+    HerbivoreBirthRate: 0.6
+    HerbivoreStarveRate: 0.5
+    HerbivoreMobility: 1.5
+    PredatorNeedHerbivores: 10
+    PredatorKillsPerSeason: 1
+    PredatorPreyHalf: 0.02
+    PredatorBirthRate: 0.4
+    PredatorStarveRate: 0.3
+    PredatorMobility: 2.5
+    FaunaEdgeInflow: 0.05
+    FaunaMaxPerSpecies: 120
+    FaunaGroundCount: 12
+    FaunaGroundSpacingZones: 6
+    FaunaGroundRadiusZones: 1.5
+    FaunaGroundOutside: 0.03
+    FaunaGroundSurveyZones: 2
+    FaunaSettleYears: 40
+  precipitationMm:
+  - 120
+  - 900
+  - 180
+  - 30
+  temperatureC:
+  - 20
+  - 26
+  - 22
+  - 14
+  mountainTopFraction: 0.04
+  fordAccumulationFactor: 6

@@ -5,16 +5,16 @@ using UnityEngine;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// 플레이어 신 (GameConcept.md 4.2). 모든 개입이 비용을 내는 창구다.
+    /// 플레이어 (GameConcept.md 4.2). 모든 개입이 비용을 내는 창구다.
     ///
-    /// 2026-10-21 (v2 2차 개정): 신에게는 따로 쌓이는 자원("신력")이 없다. 신의 행동 자원은 **믿음** —
-    /// 플레이어 부족 사람들이 무언가를 함께 믿는 힘(<see cref="Tribe.BeliefPool"/>)이고, 신은 그것을 빌려 쓴다.
-    /// 사람들이 신을 몰라도 쓸 수 있다. 믿음의 증감 규칙과 믿음 내용은 Society/BeliefSystem이 맡는다.
+    /// 2026-10-21 (v2 2차 개정): 플레이어에게는 따로 쌓이는 자원("신력")이 없다. 플레이어의 행동 자원은 **믿음** —
+    /// 플레이어 부족 사람들이 무언가를 함께 믿는 힘(<see cref="Tribe.BeliefPool"/>)이고, 플레이어는 그것을 빌려 쓴다.
+    /// 사람들이 플레이어를 몰라도 쓸 수 있다. 믿음의 증감 규칙과 믿음 내용은 Society/BeliefSystem이 맡는다.
     ///
     /// **효율 규칙**(4.2): 개입마다 태그(꿈, 동물·사슴…)가 있고, 그 문명의 믿음 내용과 맞으면 싸고 강하다 —
     /// <see cref="GetCost"/> / <see cref="GetEffectMultiplier"/>.
     ///
-    /// 신은 Tribe가 아니다(부족을 조종하는 클래스가 아님). 다른 신의 존재 여부는 미확정이라 지금은 플레이어 신 하나뿐이다.
+    /// 플레이어는 Tribe가 아니다(부족을 조종하는 클래스가 아님). 다른 신의 존재 여부는 미확정이라 지금은 플레이어 하나뿐이다.
     /// </summary>
     public class GodManager : MonoBehaviour
     {
@@ -32,7 +32,7 @@ namespace CivilizationSim.Simulation
         public int Belief => PlayerTribe != null ? Mathf.FloorToInt(PlayerTribe.BeliefPool) : 0;
         public int MaxBelief => beliefSystem != null && beliefSystem.Config != null ? Mathf.RoundToInt(beliefSystem.Config.MaxBelief) : 0;
 
-        /// <summary>신이 깃든 땅 — 시작 지점(이후 성소). 안개의 첫 시야 근원이다. M0ScenarioSetup이 정한다.</summary>
+        /// <summary>플레이어의 거점 — 시작 지점(이후 성소). 안개의 첫 시야 근원이다. M0ScenarioSetup이 정한다.</summary>
         public Vector2Int SanctumPosition { get; private set; }
         public bool HasSanctum { get; private set; }
 
@@ -42,7 +42,7 @@ namespace CivilizationSim.Simulation
             HasSanctum = true;
         }
 
-        /// <summary>신이 믿음을 빌려 쓰는 부족 — 플레이어 부족. 아직 없으면 null.</summary>
+        /// <summary>플레이어가 믿음을 빌려 쓰는 부족 — 플레이어 부족. 아직 없으면 null.</summary>
         public Tribe PlayerTribe
         {
             get
@@ -83,13 +83,32 @@ namespace CivilizationSim.Simulation
             }
 
             float multiplier = PlayerTribe != null ? PlayerTribe.GetCostMultiplier(tags) : 1f;
+
+            // 어긋난 개입은 비싸다(4.2 "맞지 않으면 비싸고 약하다")
+            if (PlayerTribe != null && beliefSystem != null && beliefSystem.Config != null && PlayerTribe.IsMismatchedAnimal(tags))
+            {
+                multiplier *= beliefSystem.Config.MismatchCostMultiplier;
+            }
+
             return Mathf.Max(1, Mathf.CeilToInt(baseCost * multiplier));
         }
 
         /// <summary>이 개입의 효과 배율 — 맞는 믿음 내용이 있으면 1보다 크다.</summary>
         public float GetEffectMultiplier(BeliefTag tags)
         {
-            return PlayerTribe != null ? PlayerTribe.GetEffectMultiplier(tags) : 1f;
+            if (PlayerTribe == null)
+            {
+                return 1f;
+            }
+
+            float multiplier = PlayerTribe.GetEffectMultiplier(tags);
+
+            if (beliefSystem != null && beliefSystem.Config != null && PlayerTribe.IsMismatchedAnimal(tags))
+            {
+                multiplier *= beliefSystem.Config.MismatchEffectMultiplier;
+            }
+
+            return multiplier;
         }
 
         public bool CanAfford(int cost)

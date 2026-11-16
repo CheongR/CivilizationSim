@@ -136,6 +136,12 @@ namespace CivilizationSim.World
                     return 8;
                 case TileType.Coast:
                     return 5;
+                case TileType.Shrub:
+                    return 8;
+                case TileType.Floodplain:
+                    return 6;
+                case TileType.Wetland:
+                    return 5;
                 case TileType.Hill:
                     return 2;
                 default:
@@ -153,6 +159,8 @@ namespace CivilizationSim.World
                     return 2;
                 case TileType.Hill:
                     return 3;
+                case TileType.Shrub:
+                    return 4;
                 default:
                     return 0;
             }

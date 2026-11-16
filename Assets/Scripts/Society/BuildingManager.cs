@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CivilizationSim.Core;
 using CivilizationSim.Jobs;
 using CivilizationSim.World;
 using UnityEngine;
@@ -132,6 +133,98 @@ namespace CivilizationSim.Society
             building = candidate;
             BuildingPlaced?.Invoke(candidate);
             return true;
+        }
+
+        /// <summary>
+        /// 한 부족의 건물을 모두 없앤다 — 그 부족이 사람 유닛 없이 수치 부족이 될 때(부족 고르기). 타일의 건물 표시를 지우고, 남은 공사 작업은 취소한다.
+        /// </summary>
+        public int RemoveBuildingsOfTribe(int tribeId, WorldGenerator world)
+        {
+            int removed = 0;
+
+            for (int i = buildings.Count - 1; i >= 0; i--)
+            {
+                Building building = buildings[i];
+
+                if (building.TribeId != tribeId)
+                {
+                    continue;
+                }
+
+                foreach (Vector2Int tilePosition in building.GetOccupiedTiles())
+                {
+                    if (world != null && world.TryGetTileData(tilePosition, out TileData tile) && tile.BuildingId == building.Id)
+                    {
+                        tile.BuildingId = SimulationIds.None;
+                    }
+                }
+
+                if (jobManager != null)
+                {
+                    IReadOnlyList<Job> jobs = jobManager.Jobs;
+
+                    for (int j = 0; j < jobs.Count; j++)
+                    {
+                        if (jobs[j].Type == JobType.Build && jobs[j].TargetTile == building.Position
+                            && jobs[j].Status != JobStatus.Complete)
+                        {
+                            jobs[j].Status = JobStatus.Cancelled;
+                        }
+                    }
+                }
+
+                buildings.RemoveAt(i);
+                removed++;
+            }
+
+            return removed;
+        }
+
+        /// <summary>
+        /// 다 지어진 건물을 바로 세운다(나무를 쓰지 않고 공사 작업도 없다) — 시대 전환 뒤 후손의 마을을 세울 때 쓴다.
+        /// </summary>
+        public bool TryPlaceFinishedBuilding(Tribe tribe, BuildingType type, Vector2Int position, WorldGenerator world)
+        {
+            if (!CanPlaceBuilding(tribe, type, position, world, out _))
+            {
+                return false;
+            }
+
+            Building building = new Building(nextBuildingId, type, tribe.Id, position) { IsComplete = true };
+            nextBuildingId++;
+            buildings.Add(building);
+
+            foreach (Vector2Int tilePosition in building.GetOccupiedTiles())
+            {
+                if (world.TryGetTileData(tilePosition, out TileData tile))
+                {
+                    tile.BuildingId = building.Id;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 한 부족이 터를 옮길 때 건물을 두고 간다 — 다 지은 건물은 버려진 채 그 자리에 남고(어느 부족의 것도 아님), 짓던 것은 사라진다.
+        /// 버려진 건물의 수를 돌려준다.
+        /// </summary>
+        public int AbandonBuildingsOfTribe(int tribeId, WorldGenerator world)
+        {
+            int abandoned = 0;
+
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                if (buildings[i].TribeId == tribeId && buildings[i].IsComplete)
+                {
+                    buildings[i].Abandoned = true;
+                    buildings[i].TribeId = SimulationIds.None;
+                    abandoned++;
+                }
+            }
+
+            RemoveBuildingsOfTribe(tribeId, world); // 남은 것은 짓던 건물뿐이다
+            return abandoned;
         }
 
         /// <summary>주어진 위치의 미완공 건물을 완공 처리한다. Build Job이 끝나면 JobAssignmentSystem이 호출.</summary>

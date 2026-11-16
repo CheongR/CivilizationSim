@@ -14,7 +14,7 @@ namespace CivilizationSim.Simulation
         TribalGod, // 부족신 — 신탁, 가호 강화
     }
 
-    /// <summary>권능 — 시련 보상으로 고르는 신의 특성(4.9). 고른 것이 쌓여 신의 성격이 된다.</summary>
+    /// <summary>권능 — 시련 보상으로 고르는 플레이어의 특성(4.9). 고른 것이 쌓여 플레이어의 성격이 된다.</summary>
     public enum DivinePower
     {
         GentleDreams,    // 꿈 비용 감소
@@ -52,7 +52,7 @@ namespace CivilizationSim.Simulation
 
     /// <summary>
     /// 신격과 권능 (4.9). 시련을 넘기고 믿음이 자라면 신격이 오른다 — 정령이 되면 큰 짐승 빙의와 지도자 가호, 부족신이 되면 신탁과 가호 강화가 열린다.
-    /// 관문 시련을 넘기면 권능 후보 몇 개 중 하나를 고른다(플레이어가 고르는 것은 신 자신의 성격이지 사람의 행동이 아니다 — 원칙 3과 무관).
+    /// 관문 시련을 넘기면 권능 후보 몇 개 중 하나를 고른다(플레이어가 고르는 것은 플레이어 자신의 성격이지 사람의 행동이 아니다 — 원칙 3과 무관).
     /// 각 시스템은 <see cref="Rank"/>/<see cref="HasPower"/>만 읽는다.
     /// </summary>
     public class DivinitySystem : MonoBehaviour
@@ -166,7 +166,7 @@ namespace CivilizationSim.Simulation
             powers.Add(power);
             offered.Clear();
             simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.PowerChosen,
-                $"신은 새 힘을 얻었다 — {DivinityText.Power(power)}.", interpretation: power.ToString()));
+                $"당신은 새 힘을 얻었다 — {DivinityText.Power(power)}.", interpretation: power.ToString()));
             PowerChosen?.Invoke(power);
             return true;
         }
@@ -199,12 +199,12 @@ namespace CivilizationSim.Simulation
 
             if (Rank == DivinityRank.Nameless && TrialsSucceeded >= config.SpiritTrials && godManager.Belief >= config.SpiritBelief)
             {
-                SetRank(DivinityRank.Spirit, "사람들 곁을 맴돌던 무언가가 형체를 얻었다. 신은 정령이 되었다.");
+                SetRank(DivinityRank.Spirit, "사람들 곁을 맴돌던 무언가가 형체를 얻었다. 당신은 정령이 되었다.");
             }
             else if (Rank == DivinityRank.Spirit && TrialsSucceeded >= config.TribalGodTrials && tribe != null
                 && tribe.BeliefContents.Count >= config.TribalGodBeliefContents && oracleSystem != null && oracleSystem.GetInterpreter(tribe) != null)
             {
-                SetRank(DivinityRank.TribalGod, "신호를 읽는 자가 신의 뜻을 전하기 시작했다. 신은 부족신이 되었다.");
+                SetRank(DivinityRank.TribalGod, "신호를 읽는 자가 당신의 뜻을 전하기 시작했다. 당신은 부족신이 되었다.");
             }
         }
 

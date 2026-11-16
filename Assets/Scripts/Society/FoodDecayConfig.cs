@@ -13,6 +13,9 @@ namespace CivilizationSim.Society
         [Tooltip("야생 식량(StoredFood)이 하루에 부패하는 비율.")]
         [SerializeField, Range(0f, 1f)] private float wildFoodDecayRatePercent = 0.05f;
 
+        [Tooltip("고기(StoredMeat)가 하루에 상하는 비율. ⚠ 임시값")]
+        [SerializeField, Range(0f, 1f)] private float meatDecayRatePercent = 0.15f;
+
         [Tooltip("곡물(StoredGrain)이 하루에 부패하는 비율 — 곡물이 야생 식량보다 저장성이 좋다고 보고 더 낮게 잡았다.")]
         [SerializeField, Range(0f, 1f)] private float grainDecayRatePercent = 0.02f;
 
@@ -20,6 +23,7 @@ namespace CivilizationSim.Society
         [SerializeField, Min(1f)] private float noWarehouseDecayMultiplier = 2f;
 
         public float WildFoodDecayRatePercent => wildFoodDecayRatePercent;
+        public float MeatDecayRatePercent => meatDecayRatePercent;
         public float GrainDecayRatePercent => grainDecayRatePercent;
         public float NoWarehouseDecayMultiplier => noWarehouseDecayMultiplier;
     }

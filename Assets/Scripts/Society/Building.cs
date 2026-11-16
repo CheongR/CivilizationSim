@@ -26,6 +26,8 @@ namespace CivilizationSim.Society
         public int TribeId;
         public Vector2Int Position;
         public bool IsComplete;
+        /// <summary>부족이 터를 옮기며 두고 간 건물. 어느 부족의 것도 아니고(TribeId 없음) 옛 터에 남아 보인다.</summary>
+        public bool Abandoned;
 
         public BuildingMaterial FoundationMaterial;
         public BuildingMaterial FrameMaterial;

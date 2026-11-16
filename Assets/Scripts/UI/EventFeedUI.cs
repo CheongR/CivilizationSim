@@ -36,14 +36,14 @@ namespace CivilizationSim.UI
     /// - 접힌 상태: 최근 사건 몇 줄(사소한 것 제외). 새 줄은 잠깐 분류 색으로 빛난다.
     /// - 펼친 상태(F4 또는 [펼치기]): 지난 기록 전부 + 분류별 걸러 보기. UIControls.md의 "F4 연대기" 자리.
     /// - 줄을 누르면 카메라가 그 일이 일어난 곳(사람·건물·정착지)으로 간다 — 카메라 조작일 뿐 사람에게 명령하는 경로가 아니다.
-    /// 신의 개입은 쓴 믿음까지 함께 적힌다("믿음 −8") — 개입이 들어갔다는 확인.
-    /// 보이는 범위: 플레이어 부족의 일 + 신 자신의 일 + 알고 있는 타 부족과의 일(원칙 4 — 모르는 부족의 일은 없다).
+    /// 플레이어의 개입은 쓴 믿음까지 함께 적힌다("믿음 −8") — 개입이 들어갔다는 확인.
+    /// 보이는 범위: 플레이어 부족의 일 + 플레이어 자신의 일 + 알고 있는 타 부족과의 일(원칙 4 — 모르는 부족의 일은 없다).
     /// ⚠ 임시: 마음의 해상도(믿음이 얕은 사람의 일은 흐릿하게)는 아직 적용하지 않는다.
     /// </summary>
     public class EventFeedUI : MonoBehaviour
     {
         public const float Width = 420f;
-        private const float HeaderHeight = 30f;
+        private const float HeaderHeight = 36f;
         private const float FilterHeight = 28f;
 
         [SerializeField] private SimulationManager simulationManager;
@@ -191,7 +191,7 @@ namespace CivilizationSim.UI
         }
 
         /// <summary>
-        /// 신이 알 수 있는 일인가 — 플레이어 부족의 일, 부족이 없는 일(신 자신의 개입·시련·신격), 알고 있는 타 부족과의 일.
+        /// 플레이어가 알 수 있는 일인가 — 플레이어 부족의 일, 부족이 없는 일(플레이어 자신의 개입·시련·신격), 알고 있는 타 부족과의 일.
         /// </summary>
         private bool IsRelevant(SimulationEvent simulationEvent, FeedCategory category)
         {
@@ -228,6 +228,7 @@ namespace CivilizationSim.UI
             switch (type)
             {
                 case SimulationEventType.Possession:
+                case SimulationEventType.TribeChosen:
                 case SimulationEventType.Dream:
                 case SimulationEventType.DreamSent:
                 case SimulationEventType.Blessing:
@@ -256,6 +257,12 @@ namespace CivilizationSim.UI
                 case SimulationEventType.LeaderChosen:
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
+                case SimulationEventType.LeaderChallenged:
+                case SimulationEventType.Starved:
+                case SimulationEventType.TribeWipedOut:
+                case SimulationEventType.CrisisWarned:
+                case SimulationEventType.CrisisAverted:
+                case SimulationEventType.CrisisStruck:
                 case SimulationEventType.InterpreterBorn:
                 case SimulationEventType.Birth:
                 case SimulationEventType.ClanFormed:
@@ -266,6 +273,7 @@ namespace CivilizationSim.UI
 
                 case SimulationEventType.DeliberationStarted:
                 case SimulationEventType.DeliberationResolved:
+                case SimulationEventType.DeliberationTilted:
                 case SimulationEventType.CrossroadsOpened:
                 case SimulationEventType.SocialSystemChosen:
                     return FeedCategory.Council;
@@ -296,7 +304,7 @@ namespace CivilizationSim.UI
                     return FeedImportance.Minor;
 
                 case SimulationEventType.Hunt:
-                    // 신이 이끈 사냥은 개입의 결과라 드러내고, 사람들 스스로 한 사냥은 접힌 기록창에서 뺀다
+                    // 플레이어가 이끈 사냥은 개입의 결과라 드러내고, 사람들 스스로 한 사냥은 접힌 기록창에서 뺀다
                     return simulationEvent.Intervention != DivineInterventionType.None ? FeedImportance.Normal : FeedImportance.Minor;
 
                 case SimulationEventType.BeliefBorn:
@@ -309,6 +317,12 @@ namespace CivilizationSim.UI
                 case SimulationEventType.LeaderChosen:
                 case SimulationEventType.LeaderReplaced:
                 case SimulationEventType.LeaderDied:
+                case SimulationEventType.LeaderChallenged:
+                case SimulationEventType.Starved:
+                case SimulationEventType.TribeWipedOut:
+                case SimulationEventType.CrisisWarned:
+                case SimulationEventType.CrisisAverted:
+                case SimulationEventType.CrisisStruck:
                 case SimulationEventType.FigureRecognized:
                 case SimulationEventType.InterpreterBorn:
                 case SimulationEventType.BlessingSucceeded:
@@ -332,7 +346,7 @@ namespace CivilizationSim.UI
         {
             switch (category)
             {
-                case FeedCategory.God: return "신";
+                case FeedCategory.God: return "당신";
                 case FeedCategory.Belief: return "믿음";
                 case FeedCategory.People: return "사람";
                 case FeedCategory.Village: return "마을";
@@ -396,19 +410,19 @@ namespace CivilizationSim.UI
             GameObject chip = new GameObject("Chip", typeof(RectTransform));
             chip.transform.SetParent(go.transform, false);
             Image chipImage = chip.AddComponent<Image>();
-            chipImage.sprite = UITheme.ButtonSprite;
+            chipImage.sprite = UITheme.ChipSprite;
             chipImage.type = Image.Type.Sliced;
             chipImage.color = CategoryColor(category);
             chipImage.raycastTarget = false;
             LayoutElement chipLayout = chip.AddComponent<LayoutElement>();
-            chipLayout.minWidth = chipLayout.preferredWidth = 34f;
-            chipLayout.minHeight = chipLayout.preferredHeight = 18f;
-            Text chipText = CreateText((RectTransform)chip.transform, "Label", 11, new Color(0.12f, 0.09f, 0.06f), TextAnchor.MiddleCenter);
+            chipLayout.minWidth = chipLayout.preferredWidth = 38f;
+            chipLayout.minHeight = chipLayout.preferredHeight = 20f;
+            Text chipText = CreateText((RectTransform)chip.transform, "Label", UITheme.CaptionSize, new Color(0.08f, 0.08f, 0.09f), TextAnchor.MiddleCenter);
             Stretch((RectTransform)chipText.transform);
             chipText.text = CategoryLabel(category);
 
             // 문장
-            Text message = CreateText((RectTransform)go.transform, "Message", 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
+            Text message = UITheme.StyleText(CreateText((RectTransform)go.transform, "Message", UITheme.BodySize, UITheme.TextPrimary, TextAnchor.UpperLeft), UITheme.TextRole.Body);
             message.horizontalOverflow = HorizontalWrapMode.Wrap;
             message.verticalOverflow = VerticalWrapMode.Overflow;
             message.text = FormatMessage(simulationEvent, importance);
@@ -426,8 +440,7 @@ namespace CivilizationSim.UI
         private static string FormatMessage(SimulationEvent simulationEvent, FeedImportance importance)
         {
             var builder = new StringBuilder();
-            builder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(UITheme.TextAccent)).Append('>')
-                .Append(simulationEvent.Day).Append("일</color>  ");
+            builder.Append(UITheme.Small(simulationEvent.Day + "일")).Append("  "); // 날짜는 보조 정보(UIControls 2.1)
 
             string body = simulationEvent.Message ?? string.Empty;
 
@@ -465,7 +478,8 @@ namespace CivilizationSim.UI
                     continue;
                 }
 
-                string color = change.Delta > 0f ? "9FD98A" : "E79A7E";
+                // 증가·감소 색은 UITheme(UIStyleConfig) — 부호(+/−)를 같이 써서 색만으로 구분하지 않는다
+                string color = ColorUtility.ToHtmlStringRGB(change.Delta > 0f ? UITheme.TextGain : UITheme.TextLoss);
                 builder.Append(first ? "  " : " · ")
                     .Append("<color=#").Append(color).Append('>')
                     .Append(label).Append(' ')
@@ -560,7 +574,7 @@ namespace CivilizationSim.UI
             root.sizeDelta = new Vector2(Width, expanded ? expandedHeight : compactHeight);
             filterBar.gameObject.SetActive(expanded);
             scrollArea.offsetMax = new Vector2(-8f, -(HeaderHeight + (expanded ? FilterHeight : 0f)));
-            toggleLabel.text = expanded ? "접기 ▼" : "펼치기 ▲";
+            toggleLabel.text = UITheme.FoldLabel(expanded, false); // 위로 펼쳐지는 패널
 
             for (int i = 0; i < filterButtons.Count; i++)
             {
@@ -590,14 +604,14 @@ namespace CivilizationSim.UI
             root.pivot = new Vector2(1f, 0f);
             root.anchoredPosition = new Vector2(-16f, 16f);
             root.sizeDelta = new Vector2(Width, compactHeight);
-            UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
+            UITheme.ApplyPanelStyle(gameObject, UITheme.HudFill);
 
             // 머리: 제목 + 안내 + 펼치기
-            Text title = CreateText(root, "Title", 15, UITheme.TextAccent, TextAnchor.MiddleLeft);
-            Place((RectTransform)title.transform, new Vector2(0f, 1f), new Vector2(12f, -HeaderHeight), new Vector2(60f, HeaderHeight));
-            title.text = "기록";
-            Text hint = CreateText(root, "Hint", 11, UITheme.TextSecondary, TextAnchor.MiddleLeft);
-            Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(56f, -HeaderHeight), new Vector2(240f, HeaderHeight));
+            Text title = UITheme.StyleText(CreateText(root, "Title", UITheme.TitleSize, UITheme.TextAccent, TextAnchor.MiddleLeft), UITheme.TextRole.Title);
+            Place((RectTransform)title.transform, new Vector2(0f, 1f), new Vector2(UITheme.PanelPadding, -HeaderHeight), new Vector2(96f, HeaderHeight));
+            title.text = "사건 기록"; // 사건 정보 묶음(오른쪽 열)의 아래 칸 (2026-11-02)
+            Text hint = UITheme.StyleText(CreateText(root, "Hint", UITheme.CaptionSize, UITheme.TextSecondary, TextAnchor.MiddleLeft), UITheme.TextRole.Caption);
+            Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(UITheme.PanelPadding + 96f, -HeaderHeight), new Vector2(190f, HeaderHeight));
             hint.text = "F4 · 줄을 누르면 그곳으로";
 
             GameObject toggle = new GameObject("Toggle", typeof(RectTransform));
@@ -608,7 +622,7 @@ namespace CivilizationSim.UI
             Button toggleButton = toggle.AddComponent<Button>();
             toggleButton.targetGraphic = toggleImage;
             toggleButton.onClick.AddListener(ToggleExpanded);
-            toggleLabel = CreateText((RectTransform)toggle.transform, "Label", 12, UITheme.ButtonText, TextAnchor.MiddleCenter);
+            toggleLabel = CreateText((RectTransform)toggle.transform, "Label", UITheme.CaptionSize, UITheme.ButtonText, TextAnchor.MiddleCenter);
             Stretch((RectTransform)toggleLabel.transform);
 
             // 걸러 보기 (펼쳤을 때만)

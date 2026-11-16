@@ -4,36 +4,45 @@
 > "이 시스템은 어떤 생각으로 설계했고, 어떻게 구현했고, 어떤 기술을 썼고, 무엇과 맞바꿨나"를 한곳에서 읽을 수 있게 한다.
 > 시스템이 완성되거나 구조가 바뀔 때마다 해당 항목을 **덮어써서 최신 상태로 유지**한다 (경위는 DevLog에 남는다).
 >
-> 기록 규칙은 `CLAUDE.md` 10번 10항 참고. 각 항목의 내용은 `CLAUDE.md` 8번에서 Play로 확인된 것만 적는다.
+> 기록 규칙은 `CLAUDE.md` 10번 10항 참고. 각 항목의 내용은 `Docs/Progress.md`에서 Play로 확인된 것만 적는다.
 
 ---
 
 ## 1. 개발 철학
 
 ### 1.1 게임 설계 철학
-> 2026-10-19 v2(신의 시점)로 갱신, 2026-10-21 v2 2·3차 개정(믿음·지도자 / 인물·체제·국가 이후)으로 다시 갱신. 원문 `Docs/Design/GameConcept.md`.
 
-- **"이 사람들이 믿는 것을 이렇게 써왔더니, 이런 문명이 되었다."** 플레이어는 사람에게 직접 명령하지 못하는 신이다. 그 문명이 함께 믿는 것을 빌려 신호(빙의·꿈·가호·신탁)를 보내면 사람들이 **해석**해 스스로 결정하고, 그 해석이 **믿음 내용**으로 쌓여 이후 결정의 방향과 개입 비용을 바꾸는 순환 구조. (`GameConcept.md` 2, 3, 4.5, 6.3)
-- **믿음은 문명의 것이다.** 신의 자원(믿음)은 신을 믿는 힘이 아니라 구성원들이 함께 믿는 것의 힘이다. 사람들이 신을 끝내 몰라도 신은 움직일 수 있고, 그 문명이 이미 믿는 것과 **맞게 쓰면 싸고 강하고 쓴 것보다 많이 돌아오며**, 어긋나게 쓰면 비싸고 믿음을 갉아먹는다. 신의 실력은 "그 문명의 믿음의 언어로 말하는 것"이다. (4.2, 4.6, 원칙 13)
+> 지금의 기준은 `Docs/Design/GameIntent.md`(게임 의도 문서)다: 세계는 스스로 돌아가고, 플레이어는 지형과 환경을 읽어 터전과 살아갈 방식을 무리 단위로 정하며, 시대가 지난 뒤 자신의 흔적을 발견한다. 깊이는 요소끼리 맞물리는 정도(강수 → 토양 수분 → 식생 → 동물 → 무리의 식량 → 사람의 손 → 다시 땅)로 본다.
+> 아래 항목은 9~10월 기획(보관 문서)의 철학이고, 동결된 2층·3층 시스템(믿음·지도자·숙고·개입)이 이 생각으로 만들어졌다. 2층을 다시 여는 R7에서 고친다.
+> 원문: `Docs/Archive/CivilizationVision.md`(기획서 v3). 괄호 속 절 번호 중 "기획서" 표시가 없는 것은 세부 설계 보관 `Docs/Archive/GameConcept.md`의 절이다.
+
+- **핵심 순환을 먼저 증명한다.** `플레이어의 개입 → 해석과 행동 변화 → 사회적 결과 → 새로운 상황 → 다음 개입`. 이 순환이 플레이로 성립하지 않으면(개입 뒤 사람들의 해석과 행동 변화가 화면에서 읽히지 않으면) 믿음을 수십 개 늘리고 정치를 정교하게 해도 그 문제는 풀리지 않는다 — 그래서 구현은 0~6단계로 쪼개 한 번에 가설 하나씩 검증한다. **기획은 세계까지, 구현은 단계적으로.** (기획서 3장, 원칙 19)
+- **세 층이 서로 주고받는다.** 1층 인간과 환경 / 2층 사회와 문명 / 3층 플레이어의 개입. 믿음이 현실을 바꾸는 만큼 현실(식량난·환경)도 믿음을 시험하고 만든다. **믿음은 식량·자원·인구·군사력을 대신하지 않는다** — 그것들을 어떻게 쓰고 무엇을 우선하는지를 바꿀 뿐이다. (기획서 4장, 원칙 5·6)
+- **초반은 플레이어가 필요하고, 후반은 방관도 좋은 선택이다.** 예고된 시간 제한 위기가 개입을 요구하고, 자립도가 개입의 대가(의존)와 방관의 보상(인물·예상 못 한 문화)을 만든다. 응답하지 않는 것도 선택이다. (기획서 5.8, 원칙 16)
+- **소유감은 통제가 아니라 흔적에서 나온다.** 초창기의 선택이 메아리로 변형되어 돌아오고 기원을 추적할 수 있어야 한다 → 문화 요소는 **부모 ID 계보**로 기록한다(소급 불가라 이른 단계부터). 민족은 문화적 정체성이며 생물학적 인종 값을 두지 않는다. (기획서 5.6, 5.7, 원칙 14·15)
+- **계산 단위와 표현 단위는 다르다.** 계산은 집계해도 화면의 사람과 도시는 사라지지 않는다. (기획서 6장, 원칙 11)
+
+- **"이 사람들이 믿는 것을 이렇게 써왔더니, 이런 문명이 되었다."** 플레이어는 사람에게 직접 명령하지 못한다. 그 문명이 함께 믿는 것을 빌려 신호(빙의·꿈·가호·신탁)를 보내면 사람들이 **해석**해 스스로 결정하고, 그 해석이 **믿음 내용**으로 쌓여 이후 결정의 방향과 개입 비용을 바꾸는 순환 구조. (`GameConcept.md` 2, 3, 4.5, 6.3)
+- **믿음은 문명의 것이다.** 플레이어의 자원(믿음)은 플레이어를 믿는 힘이 아니라 구성원들이 함께 믿는 것의 힘이다. 사람들이 플레이어를 끝내 몰라도 플레이어는 움직일 수 있고, 그 문명이 이미 믿는 것과 **맞게 쓰면 싸고 강하고 쓴 것보다 많이 돌아오며**, 어긋나게 쓰면 비싸고 믿음을 갉아먹는다. 플레이 실력은 그 문명이 이미 믿는 내용(예: 흰 사슴, 북쪽 숲)에 맞는 수단·대상을 골라 개입하는지로 갈린다. (4.2, 4.6, 원칙 13)
 - **믿음에는 분류가 없다.** 토테미즘 같은 카테고리 대신 역사에서 생긴 구체적인 믿음 내용("흰 사슴은 굶주림에서 사람을 구한다")이 출처와 함께 쌓인다. 믿음은 출처를 보여야 한다. (6.3, 원칙 14)
-- **신도 문명을 결정하지 않는다.** 신은 결정을 기울일 뿐이고, 결정의 무게가 가장 큰 사람은 **지도자**다. 지도자도 직접 조종할 수 없다(꿈·가호로만). 지도자의 권위가 모자라면 부족은 따르지 않는다. (4.4, 4.13)
-- **인물은 신이 만들지 않는다.** 평민 가운데서 재능·기회·명성으로 인물이 나타나고, 신은 발견하고 키울 뿐이다. 신이 아무것도 안 해도 인물은 나와야 한다. (7.9, 원칙 16)
+- **플레이어도 문명을 결정하지 않는다.** 플레이어는 결정 점수에 가중치를 더할 뿐이고, 부족 결정에서 의견 가중치를 높게 받는 사람은 **지도자**다. 지도자도 직접 조종할 수 없다(꿈·가호로만). 지도자의 권위가 모자라면 부족은 따르지 않는다. (4.4, 4.13)
+- **인물은 플레이어가 만들지 않는다.** 평민 가운데서 재능·기회·명성으로 인물이 나타나고, 플레이어는 발견하고 키울 뿐이다. 플레이어가 아무것도 안 해도 인물은 나와야 한다. (7.9, 원칙 16)
 - **믿음은 묶는 힘이다.** 공통된 믿음이 클수록 더 큰 집단을 묶는다 — 씨족을 넘어 공유되는 믿음이 추장사회의, 정착지를 넘어 공유되는 믿음이 국가의 조건이다. 믿음은 시야와 정보 해상도이기도 하다. (6.3, 4.8, 9.1)
 - **환경은 결과를 강제하지 않고 가능성과 제약만 준다.** 같은 지형에서도 개입과 결정에 따라 다른 문명이 나와야 한다.
 - **정답 문명은 없다.** 수렵채집/농경, 정복/회유가 모두 끝까지 유효한 길이어야 한다. 시련 실패도 게임을 끝내지 않는다.
-- **해석의 어긋남은 이해할 수 있어야 한다.** 신호가 잘못 읽혔을 때 왜 그렇게 읽혔는지(해석자의 성격, 이미 믿는 것, 상황)가 보여야 하고, 무작위처럼 느껴지면 안 된다. (12장 게임적 허용 기준)
-- **새 시스템의 판단 기준**: "단순 수치 보너스인가, 아니면 다른 시스템과 인과관계를 만드는가?" (`Docs/Design/CivilizationVision.md` 11번) + "신의 개입이 해석을 거쳐 결과로 이어지는가, 사람에게 직접 명령하는 경로를 만들고 있지 않은가?" + "그 문명의 믿음 내용과 연결되는가, 신이 인물이나 믿음을 직접 정하는 경로를 만들고 있지 않은가?" (`GameConcept.md` 12장 원칙 11~16)
+- **해석의 어긋남은 이해할 수 있어야 한다.** 신호가 잘못 읽혔을 때 왜 그렇게 읽혔는지(해석자의 성격, 이미 믿는 것, 상황)가 보여야 하고, 플레이어가 원인을 짚을 수 없는 결과로 보이면 안 된다. (12장 게임적 허용 기준)
+- **새 시스템의 판단 기준**: "단순 수치 보너스인가, 아니면 다른 시스템과 인과관계를 만드는가?" (기획서 4.2 양방향 인과) + "믿음이 현실을 대신하고 있지 않은가, 문화 요소가 출처·부모 ID를 남기는가?"(기획서 원칙 6·14) + "플레이어의 개입이 해석을 거쳐 결과로 이어지는가, 사람에게 직접 명령하는 경로를 만들고 있지 않은가?" + "그 문명의 믿음 내용과 연결되는가, 플레이어가 인물이나 믿음을 직접 정하는 경로를 만들고 있지 않은가?" (`GameConcept.md` 12장 원칙 11~16)
 
 ### 1.2 아키텍처 원칙
-- **좌표계 불변** — 200×200 타일 좌표가 세계의 유일한 기준. 도시·영토·국가는 이 위에 레이어를 얹는다. 단계가 바뀌어도 맵은 하나다.
+- **좌표계 불변** — 지형 지도 안에서는 타일 좌표가 유일한 기준이고, 정착지·건물·흔적은 이 위에 레이어를 얹는다. 세계 지도는 별개의 좌표(육각 타일 격자)를 갖고 세계 타일 한 칸이 지형 지도 한 장에 대응한다(지형 지도 256×256 — 코드는 R1에서 바꾼다).
 - **Tribe 구조 통일** — 플레이어 부족과 타 부족은 같은 `Tribe` 클래스, 차이는 `IsPlayerControlled` 플래그 하나. 이 덕분에 부족 분열(유닛 → 수치 Tribe), LOD 전환(개별 유닛 → 통계)이 "새 시스템"이 아니라 "같은 구조 안에서 표현 방식만 바꾸기"가 된다.
 - **시뮬레이션 해상도(LOD) 분리** — 사회적 속성(자원·성향·관계도)은 부족 레벨, 개인은 "몸" 정보만. 그래서 개인을 통계로 바꿔도 사회 상태는 잃지 않는다.
 - **단순함 우선, 그러나 막다른 임시 코드는 피한다** — 디자인 패턴을 미리 쌓지 않되, 다음 단계를 막는 가정(단일 정착지 하드코딩 등)은 넣지 않는다.
 
 ### 1.3 개발 프로세스
 - **씬 배선은 한 번에 하나씩** — 스크립트 하나를 연결하고 눈/Console로 확인한 뒤 다음 것을 연결한다. 컴파일 성공은 동작을 보장하지 않는다. "이동이 안 되는 원인이 경로 탐색인지 작업 AI인지" 헷갈리지 않으려고 직선 이동 → A* 순서도 지킨다.
-- **문서를 공유 상태로 사용** — 여러 PC·여러 세션(Claude Code / Claude web)이 같은 프로젝트를 다루므로 `CLAUDE.md` 8번 + `Progress.md`가 진행 상태의 단일 출처다. 문서와 실제 씬이 어긋났을 때 실제로 버그가 났고(2026-09-14 컴포넌트 중복 연결), 이후 씬 연결 지시 전에 `.unity` 파일을 먼저 검색하는 규칙을 만들었다.
-- **마일스톤마다 끝까지 플레이 가능한 빌드** — 기능을 넓게 펼치기보다 매 단계에서 시작~결말이 닫힌 루프를 유지한다.
+- **문서를 공유 상태로 사용** — 여러 PC·여러 세션이 같은 프로젝트를 다루므로 `Docs/Progress.md` + `Progress.md`가 진행 상태의 단일 출처다. 문서는 현재 상태만 적고 경위는 DevLog에 남긴다. 문서와 실제 씬이 어긋나 컴포넌트가 중복 연결된 적이 있어, 씬 연결 지시 전에 `.unity` 파일을 먼저 검색한다.
+- **단계마다 가설 하나를 플레이로 검증** — 각 단계는 검증 질문과 공통 위험 신호(5분 지루함 / 30초 피드백 / 10분에 위기·결정 2회)를 갖고, 설명 없이 2~3명에게 5분간 보여주고 관찰한다. 가설이 검증되면 다음 단계를 병렬로 준비할 수 있고, 2단계의 개입 → 해석 → 믿음 → 행동 변화 순환이 플레이로 성립하지 않으면 앞으로 가지 않고 방식을 바꾼다. 세부 시스템은 보관해 두고 **최소 형태로만** 꺼낸다.
 
 ---
 
@@ -43,10 +52,9 @@
 
 ### 2.1 Tick 기반 자율 작업 AI
 - **설계 의도**: 모든 유닛이 매 프레임 판단하지 않는다. 유닛이 100명으로 늘어나도 판단 비용이 프레임에 묶이지 않게 한다.
-- **구현 방식**: `JobAssignmentSystem`이 `tickInterval`마다 할 일 없는 유닛에게 Job을 배정. `JobManager`가 Job을 생성·예약(같은 자원에 두 명이 몰리지 않게)하고, 작업 우선순위 순서대로 작업 종류를 하나씩 시도해 가장 가까운 대상을 고른다. 우선순위가 꺼진 작업 종류는 Job 자체를 만들지 않는다. (v1의 플레이어 직접 명령 오버라이드와 우선순위 편집 UI는 2026-10-19 v2로 삭제 — 지금 우선순위는 씬에 저장된 부족 기본값)
+- **구현 방식**: `JobAssignmentSystem`이 `tickInterval`마다 할 일 없는 유닛에게 작업을 정한다(무엇을 할지는 2.8 Utility 점수). `JobManager`가 Job을 생성·예약해 같은 자원에 두 명이 몰리지 않게 하고, 고른 작업 종류에서 가장 가까운 대상을 잡는다. 작업 종류별 기본 점수는 `WorkPriorityManager`(씬에 저장된 부족 기본값, 플레이어가 편집하지 않음)에서 온다.
 - **사용 기술**: Tick 루프(MonoBehaviour `Update` + 누적 시간), 상태 머신(`HumanState`), Job 예약 방식
 - **트레이드오프**: Tick 주기는 미확정 — 값이 `tickInterval` 한 곳에만 있어 나중에 바꾸는 비용이 작게 만들어 뒀다.
-- **▶ v2**: 다음 단계에서 "기본 점수 + 신의 가중치" 합산 후 정렬하는 가벼운 Utility로 바꾼다(2026-10-19 결정).
 - **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `Jobs/JobManager.cs`, `Jobs/WorkPriorityManager.cs`
 - **DevLog**: 2026-09-08, 2026-09-09("안 움직인다" = 버그가 아니라 밸런스 문제), 2026-09-11
 
@@ -58,7 +66,7 @@
 
 ### 2.3 결정론적 자원 분포 (노이즈 영역 + 타일 해시)
 - **설계 의도**: "환경이 선택지를 만든다"가 성립하려면 자원이 뭉쳐 있어야 한다(광맥 근처에 정착할지가 의미 있는 선택). 같은 시드면 같은 맵이 나와야 한다.
-- **구현 방식**: 2단계. ① fractal noise로 "영역"(숲, 광맥 지대)을 먼저 정하고 ② 그 영역 안에서만 타일 좌표 해시로 듬성듬성 자원을 배치. 자원마다 해시 salt를 달리해 식량/나무 패턴이 겹치지 않게 했다. 광석은 돌과 같은 노이즈에 더 높은 임계값을 적용해 "큰 광맥의 노다지 구역"에만 나온다.
+- **구현 방식**: 2단계. ① fractal noise로 "영역"(숲, 광맥 지대)을 먼저 정하고 ② 그 영역 안에서만 타일 좌표 해시로 듬성듬성 자원을 배치. 자원마다 해시 salt를 달리해 식량/나무 패턴이 겹치지 않게 했다. 광석은 돌과 같은 노이즈에 더 높은 임계값을 적용해 "큰 광맥의 노다지 구역"에만 나온다. 지역 코어가 연결돼 있으면 이 방식은 돌·광석에만 쓰이고, 식량·나무는 식생에서 나온다(2.22).
 - **사용 기술**: Perlin 기반 fractal noise, 좌표 해시(결정론적 난수), 임계값 계층화
 - **트레이드오프**: 밀도만 낮추는 방식은 이미 시도했지만, 위치가 전역에 고르게 무작위라는 문제는 그대로였다 → 영역을 먼저 뭉치는 방식으로 바꿈.
 - **관련 파일**: `World/WorldGenerator.cs`, `World/TileData.cs`, `World/ResourceOverlayManager.cs`
@@ -67,16 +75,16 @@
 ### 2.4 부족 우선 구조 (Tribe-first)
 - **설계 의도**: 성향·권위·자원·관계도가 붙을 곳이 정착 전부터 필요하고, 타 부족은 정착지 없이 수치로만 존재해야 하며, 정착지를 다 잃어도 부족은 남아야 한다.
 - **구현 방식**: `부족 생성(게임 시작) → 유닛 소속 → 정착지 부착` 순서. `TribeManager.CreateTribe` / `AssignHumanToTribe` / `AttachSettlement`. 채집한 자원은 사람의 소속 부족 창고에 적립.
-- **트레이드오프**: 정착지가 부족을 만들던 예전 방식(`TryCreateTribeForSettlement`)을 삭제. 플레이어 부족 판정은 아직 "처음 만든 부족"이라는 임시 규칙(타 부족 도입 시 교체 예정).
+- **트레이드오프**: 정착지가 부족을 만들던 예전 방식(`TryCreateTribeForSettlement`)을 삭제. 플레이어 부족은 시작할 때 플레이어가 고른다(2.19 부족 고르기). 부족 고르기 설정(`M0ScenarioConfig`)이 없으면 처음 만든 부족이 플레이어 부족이다.
 - **관련 파일**: `Society/Tribe.cs`, `Society/TribeManager.cs`, `Society/SettlementManager.cs`, `Simulation/SimulationManager.cs`
 - **DevLog**: 2026-07-25, 2026-09-08
 
 ### 2.5 건물: 부품 × 재료 구조
 - **설계 의도**: 건물 비용을 고정값으로 두지 않고, 재료가 늘어나도 같은 구조를 재사용할 수 있게 한다.
-- **구현 방식**: 부품(기초/골조/벽/지붕)별 재료 조합이 비용·공사량·내구도·화재저항을 결정. 크기는 `Building.GetFootprint` 한 곳에서 정의(거주지·창고 1×1, 작업장 2×2) — 비용·공사량은 차지 타일 수에 비례, 내구도·화재저항은 단위 면적당 값. 배치 시 재료 차감 + Build Job 생성 → 완공 처리.
-- **사용 기술**: 데이터 카탈로그(`BuildingMaterialCatalog`), 배치 미리보기(가능/불가 색 표시), Job 시스템 재사용
-- **트레이드오프**: 지금 재료는 나무 하나뿐이라 과한 구조처럼 보일 수 있지만, 사용자가 확장형을 직접 선택. 자유 건설·부품별 UI는 범위 밖으로 미룸. 배치 가능 범위는 타일 소유권 대신 기존 배회 구역을 재사용.
-- **관련 파일**: `Society/Building*.cs`, `World/BuildingPlacementController.cs`, `UI/BuildMenuUI.cs`
+- **구현 방식**: 부품(기초/골조/벽/지붕)별 재료 조합이 비용·공사량·내구도·화재저항을 결정. 크기는 `Building.GetFootprint` 한 곳에서 정의(거주지·창고·밭 1×1, 작업장 2×2) — 비용·공사량은 차지 타일 수에 비례, 내구도·화재저항은 단위 면적당 값. 짓는 주체는 부족이다: `BuildingPlannerSystem`이 하루에 한 번 건물 종류별 필요 점수를 매겨 하나를 고르고, 정착지 곁 빈자리에 놓는다(재료 차감 + Build Job 생성 → 완공 처리). 나무가 모자라면 계획을 두고 나무 베기 점수를 올린다.
+- **사용 기술**: 데이터 카탈로그(`BuildingMaterialCatalog`), 필요 점수 비교(`BuildingPlannerConfig`), Job 시스템 재사용
+- **트레이드오프**: 지금 재료는 나무 하나뿐이라 과한 구조처럼 보일 수 있지만, 사용자가 확장형을 직접 선택. 플레이어는 건물을 설계·배치하지 않으므로(`CLAUDE.md` 3번 원칙 3) 배치 UI는 없다. 한 번에 하나만 짓고, 자유 건설·부품별 UI는 범위 밖이다.
+- **관련 파일**: `Society/Building*.cs`, `Society/BuildingPlannerSystem.cs`, `Society/BuildingPlannerConfig.cs`
 - **DevLog**: 2026-09-22
 
 ### 2.6 코드로 만드는 UI·아이콘
@@ -85,50 +93,49 @@
 - **사용 기술**: uGUI 런타임 생성, `Texture2D` 픽셀 생성, 별도 Tilemap 레이어 오버레이
 - **관련 파일**: `UI/*.cs`, `World/ResourceOverlayManager.cs`, `Society/BuildingViewManager.cs`
 
-### 2.7 믿음 — 문명의 자원과 믿음 내용 (2026-10-21 v2.3로 다시 씀)
-- **설계 의도**: 믿음은 신의 것이 아니라 문명의 것이다(원칙 13). 사람들이 무언가를 함께 믿는 힘이 신의 유일한 행동 자원이고, 신은 그것을 빌려 쓴다 — 사람들이 신을 몰라도 쓸 수 있다. 믿음에는 분류가 없고(원칙 14) 역사에서 생긴 문장(믿음 내용)이 출처와 함께 쌓인다. 그 문명이 이미 믿는 것과 맞게 쓰면 싸고 강하다(4.2).
-- **구현 방식**: 크기는 `Tribe.BeliefPool`(float), 내용은 `Tribe.BeliefContents`(`BeliefContent` = SO 정의 + 강도·생긴 날·이유·마지막 확인 날). `GodManager`는 플레이어 부족의 믿음을 빌려 쓰는 창구 — `GetCost(기본 비용, BeliefTag)`가 태그가 맞는 믿음 중 가장 싼 배율(강도 비례 보간)을 곱한다. 어떤 믿음이 생길지는 계기 + 개입 태그로 고른다(`BeliefConfig.FindByOrigin(계기, 태그)` — 새가 이끈 사냥이면 새의 믿음, 신이 몰고 온 사슴 무리면 사슴의 믿음). `BeliefSystem`이 증감을 맡는다: 하루마다 땅의 기운 + 믿음 내용별 전승(강도 비례) + 위기 극복 판정 + 망각(오래 확인 안 되면 약해지다 사라짐), `AwarenessSystem.ExperienceGained`를 받아 알아차린 순간 믿음 내용 탄생, 이미 있으면 확인(강도·믿음 ↑, 하루 한 번). 첫 시련은 `BeliefBorn`(신의 개입에서 생긴 믿음만)으로 판정.
+### 2.7 믿음 — 문명의 자원과 믿음 내용
+- **설계 의도**: 믿음은 플레이어의 것이 아니라 문명의 것이다(원칙 13). 사람들이 무언가를 함께 믿는 힘이 플레이어의 유일한 행동 자원이고, 플레이어는 그것을 빌려 쓴다 — 사람들이 플레이어를 몰라도 쓸 수 있다. 믿음에는 분류가 없고(원칙 14) 역사에서 생긴 문장(믿음 내용)이 출처와 함께 쌓인다. 그 문명이 이미 믿는 것과 맞게 쓰면 싸고 강하다(4.2).
+- **구현 방식**: 크기는 `Tribe.BeliefPool`(float), 내용은 `Tribe.BeliefContents`(`BeliefContent` = SO 정의 + 강도·생긴 날·이유·마지막 확인 날). `GodManager`는 플레이어 부족의 믿음을 빌려 쓰는 창구 — `GetCost(기본 비용, BeliefTag)`가 태그가 맞는 믿음 중 가장 싼 배율(강도 비례 보간)을 곱한다. 어떤 믿음이 생길지는 계기 + 개입 태그로 고른다(`BeliefConfig.FindByOrigin(계기, 태그)` — 새가 이끈 사냥이면 새의 믿음, 플레이어가 몰고 온 사슴 무리면 사슴의 믿음). `BeliefSystem`이 증감을 맡는다: 하루마다 땅의 기운 + 믿음 내용별 전승(강도 비례) + 위기 극복 판정 + 망각(오래 확인 안 되면 약해지다 사라짐), `AwarenessSystem.ExperienceGained`를 받아 알아차린 순간 믿음 내용 탄생, 이미 있으면 확인(강도·믿음 ↑, 하루 한 번). 첫 시련은 `BeliefBorn`(플레이어의 개입에서 생긴 믿음만)으로 판정.
 - **사용 기술**: ScriptableObject(정의 1개 = 에셋 1개, `BeliefConfig`가 목록), [Flags] enum 태그 교집합, C# 이벤트 체인, 구조화 로그(`BeliefBorn`/`BeliefConfirmed`/`BeliefForgotten`/`CrisisOvercome`)
-- **트레이드오프**: 무엇이 생길지는 지금 개입 종류 → 믿음 내용 1:1이다 — 해석 테이블(M1)이 생기면 해석자·문화·상황 가중치로 바꾼다. 확산·충돌·변형과 공유 범위(씨족·정착지)는 아직 없다. 개인의 `Human.Belief`는 "공통된 믿음을 공유하는 깊이"로 의미가 바뀌어 시야·마음의 해상도·알아차림의 기준으로만 쓴다. 다른 신 대비용 `Tribe.WorshipTargetId`는 유지 여부 미정.
+- **트레이드오프**: 믿음 내용 18종은 손으로 만든 SO 목록이다(절차적 문장 생성 없음). 믿음이 생기는 길은 플레이어 개입의 결과와 숙고의 결정 두 가지뿐이다 — 어떤 일이 생기기만 하면 붙던 이정표형 믿음 13종은 화면 정보만 늘리고 이유가 보이지 않아 없앴다. `BeliefOrigin`은 에셋에 정수로 저장되므로 남은 항목에 번호를 명시해 두었다. 행동 효과(`jobBonusType/jobBonus`), 충돌(`conflictsWith`), 확산(공유 깊이), 씨족 범위(`BeliefContent.ClanId`), 계보(`Id`/`ParentId` — 흡수·분열로 옮겨 간 믿음이 원래 믿음을 부모로 남김)가 있고, 변형(메아리)은 없다. 처음 강도·망각은 정의마다 따로 둔다 — 스스로 겪은 일에서 생긴 믿음이 신탁에서 생긴 믿음보다 강하고 덜 잊히도록(GameConcept.md 4.3), 신탁 계기(`OracleFulfilled`) 2종만 처음 강도·망각 값을 낮췄다. 계기별 공통 규칙을 코드에 두지 않고 에셋 값으로 둔 것은 믿음마다 따로 조정할 수 있게 하기 위해서다. 묶는 힘은 믿음 자원이 아니라 믿음 내용(강도 × 공유 깊이)으로 센다 — 믿음(자원)은 3층에만 쓰기 위해서다. 신탁의 해석은 `OracleSystem`의 해석 테이블이 맡는다. 개인의 `Human.Belief`는 "공통된 믿음을 공유하는 깊이"로 시야·마음의 해상도·알아차림의 기준으로 쓴다. 다른 신 대비용 `Tribe.WorshipTargetId`는 유지 여부 미정.
 - **관련 파일**: `Society/BeliefSystem.cs`, `Society/BeliefConfig.cs`, `Society/BeliefContentDefinition.cs`, `Society/BeliefContent.cs`, `Core/BeliefTag.cs`, `Society/Tribe.cs`, `Simulation/GodManager.cs`, `Simulation/AwarenessSystem.cs`, `Simulation/TrialSystem.cs`, `Assets/Config/Beliefs/`
 - **DevLog**: 2026-10-19, 2026-10-21
 
-### 2.8 행동 점수 + 신의 가중치 (가벼운 Utility)
-- **설계 의도**: 신은 사람에게 명령하지 못한다(원칙 3). 개입은 "무엇을 할지"를 정하지 않고 각 선택지의 매력을 기울일 뿐이다 — 용기의 꿈을 꿔도 사냥감이 없으면 사냥하지 않는다.
-- **구현 방식**: `JobAssignmentSystem`이 유휴인 사람마다 작업 종류별 점수 = 기본 점수(`WorkPriorityManager` 우선순위 1→3, 2→2, 3→1, 사냥은 `HuntBaseScore`) + 굶주림 보정 + 꿈 가중치(`GetScoreModifier`)를 매기고 높은 순으로 시도한다. 꿈은 점수뿐 아니라 탐색 반경도 바꾼다(용기 +, 두려움 −). 채집 기준점은 정착지라서 사람들이 마을 밖으로 흘러가지 않는다 — 멀리 나가는 건 꿈이 할 일. 사냥감 감지도 같은 기준점(정착지)에서 직선 거리로 잰다(`HuntDetectRadius` 12, 용기의 꿈 +`CourageHuntRadiusBonus` 10). 사람 위치 기준이면 나무하러 나간 사람이 그 자리에서 반경만큼 더 봐서, 신이 이끌지 않아도 먼 사슴 무리에 닿는다. 조건: `HuntDetectRadius` < 사슴 최소 거리(19) − 사슴 배회 반경(4).
+### 2.8 행동 점수 + 플레이어의 가중치 (가벼운 Utility)
+- **설계 의도**: 플레이어는 사람에게 명령하지 못한다(원칙 3). 개입은 "무엇을 할지"를 정하지 않고 각 선택지의 매력을 기울일 뿐이다 — 용기의 꿈을 꿔도 사냥감이 없으면 사냥하지 않는다.
+- **구현 방식**: `JobAssignmentSystem`이 유휴인 사람마다 작업 종류별 점수 = 기본 점수(`WorkPriorityManager` 우선순위 1→3, 2→2, 3→1, 사냥은 `HuntBaseScore`) + 굶주림 보정 + 꿈 가중치(`GetScoreModifier`)를 매기고 높은 순으로 시도한다. 꿈은 점수뿐 아니라 탐색 반경도 바꾼다(용기 +, 두려움 −). 채집 기준점은 정착지라서 사람들이 마을 밖으로 흘러가지 않는다 — 멀리 나가는 건 꿈이 할 일. 사냥감 감지도 같은 기준점(정착지)에서 직선 거리로 잰다(`HuntDetectRadius` 12, 용기의 꿈 +`CourageHuntRadiusBonus` 10). 사람 위치 기준이면 나무하러 나간 사람이 그 자리에서 반경만큼 더 봐서, 플레이어가 이끌지 않아도 먼 사슴 무리에 닿는다. 조건: `HuntDetectRadius` < 사슴 최소 거리(19) − 사슴 배회 반경(4).
 - **사용 기술**: 점수 정렬(안정 정렬로 동점은 원래 순서 유지), ScriptableObject `BehaviorConfig`
-- **트레이드오프**: 행동 트리·GOAP 대신 점수 합산만 쓴다. 작업 종류가 적은 M0~M1에는 충분하고, 신의 가중치를 "점수 하나 더하기"로 표현할 수 있어 해석 계층을 붙이기 쉽다. 작업이 늘면 고려 요소별 곡선(Response Curve)으로 확장.
+- **트레이드오프**: 행동 트리·GOAP 대신 점수 합산만 쓴다. 작업 종류가 열 가지 안팎인 지금은 충분하고, 플레이어의 가중치를 "점수 하나 더하기"로 표현할 수 있어 해석 계층을 붙이기 쉽다. 작업이 늘면 고려 요소별 곡선(Response Curve)으로 확장.
 - **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Jobs/WorkPriorityManager.cs`, `Simulation/DreamSystem.cs`
 - **DevLog**: 2026-10-19, 2026-10-20
 
 ### 2.9 믿음 기반 시야 (3단계 안개)
-- **설계 의도**: 신은 믿는 자를 통해서만 본다(원칙 4). 누군가 믿기 시작하면 세상이 넓어진다 — 시야 자체가 믿음의 보상이다. 단 **플레이어 정착지 중심 30칸(임시)은 늘 보인다**(2026-10-20 사용자 결정) — 첫 신도 전에는 성소 밖으로 나간 사람이 화면에서 사라져 누구에게 꿈을 보낼지 관찰조차 할 수 없었다. 같은 날 "초반에만 정착민 주변 2칸 / 정착지 14칸"을 거쳐, 시간 변화 없는 정착지 기준 시야로 정리했다. 믿지 않는 정착민 개인은 시야를 주지 않는다.
+- **설계 의도**: 플레이어는 믿는 자를 통해서만 본다(원칙 4). 누군가 믿기 시작하면 세상이 넓어진다 — 시야 자체가 믿음의 보상이다. 단 **플레이어 정착지 중심 30칸(임시)은 늘 보인다** — 그렇지 않으면 첫 믿음 전에는 성소 밖으로 나간 사람이 화면에서 사라져 누구에게 꿈을 보낼지 관찰조차 할 수 없다. 믿지 않는 정착민 개인은 시야를 주지 않는다.
 - **구현 방식**: 맵 크기 텍스처 한 장(픽셀 1 = 타일 1)을 `SpriteRenderer`로 덮고, `refreshInterval`마다 "지금 보임"을 "본 적 있음"으로 내린 뒤 시야 근원(성소·정착지·빙의 동물·믿는 자) 주변만 다시 찍어 `SetPixels32` 한 번으로 반영한다. 유닛·동물 뷰는 안개 위에 그려지지 않고 각 뷰 매니저가 `FogOfWar.IsVisible`로 숨긴다. `UnitSelector`도 안 보이는 사람은 고르지 못한다.
 - **사용 기술**: `Texture2D` + `Color32[]` 버퍼, Point 필터
 - **트레이드오프**: Tilemap 4만 칸 대신 텍스처 한 장이라 싸다. 지금은 모든 근원을 주기마다 다시 계산한다 — 7번 원칙("이동한 근원만 갱신")은 믿는 자가 늘어 비용이 보일 때 적용.
 - **관련 파일**: `World/FogOfWar.cs`, `Simulation/GodConfig.cs`(시야 반경, `SettlementSightRadius`), `Unit/HumanViewManager.cs`, `Unit/AnimalViewManager.cs`
-- **지도자 (2026-10-21)**: 플레이어 부족의 지도자는 믿든 안 믿든 항상 시야의 근원(`GodConfig.LeaderSightRadius` 8, 믿는 자이기도 하면 넓은 쪽). "믿는 자"는 이제 "공통된 믿음을 깊이 공유하는 사람"(`Human.Belief`)으로 읽는다.
+- **지도자**: 플레이어 부족의 지도자는 믿든 안 믿든 항상 시야의 근원(`GodConfig.LeaderSightRadius` 8, 믿는 자이기도 하면 넓은 쪽). "믿는 자"는 "공통된 믿음을 깊이 공유하는 사람"(`Human.Belief`)이다.
 - **DevLog**: 2026-10-19, 2026-10-20
 
 ### 2.10 빙의 — 동물 AI를 플레이어 입력으로 갈아끼우기
 - **설계 의도**: 유일한 직접 조작이자 즉시 결과가 보이는 개입. 사람에게는 이런 입력 경로를 만들지 않는다.
-- **구현 방식**: `Animal`은 `Human`과 같은 데이터/뷰 분리. `AnimalManager`가 배회·무리·도주 AI를 돌리다가 빙의 중인 동물만 AI 대신 WASD 입력으로 움직이고, 같은 무리는 빙의된 동물을 따라온다(사슴 무리를 사냥꾼 쪽으로 유도). `PossessionSystem`이 시작 비용·시간당 소모·종료 조건(시간·신력·우클릭/Esc·사냥당함)을 맡는다. "이 사냥이 신 덕분인가"는 빙의 기록(`WasPossessedWithin`)을 `AwarenessSystem`이 읽어 판단한다.
-- **징조 따라가기 (2026-10-21)**: 신이 깃든(·떠난 지 20초 안 된) 짐승은 사냥하지 않는다. 길잡이는 **새**(`AnimalSpecies.LeadsPeople`) — 사슴·늑대에 깃들면 사람은 따라오지 않고 무리만 뒤따른다. 새가 5칸 안에 오면 사람이 알아채 자기 Utility 점수(`FollowSign`: 기본 + 굶주림 + 꿈, 짐승 믿음 배율)로 따라갈지 정하고, 따라가다 7칸 안 사냥감을 보면 스스로 사냥한다. 이 사냥은 사람 쪽 기억(`Human.LastFollowedSignTime`)으로 "신이 이끈 사냥"이 된다. 뷰 `HuntSignViewManager`가 고리·점선·머리 위 표시·떠오르는 말로 "알아챔 → 따라감 → 발견 → 사냥 → 결과"를 단계마다 보여준다.
+- **구현 방식**: `Animal`은 `Human`과 같은 데이터/뷰 분리. `AnimalManager`가 배회·무리·도주 AI를 돌리다가 빙의 중인 동물만 AI 대신 WASD 입력으로 움직이고, 같은 무리는 빙의된 동물을 따라온다. `PossessionSystem`이 시작 비용·시간당 소모·종료 조건(시간·믿음 부족·우클릭/Esc)을 맡는다. "이 사냥이 플레이어 덕분인가"는 빙의 기록(`WasPossessedWithin`)을 `AwarenessSystem`이 읽어 판단한다.
+- **징조 따라가기**: 플레이어가 빙의 중인(·빙의를 끝낸 지 20초 안 된) 짐승은 사냥하지 않는다. 길잡이는 **새**(`AnimalSpecies.LeadsPeople`) — 사슴·늑대에 깃들면 사람은 따라오지 않고 무리만 뒤따른다. 사람은 짐승에 플레이어가 빙의했는지(`IsPossessed`)를 읽지 않는다 — `SignPerception`이 사람마다 짐승별 이상함 값을 두고 눈에 보이는 움직임(다가옴: 도주 거리 안에서 달아나지 않음 / 따라붙음: 걷는 사람 곁에서 함께 움직임)으로 쌓으며, 알아챔 임계값을 넘은 사람만 자기 Utility 점수(`FollowSign`: 기본 + 굶주림 + 꿈, 짐승 믿음 배율)로 따라갈지 정하고(`Docs/Design/SignPerception.md`), 따라가다 7칸 안 사냥감을 보면 스스로 사냥한다. 이 사냥은 사람 쪽 기억(`Human.LastFollowedSignTime`)으로 "플레이어가 이끈 사냥"이 된다. 뷰 `HuntSignViewManager`가 고리·점선·머리 위 표시·떠오르는 말로 "알아챔 → 따라감 → 발견 → 사냥 → 결과"를 단계마다 보여준다.
 - **사용 기술**: 직선 이동(동물은 A* 없음 — 막히면 다음 판단에 다른 목적지), `MapInteractionMode.Possess`, `CameraController` 추적, `LineRenderer`(흐르는 점선), `TextMesh`(떠오르는 말)
-- **관련 파일**: `Unit/Animal.cs`, `Unit/AnimalManager.cs`, `Unit/AnimalSpeciesConfig.cs`, `Simulation/PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`(FollowSign), `Unit/HuntSignViewManager.cs`
-- **DevLog**: 2026-10-19
+- **관련 파일**: `Unit/Animal.cs`, `Unit/AnimalManager.cs`, `Unit/AnimalSpeciesConfig.cs`, `Simulation/PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`(FollowSign), `Jobs/SignPerception.cs`, `Unit/HuntSignViewManager.cs`
+- **DevLog**: 2026-10-19, 2026-11-04
 
-### 2.11 결과 기반 알아차림 + 첫 시련
+### 2.11 결과 기반 알아차림 → 첫 믿음 + 첫 시련
 - **설계 의도**: 믿음은 개입 횟수가 아니라 결과로 얻는다(원칙 13). 시련의 조건은 사람들이 스스로 하는 일이다(원칙 14).
-- **구현 방식**: `AwarenessSystem`이 작업 AI의 이벤트(`HuntSucceeded`, `ResourceHarvested`)와 꿈 이벤트를 구독해, 개입 직후 좋은 결과가 나오면 목격자·당사자의 `StrangeExperience`를 올린다. 임계값을 넘으면 첫 신도(믿음 부여 + 연출). 사냥 기록 자체에도 `Intervention`(빙의/꿈)을 남겨 연대기가 "신이 이끈 사냥"을 바로 읽을 수 있다. `TrialSystem`은 알아차림 사건으로 시련을 판정하고, 실패하면 형태를 바꿔 다시 제시한다.
+- **구현 방식**: `AwarenessSystem`이 작업 AI의 이벤트(`HuntSucceeded`, `ResourceHarvested`)와 꿈 이벤트를 구독해, 개입 직후 좋은 결과가 나오면 목격자·당사자의 `StrangeExperience`를 올린다. 임계값을 넘는 순간 `ExperienceGained(…, noticed: true)`를 받은 `BeliefSystem`이 그 개입에 맞는 믿음 내용을 만든다(2.7). 사냥 기록 자체에도 `Intervention`(빙의/꿈/가호)을 남겨 연대기가 "플레이어가 이끈 사냥"을 바로 읽을 수 있다(`AwarenessSystem.ClassifyHunt`). `TrialSystem`은 `BeliefBorn`(플레이어의 개입에서 생긴 믿음만)으로 첫 시련을 판정하고, 실패하면 형태를 바꿔 다시 제시한다.
 - **사용 기술**: C# 이벤트로 작업 AI와 해석 계층 분리, 구조화 이벤트 로그(`SimulationEvent.Intervention/InterventionTargetId`)
-- **트레이드오프**: "신 덕분" 판정은 지금 시간 창(`PossessionAttributionSeconds`) 기반의 단순 규칙이다. M1의 해석 테이블이 생기면 같은 결과도 사람·문화에 따라 다르게 해석되도록 확장한다.
+- **트레이드오프**: "플레이어 덕분" 판정은 시간 창(`PossessionAttributionSeconds`)과 사람 쪽 기억(`Human.LastFollowedSignTime`) 기반의 단순 규칙이다. 같은 결과를 사람·문화에 따라 다르게 해석하는 것은 신탁(`OracleSystem`)에만 있다.
 - **관련 파일**: `Simulation/AwarenessSystem.cs`, `Simulation/TrialSystem.cs`, `Simulation/GodConfig.cs`, `UI/GodUI.cs`
-- **v2.3 (2026-10-21 반영)**: 알아차림의 끝이 "첫 신도"에서 **첫 믿음 내용의 탄생**으로 바뀌었다 — 누적·임계값 구조는 그대로, 임계값을 넘는 순간 `ExperienceGained(…, noticed: true)`를 받은 `BeliefSystem`이 그 개입에 맞는 믿음 내용을 만든다(2.7). 시련 판정도 `BeliefBorn`으로.
 - **DevLog**: 2026-10-19, 2026-10-20
 
 ### 2.12 미니맵
-- **설계 의도**: 넓은 맵(200x200)에서 정착지·동물·시야 경계를 한눈에 보고 카메라를 빨리 옮긴다. 메인 화면과 같은 안개 규칙을 따라 신이 볼 수 없는 것은 미니맵에도 없다(원칙 4).
+- **설계 의도**: 넓은 맵(200x200)에서 정착지·동물·시야 경계를 한눈에 보고 카메라를 빨리 옮긴다. 메인 화면과 같은 안개 규칙을 따라 플레이어가 볼 수 없는 것은 미니맵에도 없다(원칙 4).
 - **구현 방식**: 맵 크기 텍스처 한 장(픽셀 1 = 타일 1)을 `RawImage`로 보여준다. 지형 색은 시작 때 한 번 계산해 두고, 주기마다 안개 상태로 어둡게/검게 만든 뒤 정착지·사람·동물 점과 카메라 범위 테두리를 덮어 `SetPixels32` 한 번으로 반영. 클릭은 `IPointerDownHandler`/`IDragHandler` → 이미지 안 위치(0~1) → 월드 좌표 → `CameraController.FocusOn`.
 - **사용 기술**: `Texture2D` + `Color32[]` 버퍼, Point 필터, `RectTransformUtility.ScreenPointToLocalPointInRectangle`
 - **트레이드오프**: 안개(2.9)와 같은 "텍스처 한 장" 방식이라 싸다. 4만 칸을 0.25초마다 다시 칠하지만 정수 연산뿐이라 부담이 작다 — 무거워지면 안개가 바뀐 칸만 갱신.
@@ -136,133 +143,150 @@
 - **DevLog**: 2026-10-20
 
 ### 2.13 지도자 선정 — 집단 내 신뢰도
-- **설계 의도**: 지도자는 신이 정하지 않는다(원칙 16). 부족은 가장 믿을 만한 사람을 따르고, 그 믿음은 위기 속 행적에서 생긴다. 신이 할 수 있는 것은 누군가 공을 세우게 돕는 것뿐이고, 사람들이 그 공을 어떻게 보는지(빙의 유도 사냥 = "짐승이 그를 이끌었다")가 신뢰 보너스가 된다. 재능은 출발점과 속도를 바꿀 뿐 결과를 정하지 않는다.
-- **구현 방식**: `LeadershipSystem`이 사냥 성공·실패·채집 이벤트를 받아 `Human.Trust`를 움직이고(재능 배율, 굶주림 여부, `AwarenessSystem.ClassifyHunt`로 신의 개입 판정), 하루마다 감소·지도자 책임(굶주림)·사망 계승·도전(차이 x 연속 일수) 순서로 `Tribe.LeaderId`를 갱신한다. 첫 지도자는 `SimulationManager.Start`가 `EvaluateNow()`를 불러 첫날부터 세운다.
+- **설계 의도**: 지도자는 플레이어가 정하지 않는다(원칙 16). 부족은 가장 믿을 만한 사람을 따르고, 그 믿음은 위기 속 행적에서 생긴다. 플레이어가 할 수 있는 것은 누군가 공을 세우게 돕는 것뿐이고, 사람들이 그 공을 어떻게 보는지(빙의 유도 사냥 = "짐승이 그를 이끌었다")가 신뢰 보너스가 된다. 재능은 출발점과 속도를 바꿀 뿐 결과를 정하지 않는다.
+- **구현 방식**: `LeadershipSystem`이 사냥 성공·실패·채집 이벤트를 받아 `Human.Trust`를 움직이고(재능 배율, 굶주림 여부, `AwarenessSystem.ClassifyHunt`로 플레이어의 개입 판정), 하루마다 감소·지도자 책임(굶주림)·사망·도전(차이 x 연속 일수) 순서로 확인한다. 지도자가 죽으면 `SuccessionHandler`로, 신뢰가 역전되면 `ChallengeHandler`로 넘겨 `SuccessionSystem`이 계승·도전 숙고를 연다(처리자가 없으면 바로 교체). 첫 지도자는 `SimulationManager.Start`가 `EvaluateNow()`를 불러 첫날부터 세운다.
 - **사용 기술**: C# 이벤트 구독, `System.Random` 시드 고정 재능 배정, ScriptableObject `TrustConfig`, 구조화 로그(`Deed`/`LeaderChosen`/`LeaderReplaced`, 개입 종류 포함)
-- **트레이드오프**: 교체를 지금은 자동 규칙으로 했다 — 숙고 시스템이 없어서. M1에서 계승 사건(믿음 내용이 계승 방식을 정함)으로 바꾼다. 신뢰와 컨셉의 "명성"(7.9)은 아직 하나로 합치지 않았다.
-- **관련 파일**: `Society/LeadershipSystem.cs`, `Society/TrustConfig.cs`, `Unit/HumanTalent.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Simulation/AwarenessSystem.cs`(`ClassifyHunt`)
+- **트레이드오프**: 교체는 숙고(도전·계승)를 거치지만 사회 분위기(보관 문서 6.5)는 아직 없어 교체의 위험도가 사회마다 다르지 않다. 신뢰와 컨셉의 "명성"(7.9)은 하나로 합치지 않았다(명성은 `FigureSystem`).
+- **관련 파일**: `Society/LeadershipSystem.cs`, `Society/SuccessionSystem.cs`, `Society/TrustConfig.cs`, `Unit/HumanTalent.cs`, `Unit/Human.cs`, `Society/Tribe.cs`, `Simulation/AwarenessSystem.cs`(`ClassifyHunt`)
 - **DevLog**: 2026-10-21
 
-### 2.14 부족 자율 건설
-- **설계 의도**: 신은 건물을 설계·배치하지 않는다(GameConcept 10.1). 부족은 무엇이 아쉬운지(식량이 썩는다 → 창고, 집 없는 사람 → 거주지, 여유 → 작업장, 농경 → 밭) 스스로 보고 짓는다. 신이 할 수 있는 건 사람들이 먹고 남을 만큼 돕는 것뿐이고, 여유가 생기면 마을이 자란다.
-- **구현 방식**: `BuildingPlannerSystem`이 하루에 한 번 부족마다 건물 종류별 필요 점수를 매겨 최고 하나를 정한다. 굶주리거나 공사 중이면 쉰다 — 단 굶주릴 때도 **밭은** 짓는다(굶주림을 끝낼 건물, 2026-10-28 빌드 검증에서 밭이 29일 동안 안 서던 문제). 나무가 있으면 정착지 근처 빈자리(가까운 순, 자원 칸·건물 옆 회피, 밭은 평원)에 `BuildingManager.TryPlaceBuilding`, 없으면 `Tribe.PlannedBuilding`을 두고 `JobAssignmentSystem`이 나무 베기 점수를 올린다. 공사 자체는 기존 Build Job.
-- **사용 기술**: 일 단위 이벤트 구독, Utility식 필요 점수, 결정론적 후보 정렬(거리 → 각도), ScriptableObject `BuildingPlannerConfig`, C# 이벤트(`BuildingPlaced`/`BuildingCompleted`)
-- **트레이드오프**: 한 번에 하나만 짓는다(동시 공사 없음). 믿음 내용과는 아직 연결되지 않는다 — 성소(믿음이 짓게 하는 건축)를 만들 때 믿음 태그가 필요 점수에 붙는다. 거주지는 여전히 효과가 없어 "지을 이유"로만 쓰인다.
-- **관련 파일**: `Society/BuildingPlannerSystem.cs`, `Society/BuildingPlannerConfig.cs`, `Society/BuildingManager.cs`, `Society/BuildingType.cs`, `Society/Tribe.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`
-- **DevLog**: 2026-10-28
+### 2.14 시간 속도 — Time.timeScale 하나로
+- **설계 의도**: 일시정지·배속이 날짜만이 아니라 화면의 모든 움직임(이동·작업·동물·빙의)에 함께 걸려야 한다(1단계 "속도 조절"). 플레이어의 멈춤과 화면이 거는 멈춤(갈림길 결과, 게임 오버)은 서로 풀지 않아야 한다.
+- **구현 방식**: `TimeControl`이 `Time.timeScale`을 정한다 = (플레이어 멈춤 또는 정지 키가 하나라도 있으면 0) 아니면 1/2/3. 시뮬레이션은 원래 `Time.deltaTime`/`Time.time`을 쓰고 있어 그대로 따라온다. 멈춘 동안에도 돌아야 하는 카메라 이동과 UI 갱신 타이머만 `Time.unscaledDeltaTime`.
+- **사용 기술**: `Time.timeScale`, `Time.unscaledDeltaTime`, `HashSet<string>` 정지 키, 옛 Input Manager(`Input.GetKeyDown`)
+- **트레이드오프**: 시스템마다 일시정지 플래그를 두는 방식보다 손댈 곳이 적다. 대신 새 UI를 만들 때 타이머를 `unscaledDeltaTime`으로 써야 한다는 규칙이 생긴다(안 그러면 멈춘 동안 화면이 갱신되지 않는다). 연출(떠오르는 말·고리)은 일부러 scaled로 둬서 멈추면 같이 멈춘다.
+- **낮밤·계절**: `SimulationClock`이 날짜와 하루 진행도에서 계산해 내준다(`CurrentSeason`, `NightAmount`, `SeasonChanged`). 수치는 `TimeConfig`. 저장하는 상태가 따로 없어 날짜만 맞으면 계절도 맞다. 지금은 표시에만 쓰이고 시뮬레이션 규칙은 읽지 않는다.
+- **관련 파일**: `Simulation/TimeControl.cs`, `Simulation/SimulationClock.cs`, `Simulation/TimeConfig.cs`, `Core/Season.cs`, `World/WorldEffectsManager.cs`, `UI/ResourceBarUI.cs`, `UI/CrossroadsUI.cs`, `UI/GameOverUI.cs`
+- **DevLog**: 2026-10-30, 2026-11-10
 
-### 2.15 가호와 믿음의 배신
-- **설계 의도**: 가호는 한 사람을 더 잘하게 할 뿐 무엇을 할지는 그 사람이 정한다(4.3). 그래서 결과가 보장되지 않고, 결과가 믿음으로 돌아온다 — 성공하면 "하늘이 지도자를 택한다"가 생겨 다음 가호가 싸지고, 실패하면 그 믿음이 깎이고 믿음(자원)을 잃는다. 한 고리가 양쪽으로 돈다(효율 규칙 + 잠금 방지 탈출구 4).
-- **구현 방식**: `BlessingSystem`이 비용(태그 할인)·조건(해금·지도자·중복)을 보고 `Human.ActiveBlessing`/`BlessingStrength`를 세운다. 효과는 `JobAssignmentSystem`·`TribeManager`가 `BlessingConfig.Get*`로 읽는다(꿈과 같은 모양). 가호 중 가져온 식량을 이벤트로 세다가 기준을 넘으면 성공(신뢰·권위, `BeliefSystem.BirthOrConfirm`), 만료 시 성공이 없거나 죽었으면 `BeliefSystem.Betray`(태그로 범위 한정). 권위는 `Human.Authority`(지도자 개인).
-- **사용 기술**: C# 이벤트 구독, ScriptableObject `BlessingConfig`, [Flags] 태그 매칭, 코드 생성 빛무리 스프라이트
-- **트레이드오프**: 성공 기준이 식량 하나뿐(전쟁·숙고 전). 해금은 첫 시련(신격 대용). 지도자에게만. 공은 늘 "하늘"로(해석 테이블 전). 권위를 쓰는 결정이 아직 없다.
-- **관련 파일**: `Simulation/BlessingSystem.cs`, `Simulation/BlessingConfig.cs`, `Unit/BlessingKind.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`(`BirthOrConfirm`/`Betray`), `Society/TribeManager.cs`(`GetLeader`, 권위), `Jobs/JobAssignmentSystem.cs`, `Unit/HumanViewManager.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
+### 2.15 시간 제한 위기 — 늑대 무리 (1단계)
+- **설계 의도**: "부족은 스스로 살지만 위기 앞에서는 플레이어가 필요하다"(1단계 가설). 위기는 예고되고(울음·시계), 기한이 있고, 개입하지 않으면 사람과 식량을 잃는다. 막는 길은 기존 개입 수단(빙의)이고 덜어 주는 길은 꿈(두려움 = 정착지 가까이 머묾)이다. 피해는 현실 자원에서 나가고 믿음은 막았을 때 오른다 — 믿음이 피해를 대신 막지 않는다(v3 원칙 6).
+- **구현 방식**: `CrisisSystem`이 날마다 상태를 진행(대기 → 다가옴 → 습격/막음 → 대기). 무리 이동은 `AnimalManager`의 무리 중심점만 옮기고(남은 거리 ÷ 남은 날), 늑대들은 기존 배회 AI로 그 근처를 돈다. 빙의 중에는 기존 코드가 중심점을 빙의한 늑대 위치로 덮어써서 "플레이어가 무리를 데려간다"가 새 코드 없이 된다. 막음은 Update에서 거리로 즉시 판정. 위기 늑대는 신격 예외로 깃들 수 있다.
+- **사용 기술**: C# 이벤트(`CrisisWarned/Approached/Averted/Struck`) → 기록·맵 연출·위기 시계가 따로 구독, ScriptableObject `CrisisConfig`, 구조화 로그(개입 종류·해석 포함)
+- **트레이드오프**: 위기는 한 종류가 20일마다 반복된다(1단계 "위기 1종"). 습격은 전투 없이 수치 결과. 위기 시계가 막는 방법을 문장으로 알려 준다 — 설명 없는 검증과 충돌할 수 있어 확인 목록에 올림. 위기 종류(늑대 vs 첫 겨울)는 사용자 결정 대기.
+- **관련 파일**: `Simulation/CrisisSystem.cs`, `Simulation/CrisisConfig.cs`, `UI/CrisisClockUI.cs`, `Unit/AnimalManager.cs`, `Simulation/PossessionSystem.cs`, `World/WorldEffectsManager.cs`
+- **DevLog**: 2026-10-30
 
-### 2.16 부족의 숙고
-- **설계 의도**: 플레이어는 선택지를 고르지 않는다. 부족이 믿음·성향으로 기본 결정에 기울고, 신은 그 기울기를 바꿀 뿐이며, 지도자의 권위가 받쳐줘야 사람들이 따른다(4.4, 6.2).
-- **구현 방식**: `Deliberation`(선택지 = 기본 점수·성향 가중치·믿음 태그·방향·결과 액션) → `DeliberationSystem`이 매일 자연 점수를 다시 세고, 꿈·가호 이벤트를 방향(`DeliberationLean`) 기울기로 더한다. 만료 시 자연 1위와 전체 1위가 다르면 지도자 권위 판정. 주제는 각 시스템이 `TryStart`로 넣는다.
-- **사용 기술**: [Flags] 방향 태그, C# 이벤트, 큐, 코드 생성 UI
-- **트레이드오프**: 선택지 결과가 `Action<Tribe>` 람다라 저장(세이브)이 안 된다 — 세이브 기능이 생기면 키 기반으로 바꿔야 한다. 정확한 비율을 보여준다(마음의 해상도 전).
-- **관련 파일**: `Society/DeliberationSystem.cs`, `Society/Deliberation.cs`, `Society/DeliberationConfig.cs`, `Core/DeliberationLean.cs`, `UI/DeliberationUI.cs`
-- **DevLog**: 2026-10-28
-
-### 2.17 해석자·신탁·해석
-- **설계 의도**: 신은 상징을 보낼 뿐 뜻을 고르지 못한다. 해석자가 부족이 이미 믿는 것으로 읽고, 그 이유가 보인다. 실현되면 공이 돌아가는 곳도 부족의 믿음이 정한다(4.3, 4.5).
-- **구현 방식**: `OracleConfig.GetCandidates`(상징 쌍 → 뜻 후보) → 믿음 태그 일치·해석자 방식 가중치 → 가중 무작위. 결과는 `Tribe.ActiveOracle`(행동 점수)과 `DeliberationSystem.AddTilt`(숙고)로 들어가고, 기간이 끝나면 이벤트로 모은 사냥·식량으로 실현을 판정한다.
-- **사용 기술**: 가중 무작위(시드 고정 `System.Random`), C# 이벤트, [Flags] 태그 매칭, 계기 기반 배신(`Betray(BeliefOrigin)`)
-- **트레이드오프**: 해석 테이블이 코드에 있다(표 하나). 해석자는 부족당 1명. 실현 판정이 단순(사냥/식량/굶주림).
-- **관련 파일**: `Simulation/OracleSystem.cs`, `Simulation/OracleConfig.cs`, `Simulation/OracleTypes.cs`, `Unit/HumanRole.cs`, `Society/BeliefSystem.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
-
-### 2.18 믿음 내용 30개 — 효과·충돌·확산·묶는 힘
-- **설계 의도**: 믿음은 문장이 아니라 작동하는 규칙이어야 한다(6.3 "하는 일" ①~④). 행동 가중치, 숙고 방향(`leanBias`), 개입 효율(태그), 성향 편향을 모두 정의 하나에 둔다.
-- **구현 방식**: `BeliefContentDefinition`(SO) 30개. 계기(`BeliefOrigin`)마다 그 시스템이 `BeliefSystem.BirthOrConfirm`을 부른다. 생기거나 확인될 때 충돌 목록의 믿음이 약해진다. 하루마다 공유 깊이 확산, 묶는 힘 = 믿음/인구/5.
-- **사용 기술**: ScriptableObject 목록, MCP `execute_code`로 에셋 일괄 생성(표 → SerializedObject, enum은 `Enum.Parse`)
-- **트레이드오프**: 절차적 문장 생성 없음(5번 원칙). 변형 없음. 공유 범위는 부족 전체만(씨족은 5단계).
-- **관련 파일**: `Society/BeliefContentDefinition.cs`, `Society/BeliefSystem.cs`, `Society/BeliefConfig.cs`, `Society/Tribe.cs`, `Assets/Config/Beliefs/*.asset`
-- **DevLog**: 2026-10-28
-
-### 2.19 인구 성장 (임시 방식)
-- **설계 의도**: 인구는 생계(식량 잉여)와 거처(자율 건설)의 결과다. 늘어난 사람은 아이로 시작해 나중에 노동력이 되고, 부모의 씨족을 잇는다.
-- **구현 방식**: 하루마다 부족별 출생 진척을 쌓아 1이 되면 `HumanManager.CreateHuman` + `TribeManager.AssignHumanToTribe`. 개별 유닛 부족은 인구를 살아 있는 사람 수로 다시 센다.
-- **트레이드오프**: 방식 자체가 사용자 미결정 — 확인 목록 4단계. 출생의 징조(신의 개입)는 6단계 인물과 함께.
-- **관련 파일**: `Society/PopulationGrowthSystem.cs`, `Society/PopulationConfig.cs`, `Unit/Human.cs`, `Jobs/JobAssignmentSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.20 씨족·질병·계승
-- **설계 의도**: 부족 안의 균열(씨족 불만), 밀도의 대가(질병), 권력의 이음(계승)을 모두 부족의 숙고와 믿음으로 처리한다. 신은 기울이고, 고른 대로 믿음이 된다.
-- **구현 방식**: `ClanSystem`(시작 분할·불만), `DiseaseSystem`(발병·옮김·사망, 대응 숙고 → `DiseasePolicy`·믿음), `SuccessionSystem`(`LeadershipSystem.SuccessionHandler` 훅으로 사망 시 후보 숙고, 선택지마다 `ExtraScore`=방식별 점수, `CandidateHumanId`로 꿈·가호 기울기).
-- **트레이드오프**: 씨족 수 고정(2), 결혼·족보 없음. 질병은 한 종류. 살아 있는 지도자 교체는 자동(임시).
-- **관련 파일**: `Society/ClanSystem.cs`, `Society/Clan.cs`, `Society/DiseaseSystem.cs`, `Society/DiseasePolicy.cs`, `Society/SuccessionSystem.cs`, `Society/ClanConfig.cs`, `Society/LeadershipSystem.cs`, `Society/DeliberationSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.21 인물의 출현
-- **설계 의도**: 인물은 신이 만들지 않는다. 행적 → 명성 → 사회의 인정. 출세의 문은 그 문명이 믿는 것(공적/혈통)이 연다.
-- **구현 방식**: `FigureSystem`이 사냥·채집·가호 성공·예언 이벤트로 `Human.Fame`을 올리고(행적 종류별 합도 기록), 하루마다 잊힘·인정 판정. 인정 시 `IsMajorFigure`·별칭, 믿음 계기 `MeritRecognized`, 인물의 아이 출생 시 `BirthRight`.
-- **트레이드오프**: 재능 1개(설계 1~2개), 출생의 징조 없음, 신뢰와 명성 분리.
-- **관련 파일**: `Society/FigureSystem.cs`, `Society/FigureConfig.cs`, `Unit/Human.cs`, `Simulation/BlessingSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.22 타 부족 — 수치 시뮬레이션·회유/정복·흡수
-- **설계 의도**: 타 부족은 개별 유닛 없이 수치로만 존재하고 플레이어 부족과 같은 구조다. 결정은 부족의 숙고, 결과는 믿음의 희석·배신으로 돌아온다.
-- **구현 방식**: `RivalTribeSystem` — 생성(거리·도주 여지 BFS·믿음 2개), 하루 성장, 안개 탐색으로 `Known`, 관계 숙고(`TryStart`), `Conquer`(수치 비교·사상·흡수/배신), `Conciliate`(관계·합류), `Absorb`(CreateHuman + 새 Clan + 씨족 범위 BeliefContent).
-- **트레이드오프**: 타 부족끼리 상호작용 없음, 공납·편입 없음(M2), 수치 부족은 굶지 않음.
-- **관련 파일**: `Society/RivalTribeSystem.cs`, `Society/RivalConfig.cs`, `Society/RivalTribeViewManager.cs`, `Society/Tribe.cs`, `Society/BeliefContent.cs`
-- **DevLog**: 2026-10-28
-
-### 2.23 부족 분열
-- **설계 의도**: 공통된 믿음이 모자라거나 씨족이 소외되면 사회가 흩어진다. 막으려면 지도자가 권위를 써야 한다.
-- **구현 방식**: `SplitSystem`이 하루마다 씨족 압력(불만 + 묶는 힘 부족) 검사 → 숙고 → `Block`(권위) / `Release`(구성원 `Departed`, 씨족 범위 믿음 이동, `CreateSplinterTribe`).
-- **트레이드오프**: 지도자 씨족은 떠나지 않음, 남은 부족의 성향은 결속 +5만 바뀜(씨족별 성향이 없어서).
-- **관련 파일**: `Society/SplitSystem.cs`, `Society/ClanConfig.cs`, `Society/RivalTribeSystem.cs`, `Unit/Human.cs`, `Society/BeliefSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.24 신격·권능·시련판
-- **설계 의도**: 신의 성장(신격)이 개입 수단을 연다. 시련은 지금 세계에서 생기고, 넘기면 신이 자라며, 실패해도 게임은 계속된다.
-- **구현 방식**: `DivinitySystem`(시련 수·믿음·믿음 내용·해석자로 신격 판정, 관문 통과 시 권능 후보) → 다른 시스템은 `AtLeast`/`HasPower`만 읽는다. `TrialBoardSystem`이 하루마다 슬롯(관문 1·위기 1·선택 2)을 채우고 이벤트로 진척, `Report(TrialGoal)`로 외부 보고.
-- **트레이드오프**: 다른 시스템이 `FindAnyObjectByType<DivinitySystem>()`으로 찾는다(직렬화 참조 대신, 붙이는 순서 부담을 줄이려고 — 호출이 잦은 곳은 아님).
-- **관련 파일**: `Simulation/DivinitySystem.cs`, `Simulation/TrialBoardSystem.cs`, `Simulation/DivinityConfig.cs`, `Simulation/PossessionSystem.cs`, `Simulation/BlessingSystem.cs`, `Simulation/OracleSystem.cs`, `Simulation/DreamSystem.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
-
-### 2.25 사회 체제 갈림길 + M1 종료 화면
-- **설계 의도**: 체제는 그 사회가 **어떤 믿음 위에서 다스려지는가**다. 잉여·권위·인구·씨족을 넘어 공유되는 믿음이 갖춰지면 갈림길이 열리고, 부족이 숙고해 정한다 — 신은 꿈·가호·신탁으로 기울일 뿐이다. 정해지면 M1이 끝나고 연대기와 "그 문명이 믿은 것"을 보여 준다.
-- **구현 방식**: `CrossroadsSystem`이 하루마다 조건을 보고(`DescribeConditions`는 HUD 표시와 판정을 같은 코드로) 숙고를 연다. 체제 정의는 `CrossroadsConfig.systems`(바탕 믿음 계기 목록·연결 성향·숙고 방향·해석자 필요) — 선택지마다 `ExtraScore`로 바탕 믿음 강도를 매일 다시 센다. 결과는 `Tribe.SocialSystem` + `SocialSystemChosen` 로그 + `TrialBoardSystem.Report` + `SystemChosen` 이벤트 → `CrossroadsUI`(전용 Canvas sortingOrder 1100, 시간 정지).
-- **사용 기술**: 연대기 원재료는 `SimulationEventLog.Chronicle` — 일반 로그(100줄 상한)와 별도로 "큰 사건" 종류만 400줄까지 보관(`IsMilestone`). 잊힌 믿음은 `BeliefSystem.BeliefForgotten`을 UI가 받아 모은다.
-- **트레이드오프·대안**: 바탕 믿음만으로 길을 열면 그런 믿음이 하나도 없는 부족은 M1을 끝낼 수 없다 → 연결 성향(40)으로도 열리고, 아무 길도 없으면 성향이 가장 높은 길 하나를 열어 준다. 체제의 실제 효과는 M2.
-- **관련 파일**: `Society/CrossroadsSystem.cs`, `Society/CrossroadsConfig.cs`, `Society/SocialSystem.cs`, `UI/CrossroadsUI.cs`, `UI/SimulationHud.cs`, `Core/SimulationEventLog.cs`, `Simulation/TrialBoardSystem.cs`
-- **DevLog**: 2026-10-28
-
-### 2.26 플레이어 기록창 + 맵 연출
-- **설계 의도**: 플레이어가 한 개입이 "들어갔다"는 것과, 그 뒤 사람들이 한 일(건설·출생·결정)을 놓치지 않게. 배너는 한 번에 하나라 지나가면 끝이었다 — 기록창은 남고, 맵 연출은 "어디서" 일어났는지 보여 준다. 사람에게 명령하는 입력은 없다(줄 클릭 = 카메라 이동).
-- **구현 방식**: 이벤트 로그 하나(`SimulationEventLog`)에 `Added` 이벤트를 달아 `SimulationManager.EventRecorded`로 내보내고, `EventFeedUI`가 받아 분류(유형 → 신/믿음/사람/마을/의논/바깥)·중요도(숨김/사소/보통/큼)를 매겨 줄을 만든다. 무엇을 보여 줄지는 기록창이 정한다(플레이어 부족 + 부족 없는 신의 일 + 아는 타 부족과의 바깥 일). 맵 연출(`WorldEffectsManager`)은 위치가 필요해서 각 시스템의 C# 이벤트(빙의·꿈·가호·신탁·건설·출생·병…)를 직접 받는다. 신의 개입 기록은 이제 쓴 믿음을 `Changes`("Belief")로 남기고, 꿈은 보낸 순간 `DreamSent`로 기록한다.
-- **사용 기술**: uGUI를 코드로 생성 — `ScrollRect` + `RectMask2D` + `VerticalLayoutGroup`/`ContentSizeFitter`, 줄마다 `HorizontalLayoutGroup`(칩 + 줄바꿈 Text), 새 줄은 `SetAsFirstSibling`. 연출은 코드로 만든 흰 스프라이트 5종(고리·점·별·빛기둥·먼지, Bilinear)에 색을 곱한 `SpriteRenderer` 풀 + `TextMesh` 떠오르는 말. 난수는 시뮬레이션과 섞이지 않게 따로(`System.Random`). `SimulationEvent`에 선택적 `Position`(건물·정착지).
-- **트레이드오프·대안**: Unity ParticleSystem 대신 직접 움직이는 스프라이트 — URP 2D 재질 설정 없이 기존 뷰 코드(HuntSignViewManager)와 같은 방식으로 맞췄다. 기록창 줄은 최대 150개까지만 UI로 둔다(레이아웃 비용). 마음의 해상도(믿음이 얕은 사람의 일은 흐릿하게)는 아직 없다.
-- **관련 파일**: `UI/EventFeedUI.cs`, `World/WorldEffectsManager.cs`, `Core/SimulationEvent.cs`, `Core/SimulationEventLog.cs`, `Simulation/SimulationManager.cs`, `Simulation/DreamSystem.cs`, `PossessionSystem.cs`, `BlessingSystem.cs`, `OracleSystem.cs`, `Society/BuildingPlannerSystem.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
-- **DevLog**: 2026-10-28
+### 2.16 층 사이 약속 — 1층 쪽 뼈대 (Outcome·Clue·IBehaviorModifier)
+- **설계 의도**: 3계층 개발 세부내역의 "층 사이의 약속". 1층은 **일어난 일**만 내보내고 의미를 붙이지 않는다. 2층은 그것을 받아 의미를 붙이고, 1층에는 행동 가중치로만 돌려준다. 이 경계를 먼저 코드로 두면 2·3층을 나중에 붙여도 1층을 다시 뜯지 않고, 1층을 2·3층 없이 시험할 수 있다.
+- **구현 방식**: `Core/Outcome`(영역·좋음/나쁨·중요도·겪은 사람·목격자·직전에 본 것·개입 관여·한 줄 요약)과 `Clue`(대상 종류·ID·이름·눈에 띔·시각). `Core/OutcomeLog`는 일반 C# 클래스로 `SimulationManager.Outcomes`가 하나 갖는다(`SimulationEventLog`와 같은 방식, 씬 배선 없음). `Record`/`RecordClue`가 `OutcomeRecorded`/`ClueRecorded` 이벤트를 낸다. `Jobs/IBehaviorModifier.GetWeight(사람, 일, 대상)`을 2층이 구현해 `JobAssignmentSystem.AddBehaviorModifier`로 걸면 `GetScoreModifier` 끝에서 합산된다(믿음 내용 `BeliefSystem`, 신탁 `OracleSystem`). 곱하는 값(꿈 세기, 짐승에 대한 믿음, 믿음을 나눈 사람의 눈썰미)은 `IBehaviorScale` 하나로 받고 `TribeManager`가 건다. 슬롯이 비면 1층은 기본 점수·배율 1로 돈다. 발행처는 사냥 성공·실패, 채집·수확(`RecordGatherOutcome`), 위기(`CrisisSystem.Avert`, `RecordStrikeOutcome`), 죽음(`SimulationManager.RecordDeathOutcome` — 굶주림·열병·전쟁). 모두 `SimulationManager.RecordOutcome(outcome, 자리)`을 거치고, 여기서 날짜·시각과 목격자(그 자리에서 `SimulationEventLogConfig.outcomeWitnessRadius` 안의 같은 부족 사람, 겪은 사람 제외), 직전 창 안에 그 사람들이 본 Clue(`OutcomeLog.FillClues`, 같은 대상은 가장 눈에 띈 하나)를 채운다. Clue는 `SignPerception`의 지각 사건에서 나온다 — 신호가 나타나 2 Tick 이어지면 사건 한 번이고, 쿨다운과 습관화로 같은 짐승이 만드는 사건 수가 제한된다.
+- **사용 기술**: C# 이벤트, 인터페이스 슬롯(받는 쪽 1층이 정의 → 의존 방향 2층 → 1층), ScriptableObject Config
+- **트레이드오프**: 문서는 `Outcome`을 struct로 적었지만 목록 필드가 있어 class로 뒀다(구독자끼리 복사본이 갈라지지 않게). `DivineInvolved`는 문서상 3층이 남기는 표시인데, 그 경로가 없어 임시로 1층(`IsDivineInvolvedInHunt`)이 꿈·빙의 흔적을 보고 정한다 — 1층 판단에는 쓰지 않는다. 기존 연대기 로그(`SimulationEventLog`)와 따로 둬서, 연대기 문장과 2층 입력이 서로 묶이지 않게 했다. 습격으로 죽은 사람은 위기 Outcome 하나에 넣어, 2층이 같은 일을 두 번 받지 않게 했다. 가산과 배율을 슬롯 둘로 나눈 것은 `GetWeight`(더하는 값) 하나로 배율을 표현하면 기본 점수를 2층이 알아야 하기 때문이다. 가호 수치는 3층이 사람의 몸에 닿는 경로라 슬롯으로 옮기지 않았다.
+- **관련 파일**: `Core/Outcome.cs`, `Core/OutcomeLog.cs`, `Jobs/IBehaviorModifier.cs`, `Jobs/JobAssignmentSystem.cs`, `Jobs/BehaviorConfig.cs`, `Simulation/SimulationManager.cs`, `Simulation/CrisisSystem.cs`, `Simulation/CrisisConfig.cs`, `Society/DiseaseSystem.cs`, `Society/RivalTribeSystem.cs`, `Core/SimulationEventLogConfig.cs`
+- **DevLog**: 2026-11-06, 2026-11-09
 
 ---
 
-## 3. 앞으로 기록할 주제 (M1 예정)
+### 2.17 지역 코어 — 물 흐름과 계절 수지
+- **설계 의도**: 플레이어가 지도에서 범람원·언덕·습지를 읽을 수 있도록, 고도에서 강과 범람 범위가 나오고 계절마다 물이 실제 양으로 움직이게 한다(`Docs/Design/GameIntent.md` 6장). 화면 없이 돌려 안정성을 숫자로 검증한다.
+- **구현 방식**: 고도는 노이즈 뒤에 물이 땅을 깎는 과정(스트림 파워 음해법 30회)을 거치고, 강 가까이의 낮은 땅을 눌러 범람원 띠를 만들고, 호수·습지 분지를 판다(바닥은 둘레의 가장 낮은 곳보다 낮게). `RegionTerrain`은 시작할 때 한 번 Priority-Flood로 웅덩이를 메우고(epsilon 추가) D8 흐름, 유역 면적, 강, HAND를 구한다. `RegionHydrology.StepSeason`은 칸마다 눈·증발·토양·지하수를 계산한 뒤 위쪽 칸부터 물을 내려보낸다. 물길에서 웅덩이가 먼저 차고, 메마른 땅이 일부를 머금고, 강은 둑 위로 올라간 수위만큼 HAND가 낮은 땅부터 넘긴다.
+- **사용 기술**: 배열 중심 데이터, 최소 힙(Priority-Flood), 위상 순서 라우팅(큐에서 나온 순서를 뒤집어 사용), 버킷 모델
+- **트레이드오프**: 계절 단위 한 번의 라우팅이라 강에 머무는 물이 없다 — 저장소가 단순해 물 수지가 정확히 닫힌다. 계절 평균 유량을 큰물 배수로 키워 수위를 낸다. 8방향 흐름이라 비탈에 평행한 줄이 생기고 평평한 땅에서는 강이 곧게 뻗는다. 한 분지의 물은 칸마다 깊이에 비례해 같은 비율로 차서 수면을 계산하지 않는다. 지역 밖 유입 강은 세계 지도 단계로 미뤘다.
+- **관련 파일**: `World/RegionTerrain.cs`, `RegionHydrology.cs`, `RegionClimate.cs`, `RegionLand.cs`, `RegionCoreSettings.cs`, `RegionCoreConfig.cs`, `RegionCoreValidator.cs`, `RegionDebugView.cs`
+- **DevLog**: 2026-11-10
 
-구현이 끝나면 위 템플릿으로 추가한다.
+### 2.18 지역 식생과 해마다의 강수
+- **설계 의도**: 플레이어가 지도에서 숲·덤불·풀의 자리를 보고 땅의 수분을 읽고, 그 위에 사람이 남긴 변화와 가뭄의 흔적을 구분해 볼 수 있게 한다(`Docs/Design/GameIntent.md` 7장 2단계). 원래 식생은 땅이 정하고 스스로 바뀌지 않으며, 사람과 심한 가뭄만 바꾼다. 바뀐 곳은 천천히 돌아간다. 강수에는 장기 추세가 없고 가뭄이 있다.
+- **구현 방식**: `RegionWeather`가 시드로 해마다 강수 배율을 차례로 만든다(보통 해는 삼각 분포, 가뭄은 시작 확률·길이·배율). 가뭄 해의 비율과 평균 배율로 보통 해의 배율을 맞춰 기대 평균이 1이 된다. `RegionHydrology.StepSeason`은 이 배율을 강수에 곱한다. `RegionVegetation`은 사전 실행의 기준 기간(100년) 동안 칸별 연평균 토양 수분과 계절별 평균을 모으고, 주변 3칸 안 땅의 평균 수분으로 원래 식생(숲·덤불·풀·성긴 풀, 강·호수 = 물, 자주 고이는 땅 = 습지)을 정한다. 지금 식생은 단계(0 맨땅 ~ 3 숲)로 들고, 원래 식생의 최대 단계까지만 해마다 돌아간다. 가뭄 해에 크게 마른 가장자리 땅은 2년 이어지면 한 단계 내려간다. 식량은 식생 표 × 계절 표 × 그 계절이 평소 대비 얼마나 젖었나로 낸다. `RegionSimulation`이 날씨 → 물 수지 4계절 → 식생을 한 해로 묶고 사전 실행(30 + 100 + 150년)을 맡는다.
+- **사용 기술**: 배열 중심 데이터, 고정 시드 난수 수열 캐시, 상자 평균(제외 칸이 있는 이웃 평균), 단계형 상태 기계
+- **트레이드오프**: 식생 상태를 피복률 같은 연속값이 아니라 4단계로 둬 지도와 식량 표가 단순하다 — 대신 단계가 바뀌는 해에 식량이 계단처럼 뛴다. 원래 식생을 주변 평균으로 정해 8방향 흐름의 줄무늬를 없앴지만, 평균 수분 분포가 좁아져 기준값에 민감하다. 가뭄 피해를 "가장자리 땅"으로 한정해 가뭄이 지도를 다시 그리지 않게 했다(넓게 마르게 했을 때는 숲이 원래 자리의 3분의 1만 남았다). 토양 수분이 해마다 거의 새로 차서 여러 해 가뭄의 누적 효과는 단계 하락으로만 나타난다.
+- **관련 파일**: `World/RegionWeather.cs`, `RegionVegetation.cs`, `RegionSimulation.cs`, `RegionHydrology.cs`(강수 배율), `RegionCoreSettings.cs`, `RegionCoreValidator.cs`(`CheckWeather`·`CheckVegetation`·`ForecastSite`), `RegionDebugView.cs`(`RenderVegetation`)
+- **DevLog**: 2026-11-11
 
-- 구조화된 이벤트 로그 → 문명 연대기의 원재료
-- 성향 3축 + 권위 — "결과이자 원인"인 순환 구조, 고착 방지 탈출구(씨족 희석·분열)
-- 생계 구분과 식량 부패 — 개별 아이템 대신 종류별 감소율로 처리한 이유
-- ScriptableObject Config — 튜닝 수치를 씬 직렬화에서 분리한 이유
-- 도주 여지(Carneiro 제한 이론) — 맵 생성 시 BFS 1회 계산
-- Input System 전환 — Action Map 분리로 모달 키 충돌 해결
+### 2.19 시작 부족 고르기
+- **설계 의도**: 플레이어가 시작할 때 땅과 부족들을 살피고 머물 부족을 고르게 해, 첫 선택의 이유가 지형과 부족의 모습에서 나오게 한다(게임 의도 문서 2장 "터를 고를 때 땅을 읽고 고민한다"). 고르는 동작은 빙의(짐승에 깃들어 찾아감)로 해서 사람에게 직접 명령하지 않는 원칙(3번 원칙 3)을 지킨다.
+- **구현 방식**: `SimulationManager.EnsureCandidateTribes`가 `HumanManager.SpawnHumanGroups`로 서로 떨어진 무리를 만들고 무리마다 `IsPlayerControlled = false` 부족을 만든다. 플레이어 부족을 찾는 코드는 원래 플래그만 보므로, 고르기 전에는 위기·긴급 멈춤·숙고 창·첫 시련이 저절로 돌지 않는다. `PossessionSystem`은 플레이어 부족이 없으면 비용·소모·시간 제한을 건너뛴다. `TribeSelectionSystem`이 깃든 짐승 근처 부족을 찾고 Enter에 플래그를 켠 뒤, 나머지 부족은 사람에 `Departed`를 켜고 정착지·건물을 지운 다음 `RivalTribeSystem.AdoptAsNeighbor`로 수치 부족으로 바꾼다(부족 분열이 쓰는 방식과 같다). 위기와 시련은 플레이어 부족이 처음 보이는 프레임에 날짜를 잡는다.
+- **사용 기술**: 플래그 전환, 기존 C# 이벤트 없이 폴링(위기·시련이 고르기 시스템을 몰라도 됨), 지워진 정착지·건물의 표시 정리
+- **트레이드오프**: 고르기 전에는 모든 시작 부족이 사람 유닛으로 모든 시스템(작업·건설·씨족·숙고 결정)을 돈다 — 고른 뒤 수치로 바꿀 때 씨족·믿음 내용은 그대로 남는다. 위기·시련이 매 프레임 플레이어 부족을 찾지만 정해지면 멈춘다. 고르지 않은 부족의 정착지·건물을 지워 이웃 부족 표시 하나만 남긴다.
+- **화면**: 정착지(모닥불)·이웃 부족 표시를 클릭하면 `UnitSelector.SelectedTribeId` → `UnitInfoUI`가 부족 정보를 보여 준다(사람 → 정착지 → 동물 순서로 찾음). 부족 색은 `WorldVisualConfig.GetTribeColor(tribeId)` 하나에서 나오고, 사람 몸은 회색 바탕 스프라이트에 부족 색을 곱해 칠한다.
+- **관련 파일**: `Simulation/TribeSelectionSystem.cs`, `SimulationManager.cs`, `World/UnitSelector.cs`, `UI/UnitInfoUI.cs`, `World/WorldVisualConfig.cs`, `Unit/HumanViewManager.cs`, `Society/RivalTribeViewManager.cs`, `M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `PossessionSystem.cs`, `CrisisSystem.cs`, `TrialSystem.cs`, `Unit/HumanManager.cs`, `Society/RivalTribeSystem.cs`, `SettlementManager.cs`, `BuildingManager.cs`, `SettlementViewManager.cs`, `BuildingViewManager.cs`, `World/CameraController.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-11-11
 
-v2(신의 시점, M0~) 추가 예정 주제:
+### 2.20 특이 개체 (영묘한 짐승)
+- **설계 의도**: 플레이어가 화면에서 바로 알아보고 깃들고 싶어지는 짐승을 두고, 세계 안에서는 사람들이 그 짐승에 무언가 깃들었다고 느끼게 한다. 플레이어가 개입하지 않아도 마주침이 믿음의 씨앗이 되고, 깃들어 이끌면 더 빨리 믿는다. 굶주림이 사람들을 흉조를 무릅쓴 사냥으로 몰 수 있다(믿음과 현실의 충돌).
+- **구현 방식**: `Animal.IsSacred` 플래그 하나와 종별 이름·색(`AnimalSpecies.SacredName/SacredColor`). `M0ScenarioSetup.MakeSacred`가 부족에서 먼 자연 개체를 고르거나 따로 낳는다. `AwarenessSystem`이 0.5초마다 마주침을 찾아 이상한 경험·Clue를 남기고, 이끈 사냥의 길잡이(또는 빙의했던 무리)가 특이 개체면 배율을 곱하고, 특이 개체가 사냥되면 흉조를 처리한다. `JobAssignmentSystem.SparesSacred`가 굶주리지 않으면 사냥 대상에서 뺀다. 뷰는 몸 색 + 부드러운 타원 빛을 `unscaledTime`으로 숨 쉬게 한다.
+- **사용 기술**: 플래그 + Config 표, (사람 id, 짐승 id) 해시셋으로 한 번만 세기, 기존 알아차림 경로(`AddExperience`) 재사용
+- **트레이드오프**: 특이 개체를 별도 종으로 만들지 않아 행동(무리·활동 시간·도망)은 같은 종과 같다. 흉조는 2층 해석 없이 1층에서 믿음을 바로 깎는다.
+- **관련 파일**: `Unit/Animal.cs`, `AnimalSpeciesConfig.cs`, `AnimalManager.cs`, `AnimalViewManager.cs`, `Simulation/M0ScenarioSetup.cs`, `M0ScenarioConfig.cs`, `AwarenessSystem.cs`, `GodConfig.cs`, `PossessionSystem.cs`, `Jobs/JobAssignmentSystem.cs`, `UI/UnitInfoUI.cs`, `UI/GodUI.cs`
+- **DevLog**: 2026-11-11
 
-- ~~행동 점수 / 믿음 기반 시야 / 빙의~~ → 2.8~2.10에 기록 (2026-10-20)
-- 해석 테이블 — 상징 조합 → 의도 후보 → 가중치 선택 (어긋남을 "설명 가능하게")
-- 부족의 숙고 — 기본 결정 + 숙고 시간 + 개입에 의한 기울기, 지도자 권위로 관철 여부 판정
-- 시련 판정 — 구조화 이벤트 로그 위의 조건 검사
+### 2.21 밤 모임·대화·소문
+- **설계 의도**: 하루에 낮(일)과 밤(정착지 모임)의 리듬을 두고, 사람끼리 정보를 주고받는 첫 통로(대화)를 만든다. 특이 개체처럼 평소에는 만나기 어려운 것이 본 사람의 이야기로 부족에 알려지는 과정을 플레이어가 기록창과 정착지 정보에서 본다.
+- **구현 방식**: `JobAssignmentSystem.Tick`이 밤(`SimulationClock.NightAmount > 0`)이면 `ProcessNight`로 먼저 처리한다 — 하던 일을 취소하고 모닥불 2칸 안으로 걸어가, 닿으면 쉬면서(피로 회복) 6칸 안의 모인 같은 부족 사람과 무작위로 짝을 지어 이야기한다(`Human.TalkPartnerId`, 4틱). 이야기를 건 사람이 끝날 때(또는 아침에) `Talked`를 낸다. `AwarenessSystem.HandleTalked`가 두 사람이 아는 특이 개체(`Human.KnownSacredAnimals`)를 서로 전하고, 그 부족에서 처음 퍼질 때 기록한다. 본 사람은 `CheckSacredSightings`에서 알게 된다. 아침이 되면 `EndNight`로 풀고 다시 일한다.
+- **사용 기술**: Tick 상태 기계(모임 → 걷기 → 쉼/대화 → 아침), C# 이벤트로 1층(대화)과 소문 처리 분리, 사람 단위 지식 목록
+- **트레이드오프**: 대화를 Job으로 만들지 않고 사람의 상태로만 둔다(작업 우선순위 목록에 없음). 소문은 정확하다(틀리거나 바뀌지 않는다). 지식은 특이 개체만 담는다 — 다른 정보(사냥터·위험)를 실을 자리는 같은 목록 구조로 늘린다.
+- **관련 파일**: `Jobs/JobAssignmentSystem.cs`, `JobType.cs`, `BehaviorConfig.cs`, `Unit/Human.cs`, `HumanState.cs`, `HumanActivityLabelManager.cs`, `Simulation/AwarenessSystem.cs`, `SimulationClock.cs`, `UI/UnitInfoUI.cs`
+- **DevLog**: 2026-11-11
 
-v2 2·3차 개정(2026-10-21) 추가 예정 주제:
+### 2.22 구역별 풍부도 (식생 → 식량·나무, 벌목 → 식생)
+- **설계 의도**: 터 둘레의 식생과 수분이 그 터에서 거둘 수 있는 식량과 나무의 양을 정하게 해, 플레이어가 지도의 숲·덤불·풀과 물을 보고 터를 견주게 한다. 가뭄 해에는 같은 땅에서도 열매가 줄고, 나무를 벤 자리는 풀밭이 되어 지도에 남는다(재설계 계획 R2, `강수 → 토양 수분 → 식생 → 무리의 식량 → 벌목 → 다시 식생`). 구역의 양은 숫자로 보여 주지 않고 열매 달린 칸의 수로 보인다(3번 원칙 4).
+- **구현 방식**: `RegionZones`(순수 C#, `RegionSimulation.Zones`)가 지역을 8×8칸 구역으로 나눠 구역마다 식량의 양(`Food`)을 든다. 하루마다 `Grow(계절, 1/계절 일수)`가 구역 안 칸들의 `RegionVegetation.PlantFood` 합 × `ZoneFoodScale`만큼 더하고, 거두지 않은 양은 한 계절에 `ZoneFoodKeepPerSeason`만 남는 속도로 줄인다 — 구역의 양은 대략 한 계절 치에서 멈추고 겨울에 줄어든다. 구역마다 칸 좌표 해시로 "열매 자리"(`IsPatch`, 칸의 25%)를 정해 두고, 양 ÷ 한 번 거둘 양(`ZoneFoodPortion`)만큼의 자리에 열매가 달린다(`HasFruit`). `WildFoodRegenSystem`이 하루마다 `Grow`를 부르고 바뀐 칸(`ChangedTiles`)을 `TileData.FoodAmount`와 식량 아이콘에 옮긴다 — 채집 작업의 대상 찾기·정착지의 주변 자원 집계·건물 자리 찾기는 `TileData`를 그대로 읽는다. 사람이 열매를 거두면 `WildFoodRegenSystem.TakeFood` → `RegionZones.TakeFruit`가 구역에서 덜어 낸다. 나무는 쌓아 두는 값이 없다: 숲·덤불 칸의 `TileData.WoodAmount`를 식생 표(`WoodByType`)에서 읽고, 벌목을 마치면 `WorldGenerator.CutVegetation`이 `RegionVegetation.Cut`을 불러 그 칸을 풀밭으로 바꾸고 타일을 다시 칠한다. 부족 창고의 나무가 `BehaviorConfig.WoodStockTarget` 이상이면 사람들은 나무를 베러 가지 않는다. 식생이 바뀐 칸은 `WorldGenerator.TileTerrainChanged` 이벤트로 나무 아이콘이 따라간다. 해 넘김·벌목 뒤에는 `Zones.MarkDirty()`로 구역 산출량을 다시 읽는다.
+- **사용 기술**: 배열 중심 데이터, 구역 산출량 캐시(계절·식생이 바뀔 때만 다시 계산), 칸 좌표 해시(시드 재현), 변경 목록으로 화면 갱신(바뀐 칸만 `SetTile`), C# 이벤트
+- **트레이드오프**: 구역의 양을 칸의 열매로 옮기는 층을 둬 `JobAssignmentSystem`은 두 줄만 바꿨다(거두는 곳, 벤 뒤 식생) — 대신 양이 열매 자리 수 × 한 번 거둘 양을 넘는 구역은 화면에서 더 넉넉해 보이지 않는다. 식량이 상하는 속도를 하나의 비율로 둬 "한 계절 치에서 멈춤"과 "겨울에 줄어듦"이 같은 값에 묶여 있다. 나무는 한 번 베면 그 칸(100m)의 나무를 전부 얻고 칸 전체가 풀밭이 된다. 지역 코어의 한 해는 게임의 해가 바뀌는 날에 한꺼번에 계산해서, 그해의 강수와 가뭄에 따른 식생 변화가 해의 첫날에 정해진다.
+- **검증**: `RegionCoreValidator.CheckZones`(headless) — 200년 안정성·같은 시드 재현, 가뭄 해의 가을 식량, 예측이 다른 세 터의 거둔 양과 굶은 날, 20년 벌목과 20년 쉼의 식생·나무·식량. 터 예측은 `SiteFoodForecast`(둘레 구역의 `NormalYearYield` 합 — 평소 해 기준).
+- **관련 파일**: `World/RegionZones.cs`, `RegionSimulation.cs`, `RegionVegetation.cs`(`PlantFoodNormal`), `RegionCoreSettings.cs`(`Zone*`), `RegionCoreValidator.cs`, `WorldGenerator.cs`(`BuildRegionZones`·`CutVegetation`·`RegionWood`·`TileTerrainChanged`), `WildFoodRegenSystem.cs`, `ResourceOverlayManager.cs`, `Jobs/JobAssignmentSystem.cs`(`HarvestJob`), `Simulation/M0ScenarioSetup.cs`(`DepleteFood`)
+- **DevLog**: 2026-11-11
 
-- 특수 유닛 = 역할 — 해석자·씨족장 등 여러 명일 수 있는 역할을 `Human` 값으로 (지도자는 2.13, `Tribe.LeaderId`)
-- 가호 — 기간 한정 능력 보정, "무엇을 할지는 그 사람이 정한다"
-- 인물의 출현 — 숨은 재능·명성, 이벤트 로그에서 행적 판정, 주요 인물 수 상한
+### 2.23 구역별 동물 개체 수 (풀 → 사슴 → 늑대, 사냥 → 개체 수)
+- **설계 의도**: 플레이어가 지도에서 사슴 무리가 어디에 있고 계절마다 어디로 옮기는지를 보고 터와 사냥 의존을 판단하게 한다. 한 곳에서 사냥을 많이 하면 그 둘레의 사슴이 줄고, 쉬면 몇 해 뒤 돌아온다. 가뭄과 벌목은 풀을 줄여 사슴 수로 이어진다(재설계 계획 R3, 3.9 D "먹이사슬").
+- **구현 방식**: `RegionFauna`(순수 C#, `RegionSimulation.Fauna`)가 구역(8×8칸)마다 사슴·늑대 수를 실수로 든다. 사슴의 상한은 구역의 풀(`RegionVegetation.Forage`) × 영양 단계 효율 ÷ 한 마리가 드는 양이고, 늑대의 상한은 구역의 사슴 ÷ `PredatorNeedHerbivores`다. 하루마다 `Step`이 가장자리 유입 → 봄 번식 → 이웃 구역으로 이동 → 포식 → 굶주림 순서로 돌고, 종마다 지역 전체가 `FaunaMaxPerSpecies`(120)를 넘으면 같은 비율로 줄인다. 사슴의 상한은 구역 사이에 고르게 두지 않고 무리의 터에 몰아 준다: 처음 한 번(`PickGrounds`) 둘레 5×5구역의 한 해 풀이 많은 구역부터 서로 6구역 넘게 떨어진 12곳을 고르고, 구역의 상한 = 그 계절의 풀 × (터 밖 비율 + Σ exp(−거리² ÷ 2σ²))를 지역 전체의 합이 "풀의 합 × 효율 ÷ 한 마리가 드는 양"이 되게 다시 맞춘다. 그래서 지역 전체의 수는 풀(가뭄·벌목)을 따르고, 어디에 사는지는 터가 정한다. 이동은 이웃 구역 사이에 (수a × 상한b − 수b × 상한a) ÷ (상한a + 상한b)에 비례해 옮겨 "수 ÷ 상한"이 같아지는 쪽으로 흐른다. 겨울에는 식생별 풀 표가 달라(`ForageWinterByType`) 여름에는 풀밭, 겨울에는 숲·덤불로 모인다. 화면 쪽은 `AnimalManager.SyncFauna`가 하루에 한 번 맞춘다: 구역을 묶음(사슴은 가장 가까운 무리의 터 `GroundOfZone`, 늑대는 16×16구역 격자)으로 나눠 묶음마다 무리 하나를 두고, 지역 전체 수(반올림)를 묶음에 나눠(소수점 아래가 큰 묶음부터) 남는 짐승은 이웃 묶음의 무리로 걸어가게 하고 그래도 남으면 없애고 모자라면 낳는다. 무리는 묶음에서 설 수 있는 칸이 있는 구역 가운데 수가 가장 많은 구역에 머문다. 사람이나 늑대가 짐승을 잡으면 `AnimalManager.Kill`이 그 구역의 수에서 1을 뺀다.
+- **사용 기술**: 배열 중심 데이터, 계절별 구역 풀 캐시(식생·해가 바뀔 때만 다시 계산), 보존되는 이웃 교환(작은 단계로 나눠 안정), 큰 나머지 방식 배분, 죽은 개체 정리 이벤트(`AnimalRemoved`), 걸을 수 있는 땅 덩어리 번호(`WorldGenerator.CanWalkBetween`)
+- **트레이드오프**: 구역 수는 실수이고 화면은 정수라서 하루 한 번 맞출 때 짐승이 생기거나 사라지는 것이 보일 수 있다. 플레이 중의 포식은 화면의 늑대가 잡는 것으로만 세고(`PredationByField` 끔) 건너뛰는 시간·headless는 구역 계산이 포식한다 — 두 계산의 포식량이 같다는 보장은 없다. 동물은 직선으로 움직여 무리의 자리가 강 건너로 바뀌면 따라가지 못한다. 종의 역할(초식·포식)은 Config 칸 없이 종의 성질로 정한다. 무리의 터를 계절마다(또는 해마다) 다시 고르는 방식은 버렸다 — 터가 멀리 바뀌면 이웃 구역으로 옮기는 속도로는 따라가지 못해 굶었다(headless에서 지역 전체가 절반으로 줄었다). 풀의 양에 지수를 주어 몰리게 하는 방식도 버렸다 — 지도의 풀이 40칸 규모에서는 비슷해 거의 모이지 않았다. 터는 한 번 고르면 옮기지 않으므로 벌목·불로 터 둘레의 풀이 줄면 그 터의 상한만 줄고 다른 곳에 새 터가 생기지는 않는다.
+- **활동 시간대와 취침**: 종마다 활동 시간대(낮·밤·늘)가 있고, 그 밖의 시간대에는 가운데 `offPeriodSleepShare`만큼만 자고(`Animal.IsSleeping`) 나머지는 깨어서 낮은 확률로 좁게 움직인다(`IsResting`, 사냥 안 함). 시간대의 진행도는 `SimulationClock.DayPartProgress`(낮이면 낮의, 밤이면 밤의 0~1), 밤의 기준은 `IsNightPart`(어두워지기 시작한 때부터). 사람은 밤 모임(`JobAssignmentSystem.ProcessNight`)에서 `DayPartProgress`가 `nightSleepStart`를 넘으면 하던 이야기를 마치고 `HumanState.Sleeping`이 된다. 자는 유닛의 표시는 `WorldSprites.SleepMark`(사람·짐승 뷰가 자식 스프라이트로 띄움, 멈춘 동안에도 움직이게 `Time.unscaledTime`).
+- **정찰과 사냥패**: 사냥감 고르기는 정착지에서 12칸 안만 보므로(`TryAssignHuntJob`), 무리의 터가 그보다 멀면 사냥이 일어나지 않는다. 그래서 부족 단위의 두 단계를 둔다 — ① 아침에 `BeginForays`가 부족마다 정찰꾼 한 사람(`Human.OnScout`, 목적지 `ForayTarget` = 정착지 + 이번 방향 × 그 방향의 정찰 거리)을 정하고, `ProcessForay`가 걷는 동안 `FindPreyNear`(10칸)로 무리를 찾으면 `Tribe.HerdSighting*`에 적고 돌아온다. 정찰 거리는 방향마다 따로 기억한다(`Tribe.ScoutReach[8]`): 처음 가는 방향은 `scoutDistance`(24칸)이고, 끝까지 가서 무리를 못 봤으면 `RememberEmptyDirection`이 그 방향을 `scoutDistanceStep`(12칸)만큼 늘려(`scoutDistanceMax` 60칸까지) 다음에 그 방향 차례가 오면 더 멀리 간다. 무리를 본 방향은 늘지 않는다. 사람은 쉬지 않고 34칸쯤 걸으면 탈진하므로(피로 Tick당 2.5, 기준 95) 정찰꾼·사냥패는 탈진하면 그 자리에서 쉬었다가 이어 가고, 밤 모임에도 돌아오지 않는다. 떠난 지 `forayMaxDays`(3일)가 지나면 돌아온다. 나가 있는 정찰꾼이 있는 동안은 새 정찰꾼을 보내지 않는다. 무리를 찾은 뒤에는 정찰이 준다: 정찰꾼이 무리를 보면 부족이 그 방향과 칸을 기억하고(`HerdKnownInDirection`·`HerdKnownTile`), `NextScoutDirection`이 아는 방향만 돌며 목적지는 마지막으로 본 칸이 된다. 사냥패가 갈 무리를 기억하는 동안(`HasHerdSighting`, `herdSightingKeepDays` 30일까지)과, 아는 방향이 있으면서 마지막 사냥패(`LastHuntPartyDay`)나 "무리가 작다"는 보고(`LastSmallHerdDay`)로부터 `huntPartyCooldownDays − scoutLeadDays`일이 지나지 않은 동안은 정찰꾼을 보내지 않는다. 가 봤는데 무리가 없으면 `RememberEmptyDirection`이 그 방향을 잊고, 아는 방향이 모두 비면 다시 여덟 방향을 돈다. 방향의 끝점 대신 본 칸으로 가게 한 것은, 무리가 경로 끝에서 10칸쯤 벗어나 있으면 같은 방향을 다시 가도 못 보고 잊는 일이 되풀이됐기 때문이다. ② 아침에 본 것이 있고, 지난 사냥패가 떠난 지 `huntPartyCooldownDays`(15일)가 지났고, 그 무리가 `huntPartyMinHerd`(4마리) 이상이면 사냥패(`OnHuntTrip`)가 그 무리가 지금 있는 자리로 가고, 6칸 안에 닿으면 `TryAssignHuntJob(fromForayTarget)`이 그 자리를 기준점으로 사냥감을 고른다(이후는 평소의 Hunt 작업). Job을 새로 만들지 않고 사람의 표시(`OnScout`·`OnHuntTrip`)와 이동 목표만 쓴다 — 쉼·밤 모임과 같은 방식. 정찰 기억은 저장하지 않는 행동 기억이다. 대안으로 사냥 범위 자체를 넓히는 방법은 버렸다: 채집과 같은 기준점을 쓰는 까닭(사람들이 정착지 둘레에 머물게)이 무너지고, 24칸을 쫓다가 추격 시간 초과로 끝났다.
+- **검증**: `RegionCoreValidator.CheckFauna`(headless) — 200년 안정성·같은 시드 재현, 풀밭 구역과 숲·덤불 구역의 여름·겨울 수, 가뭄 해의 겨울 수, 터 둘레 사냥 15년과 쉼 15년.
+- **관련 파일**: `World/RegionFauna.cs`, `RegionSimulation.cs`, `RegionVegetation.cs`(`Forage`), `RegionCoreSettings.cs`(동물 개체 수 값), `RegionCoreValidator.cs`(`CheckFauna`), `WorldGenerator.cs`(`CanWalkBetween`), `Unit/AnimalManager.cs`(`SyncFauna`·`Kill`·`EnsureFaunaPopulated`), `AnimalSpeciesConfig.cs`(묶음 크기), `AnimalViewManager.cs`, `Simulation/M0ScenarioSetup.cs`, `Jobs/JobAssignmentSystem.cs`(사냥감 고르기)
+- **DevLog**: 2026-11-13
+
+### 2.24 무리 명령과 흔적 기록 (3층 → 1층)
+
+- **설계 의도**: 플레이어가 사람 개인이 아니라 무리에게 명령한다 — 무엇에 기댈지(의존), 어디에 살지(터), 땅을 어떻게 바꿀지(불), 어느 쪽을 살필지. 명령은 목표와 비중만 정하고 누가 할지는 작업 AI의 점수가 정한다. 명령의 결과(버려진 터, 탄 자리, 준 사슴 무리)가 지도에 남아 다음 판단의 재료가 된다.
+- **구현 방식**: `BandOrders`는 `Tribe.Orders`에 붙은 데이터(의존 칸, 불 놓을 칸, 살필 방향). `BandOrderSystem`이 터 옮기기(`TryMoveSettlement` — 정착지 자리·타일 소유·배회 범위를 새 칸으로, 건물은 `BuildingManager.AbandonBuildingsOfTribe`, 창고는 사람 수 × 드는 양까지)와 불(`TryOrderFire` → `JobType.SetFire` 작업 → `JobAssignmentSystem.FireLit` → 한 겹씩 번지는 너비 우선 탐색, 칸마다 `WorldGenerator.BurnVegetation`)을 실행한다. 의존과 살피기는 작업 AI가 `tribe.Orders`를 직접 읽는다(사냥 점수, 사냥패 간격·사람 수, 다음 정찰 방향). `TraceLog`는 화면과 분리된 순수 데이터로 `BandOrderSystem.Trace`가 들고 있다.
+- **사용 기술**: C# 이벤트(`FireLit`, `SettlementMoved`), 시드가 있는 `System.Random`(같은 날 같은 칸의 불은 같은 모양), 칸마다 `SpriteRenderer` 하나인 탄 자리 표시.
+- **트레이드오프·대안**: 터 옮기기는 이동 중 상태가 없어 단순하지만, 명령하는 순간 시야·성소가 먼저 새 터로 간다. 불 놓기 작업은 부족을 가리지 않고 가장 가까운 사람이 예약한다(지금은 플레이어 부족만 불을 명령한다). 탄 자리 표시는 칸마다 오브젝트라 큰 불이 여러 번이면 수백 개가 된다 — 늘어나면 텍스처 한 장으로 바꾼다.
+- **관련 파일**: `Society/BandOrders.cs`, `Society/BandOrderSystem.cs`, `World/TraceLog.cs`, `UI/BandOrdersUI.cs`, `Jobs/JobAssignmentSystem.cs`(의존·살피기·불 놓기 작업), `Jobs/BehaviorConfig.cs`("무리 명령"), `World/WorldGenerator.cs`(`BurnVegetation`·`BurnableStage`), `Society/BuildingManager.cs`(`AbandonBuildingsOfTribe`)
+- **DevLog**: 2026-11-16
+
+### 2.25 연 단위 함수와 시대 넘기기
+
+- **설계 의도**: 플레이어가 한 터에서 살아 본 뒤 먼 뒷날로 넘어가, 자기가 남긴 것(불 놓은 자리, 다닌 길, 벤 숲, 사냥당한 사슴 무리, 커진 마을)을 지도에서 찾게 한다. 건너뛴 시간도 같은 땅 계산 위에서 흐른다 — 따로 꾸며 낸 결과를 붙이지 않는다.
+- **구현 방식**: `EraTransition.SkipRoutine`(코루틴)이 시간을 멈추고(`TimeControl.AddHold`) 해마다 `WorldGenerator.StepRegionYear`(강수·물·식생 + 타일 다시 칠하기) → `BandYearModel.StepFaunaYear`(사슴·늑대) → `BandYearModel.StepYear`(사람 수·사냥·벌목)를 돌린다. 끝나면 `BandOrderSystem.ApplyTracesToLand`(불 자리 → 풀밭, 많이 다닌 칸 → 길), 날짜 넘김(`SimulationClock.JumpToDay` + `SimulationManager.SyncRegionYear`), 사람 바꾸기(옛 사람 `Departed`, 새 사람 `HumanManager.CreateHuman`), 마을 세우기(`BuildingManager.TryPlaceFinishedBuilding`) 순서다. `BandYearModel`은 Unity를 참조하지 않는 순수 C#이고 상태(`State`)와 값(`Settings`)을 밖에서 받는다.
+- **사용 기술**: 코루틴(해마다 한 프레임), `[Serializable]` 설정 클래스를 ScriptableObject(`EraConfig`)에 넣어 Inspector에서 조절.
+- **트레이드오프·대안**: 연 단위 함수의 값은 사람 유닛 계산에 맞춘 것이 아니라 두 계산이 다른 사람 수를 낼 수 있다(재설계 계획 3.3의 headless 비교가 남았다). 날짜를 건너뛰는 동안 `DayAdvanced`를 부르지 않아 날마다 도는 시스템(믿음·숙고·질병 등 동결된 것 포함)은 100년을 겪지 않는다.
+- **관련 파일**: `Simulation/EraTransition.cs`, `Simulation/EraConfig.cs`, `Society/BandYearModel.cs`, `Society/BandOrderSystem.cs`(`ApplyTracesToLand`), `World/TraceLog.cs`, `UI/BandOrdersUI.cs`
+- **DevLog**: 2026-11-16
+
+### 2.26 세계 지도 (육각 타일)와 먼 땅으로 떠나기
+
+- **설계 의도**: 플레이어가 지금 사는 땅 밖의 지형과 기후를 세계 지도에서 읽고, 살피러 보낸 뒤 떠날지 버틸지, 모두 갈지 일부만 갈지를 정하게 한다. 세계 타일 한 칸이 지형 지도 한 장이고, 그 타일의 기후가 지형 지도의 식생·사슴 수를 바꾼다.
+- **구현 방식**: `HexWorld`(순수 C#)가 시드에서 대륙·고도 → 기온(위도 + 고도) → 강수(위도 곡선 × 바다에서 먼 정도 × 산 뒤편) → 큰 강(웅덩이 메우기 → 흐름 누적) → 기반암 → 바이옴 이름표(`Classify`)를 만든다. 좌표는 뾰족한 쪽이 위인 육각 타일의 (열, 줄)이고 홀수 줄을 반 칸 민다(`Neighbor`). `ToRegionClimate`가 타일의 연 강수 비율과 기온 차이를 기준 기후에 입혀 지역 코어에 넘기고, 지형 지도의 시드는 `RegionSeed`(세계 시드 + 타일 번호)다. `WorldSession`(정적)이 지금 타일·살핀 타일(`Reveal` — 살핀 타일의 이웃은 멀리서 본 타일)·남은 갈래·들고 가는 것(`Arrival`)을 갖는다. `WorldMapSystem.TryScout`는 정해 둔 날수 뒤에 맞닿은 타일을 살핀 것으로 바꾸고, `TryMigrate`는 `Arrival`을 채운 뒤 씬을 다시 연다 — 새 씬의 `WorldGenerator`가 `WorldSession.CurrentRegionSeed`·`CurrentClimate`로 지형 지도를 만들고, 떠나온 무리가 그 땅에 서서 플레이어 부족이 된다. `WorldMapUI`는 열려 있는 동안 시간을 멈추고(`TimeControl.AddHold`), 타일 정보를 말로만 보여 준다.
+- **사용 기술**: 육각 격자의 offset 좌표, priority-flood 방식의 웅덩이 메우기와 흐름 누적, 씬 다시 열기 너머로 남는 정적 상태, `[Serializable]` 설정을 ScriptableObject(`WorldMapConfig`)에 넣기.
+- **트레이드오프·대안**: 씬을 다시 여는 방식이라 사람 이름·2층 상태·흔적 기록이 이어지지 않고, 떠나온 땅의 지형 지도(건물·바뀐 식생)는 남지 않는다 — 방문 기록과 따라잡기(R6-4)는 저장과 함께 만든다. 타일 가장자리 맞춤, 큰 강이 지형 지도로 들어오고 나가는 자리, 기반암에 따른 자원 배치는 만들지 않았다. 남은 갈래는 강수에서 나온 상한으로만 늘고 준다(`BandYearModel`을 쓰지 않음).
+- **관련 파일**: `World/HexWorld.cs`, `World/WorldSession.cs`, `World/WorldGenerator.cs`, `Simulation/WorldMapSystem.cs`, `Simulation/WorldMapConfig.cs`, `UI/WorldMapUI.cs`
+- **DevLog**: 2026-11-16
+
+### 2.27 뜻 붙이기 (2층 — 기대·공 돌리기·규범·의미 슬롯), 위기 임시안
+
+- **설계 의도**: 플레이어가 개입하지 않아도 부족이 겪은 일에서 믿음의 씨앗이 생기게 한다. 어떤 일이 생기기만 하면 붙던 이정표형 믿음 대신, "기대와 어긋난 중요한 일 → 그 직전에 본 것에 공이나 탓"이라는 한 가지 규칙에서 나온다. 1층은 일어난 일만 내보내고, 뜻은 2층이 붙인다.
+- **구현 방식**: `MeaningSystem`이 `SimulationManager.Outcomes.OutcomeRecorded`를 구독한다(창구가 `Awake`에서 만들어져 `Update`에서 한 번 건다). 부족마다 영역 셋(먹을 것·몸·안전)의 기대(0~1)를 갖고, 일이 올 때마다 `기대 += (결과 − 기대) × 배우는 비율 × 중요도`로 움직인다. `|결과 − 기대| × 중요도`가 기준을 넘으면 그 Outcome의 `Clues` 가운데 `눈에 띈 정도 × 해석 틀(종류별 값)`이 가장 큰 것을 골라 `Attribution`(대상 종류·ID·이름, 쌓인 값, 횟수, 처음·마지막 날, 출처 영역, 부모 ID)에 좋은 일이면 더하고 나쁜 일이면 뺀다. 본 것이 없으면 세기만 한다(`UnexplainedCount`). 쌓인 값의 크기가 기준을 넘으면 한 번 `Formed` 이벤트 + 기록창 한 줄(`SimulationEventType.BeliefBorn`) + `BeliefSystem.AddBelief`. 마지막으로 공이 돌아간 지 오래된 것은 날마다 0 쪽으로 옅어지다 지워진다. 규범(S4)은 `MeaningSystem`이 `IBehaviorModifier`로 건다 — `FollowSign`에는 입에 올린 길잡이 짐승마다 ±값을, 대상이 정해진 `Hunt`에는 입에 올린 짐승이면 음의 무한대를 돌려주고, 1층은 그 값을 받은 대상을 고르지 않는다(`JobAssignmentSystem.IsForbiddenTarget`). 의미 슬롯(S8)은 `SimulationManager.DeathRegistered`(1층 신호)가 연다: `MeaningSlot`에 후보 답(`SlotAnswer` — 실용·땅·믿음)을 넣고, 시한 동안 장소에 돌아간 공이 그 장소의 답을 올리며(`MoveSlotSupport`), 시한이 끝나면 `Custom`(부모 = 답을 떠받친 생각의 ID)으로 굳는다. 죽은 이를 둘 자리는 `WorldGenerator.AddLandmark(LandmarkKind.Grave, …)`로 세워서, 그리기(`ResourceOverlayManager`)와 지각(`PlacePerception`)이 다른 장소와 같은 길로 돈다. 굶주린 늑대는 `CrisisSystem.WolvesAreHungry`(겨울 + 지역의 사슴 < 늑대 × 기준)가 위기의 시작 조건이다. 굶주림은 `UrgentEventSystem.HandleDayAdvanced`가 플레이어 부족의 창고가 빈 날을 세어, 정해 둔 날수에 Outcome(먹을 것·나쁜 일)을 내고 `Raise`로 멈춘다. 권위가 쌓이는 계산은 `TribeManager.NeedsTicked`(1층 신호)를 받은 `LeadershipSystem.ApplyAuthorityGain`(2층)이 한다.
+- **사용 기술**: C# 이벤트 구독(1층 → 2층 한 방향), 지수 이동 평균 꼴의 기대 갱신, ScriptableObject Config(`MeaningConfig`, `UrgentEventConfig`).
+- **트레이드오프·대안**: 믿음 내용 18종(`BeliefContent`)에 태워 넣지 않고 따로 둔다 — 18종은 정해 둔 목록이고 여기는 본 대상마다 생겨서 한 구조에 넣으면 동결된 코드를 고쳐야 한다. 무덤 터를 새 구조 대신 눈에 띄는 장소의 한 종류로 둔 것은 그리기·이름표·지각을 다시 만들지 않기 위해서다 — 대신 땅이 만든 장소의 종류 수를 상수(`NaturalLandmarkKinds`)로 고정해 지도 생성 결과가 달라지지 않게 했다. 잡지 않는 대상을 음의 무한대로 알리는 것은 슬롯 인터페이스를 늘리지 않는 방법이다. 기대는 부족 단위다(사람마다 두지 않음 — 사회적 값은 부족 레벨). 같은 쪽 일이 거듭되면 기대가 따라가 어긋난 정도가 줄어, 늘 좋은 터에서는 좋은 일에 공이 돌아가지 않는다. 플레이어가 관여한 일은 Config로 빼 두었다(알아차림과 두 번 세지 않게).
+- **관련 파일**: `Society/MeaningSystem.cs`, `Society/MeaningConfig.cs`, `Simulation/UrgentEventSystem.cs`, `Simulation/UrgentEventConfig.cs`, `Society/LeadershipSystem.cs`, `Society/TribeManager.cs`, `Society/DiseaseResponse.cs`, `Simulation/CrisisSystem.cs`, `World/Landmark.cs`, `Jobs/IBehaviorModifier.cs`, `Core/Outcome.cs`, `Core/OutcomeLog.cs`
+- **DevLog**: 2026-11-16
+
+## 3. 앞으로 기록할 주제
+
+구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.
+
+- 부족의 숙고 — 자연 점수 + 플레이어의 기울기, 지도자 권위로 강행, 숙고 주제(곡물·질병·계승·도전·관계·분열·갈림길) (`DeliberationSystem`)
+- 해석자·신탁·해석 테이블 — 상징 조합 → 뜻 후보 → 믿음 태그 가중치, 공이 돌아가는 곳, 예언 실현 (`OracleSystem`)
+- 가호 — 기간 한정 능력 보정, 성공 → 믿음 / 실패 → 배신 (`BlessingSystem`)
+- 인물의 출현 — 명성·인정·별칭, 믿음이 정하는 출세 난이도 (`FigureSystem`)
+- 씨족·질병·분열 — 불만과 묶는 힘으로 계산하는 분열 압력 (`ClanSystem`, `DiseaseSystem`, `SplitSystem`)
+- 타 부족 — 같은 `Tribe` 구조의 수치 부족, 도주 여지 BFS, 흡수 시 믿음 유입 (`RivalTribeSystem`)
+- 신격·권능·시련판 (`DivinitySystem`, `TrialBoardSystem`)
+- 사회 체제 갈림길 — 판정과 표시가 같은 조건 목록(`CrossroadsSystem.GetConditions`)
+- 구조화 이벤트 로그 → 기록창·연대기
+- ScriptableObject Config — 튜닝 수치를 씬 직렬화에서 분리한 이유, 저장값 함정
+- UI 스타일 Config — `UITheme`이 상수 대신 `UIStyleConfig`를 읽는 구조
+- Input System 전환 — Action Map 분리로 키 충돌 해결 (아직 구 Input Manager)

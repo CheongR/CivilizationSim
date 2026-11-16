@@ -13,12 +13,12 @@ namespace CivilizationSim.Core
         GrainDiscovered,
         ToolTierAdvanced,
         // v2 M0 (2026-10-19)
-        Possession,         // 신이 동물에 빙의함 / 빙의한 동물이 사냥당함
-        Dream,              // 누군가 신이 보낸 꿈을 꿈
-        DreamSent,          // 신이 오늘 밤 누군가의 꿈에 감정을 심음(꿈은 다음날 아침 — 플레이어 행동의 즉시 확인, 2026-10-28)
+        Possession,         // 플레이어가 동물에 빙의함 / 빙의한 동물이 사냥당함
+        Dream,              // 누군가 플레이어가 보낸 꿈을 꿈
+        DreamSent,          // 플레이어가 오늘 밤 누군가의 꿈에 감정을 심음(꿈은 다음날 아침 — 플레이어 행동의 즉시 확인, 2026-10-28)
         Hunt,               // 사냥 성공
         StrangeExperience,  // 개입의 결과로 누군가 "이상한 일"을 겪음 (알아차림 전 단계)
-        Noticed,            // 누군가 신을 알아차림("무언가 있다"). 2026-10-21부터 첫 믿음 내용은 BeliefBorn
+        Noticed,            // 누군가 플레이어를 알아차림("무언가 있다"). 2026-10-21부터 첫 믿음 내용은 BeliefBorn
         TrialSucceeded,
         TrialFailed,
         // 지도자 (2026-10-21)
@@ -35,13 +35,13 @@ namespace CivilizationSim.Core
         BuildingStarted,    // 공사 시작
         BuildingCompleted,  // 건물이 섬
         // 가호 (2026-10-28)
-        Blessing,           // 신이 한 사람에게 가호를 내림
+        Blessing,           // 플레이어가 한 사람에게 가호를 내림
         BlessingSucceeded,  // 가호를 받은 사람이 눈에 띄게 성공함
         BlessingFailed,     // 가호가 아무 성공 없이 끝남 / 가호를 받은 채 죽음
         BeliefBetrayed,     // 믿음의 배신 — 기대가 어긋나 믿음이 깎임
         // 부족의 숙고 (2026-10-28)
         DeliberationStarted,  // 사건이 일어나 부족이 의논하기 시작함(기본 결정으로 기욺)
-        DeliberationResolved, // 부족이 정함 — Decision에 고른 선택지 키, Interpretation에 신의 개입 기록
+        DeliberationResolved, // 부족이 정함 — Decision에 고른 선택지 키, Interpretation에 플레이어의 개입 기록
         // 해석자·신탁 (2026-10-28)
         InterpreterBorn,    // 신호를 읽는 자(무당·점술가)가 나타남
         Oracle,             // 신탁이 해석됨 — Interpretation에 뜻과 그렇게 읽힌 이유
@@ -65,8 +65,20 @@ namespace CivilizationSim.Core
         RankUp,             // 신격이 오름
         PowerChosen,        // 권능을 고름
         TrialStarted,       // 새 시련(관문/위기/선택)이 생김
-        // 사회 체제 갈림길 (2026-10-28, M1 종료 지점)
+        // 사회 체제 갈림길 (2026-10-28, 추장사회 입구)
         CrossroadsOpened,   // 갈림길이 열려 체제 숙고가 시작됨
         SocialSystemChosen, // 부족이 체제를 정함 — Decision에 체제 키
+        // 지도자 도전 (2026-10-30, GameConcept.md 4.14 ①)
+        LeaderChallenged,   // 도전 사건이 끝남 — Decision에 success/fail
+        // 1단계 최소 순환 (2026-10-30)
+        Starved,            // 굶어 죽음
+        TribeWipedOut,      // 플레이어 부족이 전멸함 — 게임 오버
+        CrisisWarned,       // 시간 제한 위기의 첫 징후(예고)
+        CrisisAverted,      // 위기를 막음 — Interpretation에 어떻게
+        CrisisStruck,       // 위기가 닥침 — Changes에 피해
+        DeliberationTilted, // 플레이어의 개입(꿈·가호·신탁)이 숙고를 기울임 — Intervention에 개입 종류, Decision에 지금 앞선 선택지 키
+        SeasonChanged,      // 계절이 바뀜
+        TribeChosen,        // 플레이어가 시작 부족 가운데 하나에 머물기로 함(부족 고르기) — TribeId에 그 부족
+        Scouting,           // 부족의 정찰꾼이 사냥감 무리를 봄 / 사냥패가 그쪽으로 떠남
     }
 }

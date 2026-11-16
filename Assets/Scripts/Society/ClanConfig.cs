@@ -51,6 +51,18 @@ namespace CivilizationSim.Society
         [SerializeField, Range(2, 5)] private int maxCandidates = 3;
         [SerializeField, Min(1)] private int successionDays = 3;
 
+        [Header("도전 (GameConcept.md 4.14 ① — ⚠ 임시값, 2026-10-30)")]
+        [Tooltip("도전 사건의 숙고 기간.")]
+        [SerializeField, Min(1)] private int challengeDeliberationDays = 3;
+        [Tooltip("지도자 자리를 지키는 쪽의 점수 — 지도자 권위 1당 이만큼.")]
+        [SerializeField, Min(0f)] private float incumbentScorePerAuthority = 0.1f;
+        [Tooltip("도전이 실패하면 도전자 씨족의 불만이 이만큼 오른다(추방·분열의 씨앗).")]
+        [SerializeField, Min(0f)] private float failedChallengeDiscontent = 25f;
+        [Tooltip("도전이 실패하면 도전자의 신뢰가 이만큼 깎인다.")]
+        [SerializeField, Min(0f)] private float failedChallengeTrustLoss = 10f;
+        [Tooltip("도전이 성공하면 쫓겨난 지도자 씨족의 불만이 이만큼 오른다(원한).")]
+        [SerializeField, Min(0f)] private float deposedClanDiscontent = 15f;
+
         public int InitialClans => initialClans;
         public float SplitThreshold => splitThreshold;
         public float BindingPressureWeight => bindingPressureWeight;
@@ -74,5 +86,10 @@ namespace CivilizationSim.Society
         public float RitualAuthorityCost => ritualAuthorityCost;
         public int MaxCandidates => maxCandidates;
         public int SuccessionDays => successionDays;
+        public int ChallengeDeliberationDays => challengeDeliberationDays;
+        public float IncumbentScorePerAuthority => incumbentScorePerAuthority;
+        public float FailedChallengeDiscontent => failedChallengeDiscontent;
+        public float FailedChallengeTrustLoss => failedChallengeTrustLoss;
+        public float DeposedClanDiscontent => deposedClanDiscontent;
     }
 }

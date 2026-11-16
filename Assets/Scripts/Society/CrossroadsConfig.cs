@@ -22,7 +22,7 @@ namespace CivilizationSim.Society
     }
 
     /// <summary>
-    /// 사회 체제 갈림길(필수 19, M1 종료 지점) 튜닝 수치 한곳. **전부 임시값**(6번 "부족 파트 종료 조건", "사회 체제 종류와 해금 조건" 미확정).
+    /// 사회 체제 갈림길(추장사회 입구) 튜닝 수치 한곳. **전부 임시값**(6번 "부족 파트 종료 조건", "사회 체제 종류와 해금 조건" 미확정).
     /// </summary>
     [CreateAssetMenu(fileName = "CrossroadsConfig", menuName = "CivilizationSim/Config/Crossroads")]
     public class CrossroadsConfig : ScriptableObject
@@ -56,14 +56,15 @@ namespace CivilizationSim.Society
             new SocialSystemDefinition
             {
                 system = SocialSystem.WarriorChiefdom, label = "가장 강한 자가 이끈다 (전사 추장제)",
-                basisOrigins = new List<BeliefOrigin> { BeliefOrigin.SuccessionByStrength, BeliefOrigin.ConquestVictory },
+                basisOrigins = new List<BeliefOrigin> { BeliefOrigin.SuccessionByStrength },
                 basisText = "강한 자가 다스린다", trait = TraitAxis.Militancy, leans = DeliberationLean.Aggressive | DeliberationLean.Bold,
             },
             new SocialSystemDefinition
             {
                 system = SocialSystem.ClanConfederacy, label = "씨족들이 함께 정한다 (씨족 연합)",
-                basisOrigins = new List<BeliefOrigin> { BeliefOrigin.ClanBond, BeliefOrigin.FirstDeath },
-                basisText = "씨족은 피로 묶인다 / 죽은 자는 지켜본다", trait = TraitAxis.Cohesion, leans = DeliberationLean.Tradition | DeliberationLean.Peaceful,
+                // 바탕 믿음 없음 — 결속 성향으로만 열린다("씨족은 피로 묶인다"·"죽은 자는 지켜본다"는 이정표형 믿음이라 없앴다)
+                basisOrigins = new List<BeliefOrigin>(),
+                basisText = "", trait = TraitAxis.Cohesion, leans = DeliberationLean.Tradition | DeliberationLean.Peaceful,
             },
             new SocialSystemDefinition
             {

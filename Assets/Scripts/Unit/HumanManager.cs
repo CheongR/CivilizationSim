@@ -70,7 +70,7 @@ namespace CivilizationSim.Unit
                 int offsetY = random.Next(-spawnClusterRadius, spawnClusterRadius + 1);
                 Vector2Int position = center.Value + new Vector2Int(offsetX, offsetY);
 
-                if (!world.IsWalkable(position))
+                if (!world.IsDryGround(position))
                 {
                     continue;
                 }
@@ -82,12 +82,118 @@ namespace CivilizationSim.Unit
         }
 
         /// <summary>
+        /// 시작 부족 여럿의 무리를 만든다(부족 고르기). 첫 무리는 자원이 좋은 곳, 나머지는 그 둘레 regionRadius 안에서
+        /// 다른 무리와 minSpacing 넘게 떨어진 곳 가운데 자원이 좋은 곳. 자리를 못 찾은 무리는 빠진다.
+        /// </summary>
+        public List<List<Human>> SpawnHumanGroups(WorldGenerator world, int groupCount, int groupSize, int minSpacing, int regionRadius, int seed)
+        {
+            List<List<Human>> groups = new List<List<Human>>();
+
+            if (world == null || !world.HasGeneratedWorld || groupCount <= 0 || groupSize <= 0)
+            {
+                return groups;
+            }
+
+            System.Random random = new System.Random(seed);
+            // 첫 무리는 맵 안쪽에서 고른다 — 가장자리에 걸리면 나머지 무리가 들어갈 땅이 모자란다
+            int margin = Mathf.Min(regionRadius / 2, Mathf.Min(world.Width, world.Height) / 4);
+            Vector2Int? first = FindResourceRichSpawnCenter(world, random, margin);
+
+            if (first == null)
+            {
+                return groups;
+            }
+
+            List<Vector2Int> centers = new List<Vector2Int> { first.Value };
+
+            while (centers.Count < groupCount)
+            {
+                Vector2Int? next = FindSpacedSpawnCenter(world, random, first.Value, regionRadius, minSpacing, centers);
+
+                if (next == null)
+                {
+                    break;
+                }
+
+                centers.Add(next.Value);
+            }
+
+            for (int g = 0; g < centers.Count; g++)
+            {
+                List<Human> group = new List<Human>();
+                int attemptsRemaining = Mathf.Max(100, groupSize * 50);
+
+                while (group.Count < groupSize && attemptsRemaining > 0)
+                {
+                    attemptsRemaining--;
+                    Vector2Int position = centers[g] + new Vector2Int(random.Next(-spawnClusterRadius, spawnClusterRadius + 1), random.Next(-spawnClusterRadius, spawnClusterRadius + 1));
+
+                    if (world.IsDryGround(position))
+                    {
+                        group.Add(CreateHuman(position));
+                    }
+                }
+
+                if (group.Count > 0)
+                {
+                    groups.Add(group);
+                }
+            }
+
+            return groups;
+        }
+
+        private static Vector2Int? FindSpacedSpawnCenter(WorldGenerator world, System.Random random, Vector2Int regionCenter, int regionRadius, int minSpacing, List<Vector2Int> taken)
+        {
+            const int candidateCount = 80;
+            const int resourceCheckRadius = 5;
+            Vector2Int? best = null;
+            int bestScore = -1;
+
+            for (int i = 0; i < candidateCount; i++)
+            {
+                Vector2Int candidate = regionCenter + new Vector2Int(random.Next(-regionRadius, regionRadius + 1), random.Next(-regionRadius, regionRadius + 1));
+
+                if (!world.IsDryGround(candidate) || (candidate - regionCenter).sqrMagnitude > regionRadius * regionRadius)
+                {
+                    continue;
+                }
+
+                bool tooClose = false;
+
+                for (int t = 0; t < taken.Count; t++)
+                {
+                    if ((taken[t] - candidate).sqrMagnitude < minSpacing * minSpacing)
+                    {
+                        tooClose = true;
+                        break;
+                    }
+                }
+
+                if (tooClose)
+                {
+                    continue;
+                }
+
+                int score = SumNearbyResources(world, candidate, resourceCheckRadius);
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = candidate;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
         /// 후보 지점 여러 개를 뽑아 그중 주변 자원(식량+나무)이 가장 많은 곳을 스폰 중심으로 고른다.
         /// 정착지 조건(<see cref="Society.SettlementManager"/>의 requiredNearbyFood/Wood)을
         /// 넉넉히 만족할 가능성을 높이기 위한 것 — 완전 무작위 지점이면 산·언덕처럼
         /// 자원이 적은 곳이 걸릴 수 있다.
         /// </summary>
-        private static Vector2Int? FindResourceRichSpawnCenter(WorldGenerator world, System.Random random)
+        private static Vector2Int? FindResourceRichSpawnCenter(WorldGenerator world, System.Random random, int margin = 0)
         {
             const int candidateCount = 40;
             const int resourceCheckRadius = 5;
@@ -97,9 +203,9 @@ namespace CivilizationSim.Unit
 
             for (int i = 0; i < candidateCount; i++)
             {
-                Vector2Int candidate = new Vector2Int(random.Next(0, world.Width), random.Next(0, world.Height));
+                Vector2Int candidate = new Vector2Int(random.Next(margin, world.Width - margin), random.Next(margin, world.Height - margin));
 
-                if (!world.IsWalkable(candidate))
+                if (!world.IsDryGround(candidate))
                 {
                     continue;
                 }

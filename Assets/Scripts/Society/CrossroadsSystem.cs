@@ -9,15 +9,15 @@ using UnityEngine;
 namespace CivilizationSim.Society
 {
     /// <summary>
-    /// 사회 체제 갈림길 (필수 19, M1 종료 지점 / 추장사회 입구, CLAUDE.md 5번).
+    /// 사회 체제 갈림길 (추장사회 입구, CLAUDE.md 5번 — 구현 계획 6단계 세부안을 앞당긴 것. 종료 지점이 아니다).
     ///
     /// 열리는 조건(전부, ⚠ 임시): 잉여가 며칠 이어짐(정주 → 잉여) + 지도자 권위(잉여 → 권력) + 인구 +
     /// **씨족을 넘어 공유되는 믿음**(부족 범위 믿음 하나가 강하고, 모든 씨족이 그 믿음을 깊이 나눔 — 6.3 묶는 힘).
     ///
     /// 열리면 숙고 "무엇으로 다스려질 것인가". 체제는 그 사회가 **어떤 믿음 위에서 다스려지는가**라서, 바탕 믿음이 있는 길만 열린다
     /// (바탕 믿음이 없어도 연결 성향이 높으면 열림, 아무 길도 없으면 성향이 가장 높은 길 하나 — 갈림길이 영영 막히지 않게).
-    /// 잠긴 길도 조건과 함께 설명에 보여 준다. 부족이 정하고 신은 꿈·가호·신탁으로 기울일 뿐이다(원칙 3).
-    /// 정해지면 Tribe.SocialSystem + 로그 + 시련 보고 + <see cref="SystemChosen"/>(M1 종료 화면).
+    /// 잠긴 길도 조건과 함께 설명에 보여 준다. 부족이 정하고 플레이어는 꿈·가호·신탁으로 기울일 뿐이다(원칙 3).
+    /// 정해지면 Tribe.SocialSystem + 로그 + 시련 보고 + <see cref="SystemChosen"/>(갈림길 결과 화면).
     /// </summary>
     public class CrossroadsSystem : MonoBehaviour
     {
@@ -36,7 +36,7 @@ namespace CivilizationSim.Society
         private readonly Dictionary<int, int> surplusStreak = new Dictionary<int, int>();
         private readonly HashSet<int> opened = new HashSet<int>();
 
-        /// <summary>부족이 체제를 정함 (부족, 체제) — M1 종료 화면이 받는다.</summary>
+        /// <summary>부족이 체제를 정함 (부족, 체제) — 갈림길 결과 화면이 받는다.</summary>
         public event Action<Tribe, SocialSystem> SystemChosen;
 
         public CrossroadsConfig Config => config;
@@ -98,33 +98,57 @@ namespace CivilizationSim.Society
 
         // ---------- 조건 ----------
 
-        /// <summary>갈림길 조건을 사람이 읽는 줄로 — HUD에 보여 준다. 조건이 다 차면 true.</summary>
+        /// <summary>갈림길 조건 하나 — 이름, 지금 값, 목표 값, 단위. HUD가 진행 막대로 그린다(2026-11-02).</summary>
+        public struct Condition
+        {
+            public string Label;
+            public float Current;
+            public float Target;
+            public string Unit;
+            public bool Met => Current >= Target;
+        }
+
+        private readonly List<Condition> conditionBuffer = new List<Condition>();
+
+        /// <summary>갈림길 조건 목록을 채운다. 판정(ConditionsMet)과 HUD 표시가 같은 목록을 쓴다.</summary>
+        public void GetConditions(Tribe tribe, List<Condition> result)
+        {
+            result.Clear();
+
+            if (config == null || tribe == null)
+            {
+                return;
+            }
+
+            Human leader = tribeManager != null ? tribeManager.GetLeader(tribe) : null;
+            BeliefContent shared = FindStrongestTribeBelief(tribe);
+            result.Add(new Condition { Label = "잉여 식량", Current = GetSurplusStreak(tribe), Target = config.SurplusDays, Unit = "일" });
+            result.Add(new Condition { Label = "지도자 권위", Current = leader != null ? leader.Authority : 0f, Target = config.LeaderAuthority });
+            result.Add(new Condition { Label = "인구", Current = tribe.Population, Target = config.Population, Unit = "명" });
+            result.Add(new Condition { Label = "함께 믿는 것", Current = shared != null ? shared.Strength : 0f, Target = config.SharedBeliefStrength });
+            result.Add(new Condition { Label = "씨족마다 믿음 깊이", Current = MinClanDepth(tribe), Target = config.ClanDepth });
+        }
+
+        /// <summary>갈림길 조건을 사람이 읽는 줄로(디버그 등). 조건이 다 차면 true.</summary>
         public bool DescribeConditions(Tribe tribe, StringBuilder builder)
         {
-            if (config == null || tribe == null)
+            GetConditions(tribe, conditionBuffer);
+
+            if (conditionBuffer.Count == 0)
             {
                 return false;
             }
 
-            Human leader = tribeManager != null ? tribeManager.GetLeader(tribe) : null;
-            float authority = leader != null ? leader.Authority : 0f;
-            BeliefContent shared = FindStrongestTribeBelief(tribe);
-            float minDepth = MinClanDepth(tribe);
             bool all = true;
 
-            all &= Line(builder, GetSurplusStreak(tribe) >= config.SurplusDays, $"잉여 {GetSurplusStreak(tribe)}/{config.SurplusDays}일");
-            all &= Line(builder, authority >= config.LeaderAuthority, $"지도자 권위 {authority:0}/{config.LeaderAuthority:0}");
-            all &= Line(builder, tribe.Population >= config.Population, $"인구 {tribe.Population}/{config.Population}");
-            all &= Line(builder, shared != null && shared.Strength >= config.SharedBeliefStrength,
-                $"함께 믿는 것 {(shared != null ? shared.Strength : 0f):0}/{config.SharedBeliefStrength:0}");
-            all &= Line(builder, minDepth >= config.ClanDepth, $"씨족마다 믿음 깊이 {minDepth:0}/{config.ClanDepth:0}");
-            return all;
-        }
+            for (int i = 0; i < conditionBuffer.Count; i++)
+            {
+                Condition c = conditionBuffer[i];
+                all &= c.Met;
+                builder?.Append(c.Met ? " ✓" : " ·").Append(c.Label).Append(' ').Append(c.Current.ToString("0")).Append('/').Append(c.Target.ToString("0")).Append(c.Unit);
+            }
 
-        private static bool Line(StringBuilder builder, bool met, string text)
-        {
-            builder?.Append(met ? " ✓" : " ·").Append(text);
-            return met;
+            return all;
         }
 
         private bool ConditionsMet(Tribe tribe) => DescribeConditions(tribe, null);
@@ -256,12 +280,17 @@ namespace CivilizationSim.Society
                 for (int i = 0; i < locked.Count; i++)
                 {
                     SocialSystemDefinition definition = locked[i];
-                    description.Append(i > 0 ? " / " : "").Append(SocialSystemText.Name(definition.system))
-                        .Append("(\"").Append(definition.basisText).Append("\"");
+                    bool hasBasis = definition.basisOrigins.Count > 0;
+                    description.Append(i > 0 ? " / " : "").Append(SocialSystemText.Name(definition.system)).Append('(');
+
+                    if (hasBasis)
+                    {
+                        description.Append('"').Append(definition.basisText).Append('"');
+                    }
 
                     if (definition.trait != TraitAxis.None)
                     {
-                        description.Append(" 또는 ").Append(SocialSystemText.Trait(definition.trait)).Append(' ').Append(config.TraitUnlock);
+                        description.Append(hasBasis ? " 또는 " : "").Append(SocialSystemText.Trait(definition.trait)).Append(' ').Append(config.TraitUnlock);
                     }
 
                     if (definition.requiresInterpreter)
@@ -311,11 +340,10 @@ namespace CivilizationSim.Society
             }
 
             // 체제는 바탕 믿음 위에 선다 — 그 믿음이 확인된다(없던 경우엔 첫 계기의 믿음이 생긴다)
-            BeliefContent basis = GetBasis(tribe, definition);
-            BeliefOrigin origin = basis != null ? basis.Definition.Origin : definition.basisOrigins.Count > 0 ? definition.basisOrigins[0] : BeliefOrigin.CrisisOvercome;
-
             if (definition.basisOrigins.Count > 0)
             {
+                BeliefContent basis = GetBasis(tribe, definition);
+                BeliefOrigin origin = basis != null ? basis.Definition.Origin : definition.basisOrigins[0];
                 beliefSystem?.BirthOrConfirm(tribe, origin, $"{KoreanText.EulReul(SocialSystemText.Name(definition.system))} 세웠다", tribeManager?.GetLeader(tribe));
             }
 

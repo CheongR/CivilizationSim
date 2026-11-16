@@ -69,11 +69,17 @@ namespace CivilizationSim.Society
             {
                 Tribe tribe = tribes[i];
                 int wildDecay = PredictWildFoodDecay(tribe);
+                int meatDecay = PredictMeatDecay(tribe);
                 int grainDecay = PredictGrainDecay(tribe);
 
                 if (wildDecay > 0)
                 {
                     tribe.AddFood(-wildDecay);
+                }
+
+                if (meatDecay > 0)
+                {
+                    tribe.AddMeat(-meatDecay);
                 }
 
                 if (grainDecay > 0)
@@ -91,6 +97,22 @@ namespace CivilizationSim.Society
             }
 
             return CalculateDecay(tribe.StoredFood, config.WildFoodDecayRatePercent, HasCompletedWarehouse(tribe));
+        }
+
+        public int PredictMeatDecay(Tribe tribe)
+        {
+            if (tribe == null || config == null)
+            {
+                return 0;
+            }
+
+            return CalculateDecay(tribe.StoredMeat, config.MeatDecayRatePercent, HasCompletedWarehouse(tribe));
+        }
+
+        /// <summary>오늘 썩을 먹을 것의 합(열매·고기·곡물) — 화면 표시용.</summary>
+        public int PredictTotalDecay(Tribe tribe)
+        {
+            return PredictWildFoodDecay(tribe) + PredictMeatDecay(tribe) + PredictGrainDecay(tribe);
         }
 
         public int PredictGrainDecay(Tribe tribe)

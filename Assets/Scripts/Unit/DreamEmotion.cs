@@ -1,7 +1,7 @@
 namespace CivilizationSim.Unit
 {
     /// <summary>
-    /// 신이 꿈으로 한 사람에게 심을 수 있는 감정 (GameConcept.md 4.3 "꿈", M0 확정 사항 7번).
+    /// 플레이어가 꿈으로 한 사람에게 심을 수 있는 감정 (GameConcept.md 4.3 "꿈", M0 확정 사항 7번).
     /// 효과 수치는 Jobs/BehaviorConfig에 있다 — 꿈은 명령이 아니라 행동 점수에 얹히는 가중치다.
     /// </summary>
     public enum DreamEmotion

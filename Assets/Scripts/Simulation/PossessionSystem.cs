@@ -8,7 +8,7 @@ using UnityEngine.EventSystems;
 namespace CivilizationSim.Simulation
 {
     /// <summary>
-    /// 빙의 — 신의 유일한 직접 조작 (GameConcept.md 4.3, M0 확정 사항 6번).
+    /// 빙의 — 플레이어의 유일한 직접 조작 (GameConcept.md 4.3, M0 확정 사항 6번).
     ///
     /// 흐름: [빙의] 버튼 → 빙의 대상 고르기 모드(MapInteractionMode.Possess) → 보이는 동물을 왼쪽 클릭 →
     /// 시작 비용을 내고 빙의 → WASD/방향키로 그 동물을 움직인다(카메라가 따라감) → 시간이 다 되거나,
@@ -18,7 +18,7 @@ namespace CivilizationSim.Simulation
     /// 사슴을 믿는 부족이라도 늑대 빙의는 싸지지 않는다 — 믿음 내용의 태그를 "동물" 전체가 아니라 그 짐승에 둔다.
     /// 같은 무리의 동물들은 빙의된 동물을 따라온다(AnimalManager) — 사슴 무리를 사냥꾼 쪽으로 이끌 수 있다.
     ///
-    /// 빙의한 동물이 사냥당하면 믿음을 잃는다. 그 사냥이 "신이 이끈 사냥"으로 해석되는지는 AwarenessSystem이 판단한다.
+    /// 빙의한 동물이 사냥당하면 믿음을 잃는다. 그 사냥이 "플레이어가 이끈 사냥"으로 해석되는지는 AwarenessSystem이 판단한다.
     /// </summary>
     public class PossessionSystem : MonoBehaviour
     {
@@ -184,15 +184,20 @@ namespace CivilizationSim.Simulation
             AnimalSpecies targetSpecies = animalManager != null ? animalManager.GetSpecies(target) : null;
             DivinitySystem divinity = FindAnyObjectByType<DivinitySystem>();
 
-            if (targetSpecies != null && divinity != null && (int)divinity.Rank < targetSpecies.MinDivinityRank)
+            // 1단계 위기: 마을로 오는 늑대 무리에는 신격과 상관없이 깃들 수 있다 — 그 위기를 막을 수단이어야 해서(CrisisConfig)
+            CrisisSystem crisis = FindAnyObjectByType<CrisisSystem>();
+            bool crisisException = crisis != null && crisis.AllowsPossession(target);
+
+            if (!crisisException && targetSpecies != null && divinity != null && (int)divinity.Rank < targetSpecies.MinDivinityRank)
             {
                 PossessionRejected?.Invoke($"아직 {targetSpecies.DisplayName}처럼 큰 짐승에는 깃들 수 없다 ({DivinityText.Rank((DivinityRank)targetSpecies.MinDivinityRank)}부터)");
                 return false;
             }
 
-            int startCost = GetStartCost(target);
+            // 아직 머물 부족을 고르지 않았으면 빌려 쓸 믿음이 없다 — 고르는 동안의 빙의는 믿음이 들지 않고 시간 제한도 없다(부족 고르기)
+            int startCost = IsChoosingTribe ? 0 : GetStartCost(target);
 
-            if (!godManager.TrySpend(startCost))
+            if (startCost > 0 && !godManager.TrySpend(startCost))
             {
                 PossessionRejected?.Invoke("믿음이 모자란다");
                 return false;
@@ -210,7 +215,7 @@ namespace CivilizationSim.Simulation
 
             AnimalSpecies species = animalManager.GetSpecies(possessed);
             simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.Possession,
-                $"신이 {species?.DisplayName}에게 깃들었다.",
+                $"당신은 {animalManager.GetDisplayName(possessed)}에게 깃들었다.",
                 intervention: DivineInterventionType.Possession, interventionTargetId: possessed.Id,
                 changes: new[] { new SimulationEventChange("Belief", -startCost) }));
 
@@ -228,6 +233,16 @@ namespace CivilizationSim.Simulation
 
             possessed.PossessInput = ReadMoveInput();
             cameraController?.SetFollowTarget(possessed.Position + new Vector2(0.5f, 0.5f));
+
+            if (IsChoosingTribe)
+            {
+                if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
+                {
+                    End(killed: false);
+                }
+
+                return; // 고르는 동안은 믿음이 줄지 않고 시간 제한도 없다
+            }
 
             timeLeft -= Time.deltaTime;
             drainTimer -= Time.deltaTime;
@@ -251,6 +266,9 @@ namespace CivilizationSim.Simulation
             }
         }
 
+        /// <summary>아직 머물 부족이 없다 — 플레이어 부족이 정해지기 전(부족 고르기).</summary>
+        public bool IsChoosingTribe => godManager != null && godManager.PlayerTribe == null;
+
         private void End(bool killed)
         {
             if (possessed == null)
@@ -271,7 +289,7 @@ namespace CivilizationSim.Simulation
                 godManager.TrySpend(loss);
                 AnimalSpecies species = animalManager.GetSpecies(animal);
                 simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.Possession,
-                    $"신이 깃든 {KoreanText.IGa(species != null ? species.DisplayName : "동물")} 사냥당했다. 믿음 -{loss}.",
+                    $"당신이 깃든 {KoreanText.IGa(species != null ? species.DisplayName : "동물")} 사냥당했다. 믿음 -{loss}.",
                     intervention: DivineInterventionType.Possession, interventionTargetId: animal.Id,
                     changes: new[] { new SimulationEventChange("Belief", -loss) }));
             }
@@ -279,7 +297,7 @@ namespace CivilizationSim.Simulation
             {
                 AnimalSpecies species = animalManager != null ? animalManager.GetSpecies(animal) : null;
                 simulationManager?.RecordEvent(new SimulationEvent(simulationManager.CurrentDay, SimulationEventType.Possession,
-                    $"신이 {species?.DisplayName}에게서 떠났다.",
+                    $"당신은 {animalManager.GetDisplayName(animal)}에게서 떠났다.",
                     intervention: DivineInterventionType.Possession, interventionTargetId: animal.Id,
                     changes: drainedBelief > 0 ? new[] { new SimulationEventChange("Belief", -drainedBelief) } : null));
             }

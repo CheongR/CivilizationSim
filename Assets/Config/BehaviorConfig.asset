@@ -13,13 +13,53 @@ MonoBehaviour:
   m_Name: BehaviorConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Jobs.BehaviorConfig
   huntBaseScore: 3.5
-  plannedBuildingWoodBonus: 1.5
-  buildWorkBonus: 1.5
   hungerFoodBonus: 2
   starvingFoodPerPerson: 2
+  gatherFoodWorkRequired: 21
+  nightGatherRadius: 2
+  talkPartnerRadius: 6
+  talkTicks: 4
+  talkCooldownTicks: 2
+  nightRestRecoveryPerTick: 4
+  nightSleepStart: 0.55
+  sleepRecoveryMultiplier: 1.5
+  scoutEnabled: 1
+  scoutDistance: 24
+  scoutDistanceStep: 12
+  scoutDistanceMax: 60
+  forayMaxDays: 3
+  huntPartyCooldownDays: 15
+  huntPartyMinHerd: 4
+  herdSightingKeepDays: 30
+  scoutLeadDays: 3
+  scoutSightRadius: 10
+  scoutMinAdults: 4
+  huntPartySize: 3
+  huntPartyMaxShare: 0.5
+  huntTripArriveRadius: 6
+  plannedBuildingWoodBonus: 1.5
+  woodStockTarget: 60
+  buildWorkBonus: 1.5
   huntDetectRadius: 12
   huntChaseTimeoutTicks: 40
-  signNoticeRadius: 5
+  signObserveRadius: 8
+  signApproachScore: 60
+  signTrailScore: 52
+  signCueConfirmTicks: 2
+  signTrailConfirmTicks: 6
+  signEventCooldownTicks: 6
+  signHabituationFactor: 0.8
+  signHabituationMaxRepeats: 4
+  signHabituationRecoverTicks: 40
+  signClueSalience: 0.8
+  signTrailRadius: 4
+  signTrailWindowTicks: 4
+  signTrailMinMove: 2
+  signSuspicionDecay: 4
+  signSuspectThreshold: 30
+  signNoticeThreshold: 100
+  signStarvingMultiplier: 1.5
+  signBelieverMultiplier: 1.5
   followSignBaseScore: 3.5
   courageFollowBonus: 2
   fearFollowPenalty: 3
@@ -39,3 +79,29 @@ MonoBehaviour:
   fedHungerRecovery: 30
   calmHungerMultiplier: 0.5
   leaderDreamMultiplier: 1.5
+  huntSuccessChance: 0.7
+  gatherFoodSuccessChance: 0.85
+  huntRetryCooldownSeconds: 15
+  huntStakes: 0.4
+  huntStakesStarving: 0.8
+  gatherStakes: 0.1
+  gatherStakesStarving: 0.5
+  orderLeanScorePerStep: 0.75
+  orderLeanPartyCooldownDays: 28000000180000000f0000000a00000006000000
+  orderLeanPartySizeBonus: ffffffff00000000000000000100000002000000
+  moveCarryPerPerson: 30
+  moveMinDistance: 6
+  fireOrderScore: 4.5
+  fireWorkRequired: 4
+  fireMaxDistance: 45
+  fireSpreadByVegetation:
+  - 0.7
+  - 0.8
+  - 0.72
+  fireSeasonMultiplier:
+  - 0.85
+  - 1
+  - 1.15
+  - 0.6
+  fireMaxTiles: 220
+  fireStepSeconds: 0.35

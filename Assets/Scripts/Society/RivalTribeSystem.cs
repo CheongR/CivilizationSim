@@ -12,15 +12,15 @@ namespace CivilizationSim.Society
     /// 타 부족 3~5개 (필수 11~13, 27 — GameConcept.md 5장, 8장). 개별 유닛 없이 수치(인구·식량·도구·무력·믿음 크기와 내용)로만 존재하고,
     /// 플레이어 부족과 **같은 Tribe 클래스**를 쓴다(원칙 2, <see cref="Tribe.IsNumeric"/>).
     ///
-    /// - **알게 됨**: 신의 시야(안개)에 그 정착지가 한 번이라도 들어오면(빙의한 새로 정찰) 알게 된다. 모르면 정보가 흐릿하다.
+    /// - **알게 됨**: 플레이어의 시야(안개)에 그 정착지가 한 번이라도 들어오면(빙의한 새로 정찰) 알게 된다. 모르면 정보가 흐릿하다.
     ///   AutoContactDay가 지나면 가장 가까운 부족이 먼저 찾아온다.
     /// - **관계 숙고**: 알게 된 부족과 InteractionIntervalDays마다 부족이 숙고한다 — 선물로 달랜다 / 쳐들어간다 / 지켜본다.
-    ///   신은 꿈·가호·신탁으로 기울일 뿐, 결정은 지도자와 부족이 한다(8장).
-    /// - **정복**: 수치 비교(어른 수 x 도구 x 무력 x 전쟁을 정당화하는 믿음 x 용맹의 가호 x 거리). 이기면 그 부족 사람 중 **도주 여지**(BFS)만큼은
+    ///   플레이어는 꿈·가호·신탁으로 기울일 뿐, 결정은 지도자와 부족이 한다(8장).
+    /// - **정복**: 수치 비교(어른 수 x 도구 x 무력 x 용맹의 가호 x 거리). 이기면 그 부족 사람 중 **도주 여지**(BFS)만큼은
     ///   달아나고 나머지는 **새 씨족**으로 흡수된다. 지면 사람을 잃는다. 어느 쪽이든 지도자 권위를 쓴다.
     /// - **회유**: 선물로 관계를 올리고, 관계가 JoinRelation 이상이고 그 부족이 작으면 스스로 합류한다(달아나는 사람 없음).
     /// - **흡수**: 들어온 사람들은 다른 믿음 내용을 가져온다(공유 범위 = 그 씨족, 강도 x0.6). 믿음(자원)은 사람 수만큼 줄고("다른 믿음을 가진 사람들의 대거 흡수"),
-    ///   새로 온 사람들은 공유 깊이 0이라 신의 시야 밖이다 — 잠금 방지 탈출구 1(희석).
+    ///   새로 온 사람들은 공유 깊이 0이라 플레이어의 시야 밖이다 — 잠금 방지 탈출구 1(희석).
     /// </summary>
     public class RivalTribeSystem : MonoBehaviour
     {
@@ -29,7 +29,6 @@ namespace CivilizationSim.Society
         [SerializeField] private HumanManager humanManager;
         [SerializeField] private WorldGenerator worldGenerator;
         [SerializeField] private FogOfWar fogOfWar;
-        [SerializeField] private BeliefSystem beliefSystem;
         [SerializeField] private DeliberationSystem deliberationSystem;
         [SerializeField] private ClanSystem clanSystem;
         [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
@@ -59,7 +58,6 @@ namespace CivilizationSim.Society
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
             worldGenerator = worldGenerator != null ? worldGenerator : FindAnyObjectByType<WorldGenerator>();
             fogOfWar = fogOfWar != null ? fogOfWar : FindAnyObjectByType<FogOfWar>();
-            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
             deliberationSystem = deliberationSystem != null ? deliberationSystem : FindAnyObjectByType<DeliberationSystem>();
             clanSystem = clanSystem != null ? clanSystem : FindAnyObjectByType<ClanSystem>();
             populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
@@ -144,7 +142,15 @@ namespace CivilizationSim.Society
 
         private void SpawnRivals(Tribe player)
         {
-            for (int i = 0; i < config.RivalCount; i++)
+            // 시작 부족 가운데 고르지 않은 부족이 이미 이웃 부족이 되어 있으면(부족 고르기) 그만큼 덜 만든다 — 타 부족 수는 RivalCount
+            int existing = 0;
+
+            foreach (Tribe _ in Rivals)
+            {
+                existing++;
+            }
+
+            for (int i = existing; i < config.RivalCount; i++)
             {
                 if (!TryFindSite(player.SettlementPosition, out Vector2Int site))
                 {
@@ -247,6 +253,28 @@ namespace CivilizationSim.Society
         /// 분열(필수 28) — 떠난 씨족이 수치 부족이 된다. 플레이어 정착지에서 떨어진 곳에 자리 잡고, 가지고 간 믿음을 믿는다.
         /// 처음부터 알고 있는 부족이다(우리에게서 나갔으니).
         /// </summary>
+        /// <summary>
+        /// 사람 유닛으로 살던 부족을 수치 부족(이웃)으로 바꾼다 — 부족 고르기에서 플레이어가 고르지 않은 부족.
+        /// 이름·성향·믿음 내용·도구·관계는 그대로 두고, 인구와 정착지 자리를 수치로 옮긴다. 사람 유닛을 빼는 일은 부르는 쪽이 한다.
+        /// 플레이어가 고르면서 이미 본 부족이라 처음부터 알려진 상태다.
+        /// </summary>
+        public void AdoptAsNeighbor(Tribe tribe, int population, Vector2Int site)
+        {
+            tribe.IsNumeric = true;
+            tribe.Known = true;
+            tribe.Population = population;
+            tribe.StoredFood = population * 5;
+            tribe.SettlementId = SimulationIds.None;
+            tribe.SettlementPosition = site;
+            tribe.EscapeRoom = CountEscapeRoom(site);
+            tribe.LastInteractionDay = Day;
+
+            if (tribe.BeliefPool < population)
+            {
+                tribe.BeliefPool = 20f + population;
+            }
+        }
+
         public Tribe CreateSplinterTribe(Tribe parent, string name, int population, List<BeliefContent> beliefs)
         {
             Tribe splinter = tribeManager.CreateTribe(false, name);
@@ -285,7 +313,7 @@ namespace CivilizationSim.Society
                 return;
             }
 
-            bool seen = fogOfWar != null && fogOfWar.IsExplored(rival.SettlementPosition);
+            bool seen = fogOfWar != null && fogOfWar.WasReached(rival.SettlementPosition);
             bool cameToUs = Day >= config.AutoContactDay && rival == FindNearestUnknown(player);
 
             if (!seen && !cameToUs)
@@ -399,8 +427,7 @@ namespace CivilizationSim.Society
             // 먹을 것(인구 x 2)은 남기고 나눈다 — 굶으면서 선물하다 잉여가 영영 생기지 않던 문제(2026-10-28 M1 빌드 검증)
             int gift = Mathf.Clamp(player.StoredFood - player.Population * 2, 0, config.GiftFood);
             player.StoredFood -= gift;
-            BeliefContent guests = player.FindBeliefByOrigin(BeliefOrigin.PeacefulAbsorption);
-            int gain = Mathf.RoundToInt(config.GiftRelation * (gift > 0 ? 1f : 0.4f) * (1f + (guests != null ? guests.Strength / 100f : 0f)));
+            int gain = Mathf.RoundToInt(config.GiftRelation * (gift > 0 ? 1f : 0.4f));
             player.ChangeRelationTo(rival.Id, gain);
             rival.ChangeRelationTo(player.Id, gain);
             int relation = player.GetRelationTo(rival.Id);
@@ -423,7 +450,8 @@ namespace CivilizationSim.Society
         private void Conquer(Tribe player, Tribe rival)
         {
             List<Human> adults = GetAdults(player);
-            float power = adults.Count * PowerMultiplier(player) * WarBelief(player) * DistanceFactor(player, rival);
+            // 믿음은 군사력을 대신하지 않는다(기획서 v3 원칙 6) — 전쟁을 정당화하는 믿음은 "쳐들어갈지"(숙고의 LeanBias·태그)만 기울이고 힘에는 들어가지 않는다.
+            float power = adults.Count * PowerMultiplier(player) * DistanceFactor(player, rival);
             Human leader = tribeManager.GetLeader(player);
 
             if (leader != null && leader.ActiveBlessing == BlessingKind.Valor)
@@ -447,7 +475,6 @@ namespace CivilizationSim.Society
                 player.ChangeMilitancy(5);
                 message = $"{KoreanText.EulReul(rival.Name)} 쳤다. {dead}명을 잃고 이겼다. {absorbed}명을 데려왔고 {fled}명은 달아났다.";
                 Record(player, SimulationEventType.Conquest, message, "win");
-                beliefSystem?.BirthOrConfirm(player, BeliefOrigin.ConquestVictory, $"{KoreanText.EulReul(rival.Name)} 쳐서 이겼다", leader);
                 Absorb(player, rival, absorbed, peaceful: false);
             }
             else
@@ -455,9 +482,6 @@ namespace CivilizationSim.Society
                 rival.ChangeMilitancy(5);
                 message = $"{KoreanText.EulReul(rival.Name)} 쳤으나 밀려났다. {dead}명이 돌아오지 못했다.";
                 Record(player, SimulationEventType.Conquest, message, "lose");
-
-                // 전쟁 믿음의 배신 — 잠금 방지 탈출구 4
-                beliefSystem?.Betray(player, BeliefOrigin.ConquestVictory, 20f, 5f, $"{rival.Name}에게 졌다. \"강한 자가 먼저 갖는다\"는 말이 흔들렸다.", leader);
             }
 
             Outcome?.Invoke(rival, message);
@@ -466,14 +490,6 @@ namespace CivilizationSim.Society
         private float PowerMultiplier(Tribe tribe)
         {
             return (1f + (int)tribe.ToolTier * config.ToolPowerPerTier) * (1f + tribe.Militancy / 100f);
-        }
-
-        /// <summary>전쟁을 정당화하는 믿음(강한 자가 먼저 갖는다·강한 자가 다스린다)이 사기를 올린다(8장).</summary>
-        private static float WarBelief(Tribe tribe)
-        {
-            BeliefContent take = tribe.FindBeliefByOrigin(BeliefOrigin.ConquestVictory);
-            BeliefContent strong = tribe.FindBeliefByOrigin(BeliefOrigin.SuccessionByStrength);
-            return 1f + (take != null ? take.Strength / 100f : 0f) + (strong != null ? strong.Strength / 200f : 0f);
         }
 
         private static float DistanceFactor(Tribe player, Tribe rival)
@@ -513,6 +529,7 @@ namespace CivilizationSim.Society
                 {
                     victim.Health = 0;
                     killed++;
+                    simulationManager?.RecordDeathOutcome(victim, OutcomeDomain.Safety, DeathCause.War, "싸움에서 돌아오지 못했다.");
                 }
             }
 
@@ -568,20 +585,12 @@ namespace CivilizationSim.Society
                     continue;
                 }
 
-                player.BeliefContents.Add(new BeliefContent(theirs.Definition, Day, $"{rival.Name}에서 온 사람들이 가져온 믿음")
+                player.BeliefContents.Add(new BeliefContent(theirs.Definition, Day, $"{rival.Name}에서 온 사람들이 가져온 믿음", theirs.Id)
                 {
                     Strength = theirs.Strength * config.ImportedBeliefStrength,
                     Scope = BeliefScope.Clan,
                     ClanId = clan != null ? clan.Id : SimulationIds.None,
                 });
-            }
-
-            beliefSystem?.BirthOrConfirm(player, peaceful ? BeliefOrigin.PeacefulAbsorption : BeliefOrigin.ForeignBelief,
-                peaceful ? $"{rival.Name} 사람들을 손님으로 받아들였다" : $"{rival.Name}에서 데려온 사람들이 낯선 것을 가르쳤다");
-
-            if (peaceful)
-            {
-                beliefSystem?.BirthOrConfirm(player, BeliefOrigin.ForeignBelief, $"{rival.Name}에서 온 사람들이 낯선 것을 가르쳤다");
             }
 
             Record(player, SimulationEventType.ClanFormed, $"{count}명이 {(clan != null ? clan.Name : "새 씨족")}으로 들어왔다.", rival.Name);

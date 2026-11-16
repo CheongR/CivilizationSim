@@ -14,8 +14,8 @@ namespace CivilizationSim.Society
     /// **지도자는 부족에서 신뢰가 가장 높은 사람이다.** 신뢰는 행적으로 오른다:
     /// - 재능: 지도력·언변은 시작 신뢰가 높고, 오르는 양에 배율이 붙는다(사냥 재능은 사냥 행적에만).
     /// - 위기의 공: 부족이 굶주릴 때 사냥에 성공하거나 먹을 것을 구해 오면 크게 오른다.
-    /// - 신의 개입이 만든 결과: 빙의한 무리를 사냥하거나 용기의 꿈대로 사냥에 성공하면 추가로 오른다.
-    ///   신은 지도자를 지정할 수 없다(CLAUDE.md 3번 원칙 5) — 누군가를 도와 공을 세우게 할 수 있을 뿐이고,
+    /// - 플레이어의 개입이 만든 결과: 빙의한 무리를 사냥하거나 용기의 꿈대로 사냥에 성공하면 추가로 오른다.
+    ///   플레이어는 지도자를 지정할 수 없다(CLAUDE.md 3번 원칙 5) — 누군가를 도와 공을 세우게 할 수 있을 뿐이고,
     ///   그 공을 보고 사람들이 따르기로 한다. 무리하게 멀리 보낸 사냥이 실패하면 오히려 신뢰가 깎인다.
     /// 지도자는 부족이 굶주리는 날마다 신뢰를 잃고, 다른 사람이 ChallengeMargin 이상 앞선 상태가
     /// ChallengeDays 동안 이어지면 지도자가 바뀐다.
@@ -61,11 +61,38 @@ namespace CivilizationSim.Society
             random = new System.Random(config != null ? config.TalentSeed : 0);
         }
 
+        /// <summary>
+        /// 권위 획득: 인구 × 만족도에 비례해 날마다 쌓이고, 창고에 먹을 것이 남으면 더 쌓인다. 권위는 지도자 개인의 수치라 지도자에게 쌓인다.
+        /// 1층(TribeManager)이 하루치 필요를 치른 뒤 보내는 신호(NeedsTicked)를 받아 2층에서 올린다.
+        /// </summary>
+        private void ApplyAuthorityGain(Tribe tribe)
+        {
+            TraitsAuthorityConfig authority = tribeManager != null ? tribeManager.AuthorityConfig : null;
+            Human leader = tribeManager != null ? tribeManager.GetLeader(tribe) : null;
+
+            if (authority == null || leader == null)
+            {
+                return;
+            }
+
+            leader.ChangeAuthority(authority.AuthorityGainPerPopulationPerDay * tribe.Population * (tribe.Satisfaction / 100f));
+
+            if (tribe.TotalFood >= tribe.Population * authority.FoodSurplusMultiplier)
+            {
+                leader.ChangeAuthority(authority.AuthorityBonusOnSurplusPerDay);
+            }
+        }
+
         private void OnEnable()
         {
             if (clock != null)
             {
                 clock.DayAdvanced += HandleDayAdvanced;
+            }
+
+            if (tribeManager != null)
+            {
+                tribeManager.NeedsTicked += ApplyAuthorityGain;
             }
 
             if (jobAssignmentSystem != null)
@@ -81,6 +108,11 @@ namespace CivilizationSim.Society
             if (clock != null)
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
+            }
+
+            if (tribeManager != null)
+            {
+                tribeManager.NeedsTicked -= ApplyAuthorityGain;
             }
 
             if (jobAssignmentSystem != null)
@@ -246,14 +278,26 @@ namespace CivilizationSim.Society
         }
 
         /// <summary>
-        /// 지도자보다 ChallengeMargin 이상 신뢰가 높은 사람이 ChallengeDays 동안 같은 사람으로 이어지면 교체.
-        /// ⚠ 임시 — M1에서 "부족이 숙고하는 계승 사건"으로 바뀐다.
+        /// 지도자에 대한 도전을 처리(SuccessionSystem). (부족, 지도자, 도전자) — true면 도전 사건(숙고)을 맡은 것이라 여기서는 바꾸지 않는다.
+        /// 비어 있으면 예전처럼 바로 교체한다.
+        /// </summary>
+        public Func<Tribe, Human, Human, bool> ChallengeHandler;
+
+        /// <summary>도전 사건이 고른 도전자를 지도자로 세운다.</summary>
+        public void SetLeaderByChallenge(Tribe tribe, Human challenger, Human previous, string message)
+        {
+            SetLeader(tribe, challenger, previous, SimulationEventType.LeaderReplaced, message);
+        }
+
+        /// <summary>
+        /// 지도자보다 ChallengeMargin 이상 신뢰가 높은 사람이 ChallengeDays 동안 같은 사람으로 이어지면 **도전 사건**이 일어난다
+        /// (GameConcept.md 4.14 ① 경쟁자를 키운다 — 플레이어는 도전자에게 꿈·가호를 몰아줄 수 있을 뿐, 끌어내리지는 못한다). 2026-10-30: 자동 교체에서 바꿈.
         /// </summary>
         private void UpdateChallenge(Tribe tribe)
         {
             Human leader = GetLeader(tribe);
 
-            if (config == null || leader == null)
+            if (config == null || leader == null || tribe.SuccessionPending)
             {
                 return;
             }
@@ -280,6 +324,12 @@ namespace CivilizationSim.Society
 
             challengerByTribe.Remove(tribe.Id);
             challengeDaysByTribe.Remove(tribe.Id);
+
+            if (ChallengeHandler != null && ChallengeHandler(tribe, leader, challenger))
+            {
+                return;
+            }
+
             SetLeader(tribe, challenger, leader, SimulationEventType.LeaderReplaced,
                 $"사람들은 이제 {KoreanText.EulReul(leader.Name)} 두고 {KoreanText.EulReul(challenger.Name)} 따른다.");
         }

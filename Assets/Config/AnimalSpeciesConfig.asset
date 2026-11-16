@@ -27,6 +27,19 @@ MonoBehaviour:
     CanFly: 0
     LeadsPeople: 0
     MinDivinityRank: 0
+    SacredName: "\uD770 \uC0AC\uC2B4"
+    SacredColor: {r: 0.97, g: 0.97, b: 0.94, a: 1}
+    SacredFleeRadius: 10
+    SacredLivesInHerd: 1
+    SacredHerdSize: 0
+    SacredIsAlpha: 0
+    HerdSize: 4
+    Active: 1
+    Prey: 
+    ChaseSpeedMultiplier: 1.3
+    HuntIntervalSeconds: 90
+    Danger: 0
+    SpringBirths: 2
   - DisplayName: "\uB291\uB300"
     Shape: 1
     Color: {r: 0.55, g: 0.57, b: 0.6, a: 1}
@@ -41,12 +54,25 @@ MonoBehaviour:
     CanFly: 0
     LeadsPeople: 0
     MinDivinityRank: 1
+    SacredName: "\uC740\uBE5B \uB291\uB300"
+    SacredColor: {r: 0.8, g: 0.86, b: 0.95, a: 1}
+    SacredFleeRadius: 10
+    SacredLivesInHerd: 1
+    SacredHerdSize: 4
+    SacredIsAlpha: 1
+    HerdSize: 1
+    Active: 2
+    Prey: 00000000
+    ChaseSpeedMultiplier: 2
+    HuntIntervalSeconds: 90
+    Danger: 0.8
+    SpringBirths: 0
   - DisplayName: "\uC0C8"
     Shape: 2
     Color: {r: 0.92, g: 0.92, b: 0.88, a: 1}
     TilesPerSecond: 1.6
     FleeSpeedMultiplier: 1.5
-    PossessedTilesPerSecond: 4
+    PossessedTilesPerSecond: 1.6
     SightRadius: 9
     FleeRadius: 2
     WanderRadius: 6
@@ -55,3 +81,24 @@ MonoBehaviour:
     CanFly: 1
     LeadsPeople: 1
     MinDivinityRank: 0
+    SacredName: "\uAE08\uBE5B \uC0C8"
+    SacredColor: {r: 1, g: 0.82, b: 0.3, a: 1}
+    SacredFleeRadius: 10
+    SacredLivesInHerd: 1
+    SacredHerdSize: 4
+    SacredIsAlpha: 0
+    HerdSize: 1
+    Active: 1
+    Prey: 
+    ChaseSpeedMultiplier: 1.3
+    HuntIntervalSeconds: 90
+    Danger: 0
+    SpringBirths: 0
+  offPeriodSleepShare: 0.4
+  offPeriodMoveChance: 0.12
+  offPeriodWanderScale: 0.5
+  herbivoreBlockZones: 8
+  predatorBlockZones: 16
+  faunaCountDeadband: 0.3
+  faunaHoldSeconds: 90
+  faunaMaxAnimals: 200

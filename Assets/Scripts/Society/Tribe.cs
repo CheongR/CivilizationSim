@@ -14,7 +14,10 @@ namespace CivilizationSim.Society
         public int Population;
         public int SettlementId;
         public Vector2Int SettlementPosition;
+        /// <summary>열매(채집한 야생 식량).</summary>
         public int StoredFood;
+        /// <summary>고기(사냥). 열매보다 빨리 상한다.</summary>
+        public int StoredMeat;
         public int StoredWood;
         public int StoredStone;
         public int StoredOre;
@@ -57,13 +60,13 @@ namespace CivilizationSim.Society
         /// 잡(Job)이 없는 유휴 인원이 자유롭게 돌아다닐 수 있는 사각 구역(타일 좌표).
         /// 정착지가 생기면 TribeManager.AttachSettlement가 자동으로 정착지 중심 사각형을 잡아준다
         /// (<see cref="SetAutoWanderArea"/>). 아직 한 번도 안 정해졌으면(width/height 0) "구역 제한 없음"으로 취급한다.
-        /// (2026-10-19 v2: 플레이어가 직접 구역을 지정하던 기능은 제거 — 사람의 활동 범위를 신이 정하지 않는다)
+        /// (2026-10-19 v2: 플레이어가 직접 구역을 지정하던 기능은 제거 — 사람의 활동 범위를 플레이어가 정하지 않는다)
         /// </summary>
         public RectInt WanderArea;
 
         /// <summary>
-        /// 이 부족이 섬기는 대상(신)의 id. 플레이어 부족은 플레이어 신(<c>GodManager.PlayerGodId</c>),
-        /// 타 부족은 비어 있거나(SimulationIds.None) 다른 대상. 분열로 떠난 부족이 신을 계속 믿는지도 이 값으로 표현한다.
+        /// 이 부족이 섬기는 대상(신)의 id. 플레이어 부족은 플레이어(<c>GodManager.PlayerGodId</c>),
+        /// 타 부족은 비어 있거나(SimulationIds.None) 다른 대상. 분열로 떠난 부족이 플레이어를 계속 믿는지도 이 값으로 표현한다.
         /// (GameConcept.md 5장 "섬기는 대상" — 다른 신의 존재 여부는 미확정이라 필드만 먼저 둔다)
         /// </summary>
         public int WorshipTargetId = SimulationIds.None;
@@ -87,7 +90,7 @@ namespace CivilizationSim.Society
         [NonSerialized] public List<Clan> Clans = new List<Clan>();
         /// <summary>지금 도는 병에 대해 부족이 정한 대응(질병 숙고의 결과). 병이 그치면 None.</summary>
         public DiseasePolicy DiseasePolicy;
-        /// <summary>사회 체제 갈림길에서 부족이 정한 체제(M1 종료 지점). 정하기 전에는 None. 효과는 M2.</summary>
+        /// <summary>사회 체제 갈림길에서 부족이 정한 체제(추장사회 입구). 정하기 전에는 None. 효과는 추장사회(구현 계획 6단계).</summary>
         public SocialSystem SocialSystem;
         /// <summary>지도자가 죽어 계승 숙고 중인가 — 그동안 LeadershipSystem은 지도자를 자동으로 세우지 않는다.</summary>
         public bool SuccessionPending;
@@ -102,6 +105,28 @@ namespace CivilizationSim.Society
         /// <summary>흡수되거나 흩어져 더 이상 없는 부족.</summary>
         public bool Dissolved;
         public int LastInteractionDay;
+
+        /// <summary>무리 명령(터·의존·땅에 손대기·살피기). 모든 부족이 같은 구조로 갖고, 플레이어 부족의 값은 화면에서 바뀐다.</summary>
+        public BandOrders Orders = new BandOrders();
+
+        // 정찰 — 부족이 아는 사냥감 무리의 자리(JobAssignmentSystem의 정찰·사냥패). 행동 기억이라 저장하지 않는다.
+        /// <summary>정찰꾼이 사냥감 무리를 보고 온 것이 있는가. 다음 날 사냥패가 떠나면 지운다.</summary>
+        [NonSerialized] public bool HasHerdSighting;
+        [NonSerialized] public Vector2Int HerdSightingTile;
+        [NonSerialized] public int HerdSightingHerdId;
+        [NonSerialized] public int HerdSightingDay;
+        /// <summary>다음 정찰이 나갈 방향(8방향 가운데 몇 번째). 날마다 다음 방향으로 돈다.</summary>
+        [NonSerialized] public int ScoutDirectionIndex = -1;
+        /// <summary>방향(8방향)마다 다음 정찰이 나갈 거리(칸). 0이면 아직 가 보지 않은 방향 — BehaviorConfig.ScoutDistance로 간다. 끝까지 가서 무리를 못 본 방향은 ScoutDistanceStep만큼 늘어난다.</summary>
+        [NonSerialized] public int[] ScoutReach = new int[8];
+        /// <summary>방향(8방향)마다 정찰꾼이 사냥감 무리를 본 적이 있는가. 하나라도 있으면 정찰은 그 방향들만 돈다. 가 봤는데 무리가 없으면 지운다.</summary>
+        [NonSerialized] public bool[] HerdKnownInDirection = new bool[8];
+        /// <summary>HerdKnownInDirection이 켜진 방향에서 무리를 마지막으로 본 칸 — 그 방향의 다음 정찰은 이 칸으로 간다.</summary>
+        [NonSerialized] public Vector2Int[] HerdKnownTile = new Vector2Int[8];
+        /// <summary>정찰꾼이 마지막으로 "무리가 작다"(BehaviorConfig.HuntPartyMinHerd 미만)고 보고 온 날 — 그 뒤 한동안은 다시 살피러 가지 않는다.</summary>
+        [NonSerialized] public int LastSmallHerdDay = -1000;
+        /// <summary>마지막으로 사냥패가 떠난 날. 그 뒤 BehaviorConfig.HuntPartyCooldownDays 동안은 다시 보내지 않는다.</summary>
+        [NonSerialized] public int LastHuntPartyDay = -1000;
 
         public Clan GetClan(int clanId)
         {
@@ -125,8 +150,8 @@ namespace CivilizationSim.Society
         public float OracleStrength = 1f;
 
         /// <summary>
-        /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 신의 행동 자원이지만 **신의 것이 아니라
-        /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어 신은 GodManager를 통해 빌려 쓴다.
+        /// 믿음 — 이 부족 사람들이 무언가를 함께 믿는 힘의 크기(GameConcept.md 4.2). 플레이어의 행동 자원이지만 **플레이어의 것이 아니라
+        /// 문명의 것**이라 부족에 둔다(타 부족도 같은 구조, 원칙 2). 플레이어는 GodManager를 통해 빌려 쓴다.
         /// 하루 몇 분의 1씩 움직여서 float. 증감 규칙은 BeliefSystem.
         /// </summary>
         public float BeliefPool;
@@ -194,6 +219,41 @@ namespace CivilizationSim.Society
             return multiplier;
         }
 
+        /// <summary>
+        /// 어긋난 개입인가 — 이 부족이 특정 짐승(사슴·새·늑대)에 대한 믿음을 갖고 있는데, 이 개입의 짐승은 그 어느 것과도 맞지 않는다
+        /// ("흰 사슴을 믿는 부족 앞의 검은 늑대", GameConcept.md 4.2). 짐승이 아닌 개입이나 짐승 믿음이 없는 부족은 어긋나지 않는다.
+        /// </summary>
+        public bool IsMismatchedAnimal(BeliefTag interventionTags)
+        {
+            const BeliefTag species = BeliefTag.Deer | BeliefTag.Bird | BeliefTag.Wolf;
+
+            if ((interventionTags & species) == 0)
+            {
+                return false;
+            }
+
+            bool hasSpeciesBelief = false;
+
+            for (int i = 0; i < BeliefContents.Count; i++)
+            {
+                BeliefContentDefinition definition = BeliefContents[i].Definition;
+
+                if ((definition.Tags & species) == 0)
+                {
+                    continue;
+                }
+
+                hasSpeciesBelief = true;
+
+                if (definition.Matches(interventionTags))
+                {
+                    return false;
+                }
+            }
+
+            return hasSpeciesBelief;
+        }
+
         /// <summary>이 태그의 개입 효과 배율 — 맞는 믿음 내용 중 가장 센 것. 맞는 게 없으면 1.</summary>
         public float GetEffectMultiplier(BeliefTag interventionTags)
         {
@@ -219,6 +279,7 @@ namespace CivilizationSim.Society
             SettlementPosition = settlementPosition;
             Population = 0;
             StoredFood = 0;
+            StoredMeat = 0;
             StoredWood = 0;
             StoredStone = 0;
             StoredOre = 0;
@@ -299,6 +360,23 @@ namespace CivilizationSim.Society
             StoredFood = Mathf.Max(0, StoredFood + amount);
         }
 
+        public void AddMeat(int amount)
+        {
+            StoredMeat = Mathf.Max(0, StoredMeat + amount);
+        }
+
+        /// <summary>창고에서 먹을 것을 덜어 낸다 — 빨리 상하는 고기부터, 다음 열매, 다음 곡물. 실제로 덜어 낸 양을 돌려준다.</summary>
+        public int ConsumeFood(int need)
+        {
+            int fromMeat = Mathf.Min(StoredMeat, need);
+            StoredMeat -= fromMeat;
+            int fromFruit = Mathf.Min(StoredFood, need - fromMeat);
+            StoredFood -= fromFruit;
+            int fromGrain = Mathf.Min(StoredGrain, need - fromMeat - fromFruit);
+            StoredGrain -= fromGrain;
+            return fromMeat + fromFruit + fromGrain;
+        }
+
         public void AddWood(int amount)
         {
             StoredWood = Mathf.Max(0, StoredWood + amount);
@@ -319,9 +397,9 @@ namespace CivilizationSim.Society
             StoredGrain = Mathf.Max(0, StoredGrain + amount);
         }
 
-        /// <summary>식량 수요 계산에 쓰는 전체 식량 — 수렵채집(StoredFood)과 농경(StoredGrain)을
+        /// <summary>식량 수요 계산에 쓰는 전체 식량 — 수렵채집(열매·고기)과 농경(곡물)을
         /// 합산한다. "둘 다 끝까지 유효한 길"이어야 하므로(5번) 소비·잉여 판정 모두 이 합계를 쓴다.</summary>
-        public int TotalFood => StoredFood + StoredGrain;
+        public int TotalFood => StoredFood + StoredMeat + StoredGrain;
 
         /// <summary>다음 단계로 한 칸 올린다. 이미 철기면 아무 일도 안 한다(직선 구조, 끝에서 멈춤).</summary>
         public void AdvanceToolTier()

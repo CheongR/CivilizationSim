@@ -29,6 +29,8 @@ namespace CivilizationSim.World
         private Tile stoneTile;
         private Tile oreTile;
         private bool hasPaintedInitialResources;
+        private Transform landmarkRoot;
+        private int drawnLandmarksVersion = -1;
 
         private void Awake()
         {
@@ -37,23 +39,148 @@ namespace CivilizationSim.World
                 worldGenerator = FindAnyObjectByType<WorldGenerator>();
             }
 
+            if (worldGenerator != null)
+            {
+                worldGenerator.TileTerrainChanged += HandleTileTerrainChanged;
+            }
+
             treeTile = CreateTile(CreateTreeSprite());
             foodTile = CreateTile(CreateFoodSprite());
             stoneTile = CreateTile(CreateStoneSprite());
             oreTile = CreateTile(CreateOreSprite());
         }
 
-        private void Update()
+        private void OnDestroy()
         {
-            // WorldGenerator.Generate()가 언제 끝날지(Script Execution Order) 보장이 없어서
-            // Start()에서 한 번만 시도하지 않고, 준비될 때까지 매 프레임 값싸게 확인한다.
-            if (hasPaintedInitialResources || worldGenerator == null || !worldGenerator.HasGeneratedWorld)
+            if (worldGenerator != null)
+            {
+                worldGenerator.TileTerrainChanged -= HandleTileTerrainChanged;
+            }
+        }
+
+        /// <summary>식생이 바뀐 칸(해 넘김·벌목)의 나무 아이콘을 맞춘다 — 숲이 된 칸에는 나무가 서고, 숲이 아니게 된 칸에서는 사라진다.</summary>
+        private void HandleTileTerrainChanged(Vector2Int position)
+        {
+            if (!hasPaintedInitialResources || woodOverlayTilemap == null || !worldGenerator.TryGetTileData(position, out TileData tileData))
             {
                 return;
             }
 
-            PaintInitialResources();
-            hasPaintedInitialResources = true;
+            bool tree = tileData.TerrainType == TileType.Forest && tileData.WoodAmount > 0;
+            woodOverlayTilemap.SetTile(new Vector3Int(position.x, position.y, 0), tree ? treeTile : null);
+        }
+
+        private void Update()
+        {
+            // WorldGenerator.Generate()가 언제 끝날지(Script Execution Order) 보장이 없어서
+            // Start()에서 한 번만 시도하지 않고, 준비될 때까지 매 프레임 값싸게 확인한다.
+            if (worldGenerator == null || !worldGenerator.HasGeneratedWorld)
+            {
+                return;
+            }
+
+            if (!hasPaintedInitialResources)
+            {
+                PaintInitialResources();
+                hasPaintedInitialResources = true;
+            }
+
+            if (drawnLandmarksVersion != worldGenerator.LandmarksVersion)
+            {
+                drawnLandmarksVersion = worldGenerator.LandmarksVersion;
+                DrawLandmarks();
+            }
+        }
+
+        /// <summary>눈에 띄는 장소를 그린다(수가 적어 GameObject로 둔다). 안개 아래에 있어 본 적 없는 곳은 가려진다.</summary>
+        private void DrawLandmarks()
+        {
+            LandmarkConfig config = worldGenerator.LandmarkConfig;
+
+            if (config == null)
+            {
+                return;
+            }
+
+            if (landmarkRoot != null)
+            {
+                Destroy(landmarkRoot.gameObject);
+            }
+
+            landmarkRoot = new GameObject("Landmarks").transform;
+            landmarkRoot.SetParent(transform, false);
+
+            for (int i = 0; i < worldGenerator.Landmarks.Count; i++)
+            {
+                Landmark landmark = worldGenerator.Landmarks[i];
+                GameObject root = new GameObject(landmark.Name);
+                root.transform.SetParent(landmarkRoot, false);
+                root.transform.position = new Vector3(landmark.Position.x + 0.5f, landmark.Position.y + 0.5f, 0f);
+
+                GameObject icon = new GameObject("Icon");
+                icon.transform.SetParent(root.transform, false);
+                icon.transform.localScale = new Vector3(config.IconScale, config.IconScale, 1f);
+                SpriteRenderer renderer = icon.AddComponent<SpriteRenderer>();
+                renderer.sprite = CreateLandmarkSprite(landmark.Kind);
+                renderer.sortingOrder = config.IconOrder;
+
+                WorldNameplate plate = WorldNameplate.Create(root.transform, "Name", config.NameWorldHeight, config.NameColor, config.NameBackground, config.NameOrder);
+                plate.transform.localPosition = new Vector3(0f, config.NameOffsetY, 0f);
+                plate.SetText(landmark.Name);
+            }
+        }
+
+        private static Sprite CreateLandmarkSprite(LandmarkKind kind)
+        {
+            switch (kind)
+            {
+                case LandmarkKind.Spring:
+                    Color deep = new Color(0.24f, 0.52f, 0.82f);
+                    Color light = new Color(0.62f, 0.84f, 0.98f);
+                    return CreateIconSprite(16, (x, y) =>
+                    {
+                        float r = new Vector2(x - 7.5f, y - 7.5f).magnitude;
+                        return r <= 3f ? light : r <= 6.5f ? deep : Color.clear;
+                    });
+                case LandmarkKind.Cave:
+                    Color rock = new Color(0.46f, 0.4f, 0.34f);
+                    Color dark = new Color(0.08f, 0.07f, 0.07f);
+                    return CreateIconSprite(16, (x, y) =>
+                    {
+                        float half = 7.5f - y * 0.45f;
+                        if (y > 12 || Mathf.Abs(x - 7.5f) > half) return Color.clear;
+                        return Mathf.Abs(x - 7.5f) <= 3f && y <= 6 ? dark : rock;
+                    });
+                case LandmarkKind.GreatTree:
+                    Color trunk = new Color(0.34f, 0.23f, 0.14f);
+                    Color crown = new Color(0.14f, 0.36f, 0.16f);
+                    return CreateIconSprite(16, (x, y) =>
+                    {
+                        if (new Vector2(x - 7.5f, y - 10f).magnitude <= 5.8f) return crown;
+                        return y < 6 && x >= 6 && x <= 9 ? trunk : Color.clear;
+                    });
+                case LandmarkKind.Grave:
+                    Color earth = new Color(0.45f, 0.34f, 0.24f);
+                    Color pale = new Color(0.82f, 0.8f, 0.74f);
+                    return CreateIconSprite(16, (x, y) =>
+                    {
+                        // 낮은 흙무더기 위에 세운 돌 하나
+                        if (x >= 7 && x <= 8 && y >= 6 && y <= 12) return pale;
+                        float mx = (x - 7.5f) / 6.5f;
+                        float my = (y - 2f) / 4.5f;
+                        return y >= 2 && mx * mx + my * my <= 1f ? earth : Color.clear;
+                    });
+                default:
+                    Color stone = new Color(0.62f, 0.62f, 0.6f);
+                    Color shade = new Color(0.42f, 0.42f, 0.42f);
+                    return CreateIconSprite(16, (x, y) =>
+                    {
+                        float dx = (x - 7.5f) / 7.2f;
+                        float dy = (y - 5.5f) / 5.5f;
+                        if (dx * dx + dy * dy > 1f) return Color.clear;
+                        return x > 9 ? shade : stone;
+                    });
+            }
         }
 
         public void ClearTree(Vector2Int position) => ClearCell(woodOverlayTilemap, position);
@@ -61,7 +188,7 @@ namespace CivilizationSim.World
         public void ClearStone(Vector2Int position) => ClearCell(stoneOverlayTilemap, position);
         public void ClearOre(Vector2Int position) => ClearCell(oreOverlayTilemap, position);
 
-        /// <summary>WildFoodRegenSystem이 고갈됐던 칸을 다시 채웠을 때 아이콘을 되살리는 용도.</summary>
+        /// <summary>열매가 다시 달린 칸의 아이콘을 되살린다(WildFoodRegenSystem).</summary>
         public void ShowFood(Vector2Int position)
         {
             if (foodOverlayTilemap != null)

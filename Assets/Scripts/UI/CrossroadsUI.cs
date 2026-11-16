@@ -9,11 +9,11 @@ using UnityEngine.UI;
 namespace CivilizationSim.UI
 {
     /// <summary>
-    /// M1 종료 화면 — 플레이어 부족이 갈림길에서 체제를 정하면 뜬다(CLAUDE.md 4번 M1 "사회 체제 갈림길", 5번 "최종 종료 화면"의 축소판).
+    /// 갈림길 결과 화면 — 플레이어 부족이 갈림길에서 체제를 정하면 뜬다(CLAUDE.md 5번 "사회 체제 갈림길"·"최종 종료 화면"의 축소판, 구현 계획 6단계 세부안을 앞당긴 것).
     /// 1) 정한 체제와 그 바탕 믿음  2) 연대기 요약(이벤트 로그의 큰 사건 — SimulationManager.Chronicle)
     /// 3) 그 문명이 믿은 것(지금 믿는 것 + 잊힌 것, 언제·왜 생겼는지)  4) [계속 지켜본다].
     /// 화면이 떠 있는 동안 시간을 멈춘다(끝을 읽는 화면이라). 결정 버튼은 없다 — 이미 부족이 정했다(원칙 3).
-    /// ⚠ 임시: 연대기는 로그 문장을 그대로 늘어놓는다. 서술형으로 엮는 것은 M4 "문명의 연대기".
+    /// ⚠ 임시: 연대기는 로그 문장을 그대로 늘어놓는다. 서술형으로 엮는 것은 "문명의 연대기"(구현 계획 6단계).
     /// </summary>
     public class CrossroadsUI : MonoBehaviour
     {
@@ -82,8 +82,8 @@ namespace CivilizationSim.UI
             int day = clock != null ? clock.CurrentDay : 0;
             titleText.text = $"{KoreanText.EunNeun(tribe.Name)} {KoreanText.EuRo(SocialSystemText.Name(system))} 다스려지기로 했다";
             string rank = divinitySystem != null ? DivinityText.Rank(divinitySystem.Rank) : "";
-            subtitleText.text = $"{day}일째 · 사람 {tribe.Population}명 · 믿음 {tribe.BeliefPool:0} · 신은 {rank}\n"
-                + "부족은 추장사회의 문턱에 섰다. (M1 끝 — 추장사회는 M2)";
+            subtitleText.text = $"{day}일째 · 사람 {tribe.Population}명 · 믿음 {tribe.BeliefPool:0} · 당신은 {rank}\n"
+                + "부족은 추장사회의 문턱에 섰다.";
             chronicleText.text = BuildChronicle(tribe);
             beliefText.text = BuildBeliefs(tribe);
 
@@ -91,6 +91,18 @@ namespace CivilizationSim.UI
             {
                 resumeClock = clock.IsRunning;
                 clock.SetRunning(false);
+            }
+
+            // 날짜뿐 아니라 이동·작업도 멈춘다(TimeControl)
+            FindAnyObjectByType<TimeControl>()?.AddHold("crossroads");
+
+            // 사건이 일어난 자리(정착지)를 보여 준다(사용자 결정 — CLAUDE.md 6.1 "화면 정지").
+            CivilizationSim.World.CameraController cameraController = FindAnyObjectByType<CivilizationSim.World.CameraController>();
+
+            if (cameraController != null && CivilizationSim.Core.SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                cameraController.ClearFollowTarget();
+                cameraController.FocusOn(new Vector2(tribe.SettlementPosition.x + 0.5f, tribe.SettlementPosition.y + 0.5f));
             }
 
             panel.SetActive(true);
@@ -104,6 +116,8 @@ namespace CivilizationSim.UI
             {
                 clock.SetRunning(true);
             }
+
+            FindAnyObjectByType<TimeControl>()?.RemoveHold("crossroads");
         }
 
         private string BuildChronicle(Tribe tribe)
@@ -221,9 +235,9 @@ namespace CivilizationSim.UI
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
             rect.sizeDelta = new Vector2(1180f, 700f);
-            UITheme.ApplyPanelStyle(panel, UITheme.PanelFillStrong);
+            UITheme.ApplyPanelStyle(panel, UITheme.ModalFill);
 
-            titleText = CreateText(rect, "Title", new Vector2(0f, 312f), new Vector2(1120f, 40f), 24, UITheme.TextAccent, TextAnchor.MiddleCenter);
+            titleText = CreateText(rect, "Title", new Vector2(0f, 312f), new Vector2(1120f, 40f), UITheme.HeadlineSize + 4, UITheme.TextPrimary, TextAnchor.MiddleCenter);
             subtitleText = CreateText(rect, "Subtitle", new Vector2(0f, 266f), new Vector2(1120f, 44f), 14, UITheme.TextSecondary, TextAnchor.MiddleCenter);
             chronicleText = CreateText(rect, "Chronicle", new Vector2(-290f, -20f), new Vector2(560f, 520f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
             beliefText = CreateText(rect, "Beliefs", new Vector2(290f, -20f), new Vector2(540f, 520f), 13, UITheme.TextPrimary, TextAnchor.UpperLeft);
@@ -259,6 +273,7 @@ namespace CivilizationSim.UI
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
             text.raycastTarget = false;
+            UITheme.AddShadow(text);
             return text;
         }
     }

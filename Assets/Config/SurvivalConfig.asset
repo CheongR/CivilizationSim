@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 683d174c7fc5c504a9cc9d420beb2b13, type: 3}
+  m_Name: SurvivalConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Unit.SurvivalConfig
+  workFatiguePerTick: 2.5
+  idleFatiguePerTick: 0.3
+  restRecoveryPerTick: 6
+  restMinFatigue: 45
+  restScorePerFatigue: 0.05
+  restEndFatigue: 10
+  exhaustedFatigue: 95
+  restSpotRadius: 1
+  starvingHealthLossPerDay: 8
+  recoverBelowHunger: 50
+  healthRecoveryPerDay: 2

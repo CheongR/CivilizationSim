@@ -133,7 +133,7 @@ namespace CivilizationSim.UI
             panelRect.sizeDelta = new Vector2(420f, 280f);
             panelRect.anchoredPosition = Vector2.zero;
 
-            UITheme.ApplyPanelStyle(panelRoot, UITheme.PanelFillStrong);
+            UITheme.ApplyPanelStyle(panelRoot, UITheme.ModalFill);
 
             VerticalLayoutGroup layout = panelRoot.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(16, 16, 14, 14);
@@ -166,12 +166,13 @@ namespace CivilizationSim.UI
             text.font = uiFont;
             text.fontSize = fontSize;
             text.fontStyle = style;
-            text.color = style == FontStyle.Bold ? UITheme.TextAccent : UITheme.TextPrimary;
+            text.color = style == FontStyle.Bold ? UITheme.TextTitle : UITheme.TextPrimary;
             text.alignment = TextAnchor.UpperLeft;
 
             LayoutElement layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredWidth = 388f;
 
+            UITheme.AddShadow(text);
             return text;
         }
 

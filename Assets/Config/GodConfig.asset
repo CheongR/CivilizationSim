@@ -23,13 +23,18 @@ MonoBehaviour:
   believerSightPerBelief: 0.05
   settlementSightRadius: 30
   leaderSightRadius: 8
-  awarenessThreshold: 60
+  awarenessThreshold: 100
   initialBelief: 30
   experienceLedHunt: 40
   experienceDreamHunt: 40
   experienceDreamFood: 25
   witnessRadius: 6
+  experienceSacredSight: 15
+  sacredSightRadius: 5
+  sacredLedMultiplier: 2
+  sacredKillBeliefLoss: 15
   possessionAttributionSeconds: 25
   trialDurationDays: 40
+  firstTrialEnabled: 0
   trialRewardBelief: 20
   trialFailureBeliefLoss: 5

@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: FoodDecayConfig
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.FoodDecayConfig
   wildFoodDecayRatePercent: 0.05
+  meatDecayRatePercent: 0.15
   grainDecayRatePercent: 0.02
   noWarehouseDecayMultiplier: 2

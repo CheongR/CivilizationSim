@@ -12,10 +12,10 @@ namespace CivilizationSim.Society
     /// 인물의 출현 (필수 29, GameConcept.md 7.9): 숨은 재능 → 기회(위기) → 행적 → **명성** → 사회의 인정 → 주요 인물(특수 유닛, 역할).
     ///
     /// 명성은 행적으로 쌓인다 — 사냥(굶주릴 때 더 크게), 굶주릴 때 먹을 것 구하기, 가호를 받고 해낸 일, 이루어진 예언. 행적이 재능과 맞으면 더 빛난다.
-    /// 명성이 기준을 넘으면 사회가 그를 부른다("사냥꾼 미르"). 기준은 믿음 내용이 움직인다 — "공을 세운 자가 높아진다"면 낮고, "신분은 타고난다"면 높다.
-    /// 주요 인물의 아이는 기대(명성)를 안고 태어나고, 그것이 "신분은 타고난다"를 키운다 — 가문·신분(M2)의 씨앗.
+    /// 명성이 기준(FigureConfig.RecognitionFame)을 넘으면 사회가 그를 부른다("사냥꾼 미르").
+    /// 주요 인물의 아이는 기대(명성)를 안고 태어난다 — 가문·신분(M2)의 씨앗.
     ///
-    /// 신은 인물을 **임명할 수 없다**(3번 원칙 5). 꿈·가호·빙의로 기회를 만들 뿐이고, 인정은 사회가 한다.
+    /// 플레이어는 인물을 **임명할 수 없다**(3번 원칙 5). 꿈·가호·빙의로 기회를 만들 뿐이고, 인정은 사회가 한다.
     /// 신뢰(지도자 선정)와 명성(인정)은 따로 둔다 — 합칠지는 사용자 확인 목록.
     /// </summary>
     public class FigureSystem : MonoBehaviour
@@ -24,7 +24,6 @@ namespace CivilizationSim.Society
         [SerializeField] private BehaviorConfig behaviorConfig;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private HumanManager humanManager;
-        [SerializeField] private BeliefSystem beliefSystem;
         [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
         [SerializeField] private BlessingSystem blessingSystem;
         [SerializeField] private OracleSystem oracleSystem;
@@ -44,7 +43,6 @@ namespace CivilizationSim.Society
         {
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
-            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
             jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
             blessingSystem = blessingSystem != null ? blessingSystem : FindAnyObjectByType<BlessingSystem>();
             oracleSystem = oracleSystem != null ? oracleSystem : FindAnyObjectByType<OracleSystem>();
@@ -113,7 +111,7 @@ namespace CivilizationSim.Society
             }
         }
 
-        /// <summary>주요 인물의 아이는 기대를 안고 태어난다 — "신분은 타고난다"의 씨앗(7.10).</summary>
+        /// <summary>주요 인물의 아이는 기대를 안고 태어난다 — 명성을 조금 갖고 시작한다(7.10).</summary>
         private void HandleBorn(Tribe tribe, Human child, Human mother)
         {
             Human father = humanManager.GetHuman(child.FatherId);
@@ -125,7 +123,6 @@ namespace CivilizationSim.Society
             }
 
             child.Fame = config.HeirStartFame;
-            beliefSystem?.BirthOrConfirm(tribe, BeliefOrigin.BirthRight, $"{figureParent.Epithet}의 아이 {KoreanText.EunNeun(child.Name)} 태어날 때부터 눈길을 받았다", child);
         }
 
         private void AddFame(Human human, float amount, HumanTalent fittingTalent)
@@ -200,13 +197,10 @@ namespace CivilizationSim.Society
             }
         }
 
-        /// <summary>출세 기준 — 믿음이 정한다.</summary>
+        /// <summary>출세 기준(명성). 믿음이 기준을 바꾸던 규칙("공을 세운 자가 높아진다"/"신분은 타고난다")은 그 믿음과 함께 없앴다.</summary>
         public float GetThreshold(Tribe tribe)
         {
-            BeliefContent merit = tribe.FindBeliefByOrigin(BeliefOrigin.MeritRecognized);
-            BeliefContent birth = tribe.FindBeliefByOrigin(BeliefOrigin.BirthRight);
-            float shift = ((birth != null ? birth.Strength : 0f) - (merit != null ? merit.Strength : 0f)) / 100f * config.BeliefThresholdShift;
-            return config.RecognitionFame + shift;
+            return config.RecognitionFame;
         }
 
         public int CountFigures(Tribe tribe)
@@ -258,7 +252,6 @@ namespace CivilizationSim.Society
                 $"사람들은 이제 {KoreanText.EulReul(best.Name)} '{best.Epithet}'{(EndsWithConsonant(best.Epithet) ? "이라" : "라")} 부른다.",
                 tribeId: tribe.Id, humanId: best.Id, interpretation: best.Epithet,
                 changes: new[] { new SimulationEventChange("Fame", Mathf.RoundToInt(best.Fame)) }));
-            beliefSystem?.BirthOrConfirm(tribe, BeliefOrigin.MeritRecognized, $"평범하던 {KoreanText.IGa(best.Name)} 공을 세워 '{best.Epithet}'{KoreanText.IGa(best.Epithet).Substring(best.Epithet.Length)} 되었다", best);
             FigureRecognized?.Invoke(tribe, best);
         }
 

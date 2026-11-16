@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03ac6f0a1165083449423b9b293f3e6a, type: 3}
+  m_Name: CrisisConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.CrisisConfig
+  firstCrisisDay: 8
+  daysBetweenCrises: 20
+  triggerByHungryWolves: 1
+  deerPerWolfBelow: 6
+  daysToStrike: 6
+  startDistance: 34
+  strikeDistance: 3
+  wolfCount: 4
+  avertDistance: 40
+  allowPossessionRegardlessOfRank: 1
+  fearDreamPreventsDeath: 1
+  deathsOnStrike: 1
+  foodLossOnStrike: 0.5
+  foodLossWhenGuarded: 0
+  retreatDistance: 50
+  despawnAfterDays: 6
+  avertedBelief: 10
+  struckStakes: 1
+  avertedStakes: 0.8
+  crisisEnabled: 1

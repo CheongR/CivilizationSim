@@ -20,6 +20,5 @@ MonoBehaviour:
   talentMatchMultiplier: 2
   dailyDecay: 0.2
   recognitionFame: 35
-  beliefThresholdShift: 15
   maxFigures: 3
   heirStartFame: 15

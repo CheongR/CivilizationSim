@@ -11,7 +11,7 @@ namespace CivilizationSim.Society
     /// <summary>
     /// 씨족 (필수 24, GameConcept.md 7.5).
     /// - 시작: 부족을 InitialClans개 씨족으로 나눈다. 이후 아이는 어머니의 씨족을 잇고(PopulationGrowthSystem), 흡수한 사람들은 새 씨족이 된다(7단계).
-    /// - 불만: 지도자가 다른 씨족이면 쌓이고 같은 씨족이면 풀린다. 씨족의 믿음 공유 깊이가 부족 평균보다 얕으면(신에게서 멀다고 느끼면) 질투가 쌓인다.
+    /// - 불만: 지도자가 다른 씨족이면 쌓이고 같은 씨족이면 풀린다. 씨족의 믿음 공유 깊이가 부족 평균보다 얕으면(플레이어에게서 멀다고 느끼면) 질투가 쌓인다.
     ///   굶주리면 모두 쌓인다. 불만은 분열(필수 28)의 재료다.
     /// - 첫 아이가 씨족을 이으면 "씨족은 피로 묶인다"가 생긴다.
     /// </summary>
@@ -21,8 +21,6 @@ namespace CivilizationSim.Society
         [SerializeField] private BehaviorConfig behaviorConfig;
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private HumanManager humanManager;
-        [SerializeField] private BeliefSystem beliefSystem;
-        [SerializeField] private PopulationGrowthSystem populationGrowthSystem;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private SimulationManager simulationManager;
 
@@ -35,8 +33,6 @@ namespace CivilizationSim.Society
         {
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             humanManager = humanManager != null ? humanManager : FindAnyObjectByType<HumanManager>();
-            beliefSystem = beliefSystem != null ? beliefSystem : FindAnyObjectByType<BeliefSystem>();
-            populationGrowthSystem = populationGrowthSystem != null ? populationGrowthSystem : FindAnyObjectByType<PopulationGrowthSystem>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
         }
@@ -47,11 +43,6 @@ namespace CivilizationSim.Society
             {
                 clock.DayAdvanced += HandleDayAdvanced;
             }
-
-            if (populationGrowthSystem != null)
-            {
-                populationGrowthSystem.Born += HandleBorn;
-            }
         }
 
         private void OnDisable()
@@ -59,11 +50,6 @@ namespace CivilizationSim.Society
             if (clock != null)
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
-            }
-
-            if (populationGrowthSystem != null)
-            {
-                populationGrowthSystem.Born -= HandleBorn;
             }
         }
 
@@ -213,15 +199,6 @@ namespace CivilizationSim.Society
             }
 
             return count > 0 ? total / count : 0f;
-        }
-
-        private void HandleBorn(Tribe tribe, Human child, Human mother)
-        {
-            if (child.HasClan && tribe.Clans.Count > 0)
-            {
-                Clan clan = tribe.GetClan(child.ClanId);
-                beliefSystem?.BirthOrConfirm(tribe, BeliefOrigin.ClanBond, $"{clan?.Name}의 피가 {child.Name}에게 이어졌다", child);
-            }
         }
     }
 }

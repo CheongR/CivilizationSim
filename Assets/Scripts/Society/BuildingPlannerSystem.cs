@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CivilizationSim.Society
 {
     /// <summary>
-    /// 부족 자율 건설 (M0 확정 사항 2번 — "신은 건물을 설계·배치하지 않는다", GameConcept.md 10.1).
+    /// 부족 자율 건설 (M0 확정 사항 2번 — "플레이어는 건물을 설계·배치하지 않는다", GameConcept.md 10.1).
     ///
     /// 하루에 한 번, 부족마다 "지금 무엇이 가장 아쉬운가"를 건물 종류별 필요 점수로 매겨(<see cref="BuildingPlannerConfig"/>)
     /// 가장 높은 것 하나를 짓기로 정한다. 나무가 있으면 정착지 곁 빈자리에 놓고(<see cref="BuildingManager.TryPlaceBuilding"/>),
@@ -17,7 +17,7 @@ namespace CivilizationSim.Society
     ///
     /// - 굶주리는 동안은 짓기로 정하지 않는다(먹을 것이 먼저).
     /// - 한 번에 하나만 짓는다 — 공사 중인 건물이 있으면 새로 정하지 않는다.
-    /// - 신이 이 결정에 끼어드는 입력 경로는 없다(3번 원칙 3). 신은 사람들이 잘 먹게 도울 뿐이고, 여유가 생기면 사람들이 스스로 짓는다.
+    /// - 플레이어가 이 결정에 끼어드는 입력 경로는 없다(3번 원칙 3). 플레이어는 사람들이 잘 먹게 도울 뿐이고, 여유가 생기면 사람들이 스스로 짓는다.
     ///
     /// ⚠ 임시: 믿음 내용과는 아직 연결되지 않는다. 성소(믿음 내용이 짓게 만드는 건축)를 만들 때 믿음 태그가 필요 점수에 붙는다.
     /// </summary>
@@ -265,7 +265,7 @@ namespace CivilizationSim.Society
         /// — 먹을 것과 나무를 밀어내고 짓지 않는다 — 밭은 평원을 고른다. 그런 자리가 없으면 조건을 풀어 다시 찾는다.
         /// 건물끼리는 한 칸씩 띄운다(사람이 지나다닐 길, 마을처럼 보이게).
         /// </summary>
-        private bool TryFindSite(Tribe tribe, BuildingType type, out Vector2Int site)
+        public bool TryFindSite(Tribe tribe, BuildingType type, out Vector2Int site)
         {
             EnsureSiteOffsets();
 
@@ -331,6 +331,11 @@ namespace CivilizationSim.Society
                         return false;
                     }
 
+                    if (tile.TerrainType == TileType.River || tile.TerrainType == TileType.Wetland)
+                    {
+                        return false; // 건널 수 있는 얕은 물줄기와 습지에는 짓지 않는다
+                    }
+
                     if (strict)
                     {
                         if (tile.HasFood || tile.MaxFoodAmount > 0 || tile.HasWood || tile.HasStone || tile.HasOre)
@@ -338,7 +343,7 @@ namespace CivilizationSim.Society
                             return false;
                         }
 
-                        if (type == BuildingType.Farm && tile.TerrainType != TileType.Plain)
+                        if (type == BuildingType.Farm && tile.TerrainType != TileType.Plain && tile.TerrainType != TileType.Floodplain)
                         {
                             return false;
                         }

@@ -42,8 +42,12 @@ namespace CivilizationSim.World
         [SerializeField] private CrossroadsSystem crossroadsSystem;
         [SerializeField] private RivalTribeSystem rivalTribeSystem;
         [SerializeField] private SplitSystem splitSystem;
+        [SerializeField] private CrisisSystem crisisSystem;
+        [SerializeField] private SimulationClock clock;
 
         [Header("그리기 순서")]
+        [Tooltip("밤의 어둠 — 공중 빛(45) 위, 안개(50) 아래. 안개와 떠오르는 말은 어두워지지 않는다.")]
+        [SerializeField] private int nightOrder = 48;
         [Tooltip("발밑 고리·흙먼지 — 사람·건물(1)과 같은 높이.")]
         [SerializeField] private int groundOrder = 1;
         [Tooltip("공중 빛 — 안개(50) 아래라 안개가 덮이면 같이 가려진다.")]
@@ -97,6 +101,7 @@ namespace CivilizationSim.World
         private readonly List<FloatingText> texts = new List<FloatingText>();
         private readonly Dictionary<Shape, Sprite> sprites = new Dictionary<Shape, Sprite>();
         private readonly System.Random random = new System.Random(4242); // 시뮬레이션 난수와 섞이지 않게 따로
+        private SpriteRenderer nightOverlay;
 
         private void Awake()
         {
@@ -125,7 +130,44 @@ namespace CivilizationSim.World
             crossroadsSystem = crossroadsSystem != null ? crossroadsSystem : FindAnyObjectByType<CrossroadsSystem>();
             rivalTribeSystem = rivalTribeSystem != null ? rivalTribeSystem : FindAnyObjectByType<RivalTribeSystem>();
             splitSystem = splitSystem != null ? splitSystem : FindAnyObjectByType<SplitSystem>();
+            crisisSystem = crisisSystem != null ? crisisSystem : FindAnyObjectByType<CrisisSystem>();
+            clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             BuildSprites();
+            BuildNightOverlay();
+        }
+
+        private void BuildNightOverlay()
+        {
+            GameObject overlay = new GameObject("NightOverlay");
+            overlay.transform.SetParent(transform, false);
+            Texture2D white = Texture2D.whiteTexture;
+            nightOverlay = overlay.AddComponent<SpriteRenderer>();
+            nightOverlay.sprite = Sprite.Create(white, new Rect(0f, 0f, white.width, white.height), new Vector2(0.5f, 0.5f), white.width);
+            nightOverlay.sortingOrder = nightOrder;
+            nightOverlay.enabled = false;
+        }
+
+        /// <summary>밤이면 카메라가 보는 곳 위에 어둠을 덮는다. 시뮬레이션에는 영향이 없다.</summary>
+        private void UpdateNightOverlay()
+        {
+            float amount = clock != null ? clock.NightAmount : 0f;
+            Camera view = Camera.main;
+
+            if (amount <= 0f || view == null || clock.Config == null)
+            {
+                nightOverlay.enabled = false;
+                return;
+            }
+
+            Color tint = clock.Config.NightTint;
+            tint.a *= amount;
+            nightOverlay.color = tint;
+            nightOverlay.enabled = true;
+
+            Vector3 at = view.transform.position;
+            nightOverlay.transform.position = new Vector3(at.x, at.y, 0f);
+            float height = view.orthographicSize * 2f + 2f;
+            nightOverlay.transform.localScale = new Vector3(height * view.aspect + 2f, height, 1f);
         }
 
         private void OnEnable()
@@ -145,10 +187,11 @@ namespace CivilizationSim.World
             if (diseaseSystem != null) { diseaseSystem.FellSick += HandleFellSick; diseaseSystem.DiedOfSickness += HandleDiedOfSickness; }
             if (leadershipSystem != null) leadershipSystem.LeaderChanged += HandleLeaderChanged;
             if (figureSystem != null) figureSystem.FigureRecognized += HandleFigureRecognized;
-            if (deliberationSystem != null) { deliberationSystem.Started += HandleDeliberationStarted; deliberationSystem.Resolved += HandleDeliberationResolved; }
+            if (deliberationSystem != null) { deliberationSystem.Started += HandleDeliberationStarted; deliberationSystem.Resolved += HandleDeliberationResolved; deliberationSystem.TiltApplied += HandleDeliberationTilt; }
             if (crossroadsSystem != null) crossroadsSystem.SystemChosen += HandleSystemChosen;
             if (rivalTribeSystem != null) { rivalTribeSystem.Discovered += HandleRivalDiscovered; rivalTribeSystem.Absorbed += HandleAbsorbed; }
             if (splitSystem != null) splitSystem.ClanLeft += HandleClanLeft;
+            if (crisisSystem != null) { crisisSystem.CrisisWarned += HandleCrisisWarned; crisisSystem.CrisisApproached += HandleCrisisApproached; crisisSystem.CrisisAverted += HandleCrisisAverted; crisisSystem.CrisisStruck += HandleCrisisStruck; }
         }
 
         private void OnDisable()
@@ -168,16 +211,18 @@ namespace CivilizationSim.World
             if (diseaseSystem != null) { diseaseSystem.FellSick -= HandleFellSick; diseaseSystem.DiedOfSickness -= HandleDiedOfSickness; }
             if (leadershipSystem != null) leadershipSystem.LeaderChanged -= HandleLeaderChanged;
             if (figureSystem != null) figureSystem.FigureRecognized -= HandleFigureRecognized;
-            if (deliberationSystem != null) { deliberationSystem.Started -= HandleDeliberationStarted; deliberationSystem.Resolved -= HandleDeliberationResolved; }
+            if (deliberationSystem != null) { deliberationSystem.Started -= HandleDeliberationStarted; deliberationSystem.Resolved -= HandleDeliberationResolved; deliberationSystem.TiltApplied -= HandleDeliberationTilt; }
             if (crossroadsSystem != null) crossroadsSystem.SystemChosen -= HandleSystemChosen;
             if (rivalTribeSystem != null) { rivalTribeSystem.Discovered -= HandleRivalDiscovered; rivalTribeSystem.Absorbed -= HandleAbsorbed; }
             if (splitSystem != null) splitSystem.ClanLeft -= HandleClanLeft;
+            if (crisisSystem != null) { crisisSystem.CrisisWarned -= HandleCrisisWarned; crisisSystem.CrisisApproached -= HandleCrisisApproached; crisisSystem.CrisisAverted -= HandleCrisisAverted; crisisSystem.CrisisStruck -= HandleCrisisStruck; }
         }
 
         private void LateUpdate()
         {
             UpdateParticles();
             UpdateTexts();
+            UpdateNightOverlay();
         }
 
         // ---------- 신의 손길 ----------
@@ -189,7 +234,7 @@ namespace CivilizationSim.World
             Ring(at, Gold, 0.3f, 2.4f, 0.9f, ground: true);
             Sparkle(at, Gold, 10, 2.2f);
             int cost = possessionSystem != null ? possessionSystem.GetStartCost(animal) : 0;
-            Announce(at, "신이 깃들었다", Gold, cost > 0 ? $"믿음 −{cost}" : null);
+            Announce(at, "당신이 깃들었다", Gold, cost > 0 ? $"믿음 −{cost}" : null);
         }
 
         private void HandlePossessionEnded(Animal animal, bool killed)
@@ -203,8 +248,8 @@ namespace CivilizationSim.World
             }
             else
             {
-                Ring(at, PaleGold, 2.2f, 0.3f, 0.7f, ground: true); // 오그라드는 고리 — 신이 빠져나감
-                Announce(at, "신이 떠났다", PaleGold);
+                Ring(at, PaleGold, 2.2f, 0.3f, 0.7f, ground: true); // 오그라드는 고리 — 빙의가 끝남
+                Announce(at, "당신이 떠났다", PaleGold);
             }
         }
 
@@ -343,7 +388,7 @@ namespace CivilizationSim.World
             Pillar(at, PaleGold, height: 1.6f);
             Ring(at, PaleGold, 0.5f, 8f, 2.4f, ground: true);
             Sparkle(at, Gold, 20, 3.2f);
-            Announce(at, $"신은 {KoreanText.IGa(DivinityText.Rank(rank))} 되었다", Gold);
+            Announce(at, $"당신은 {KoreanText.IGa(DivinityText.Rank(rank))} 되었다", Gold);
         }
 
         private void HandleFirstTrialSucceeded()
@@ -456,6 +501,34 @@ namespace CivilizationSim.World
             Announce(at, $"'{chosen.Label}'", Council, "부족이 정했다");
         }
 
+        /// <summary>
+        /// 꿈·가호·신탁이 숙고를 기울인 순간 — 이야기한 사람 자리에 금빛 고리와 "어느 쪽으로" 말을 띄운다.
+        /// 그 사람이 안 보이면 지도자나 정착지 자리에 띄운다. 뜻이 돌아섰으면 더 크게.
+        /// </summary>
+        private void HandleDeliberationTilt(Tribe tribe, Deliberation deliberation, DeliberationTiltInfo info)
+        {
+            if (!tribe.IsPlayerControlled || info.Leading == null)
+            {
+                return;
+            }
+
+            Vector3 at;
+
+            if (info.Source == null || !TryHuman(info.Source, out at))
+            {
+                if (!TryLeaderOrSettlement(tribe, out at)) return;
+            }
+
+            string what = info.Via == DivineInterventionType.Dream ? "꿈 이야기"
+                : info.Via == DivineInterventionType.Blessing ? "가호받은 목소리"
+                : info.Via == DivineInterventionType.Oracle ? "신탁"
+                : "신의 손길";
+
+            Ring(at, Gold, 0.3f, info.Flipped ? 3f : 1.8f, info.Flipped ? 1.6f : 1f, ground: true);
+            Motes(at, PaleGold, info.Flipped ? 16 : 8, rising: true);
+            Announce(at, $"{what} → '{info.Leading.Label}' 쪽으로", Gold, info.Flipped ? "부족의 뜻이 돌아섰다" : "숙고가 기울었다");
+        }
+
         private void HandleSystemChosen(Tribe tribe, SocialSystem system)
         {
             if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
@@ -463,6 +536,47 @@ namespace CivilizationSim.World
             Ring(at, Gold, 0.5f, 8f, 2.4f, ground: true);
             Sparkle(at, Gold, 20, 3f);
             Announce(at, SocialSystemText.Name(system), Gold, "부족이 갈림길에서 길을 정했다");
+        }
+
+        // ---------- 위기 (1단계) ----------
+
+        private void HandleCrisisWarned(Tribe tribe, int daysLeft)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Ring(at, Outside, 0.4f, 6f, 1.6f, ground: true);
+            Announce(at, "아우우—", Outside, $"늑대 울음 · {daysLeft}일 안에 닿는다");
+        }
+
+        private void HandleCrisisApproached(Tribe tribe, int daysLeft, int distance)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Ring(at, Outside, 0.4f, 4f, 1.2f, ground: true);
+            Announce(at, daysLeft <= 1 ? "늑대가 가깝다" : "늑대 울음이 가까워졌다", Outside, $"{daysLeft}일 · {distance}칸");
+        }
+
+        private void HandleCrisisAverted(Tribe tribe)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Ring(at, Gold, 0.5f, 6f, 1.8f, ground: true);
+            Sparkle(at, Gold, 14, 2.4f);
+            Announce(at, "늑대가 비켜 갔다", Gold, "위기를 넘겼다");
+        }
+
+        private void HandleCrisisStruck(Tribe tribe, Human victim, int lostFood)
+        {
+            if (!tribe.IsPlayerControlled || !TrySettlement(tribe, out Vector3 at)) return;
+
+            Motes(at, Ash, 18, rising: true);
+            if (victim == null && lostFood <= 0)
+            {
+                Announce(at, "늑대가 왔지만 불가를 지켰다", Outside, "피해 없음");
+                return;
+            }
+
+            Announce(at, victim != null ? $"늑대가 덮쳤다 — {victim.Name}" : "늑대가 덮쳤다", Outside, $"식량 −{lostFood}");
         }
 
         // ---------- 바깥 ----------

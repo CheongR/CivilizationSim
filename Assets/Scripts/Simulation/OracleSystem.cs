@@ -13,17 +13,17 @@ namespace CivilizationSim.Simulation
     ///
     /// **해석자 탄생**: 부족이 믿는 내용이 쌓이면(InterpreterMinBeliefs) 그 믿음을 가장 깊이 가진 사람이 "신호를 읽는 자"가 된다
     /// (숨은 재능 '신호 읽기'가 있으면 앞선다, 지도자는 제외). 방식은 부족의 믿음이 정한다 — 꿈 태그 믿음이 짐승·하늘 태그보다 강하면
-    /// 무당(목소리형), 아니면 점술가(징후형). 신은 해석자를 정하지 못한다(3번 원칙 5).
+    /// 무당(목소리형), 아니면 점술가(징후형). 플레이어는 해석자를 정하지 못한다(3번 원칙 5).
     ///
-    /// **신탁**: 신은 상징 두 개를 보낸다(믿음 소모). 해석자가 해석 테이블(<see cref="OracleConfig.GetCandidates"/>)의 뜻 후보 중 하나를 읽는다 —
-    /// 가중치 = 기본 + 부족 믿음 내용의 태그 일치 + 해석자 방식. 신은 뜻을 고르지 못하고, **왜 그렇게 읽혔는지가 기록된다**(4.5).
+    /// **신탁**: 플레이어는 상징 두 개를 보낸다(믿음 소모). 해석자가 해석 테이블(<see cref="OracleConfig.GetCandidates"/>)의 뜻 후보 중 하나를 읽는다 —
+    /// 가중치 = 기본 + 부족 믿음 내용의 태그 일치 + 해석자 방식. 플레이어는 뜻을 고르지 못하고, **왜 그렇게 읽혔는지가 기록된다**(4.5).
     /// 읽힌 뜻은 숙고 중이면 그 방향으로 기울이고, 효과 기간 동안 부족 전체의 행동 점수에 얹힌다.
     ///
     /// **예언의 실현**: 효과 기간이 끝날 때 뜻이 이루어졌는지 본다(사냥하라 → 사냥 성공, 거두어라 → 식량, 견뎌라 → 굶주리지 않음 …).
     /// 이루어지면 믿음 ↑·해석자 신뢰 ↑, 그리고 공이 돌아가는 곳(조상/지도자/영/하늘)은 부족이 이미 믿는 것이 정한다. 처음이면
     /// 해석자 방식에 맞는 믿음 내용이 생긴다. 빗나가면 믿음의 배신.
     /// </summary>
-    public class OracleSystem : MonoBehaviour
+    public class OracleSystem : MonoBehaviour, IBehaviorModifier
     {
         [SerializeField] private OracleConfig config;
         [SerializeField] private GodManager godManager;
@@ -75,7 +75,17 @@ namespace CivilizationSim.Simulation
             {
                 jobAssignmentSystem.HuntSucceeded += HandleHuntSucceeded;
                 jobAssignmentSystem.ResourceHarvested += HandleResourceHarvested;
+                jobAssignmentSystem.AddBehaviorModifier(this);
             }
+        }
+
+        /// <summary>해석자가 읽은 뜻이 효과 기간 동안 부족 전체의 행동 점수에 얹힌다.</summary>
+        public float GetWeight(Human human, JobType job, int targetId)
+        {
+            Tribe tribe = config != null && tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null && tribe.ActiveOracle != OracleIntent.None
+                ? config.GetJobBonus(tribe.ActiveOracle, job) * tribe.OracleStrength
+                : 0f;
         }
 
         private void OnDisable()
@@ -87,6 +97,7 @@ namespace CivilizationSim.Simulation
 
             if (jobAssignmentSystem != null)
             {
+                jobAssignmentSystem.RemoveBehaviorModifier(this);
                 jobAssignmentSystem.HuntSucceeded -= HandleHuntSucceeded;
                 jobAssignmentSystem.ResourceHarvested -= HandleResourceHarvested;
             }
@@ -189,7 +200,8 @@ namespace CivilizationSim.Simulation
                 changes: new[] { new SimulationEventChange("Belief", -cost) }));
 
             deliberationSystem?.AddTilt(tribe, OracleText.IntentLean(intent), config.DeliberationTilt * strength,
-                $"{OracleText.Style(interpreter.InterpreterStyle)} {KoreanText.IGa(interpreter.Name)} \"{OracleText.Intent(intent)}\"라고 전했다");
+                $"{OracleText.Style(interpreter.InterpreterStyle)} {KoreanText.IGa(interpreter.Name)} \"{OracleText.Intent(intent)}\"라고 전했다",
+                interpreter, DivineInterventionType.Oracle);
 
             OracleInterpreted?.Invoke(tribe, interpreter, intent, why);
             return true;

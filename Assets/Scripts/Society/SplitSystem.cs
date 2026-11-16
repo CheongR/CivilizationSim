@@ -195,7 +195,7 @@ namespace CivilizationSim.Society
 
             for (int i = 0; i < shared.Count && i < 2; i++)
             {
-                taken.Add(new BeliefContent(shared[i].Definition, Day, $"{tribe.Name}에서 가져온 믿음") { Strength = shared[i].Strength * 0.8f });
+                taken.Add(new BeliefContent(shared[i].Definition, Day, $"{tribe.Name}에서 가져온 믿음", shared[i].Id) { Strength = shared[i].Strength * 0.8f });
             }
 
             for (int i = 0; i < members.Count; i++)

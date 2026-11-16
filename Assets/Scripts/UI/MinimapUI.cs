@@ -15,7 +15,7 @@ namespace CivilizationSim.UI
     ///
     /// 맵 크기(200x200) 텍스처 한 장(픽셀 1 = 타일 1)을 RawImage로 보여준다. refreshInterval마다
     /// 지형 색 → 안개(FogOfWar와 같은 규칙: 미탐색 검정 / 본 적 있음 어둡게) → 정착지·보이는 사람·동물 점 →
-    /// 카메라가 보고 있는 범위(흰 테두리) 순서로 다시 칠한다. 안개 밖의 사람·동물은 찍지 않는다 — 신은 믿는 자를 통해서만 본다.
+    /// 카메라가 보고 있는 범위(흰 테두리) 순서로 다시 칠한다. 안개 밖의 사람·동물은 찍지 않는다 — 플레이어는 믿는 자를 통해서만 본다.
     ///
     /// 미니맵을 클릭하거나 드래그하면 카메라가 그 지점으로 옮겨진다(카메라 조작일 뿐, 사람에게 명령하는 경로가 아니다).
     /// 다른 UI처럼 빈 오브젝트 하나에 붙이면 패널·이미지를 코드로 만든다.
@@ -29,7 +29,6 @@ namespace CivilizationSim.UI
         [SerializeField] private SimulationManager simulationManager;
         [SerializeField] private CameraController cameraController;
         [Tooltip("미니맵 이미지 한 변의 화면 픽셀 크기.")]
-        [SerializeField, Min(64f)] private float mapSize = 240f;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         private static readonly Color32 UnexploredColor = new Color32(10, 9, 8, 255);
@@ -49,6 +48,7 @@ namespace CivilizationSim.UI
         private int width;
         private int height;
         private float refreshTimer;
+        private int terrainVersion = -1;
 
         private void Awake()
         {
@@ -98,7 +98,7 @@ namespace CivilizationSim.UI
                 Initialize();
             }
 
-            refreshTimer -= Time.deltaTime;
+            refreshTimer -= Time.unscaledDeltaTime;
 
             if (refreshTimer > 0f)
             {
@@ -106,6 +106,12 @@ namespace CivilizationSim.UI
             }
 
             refreshTimer = refreshInterval;
+
+            if (terrainVersion != worldGenerator.TerrainVersion)
+            {
+                ReadTerrain();
+            }
+
             Redraw();
         }
 
@@ -134,10 +140,12 @@ namespace CivilizationSim.UI
             }
 
             // 이미지 안의 위치(0~1) → 타일 좌표 → 월드 좌표
+            // 미니맵은 탐색한 땅만 확대해 보여 주므로(uvRect) 화면 안 위치를 그 범위로 바꾼다
             float u = Mathf.Clamp01((local.x - rect.rect.xMin) / rect.rect.width);
             float v = Mathf.Clamp01((local.y - rect.rect.yMin) / rect.rect.height);
+            Rect view = mapImage.uvRect;
             Vector3Int origin = worldGenerator.Origin;
-            cameraController.FocusOn(new Vector2(origin.x + u * width, origin.y + v * height));
+            cameraController.FocusOn(new Vector2(origin.x + (view.x + u * view.width) * width, origin.y + (view.y + v * view.height) * height));
         }
 
         private void Initialize()
@@ -151,9 +159,16 @@ namespace CivilizationSim.UI
             };
             mapImage.texture = texture;
 
-            // 지형은 바뀌지 않으므로 한 번만 계산해 둔다.
+            // 지형 색은 미리 계산해 두고, 지형이 바뀌면(WorldGenerator.TerrainVersion) 다시 읽는다.
             terrainPixels = new Color32[width * height];
             pixels = new Color32[width * height];
+
+            ReadTerrain();
+        }
+
+        private void ReadTerrain()
+        {
+            terrainVersion = worldGenerator.TerrainVersion;
 
             for (int y = 0; y < height; y++)
             {
@@ -166,6 +181,9 @@ namespace CivilizationSim.UI
 
         private void Redraw()
         {
+            // 탐색한 땅의 범위 — 미니맵이 이 범위를 채우도록 확대한다(2026-11-02 10단계: 처음엔 맵 대부분이 미탐색이라 섬이 작게 보였다)
+            int minX = width, minY = height, maxX = -1, maxY = -1;
+
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
@@ -184,9 +202,17 @@ namespace CivilizationSim.UI
                     else
                     {
                         pixels[index] = UnexploredColor;
+                        continue;
                     }
+
+                    minX = Mathf.Min(minX, x);
+                    maxX = Mathf.Max(maxX, x);
+                    minY = Mathf.Min(minY, y);
+                    maxY = Mathf.Max(maxY, y);
                 }
             }
+
+            FitViewToExplored(minX, minY, maxX, maxY);
 
             DrawSettlements();
             DrawAnimals();
@@ -309,6 +335,25 @@ namespace CivilizationSim.UI
             }
         }
 
+        /// <summary>탐색한 범위를 담는 정사각형(+여백)으로 uvRect를 맞춘다. 탐색한 곳이 없으면 맵 전체.</summary>
+        private void FitViewToExplored(int minX, int minY, int maxX, int maxY)
+        {
+            if (maxX < 0)
+            {
+                mapImage.uvRect = new Rect(0f, 0f, 1f, 1f);
+                return;
+            }
+
+            float margin = UITheme.Style.minimapMargin;
+            float size = Mathf.Max(maxX - minX + 1, maxY - minY + 1) + margin * 2f;
+            size = Mathf.Clamp(size, UITheme.Style.minimapMinTiles, Mathf.Max(width, height));
+            float centerX = (minX + maxX + 1) * 0.5f;
+            float centerY = (minY + maxY + 1) * 0.5f;
+            float left = Mathf.Clamp(centerX - size * 0.5f, 0f, Mathf.Max(0f, width - size));
+            float bottom = Mathf.Clamp(centerY - size * 0.5f, 0f, Mathf.Max(0f, height - size));
+            mapImage.uvRect = new Rect(left / width, bottom / height, size / width, size / height);
+        }
+
         private void SetPixel(int x, int y, Color32 color)
         {
             if (x >= 0 && x < width && y >= 0 && y < height)
@@ -334,6 +379,9 @@ namespace CivilizationSim.UI
                 case TileType.Water: return new Color32(50, 100, 185, 255);
                 case TileType.River: return new Color32(80, 140, 215, 255);
                 case TileType.Coast: return new Color32(215, 200, 140, 255);
+                case TileType.Wetland: return new Color32(70, 130, 120, 255);
+                case TileType.Floodplain: return new Color32(175, 200, 110, 255);
+                case TileType.Shrub: return new Color32(105, 155, 80, 255);
                 default: return new Color32(0, 0, 0, 255);
             }
         }
@@ -347,8 +395,9 @@ namespace CivilizationSim.UI
             root.anchorMax = Vector2.zero;
             root.pivot = Vector2.zero;
             root.anchoredPosition = new Vector2(16f, 16f);
+            float mapSize = UITheme.Style.minimapSize; // 박스 크기는 UIStyleConfig(기본 240)
             root.sizeDelta = new Vector2(mapSize + padding * 2f, mapSize + padding * 2f);
-            UITheme.ApplyPanelStyle(gameObject, UITheme.PanelFill);
+            UITheme.ApplyPanelStyle(gameObject, UITheme.HudFill);
 
             GameObject imageObject = new GameObject("MapImage", typeof(RectTransform));
             imageObject.transform.SetParent(transform, false);
