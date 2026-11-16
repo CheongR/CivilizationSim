@@ -11,6 +11,7 @@ namespace CivilizationSim.UI
     /// - 의존(사냥과 채집 가운데 어느 쪽에 기댈지): 다섯 칸 가운데 하나를 누르면 <see cref="BandOrders.HuntLean"/>이 바뀐다.
     /// - 터: [터 옮기기]를 누른 뒤 지도에서 옮길 자리를 왼쪽 클릭한다(Esc·오른쪽 클릭으로 취소). 그 땅이 좋은지는 알려 주지 않는다 —
     ///   못 가는 자리일 때만 이유를 보여 준다.
+    /// - 땅에 손대기: [불 놓기]를 누른 뒤 지도에서 불을 놓을 칸을 왼쪽 클릭한다. 부족의 한 사람이 걸어가 불을 놓는다.
     /// 믿음 자원을 쓰지 않고 바로 적용된다. 사람 개인에게 내리는 명령은 여기에 두지 않는다.
     /// 숫자는 보여 주지 않고 말("사냥 쪽으로")로만 보여 준다.
     /// 빈 오브젝트 하나에 붙이면 미니맵 오른쪽(화면 왼쪽 아래)에 스스로 자리를 잡고 내용을 코드로 만든다.
@@ -21,7 +22,9 @@ namespace CivilizationSim.UI
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         private const float Width = 300f;
-        private const float PanelHeight = 168f;
+        private const float PanelHeight = 240f;
+        private const string FireHintIdle = "한 사람이 가서 불을 놓는다. 불은 풀과 숲을 따라 번진다";
+        private const string FireHintPicking = "불을 놓을 자리를 지도에서 누른다 (Esc: 취소)";
         private const string MoveHintIdle = "지은 것은 두고, 들 수 있는 만큼만 가져간다";
         private const string MoveHintPicking = "옮길 자리를 지도에서 누른다 (Esc: 취소)";
 
@@ -37,6 +40,10 @@ namespace CivilizationSim.UI
         private Text moveLabel;
         private Text moveHint;
         private bool pickingSite;
+        private Image fireButton;
+        private Text fireLabel;
+        private Text fireHint;
+        private bool pickingFire;
         private Camera cam;
 
         private void Awake()
@@ -53,6 +60,10 @@ namespace CivilizationSim.UI
             if (pickingSite)
             {
                 UpdateSitePicking();
+            }
+            else if (pickingFire)
+            {
+                UpdateFirePicking();
             }
 
             // 멈춘 동안에도 명령을 바꿀 수 있어야 해서 unscaled 시간으로 갱신한다
@@ -86,6 +97,7 @@ namespace CivilizationSim.UI
             }
 
             stateText.text = BandOrders.LeanName(tribe.Orders.HuntLean);
+            RefreshFireButton(tribe);
         }
 
         private void OnLeanClicked(int index)
@@ -101,8 +113,83 @@ namespace CivilizationSim.UI
             Refresh();
         }
 
+        private void OnFireClicked()
+        {
+            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
+            // 이미 정해 둔 칸이 있으면 버튼은 명령을 거둔다
+            if (!pickingFire && tribe != null && tribe.Orders.HasFireTarget && bandOrderSystem != null)
+            {
+                bandOrderSystem.CancelFireOrder(tribe);
+                fireHint.text = "불 놓기를 거두었다";
+                RefreshFireButton(tribe);
+                return;
+            }
+
+            SetPicking(false);
+            moveHint.text = MoveHintIdle;
+            pickingFire = !pickingFire;
+            fireHint.text = pickingFire ? FireHintPicking : FireHintIdle;
+            RefreshFireButton(tribe);
+        }
+
+        private void RefreshFireButton(Tribe tribe)
+        {
+            bool ordered = tribe != null && tribe.Orders != null && tribe.Orders.HasFireTarget;
+            fireButton.color = pickingFire || ordered ? UITheme.ToggleActive : UITheme.ButtonNormal;
+            fireLabel.text = pickingFire ? "자리 고르는 중" : ordered ? "불 놓기 거두기" : "불 놓기";
+        }
+
+        private void UpdateFirePicking()
+        {
+            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
+            {
+                pickingFire = false;
+                fireHint.text = FireHintIdle;
+                RefreshFireButton(tribe);
+                return;
+            }
+
+            if (!Input.GetMouseButtonDown(0) || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+            {
+                return;
+            }
+
+            cam = cam != null ? cam : Camera.main;
+
+            if (tribe == null || cam == null)
+            {
+                return;
+            }
+
+            Vector2 world = cam.ScreenToWorldPoint(Input.mousePosition);
+            OrderFire(tribe, new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y)));
+        }
+
+        /// <summary>플레이어 부족에게 그 칸에 불을 놓으라고 명령한다.</summary>
+        public bool OrderFire(Tribe tribe, Vector2Int target)
+        {
+            string reason = null;
+
+            if (bandOrderSystem == null || !bandOrderSystem.TryOrderFire(tribe, target, out reason))
+            {
+                fireHint.text = reason ?? "지금은 불을 놓을 수 없다";
+                return false;
+            }
+
+            pickingFire = false;
+            fireHint.text = "불을 놓을 자리를 정했다 — 한 사람이 그리로 간다";
+            RefreshFireButton(tribe);
+            return true;
+        }
+
         private void OnMoveClicked()
         {
+            pickingFire = false;
+            fireHint.text = FireHintIdle;
+            RefreshFireButton(tribeManager != null ? tribeManager.GetPlayerTribe() : null);
             SetPicking(!pickingSite);
             moveHint.text = pickingSite ? MoveHintPicking : MoveHintIdle;
         }
@@ -172,6 +259,11 @@ namespace CivilizationSim.UI
             if (!visible && pickingSite)
             {
                 SetPicking(false);
+            }
+
+            if (!visible)
+            {
+                pickingFire = false;
             }
         }
 
@@ -269,6 +361,42 @@ namespace CivilizationSim.UI
 
             moveHint = CreateText(contentRect, "MoveHint", new Vector2(12f, -134f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
             moveHint.text = MoveHintIdle;
+
+            // 땅에 손대기
+            Text landTitle = CreateText(contentRect, "LandTitle", new Vector2(12f, -172f), new Vector2(150f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
+            landTitle.fontSize = UITheme.BodySize + 1;
+            landTitle.text = "무리 명령 · 땅에 손대기";
+
+            GameObject fire = new GameObject("FireButton", typeof(RectTransform));
+            fire.transform.SetParent(contentRect, false);
+            RectTransform fireRect = (RectTransform)fire.transform;
+            fireRect.anchorMin = new Vector2(0f, 1f);
+            fireRect.anchorMax = new Vector2(0f, 1f);
+            fireRect.pivot = new Vector2(0f, 1f);
+            fireRect.anchoredPosition = new Vector2(Width - 12f - 120f, -170f);
+            fireRect.sizeDelta = new Vector2(120f, 28f);
+            fireButton = fire.AddComponent<Image>();
+            UITheme.ApplyButtonStyle(fireButton, UITheme.ButtonNormal);
+            UITheme.ButtonBorder(fire);
+            Button fireUiButton = fire.AddComponent<Button>();
+            fireUiButton.targetGraphic = fireButton;
+            fireUiButton.onClick.AddListener(OnFireClicked);
+
+            GameObject fireLabelObject = new GameObject("Label", typeof(RectTransform));
+            fireLabelObject.transform.SetParent(fire.transform, false);
+            RectTransform fireLabelRect = (RectTransform)fireLabelObject.transform;
+            fireLabelRect.anchorMin = Vector2.zero;
+            fireLabelRect.anchorMax = Vector2.one;
+            fireLabelRect.offsetMin = Vector2.zero;
+            fireLabelRect.offsetMax = Vector2.zero;
+            fireLabel = UITheme.StyleText(fireLabelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
+            fireLabel.fontSize = UITheme.CaptionSize + 1;
+            fireLabel.alignment = TextAnchor.MiddleCenter;
+            fireLabel.raycastTarget = false;
+            fireLabel.text = "불 놓기";
+
+            fireHint = CreateText(contentRect, "FireHint", new Vector2(12f, -206f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            fireHint.text = FireHintIdle;
         }
 
         private Text CreateText(RectTransform parent, string name, Vector2 position, Vector2 size, UITheme.TextRole role, TextAnchor anchor)

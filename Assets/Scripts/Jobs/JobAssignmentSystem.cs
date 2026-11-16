@@ -114,6 +114,8 @@ namespace CivilizationSim.Jobs
         public event Action<Human, Human> Talked;
         /// <summary>자원 채집 완료: (사람, 작업 종류, 얻은 양). 식량 채집·농경 결과를 알아차림 판정에 쓴다.</summary>
         public event Action<Human, JobType, int> ResourceHarvested;
+        /// <summary>무리 명령으로 정한 칸에 사람이 불을 놓았다(사람, 칸). 번짐은 BandOrderSystem이 맡는다.</summary>
+        public event Action<Human, Vector2Int> FireLit;
 
         private readonly List<KeyValuePair<JobType, float>> scoredTypes = new List<KeyValuePair<JobType, float>>();
         public int TotalWoodGathered { get; private set; }
@@ -680,6 +682,17 @@ namespace CivilizationSim.Jobs
                 }
             }
 
+            // 무리 명령(땅에 손대기): 부족이 불을 놓기로 정한 칸이 있으면 한 사람이 간다(작업은 BandOrderSystem이 걸어 둔다)
+            if (behaviorConfig != null && tribeManager != null && human.HasTribe)
+            {
+                Tribe fireTribe = tribeManager.GetTribe(human.TribeId);
+
+                if (fireTribe != null && fireTribe.Orders != null && fireTribe.Orders.HasFireTarget)
+                {
+                    scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.SetFire, behaviorConfig.FireOrderScore));
+                }
+            }
+
             // 휴식 — 피로가 쌓일수록 점수가 오른다. 굶주릴 때는 먹을 것을 구하는 일(+HungerFoodBonus)과 겨룬다.
             if (survivalConfig != null && human.Fatigue >= survivalConfig.RestMinFatigue)
             {
@@ -882,6 +895,11 @@ namespace CivilizationSim.Jobs
 
             if (!jobManager.TryReserveNearestJobOfType(human.Position, human.Id, type, out Job job))
             {
+                if (type == JobType.SetFire)
+                {
+                    return false; // 불 놓기 작업은 명령이 걸어 둔 것만 한다(다른 사람이 이미 가고 있다)
+                }
+
                 job = TryCreateNearbyResourceJob(GetForageOrigin(human), type, Mathf.Max(2, jobSearchRadius + GetRadiusBonus(human)));
 
                 if (job == null)
@@ -1044,6 +1062,10 @@ namespace CivilizationSim.Jobs
 
                 string tribeInfo = tribe != null ? $", {tribe.Name} 창고 wood: {tribe.StoredWood}" : ", 소속 부족 없음";
                 Debug.Log($"[JobAssignmentSystem] Human {human.Id} chopped {harvested} wood at {job.TargetTile} (total wood: {TotalWoodGathered}{tribeInfo}).");
+            }
+            else if (job.Type == JobType.SetFire)
+            {
+                FireLit?.Invoke(human, job.TargetTile);
             }
             else if (job.Type == JobType.MineStone)
             {

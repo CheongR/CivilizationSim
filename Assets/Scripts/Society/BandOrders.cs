@@ -21,6 +21,12 @@ namespace CivilizationSim.Society
         /// </summary>
         public int HuntLean;
 
+        /// <summary>땅에 손대기 — 불: 불을 놓으라고 정한 칸이 있는가. 사람이 가서 불을 놓으면 꺼진다.</summary>
+        public bool HasFireTarget;
+        public Vector2Int FireTarget;
+        /// <summary>그 칸에 걸어 둔 불 놓기 작업의 ID(JobManager).</summary>
+        public int FireJobId = -1;
+
         /// <summary>HuntLean을 0~4의 칸 번호로 바꾼 값(Config의 5칸짜리 표를 읽을 때 쓴다).</summary>
         public int LeanIndex => Mathf.Clamp(HuntLean, LeanMin, LeanMax) - LeanMin;
 

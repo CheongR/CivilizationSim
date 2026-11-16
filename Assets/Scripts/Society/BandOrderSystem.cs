@@ -13,7 +13,9 @@ namespace CivilizationSim.Society
     /// 무리 명령을 실행하고 흔적을 기록하는 곳 (1층, 재설계 계획 3.4·3.5).
     /// - 터 옮기기(<see cref="TryMoveSettlement"/>): 정착지의 자리를 새 칸으로 옮긴다. 지은 것은 옛 터에 두고(버려진 건물로 남는다),
     ///   들고 갈 수 있는 만큼만 가져간다. 사람들은 새 모닥불 자리로 스스로 걸어간다 — 개인에게 이동을 명령하지 않는다.
-    /// - 흔적 기록(<see cref="Trace"/>): 정착지가 머문 자리와 날, 사람이 다닌 칸을 쌓는다.
+    /// - 불 놓기(<see cref="TryOrderFire"/>): 정한 칸에 불 놓기 작업을 걸어 둔다. 사람이 가서 불을 놓으면 불이 풀·덤불·숲을 따라
+    ///   한 겹씩 번지고, 물·강·습지·산·맨땅에서 멎는다. 탄 칸은 맨땅이 되어 풀부터 돌아온다(RegionVegetation) — 그동안 지도에 탄 자리가 보인다.
+    /// - 흔적 기록(<see cref="Trace"/>): 정착지가 머문 자리와 날, 사람이 다닌 칸, 불 놓은 자리를 쌓는다.
     /// 모든 부족이 같은 함수를 쓴다(플레이어 부족은 BandOrdersUI가 부른다).
     /// </summary>
     public class BandOrderSystem : MonoBehaviour
@@ -26,12 +28,38 @@ namespace CivilizationSim.Society
         [SerializeField] private SimulationManager simulationManager;
         [SerializeField] private SimulationClock clock;
         [SerializeField] private BehaviorConfig behaviorConfig;
+        [SerializeField] private JobManager jobManager;
+        [SerializeField] private JobAssignmentSystem jobAssignmentSystem;
+        [Tooltip("탄 자리의 색(임시값). 풀이 돌아오면 사라진다.")]
+        [SerializeField] private Color scorchColor = new Color(0.1f, 0.08f, 0.06f, 0.6f);
+        [Tooltip("불이 붙어 있는 칸의 색(임시값).")]
+        [SerializeField] private Color flameColor = new Color(1f, 0.55f, 0.15f, 0.85f);
+        [SerializeField] private int scorchSortingOrder = 1;
         [Tooltip("사람이 다닌 칸을 세는 간격(초).")]
         [SerializeField, Min(0.1f)] private float footfallInterval = 0.5f;
 
         private TraceLog trace;
         private readonly Dictionary<int, Vector2Int> lastTiles = new Dictionary<int, Vector2Int>();
         private float footfallTimer;
+
+        // 불: 지금 번지는 불 하나(앞쪽 칸들)와 탄 자리 표시
+        private readonly List<Vector2Int> fireFront = new List<Vector2Int>();
+        private readonly List<Vector2Int> fireNext = new List<Vector2Int>();
+        private readonly HashSet<Vector2Int> fireSeen = new HashSet<Vector2Int>();
+        private readonly Dictionary<Vector2Int, SpriteRenderer> scorchViews = new Dictionary<Vector2Int, SpriteRenderer>();
+        private readonly List<Vector2Int> scorchRemove = new List<Vector2Int>();
+        private System.Random fireRandom;
+        private float fireTimer;
+        private int fireBurned;
+        private int fireTribeId;
+        private Vector2Int fireOrigin;
+        private Sprite scorchSprite;
+        private static readonly Vector2Int[] Neighbors = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+
+        /// <summary>지금 불이 번지고 있는가.</summary>
+        public bool IsFireSpreading => fireFront.Count > 0;
+        /// <summary>지도에 보이는 탄 자리의 칸 수.</summary>
+        public int ScorchedTileCount => scorchViews.Count;
 
         /// <summary>흔적 기록. 맵이 만들어진 뒤에 생긴다(그 전에는 null).</summary>
         public TraceLog Trace => trace;
@@ -48,6 +76,8 @@ namespace CivilizationSim.Society
             worldGenerator = worldGenerator != null ? worldGenerator : FindAnyObjectByType<WorldGenerator>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
+            jobManager = jobManager != null ? jobManager : FindAnyObjectByType<JobManager>();
+            jobAssignmentSystem = jobAssignmentSystem != null ? jobAssignmentSystem : FindAnyObjectByType<JobAssignmentSystem>();
         }
 
         private void OnEnable()
@@ -55,6 +85,11 @@ namespace CivilizationSim.Society
             if (clock != null)
             {
                 clock.DayAdvanced += HandleDayAdvanced;
+            }
+
+            if (jobAssignmentSystem != null)
+            {
+                jobAssignmentSystem.FireLit += HandleFireLit;
             }
         }
 
@@ -64,10 +99,26 @@ namespace CivilizationSim.Society
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
             }
+
+            if (jobAssignmentSystem != null)
+            {
+                jobAssignmentSystem.FireLit -= HandleFireLit;
+            }
         }
 
         private void Update()
         {
+            if (fireFront.Count > 0)
+            {
+                fireTimer -= Time.deltaTime;
+
+                if (fireTimer <= 0f)
+                {
+                    fireTimer = behaviorConfig != null ? behaviorConfig.FireStepSeconds : 0.35f;
+                    StepFire();
+                }
+            }
+
             if (!EnsureTrace() || humanManager == null)
             {
                 return;
@@ -81,6 +132,7 @@ namespace CivilizationSim.Society
             }
 
             footfallTimer = footfallInterval;
+            KeepFireJobs();
             IReadOnlyList<Human> humans = humanManager.Humans;
 
             for (int i = 0; i < humans.Count; i++)
@@ -118,6 +170,256 @@ namespace CivilizationSim.Society
             {
                 NoteSettlements();
             }
+
+            // 풀이 돌아온 칸의 탄 자리 표시를 지운다
+            if (scorchViews.Count > 0 && fireFront.Count == 0 && worldGenerator != null)
+            {
+                scorchRemove.Clear();
+
+                foreach (KeyValuePair<Vector2Int, SpriteRenderer> pair in scorchViews)
+                {
+                    if (worldGenerator.BurnableStage(pair.Key) > 0)
+                    {
+                        scorchRemove.Add(pair.Key);
+                    }
+                }
+
+                for (int i = 0; i < scorchRemove.Count; i++)
+                {
+                    if (scorchViews[scorchRemove[i]] != null)
+                    {
+                        Destroy(scorchViews[scorchRemove[i]].gameObject);
+                    }
+
+                    scorchViews.Remove(scorchRemove[i]);
+                }
+            }
+        }
+
+        /// <summary>그 칸에 불을 놓으라고 명령할 수 있는가. 안 되면 화면에 보일 이유를 돌려준다. 불이 어디까지 번질지는 알려 주지 않는다.</summary>
+        public bool CanOrderFire(Tribe tribe, Vector2Int target, out string reason)
+        {
+            reason = null;
+
+            if (tribe == null || worldGenerator == null || jobManager == null || tribe.IsNumeric || !SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                reason = "불을 놓을 사람이 없다";
+                return false;
+            }
+
+            if (!worldGenerator.TryGetTileData(target, out TileData tile) || !tile.IsWalkable || tile.HasBuilding)
+            {
+                reason = "사람이 설 수 없는 자리다";
+                return false;
+            }
+
+            if (worldGenerator.BurnableStage(target) <= 0)
+            {
+                reason = "탈 것이 없는 땅이다";
+                return false;
+            }
+
+            int maxDistance = behaviorConfig != null ? behaviorConfig.FireMaxDistance : 45;
+
+            if (Mathf.Abs(target.x - tribe.SettlementPosition.x) + Mathf.Abs(target.y - tribe.SettlementPosition.y) > maxDistance)
+            {
+                reason = "터에서 너무 멀다";
+                return false;
+            }
+
+            if (!worldGenerator.CanWalkBetween(tribe.SettlementPosition, target))
+            {
+                reason = "걸어서 닿을 수 없는 곳이다";
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>그 칸에 불을 놓으라고 명령한다 — 불 놓기 작업을 걸어 두면 부족의 한 사람이 간다. 앞서 정한 칸이 있으면 바꾼다.</summary>
+        public bool TryOrderFire(Tribe tribe, Vector2Int target, out string reason)
+        {
+            if (!CanOrderFire(tribe, target, out reason))
+            {
+                return false;
+            }
+
+            CancelFireOrder(tribe);
+            Job job = jobManager.CreateJob(JobType.SetFire, target, behaviorConfig != null ? behaviorConfig.FireWorkRequired : 4);
+            tribe.Orders.HasFireTarget = true;
+            tribe.Orders.FireTarget = target;
+            tribe.Orders.FireJobId = job.Id;
+            return true;
+        }
+
+        /// <summary>
+        /// 불 놓기 작업은 가던 사람이 지치거나 밤이 되어 내려놓으면 취소되어 사라진다 — 명령이 남아 있는 동안은 다시 걸어 둔다.
+        /// </summary>
+        private void KeepFireJobs()
+        {
+            if (tribeManager == null || jobManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Tribe> tribes = tribeManager.Tribes;
+
+            for (int i = 0; i < tribes.Count; i++)
+            {
+                BandOrders orders = tribes[i].Orders;
+
+                if (orders == null || !orders.HasFireTarget)
+                {
+                    continue;
+                }
+
+                Job job = jobManager.GetJob(orders.FireJobId);
+
+                if (job == null || job.Status == JobStatus.Cancelled)
+                {
+                    orders.FireJobId = jobManager.CreateJob(JobType.SetFire, orders.FireTarget,
+                        behaviorConfig != null ? behaviorConfig.FireWorkRequired : 4).Id;
+                }
+            }
+        }
+
+        /// <summary>불 놓기 명령을 거둔다(아직 불을 놓지 않았을 때).</summary>
+        public void CancelFireOrder(Tribe tribe)
+        {
+            if (tribe == null || tribe.Orders == null || !tribe.Orders.HasFireTarget)
+            {
+                return;
+            }
+
+            if (jobManager != null)
+            {
+                IReadOnlyList<Job> jobs = jobManager.Jobs;
+
+                for (int i = 0; i < jobs.Count; i++)
+                {
+                    if (jobs[i].Id == tribe.Orders.FireJobId && jobs[i].Status != JobStatus.Complete)
+                    {
+                        jobs[i].Status = JobStatus.Cancelled;
+                    }
+                }
+            }
+
+            tribe.Orders.HasFireTarget = false;
+            tribe.Orders.FireJobId = -1;
+        }
+
+        /// <summary>사람이 명령받은 칸에 불을 놓았다 — 그 칸부터 불이 번지기 시작한다.</summary>
+        private void HandleFireLit(Human human, Vector2Int tile)
+        {
+            Tribe tribe = tribeManager != null && human != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+
+            if (tribe != null && tribe.Orders != null && tribe.Orders.HasFireTarget && tribe.Orders.FireTarget == tile)
+            {
+                tribe.Orders.HasFireTarget = false;
+                tribe.Orders.FireJobId = -1;
+            }
+
+            if (worldGenerator == null || fireFront.Count > 0 || worldGenerator.BurnableStage(tile) <= 0)
+            {
+                return; // 이미 다른 불이 번지는 중이거나, 그사이 탈 것이 없어졌다
+            }
+
+            int today = clock != null ? clock.CurrentDay : 1;
+            fireRandom = new System.Random(today * 7919 + tile.x * 31 + tile.y);
+            fireSeen.Clear();
+            fireSeen.Add(tile);
+            fireFront.Add(tile);
+            fireBurned = 0;
+            fireTribeId = tribe != null ? tribe.Id : SimulationIds.None;
+            fireOrigin = tile;
+            fireTimer = 0f;
+
+            simulationManager?.RecordEvent(new SimulationEvent(today, SimulationEventType.Scouting,
+                $"{KoreanText.IGa(human.Name)} 들에 불을 놓았다.", tribeId: fireTribeId, position: tile));
+        }
+
+        /// <summary>불이 한 겹 번진다: 앞쪽 칸들이 타고, 그 이웃 가운데 탈 수 있는 칸에 확률로 옮겨붙는다.</summary>
+        private void StepFire()
+        {
+            int season = clock != null ? (int)clock.CurrentSeason : 1;
+            int maxTiles = behaviorConfig != null ? behaviorConfig.FireMaxTiles : 220;
+            fireNext.Clear();
+
+            for (int i = 0; i < fireFront.Count; i++)
+            {
+                Vector2Int tile = fireFront[i];
+
+                if (!worldGenerator.BurnVegetation(tile))
+                {
+                    continue;
+                }
+
+                fireBurned++;
+                ShowScorch(tile, scorchColor);
+
+                for (int n = 0; n < Neighbors.Length; n++)
+                {
+                    Vector2Int next = tile + Neighbors[n];
+
+                    if (fireSeen.Contains(next) || fireBurned + fireNext.Count >= maxTiles)
+                    {
+                        continue;
+                    }
+
+                    int stage = worldGenerator.BurnableStage(next);
+
+                    if (stage <= 0 || (worldGenerator.TryGetTileData(next, out TileData data) && data.HasBuilding))
+                    {
+                        continue;
+                    }
+
+                    fireSeen.Add(next); // 한 번 비켜 간 칸은 이 불에 다시 붙지 않는다
+                    float chance = behaviorConfig != null ? behaviorConfig.GetFireSpreadChance(stage, season) : 0.5f;
+
+                    if (fireRandom.NextDouble() < chance)
+                    {
+                        fireNext.Add(next);
+                        ShowScorch(next, flameColor);
+                    }
+                }
+            }
+
+            fireFront.Clear();
+            fireFront.AddRange(fireNext);
+
+            if (fireFront.Count == 0)
+            {
+                int today = clock != null ? clock.CurrentDay : 1;
+
+                if (EnsureTrace())
+                {
+                    trace.AddBurn(fireTribeId, fireOrigin, today, fireBurned);
+                }
+
+                simulationManager?.RecordEvent(new SimulationEvent(today, SimulationEventType.Scouting,
+                    "불이 번지다 멎었다. 탄 자리가 검게 남았다.", tribeId: fireTribeId, position: fireOrigin));
+            }
+        }
+
+        private void ShowScorch(Vector2Int tile, Color color)
+        {
+            if (!scorchViews.TryGetValue(tile, out SpriteRenderer view) || view == null)
+            {
+                if (scorchSprite == null)
+                {
+                    scorchSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+                }
+
+                GameObject go = new GameObject("Scorch_" + tile.x + "_" + tile.y);
+                go.transform.SetParent(transform, false);
+                go.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f, 0f);
+                view = go.AddComponent<SpriteRenderer>();
+                view.sprite = scorchSprite;
+                view.sortingOrder = scorchSortingOrder;
+                scorchViews[tile] = view;
+            }
+
+            view.color = color;
         }
 
         /// <summary>사람 유닛으로 사는 부족의 정착지 자리를 흔적 기록에 적는다(자리가 바뀌었으면 앞 기록이 닫힌다).</summary>

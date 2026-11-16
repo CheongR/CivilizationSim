@@ -248,6 +248,49 @@ public class WorldGenerator : MonoBehaviour
         return true;
     }
 
+    /// <summary>이 칸의 식생 단계(0 맨땅, 1 풀밭, 2 덤불, 3 숲). 물·강·습지·산이거나 지역 코어가 없으면 0 — 불이 붙지 않는 칸이다.</summary>
+    public int BurnableStage(Vector2Int position)
+    {
+        if (region == null || !IsInside(position.x, position.y))
+        {
+            return 0;
+        }
+
+        int index = ToIndex(position.x, position.y);
+        return IsVegetationTile(generatedTiles[index]) ? region.Vegetation.Stage[index] : 0;
+    }
+
+    /// <summary>
+    /// 이 칸이 불에 탔다 — 식생이 맨땅이 되고(RegionVegetation.Burn) 타일·나무·열매를 다시 맞춘다. 탔으면 true.
+    /// 플레이어가 부르는 길은 없다 — 무리 명령을 받은 사람이 놓은 불(BandOrderSystem)만 부른다.
+    /// </summary>
+    public bool BurnVegetation(Vector2Int position)
+    {
+        if (BurnableStage(position) <= 0)
+        {
+            return false;
+        }
+
+        int index = ToIndex(position.x, position.y);
+        region.Vegetation.Burn(index, region.Year);
+        region.Zones.MarkDirty();
+        region.Fauna.MarkDirty();
+        TileType now = ClassifyRegionTile(index);
+
+        if (IsVegetationTile(now) && now != generatedTiles[index])
+        {
+            ApplyRegionTile(position.x, position.y, index, now);
+            TerrainVersion++;
+        }
+        else
+        {
+            generatedTileData[index].WoodAmount = 0;
+            TileTerrainChanged?.Invoke(position);
+        }
+
+        return true;
+    }
+
     /// <summary>식생이 바뀐 칸 하나를 타일 데이터와 화면에 반영한다.</summary>
     private void ApplyRegionTile(int x, int y, int index, TileType now)
     {

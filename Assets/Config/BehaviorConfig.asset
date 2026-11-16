@@ -91,3 +91,17 @@ MonoBehaviour:
   orderLeanPartySizeBonus: ffffffff00000000000000000100000002000000
   moveCarryPerPerson: 30
   moveMinDistance: 6
+  fireOrderScore: 4.5
+  fireWorkRequired: 4
+  fireMaxDistance: 45
+  fireSpreadByVegetation:
+  - 0.7
+  - 0.8
+  - 0.72
+  fireSeasonMultiplier:
+  - 0.85
+  - 1
+  - 1.15
+  - 0.6
+  fireMaxTiles: 220
+  fireStepSeconds: 0.35

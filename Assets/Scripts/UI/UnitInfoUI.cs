@@ -575,6 +575,7 @@ public class UnitInfoUI : MonoBehaviour
             case JobType.MineOre: return "광석 채굴";
             case JobType.Farm: return "농경";
             case JobType.Hunt: return "사냥";
+            case JobType.SetFire: return "불 놓기";
             case JobType.FollowSign: return "신기한 짐승을 따라가는 중";
             default: return type.ToString();
         }

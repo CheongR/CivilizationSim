@@ -251,6 +251,37 @@ namespace CivilizationSim.Jobs
         [Tooltip("지금 터에서 이 거리(칸)보다 가까운 곳으로는 옮기지 않는다(임시값).")]
         [SerializeField, Min(1)] private int moveMinDistance = 6;
 
+        [Header("무리 명령 — 땅에 손대기(불)")]
+        [Tooltip("불을 놓으라는 명령이 있을 때 불 놓기 작업의 점수(임시값). 채집 기본 3, 굶주릴 때의 먹을 것 구하기보다는 낮게.")]
+        [SerializeField] private float fireOrderScore = 4.5f;
+        [Tooltip("불 놓기 작업의 작업량(Tick).")]
+        [SerializeField, Min(1)] private int fireWorkRequired = 4;
+        [Tooltip("정착지에서 이 거리(칸)보다 먼 곳에는 불을 놓으라고 명령할 수 없다(임시값).")]
+        [SerializeField, Min(1)] private int fireMaxDistance = 45;
+        [Tooltip("불이 이웃 칸으로 옮겨붙을 확률 — 풀밭, 덤불, 숲 순서(임시값). 물·강·습지·산·맨땅·건물은 타지 않는다.")]
+        [SerializeField] private float[] fireSpreadByVegetation = { 0.7f, 0.8f, 0.72f };
+        [Tooltip("계절(봄·여름·가을·겨울)마다 옮겨붙을 확률에 곱하는 값(임시값). 마른 가을에 멀리 번진다.")]
+        [SerializeField] private float[] fireSeasonMultiplier = { 0.85f, 1f, 1.15f, 0.6f };
+        [Tooltip("불 한 번에 탈 수 있는 칸의 상한(임시값).")]
+        [SerializeField, Min(1)] private int fireMaxTiles = 220;
+        [Tooltip("불이 한 겹 번지는 데 걸리는 시간(초, 게임 시간).")]
+        [SerializeField, Min(0.01f)] private float fireStepSeconds = 0.35f;
+
+        public float FireOrderScore => fireOrderScore;
+        public int FireWorkRequired => fireWorkRequired;
+        public int FireMaxDistance => fireMaxDistance;
+        public int FireMaxTiles => fireMaxTiles;
+        public float FireStepSeconds => fireStepSeconds;
+
+        /// <summary>식생 단계(1 풀밭, 2 덤불, 3 숲)와 계절에 따른 옮겨붙을 확률.</summary>
+        public float GetFireSpreadChance(int vegetationStage, int seasonIndex)
+        {
+            int v = vegetationStage - 1;
+            float chance = fireSpreadByVegetation != null && v >= 0 && v < fireSpreadByVegetation.Length ? fireSpreadByVegetation[v] : 0f;
+            float season = fireSeasonMultiplier != null && seasonIndex >= 0 && seasonIndex < fireSeasonMultiplier.Length ? fireSeasonMultiplier[seasonIndex] : 1f;
+            return Mathf.Clamp01(chance * season);
+        }
+
         public int MoveCarryPerPerson => moveCarryPerPerson;
         public int MoveMinDistance => moveMinDistance;
         public float OrderLeanScorePerStep => orderLeanScorePerStep;
