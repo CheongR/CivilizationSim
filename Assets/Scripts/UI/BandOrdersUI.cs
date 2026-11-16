@@ -22,7 +22,8 @@ namespace CivilizationSim.UI
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         private const float Width = 300f;
-        private const float PanelHeight = 240f;
+        private const float PanelHeight = 312f;
+        private const string ScoutHintIdle = "방향을 누르면 다음 아침 한 사람이 그쪽을 살피러 간다";
         private const string FireHintIdle = "한 사람이 가서 불을 놓는다. 불은 풀과 숲을 따라 번진다";
         private const string FireHintPicking = "불을 놓을 자리를 지도에서 누른다 (Esc: 취소)";
         private const string MoveHintIdle = "지은 것은 두고, 들 수 있는 만큼만 가져간다";
@@ -44,6 +45,8 @@ namespace CivilizationSim.UI
         private Text fireLabel;
         private Text fireHint;
         private bool pickingFire;
+        private readonly Image[] scoutButtons = new Image[8];
+        private Text scoutHint;
         private Camera cam;
 
         private void Awake()
@@ -98,6 +101,33 @@ namespace CivilizationSim.UI
 
             stateText.text = BandOrders.LeanName(tribe.Orders.HuntLean);
             RefreshFireButton(tribe);
+
+            for (int i = 0; i < scoutButtons.Length; i++)
+            {
+                scoutButtons[i].color = i == tribe.Orders.ScoutDirection ? UITheme.ToggleActive : UITheme.ButtonNormal;
+            }
+
+            if (tribe.Orders.ScoutDirection < 0 && scoutHint.text != ScoutHintIdle)
+            {
+                scoutHint.text = ScoutHintIdle; // 정찰꾼이 떠났다
+            }
+        }
+
+        /// <summary>살피기: 다음 정찰꾼을 보낼 방향을 정한다. 같은 방향을 다시 누르면 거둔다.</summary>
+        private void OnScoutClicked(int direction)
+        {
+            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
+            if (tribe == null || tribe.Orders == null)
+            {
+                return;
+            }
+
+            tribe.Orders.ScoutDirection = tribe.Orders.ScoutDirection == direction ? -1 : direction;
+            scoutHint.text = tribe.Orders.ScoutDirection >= 0
+                ? BandOrders.DirectionNames[direction] + "쪽을 살피라고 일렀다 — 다음 아침에 떠난다"
+                : ScoutHintIdle;
+            Refresh();
         }
 
         private void OnLeanClicked(int index)
@@ -397,6 +427,48 @@ namespace CivilizationSim.UI
 
             fireHint = CreateText(contentRect, "FireHint", new Vector2(12f, -206f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
             fireHint.text = FireHintIdle;
+
+            // 살피기
+            Text scoutTitle = CreateText(contentRect, "ScoutTitle", new Vector2(12f, -244f), new Vector2(150f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
+            scoutTitle.fontSize = UITheme.BodySize + 1;
+            scoutTitle.text = "무리 명령 · 살피기";
+
+            const float scoutWidth = 31f;
+            const float scoutGap = 4f;
+
+            for (int i = 0; i < scoutButtons.Length; i++)
+            {
+                int direction = i;
+                GameObject button = new GameObject("Scout_" + i, typeof(RectTransform));
+                button.transform.SetParent(contentRect, false);
+                RectTransform rect = (RectTransform)button.transform;
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(12f + i * (scoutWidth + scoutGap), -270f);
+                rect.sizeDelta = new Vector2(scoutWidth, 24f);
+                Image image = button.AddComponent<Image>();
+                UITheme.ApplyButtonStyle(image, UITheme.ButtonNormal);
+                Button uiButton = button.AddComponent<Button>();
+                uiButton.targetGraphic = image;
+                uiButton.onClick.AddListener(() => OnScoutClicked(direction));
+                scoutButtons[i] = image;
+
+                GameObject labelObject = new GameObject("Label", typeof(RectTransform));
+                labelObject.transform.SetParent(button.transform, false);
+                RectTransform labelRect = (RectTransform)labelObject.transform;
+                labelRect.anchorMin = Vector2.zero;
+                labelRect.anchorMax = Vector2.one;
+                labelRect.offsetMin = Vector2.zero;
+                labelRect.offsetMax = Vector2.zero;
+                Text label = UITheme.StyleText(labelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
+                label.alignment = TextAnchor.MiddleCenter;
+                label.raycastTarget = false;
+                label.text = BandOrders.DirectionNames[i];
+            }
+
+            scoutHint = CreateText(contentRect, "ScoutHint", new Vector2(12f, -298f), new Vector2(Width - 24f, 14f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            scoutHint.text = ScoutHintIdle;
         }
 
         private Text CreateText(RectTransform parent, string name, Vector2 position, Vector2 size, UITheme.TextRole role, TextAnchor anchor)

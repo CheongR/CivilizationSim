@@ -27,6 +27,14 @@ namespace CivilizationSim.Society
         /// <summary>그 칸에 걸어 둔 불 놓기 작업의 ID(JobManager).</summary>
         public int FireJobId = -1;
 
+        /// <summary>
+        /// 살피기: 다음 정찰꾼을 보낼 방향(0 동, 1 북동, 2 북, 3 북서, 4 서, 5 남서, 6 남, 7 남동). −1이면 부족이 알아서 정한다.
+        /// 정찰꾼이 그 방향으로 떠나면 −1로 돌아간다(한 번 쓰는 명령).
+        /// </summary>
+        public int ScoutDirection = -1;
+
+        public static readonly string[] DirectionNames = { "동", "북동", "북", "북서", "서", "남서", "남", "남동" };
+
         /// <summary>HuntLean을 0~4의 칸 번호로 바꾼 값(Config의 5칸짜리 표를 읽을 때 쓴다).</summary>
         public int LeanIndex => Mathf.Clamp(HuntLean, LeanMin, LeanMax) - LeanMin;
 

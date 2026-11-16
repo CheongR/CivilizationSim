@@ -1373,10 +1373,22 @@ namespace CivilizationSim.Jobs
                 bool waitingForPartyDay = KnowsHerdDirection(tribe)
                     && today - Mathf.Max(tribe.LastHuntPartyDay, tribe.LastSmallHerdDay) < partyCooldown - behaviorConfig.ScoutLeadDays;
 
-                if (!scoutOut && !tribe.HasHerdSighting && !waitingForPartyDay && used < forayCandidates.Count)
+                // 무리 명령(살피기): 방향을 정해 두었으면 기다리는 중이어도 다음 아침에 그 방향으로 한 사람이 간다
+                bool scoutOrdered = tribe.Orders != null && tribe.Orders.ScoutDirection >= 0 && tribe.Orders.ScoutDirection < ScoutDirections.Length;
+
+                if (!scoutOut && (scoutOrdered || (!tribe.HasHerdSighting && !waitingForPartyDay)) && used < forayCandidates.Count)
                 {
                     Human scout = forayCandidates[used];
-                    tribe.ScoutDirectionIndex = NextScoutDirection(tribe);
+
+                    if (scoutOrdered)
+                    {
+                        tribe.ScoutDirectionIndex = tribe.Orders.ScoutDirection;
+                        tribe.Orders.ScoutDirection = -1; // 한 번 쓰는 명령
+                    }
+                    else
+                    {
+                        tribe.ScoutDirectionIndex = NextScoutDirection(tribe);
+                    }
 
                     if (TryFindScoutTarget(tribe, scout, out Vector2Int scoutTarget))
                     {
