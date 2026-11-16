@@ -894,6 +894,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.UI.BandOrdersUI
   tribeManager: {fileID: 0}
   refreshInterval: 0.25
+  bandOrderSystem: {fileID: 0}
+  godManager: {fileID: 0}
 --- !u!1 &536374602
 GameObject:
   m_ObjectHideFlags: 0
@@ -1483,6 +1485,7 @@ MonoBehaviour:
   buildingManager: {fileID: 0}
   pendingAlpha: 0.45
   markerScale: 0.8
+  AbandonedTint: {r: 0.45, g: 0.42, b: 0.4, a: 1}
   sortingLayerName: Default
   sortingOrder: 1
 --- !u!114 &654541994
@@ -1837,6 +1840,59 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 57.81213, y: 144.39384, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &886312681
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 886312683}
+  - component: {fileID: 886312682}
+  m_Layer: 0
+  m_Name: BandOrderSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &886312682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 886312681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1657f9e22625df4da0ad51f36d87f0d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Society.BandOrderSystem
+  tribeManager: {fileID: 0}
+  settlementManager: {fileID: 0}
+  buildingManager: {fileID: 0}
+  humanManager: {fileID: 0}
+  worldGenerator: {fileID: 0}
+  simulationManager: {fileID: 0}
+  clock: {fileID: 0}
+  behaviorConfig: {fileID: 11400000, guid: 1dcbb1ea5261daa4da4b42f62cd9c2e4, type: 2}
+  footfallInterval: 0.5
+--- !u!4 &886312683
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 886312681}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3524,3 +3580,4 @@ SceneRoots:
   - {fileID: 1398746419}
   - {fileID: 878279102}
   - {fileID: 1189950556}
+  - {fileID: 886312683}

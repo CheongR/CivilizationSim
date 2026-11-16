@@ -245,6 +245,14 @@ namespace CivilizationSim.Jobs
         [Tooltip("의존 다섯 칸마다 사냥패의 사람 수(최대)에 더하는 값(임시값).")]
         [SerializeField] private int[] orderLeanPartySizeBonus = { -1, 0, 0, 1, 2 };
 
+        [Header("무리 명령 — 터 옮기기")]
+        [Tooltip("터를 옮길 때 한 사람이 들고 가는 양(임시값). 사람 수 × 이 값을 넘는 창고의 것은 옛 터에 두고 간다. 먹을 것부터 챙긴다.")]
+        [SerializeField, Min(0)] private int moveCarryPerPerson = 30;
+        [Tooltip("지금 터에서 이 거리(칸)보다 가까운 곳으로는 옮기지 않는다(임시값).")]
+        [SerializeField, Min(1)] private int moveMinDistance = 6;
+
+        public int MoveCarryPerPerson => moveCarryPerPerson;
+        public int MoveMinDistance => moveMinDistance;
         public float OrderLeanScorePerStep => orderLeanScorePerStep;
 
         /// <summary>의존 칸(0~4)에 따른 사냥패 간격(날). 표가 비어 있으면 huntPartyCooldownDays.</summary>

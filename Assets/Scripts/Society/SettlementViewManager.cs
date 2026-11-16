@@ -59,9 +59,15 @@ namespace CivilizationSim.Society
             {
                 Settlement settlement = settlements[i];
 
-                if (views.ContainsKey(settlement.Id))
+                if (views.TryGetValue(settlement.Id, out Transform marker))
                 {
-                    continue; // 정착지는 위치가 안 바뀌므로 마커도 한 번만 만들면 된다
+                    // 터를 옮기면(BandOrderSystem) 마커도 새 자리로 간다
+                    if (marker != null)
+                    {
+                        marker.position = new Vector3(settlement.Position.x + 0.5f, settlement.Position.y + 0.5f, 0f);
+                    }
+
+                    continue;
                 }
 
                 CreateMarker(settlement);

@@ -15,6 +15,8 @@ namespace CivilizationSim.Society
         [SerializeField] private BuildingManager buildingManager;
         [SerializeField, Range(0.05f, 1f)] private float pendingAlpha = 0.45f;
         [SerializeField, Range(0.1f, 2f)] private float markerScale = 0.9f;
+        [Tooltip("부족이 터를 옮기며 두고 간 건물의 색(임시값).")]
+        [SerializeField] private Color AbandonedTint = new Color(0.45f, 0.42f, 0.4f);
         [SerializeField] private string sortingLayerName = "Default";
         [SerializeField] private int sortingOrder = 1;
 
@@ -66,6 +68,11 @@ namespace CivilizationSim.Society
                 {
                     // 부족 색을 옅게 섞는다 — 부족이 다르면 색으로 바로 구분된다
                     tint = Color.Lerp(Color.white, settlementView.VisualConfig.GetTribeColor(building.TribeId), settlementView.VisualConfig.TribeBuildingTint);
+                }
+
+                if (building.Abandoned)
+                {
+                    tint = AbandonedTint; // 두고 간 건물은 부족 색 없이 어둡게
                 }
 
                 renderer.color = new Color(tint.r, tint.g, tint.b, alpha);

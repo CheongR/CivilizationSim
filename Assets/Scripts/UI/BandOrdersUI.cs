@@ -1,12 +1,16 @@
+using CivilizationSim.Simulation;
 using CivilizationSim.Society;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace CivilizationSim.UI
 {
     /// <summary>
     /// 무리 명령 창 (3층 → 1층, 재설계 계획 3.4). 플레이어 부족이 정해진 뒤에만 보인다.
-    /// 지금은 의존(사냥과 채집 가운데 어느 쪽에 기댈지) 한 줄 — 다섯 칸 가운데 하나를 누르면 <see cref="BandOrders.HuntLean"/>이 바뀐다.
+    /// - 의존(사냥과 채집 가운데 어느 쪽에 기댈지): 다섯 칸 가운데 하나를 누르면 <see cref="BandOrders.HuntLean"/>이 바뀐다.
+    /// - 터: [터 옮기기]를 누른 뒤 지도에서 옮길 자리를 왼쪽 클릭한다(Esc·오른쪽 클릭으로 취소). 그 땅이 좋은지는 알려 주지 않는다 —
+    ///   못 가는 자리일 때만 이유를 보여 준다.
     /// 믿음 자원을 쓰지 않고 바로 적용된다. 사람 개인에게 내리는 명령은 여기에 두지 않는다.
     /// 숫자는 보여 주지 않고 말("사냥 쪽으로")로만 보여 준다.
     /// 빈 오브젝트 하나에 붙이면 미니맵 오른쪽(화면 왼쪽 아래)에 스스로 자리를 잡고 내용을 코드로 만든다.
@@ -17,23 +21,40 @@ namespace CivilizationSim.UI
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
 
         private const float Width = 300f;
-        private const float PanelHeight = 96f;
+        private const float PanelHeight = 168f;
+        private const string MoveHintIdle = "지은 것은 두고, 들 수 있는 만큼만 가져간다";
+        private const string MoveHintPicking = "옮길 자리를 지도에서 누른다 (Esc: 취소)";
+
+        [SerializeField] private BandOrderSystem bandOrderSystem;
+        [SerializeField] private GodManager godManager;
 
         private Image background;
         private GameObject content;
         private Text stateText;
         private readonly Image[] leanButtons = new Image[BandOrders.LeanSteps];
         private float refreshTimer;
+        private Image moveButton;
+        private Text moveLabel;
+        private Text moveHint;
+        private bool pickingSite;
+        private Camera cam;
 
         private void Awake()
         {
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
+            bandOrderSystem = bandOrderSystem != null ? bandOrderSystem : FindAnyObjectByType<BandOrderSystem>();
+            godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
             BuildUi();
             SetVisible(false);
         }
 
         private void Update()
         {
+            if (pickingSite)
+            {
+                UpdateSitePicking();
+            }
+
             // 멈춘 동안에도 명령을 바꿀 수 있어야 해서 unscaled 시간으로 갱신한다
             refreshTimer -= Time.unscaledDeltaTime;
 
@@ -80,11 +101,78 @@ namespace CivilizationSim.UI
             Refresh();
         }
 
+        private void OnMoveClicked()
+        {
+            SetPicking(!pickingSite);
+            moveHint.text = pickingSite ? MoveHintPicking : MoveHintIdle;
+        }
+
+        private void SetPicking(bool picking)
+        {
+            pickingSite = picking;
+            moveButton.color = picking ? UITheme.ToggleActive : UITheme.ButtonNormal;
+            moveLabel.text = picking ? "자리 고르는 중" : "터 옮기기";
+        }
+
+        /// <summary>자리 고르기: 지도의 칸을 왼쪽 클릭하면 그 칸으로 터를 옮긴다. 못 가는 자리면 이유를 보여 주고 계속 고른다.</summary>
+        private void UpdateSitePicking()
+        {
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
+            {
+                SetPicking(false);
+                moveHint.text = MoveHintIdle;
+                return;
+            }
+
+            if (!Input.GetMouseButtonDown(0) || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+            {
+                return;
+            }
+
+            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            cam = cam != null ? cam : Camera.main;
+
+            if (tribe == null || bandOrderSystem == null || cam == null)
+            {
+                return;
+            }
+
+            Vector2 world = cam.ScreenToWorldPoint(Input.mousePosition);
+            Vector2Int target = new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y));
+            OrderMove(tribe, target);
+        }
+
+        /// <summary>플레이어 부족의 터를 그 칸으로 옮기라고 명령한다. 성소(플레이어의 시야 근원)도 새 터로 간다.</summary>
+        public bool OrderMove(Tribe tribe, Vector2Int target)
+        {
+            string reason = null;
+
+            if (bandOrderSystem == null || !bandOrderSystem.TryMoveSettlement(tribe, target, out reason))
+            {
+                moveHint.text = reason ?? "지금은 옮길 수 없다";
+                return false;
+            }
+
+            if (godManager != null && tribe.IsPlayerControlled)
+            {
+                godManager.SetSanctum(target);
+            }
+
+            SetPicking(false);
+            moveHint.text = "새 터로 옮긴다 — 사람들이 걸어서 모인다";
+            return true;
+        }
+
         private void SetVisible(bool visible)
         {
             // 자기 오브젝트는 켜 둔다(Update가 멈추지 않게)
             UITheme.SetPanelVisible(background, visible);
             content.SetActive(visible);
+
+            if (!visible && pickingSite)
+            {
+                SetPicking(false);
+            }
         }
 
         private void BuildUi()
@@ -145,6 +233,42 @@ namespace CivilizationSim.UI
 
             Text hint = CreateText(contentRect, "Hint", new Vector2(12f, -72f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
             hint.text = "사냥에 기댈수록 사냥패가 자주, 여럿이 떠난다";
+
+            // 터
+            Text siteTitle = CreateText(contentRect, "SiteTitle", new Vector2(12f, -100f), new Vector2(120f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
+            siteTitle.fontSize = UITheme.BodySize + 1;
+            siteTitle.text = "무리 명령 · 터";
+
+            GameObject move = new GameObject("MoveButton", typeof(RectTransform));
+            move.transform.SetParent(contentRect, false);
+            RectTransform moveRect = (RectTransform)move.transform;
+            moveRect.anchorMin = new Vector2(0f, 1f);
+            moveRect.anchorMax = new Vector2(0f, 1f);
+            moveRect.pivot = new Vector2(0f, 1f);
+            moveRect.anchoredPosition = new Vector2(Width - 12f - 120f, -98f);
+            moveRect.sizeDelta = new Vector2(120f, 28f);
+            moveButton = move.AddComponent<Image>();
+            UITheme.ApplyButtonStyle(moveButton, UITheme.ButtonNormal);
+            UITheme.ButtonBorder(move);
+            Button moveUiButton = move.AddComponent<Button>();
+            moveUiButton.targetGraphic = moveButton;
+            moveUiButton.onClick.AddListener(OnMoveClicked);
+
+            GameObject moveLabelObject = new GameObject("Label", typeof(RectTransform));
+            moveLabelObject.transform.SetParent(move.transform, false);
+            RectTransform moveLabelRect = (RectTransform)moveLabelObject.transform;
+            moveLabelRect.anchorMin = Vector2.zero;
+            moveLabelRect.anchorMax = Vector2.one;
+            moveLabelRect.offsetMin = Vector2.zero;
+            moveLabelRect.offsetMax = Vector2.zero;
+            moveLabel = UITheme.StyleText(moveLabelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
+            moveLabel.fontSize = UITheme.CaptionSize + 1;
+            moveLabel.alignment = TextAnchor.MiddleCenter;
+            moveLabel.raycastTarget = false;
+            moveLabel.text = "터 옮기기";
+
+            moveHint = CreateText(contentRect, "MoveHint", new Vector2(12f, -134f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            moveHint.text = MoveHintIdle;
         }
 
         private Text CreateText(RectTransform parent, string name, Vector2 position, Vector2 size, UITheme.TextRole role, TextAnchor anchor)
