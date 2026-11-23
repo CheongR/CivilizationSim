@@ -134,5 +134,91 @@ namespace CivilizationSim.World
         {
             Burns.Add(new Burn { TribeId = tribeId, Position = position, Day = day, Tiles = tiles });
         }
+
+        /// <summary>저장 파일에 적는다(SaveSystem).</summary>
+        public void Write(System.IO.BinaryWriter writer)
+        {
+            writer.Write(Width);
+            writer.Write(Height);
+
+            for (int i = 0; i < Footfalls.Length; i++)
+            {
+                writer.Write(Footfalls[i]);
+            }
+
+            writer.Write(Sites.Count);
+
+            foreach (Site site in Sites)
+            {
+                writer.Write(site.TribeId);
+                writer.Write(site.Position.x);
+                writer.Write(site.Position.y);
+                writer.Write(site.FromDay);
+                writer.Write(site.ToDay);
+            }
+
+            writer.Write(Burns.Count);
+
+            foreach (Burn burn in Burns)
+            {
+                writer.Write(burn.TribeId);
+                writer.Write(burn.Position.x);
+                writer.Write(burn.Position.y);
+                writer.Write(burn.Day);
+                writer.Write(burn.Tiles);
+            }
+
+            writer.Write(BurnedTiles.Count);
+
+            foreach (int tile in BurnedTiles)
+            {
+                writer.Write(tile);
+            }
+        }
+
+        public static TraceLog Read(System.IO.BinaryReader reader)
+        {
+            TraceLog trace = new TraceLog(reader.ReadInt32(), reader.ReadInt32());
+
+            for (int i = 0; i < trace.Footfalls.Length; i++)
+            {
+                trace.Footfalls[i] = reader.ReadInt32();
+            }
+
+            int sites = reader.ReadInt32();
+
+            for (int i = 0; i < sites; i++)
+            {
+                trace.Sites.Add(new Site
+                {
+                    TribeId = reader.ReadInt32(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                    FromDay = reader.ReadInt32(),
+                    ToDay = reader.ReadInt32(),
+                });
+            }
+
+            int burns = reader.ReadInt32();
+
+            for (int i = 0; i < burns; i++)
+            {
+                trace.Burns.Add(new Burn
+                {
+                    TribeId = reader.ReadInt32(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                    Day = reader.ReadInt32(),
+                    Tiles = reader.ReadInt32(),
+                });
+            }
+
+            int burned = reader.ReadInt32();
+
+            for (int i = 0; i < burned; i++)
+            {
+                trace.BurnedTiles.Add(reader.ReadInt32());
+            }
+
+            return trace;
+        }
     }
 }

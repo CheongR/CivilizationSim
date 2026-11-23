@@ -108,6 +108,150 @@ namespace CivilizationSim.World
             return memory;
         }
 
+        /// <summary>저장 파일에 적는다(SaveSystem).</summary>
+        public void Write(System.IO.BinaryWriter writer)
+        {
+            writer.Write(Tile);
+            writer.Write(LeftYear);
+            writer.Write(RegionYear);
+            writer.Write(Width);
+            writer.Write(Height);
+            writer.Write(Stage.Length);
+
+            for (int i = 0; i < Stage.Length; i++)
+            {
+                writer.Write((byte)Stage[i]);
+                writer.Write((byte)Cause[i]);
+                writer.Write(CauseYear[i]);
+                writer.Write(Progress[i]);
+                writer.Write(Stress[i]);
+            }
+
+            writer.Write(Herbivores.Length);
+
+            for (int i = 0; i < Herbivores.Length; i++)
+            {
+                writer.Write(Herbivores[i]);
+                writer.Write(Predators[i]);
+            }
+
+            writer.Write(Trace != null);
+            Trace?.Write(writer);
+            writer.Write(PathTiles.Count);
+
+            foreach (Vector2Int tile in PathTiles)
+            {
+                writer.Write(tile.x);
+                writer.Write(tile.y);
+            }
+
+            writer.Write(Buildings.Count);
+
+            foreach (BuildingMark mark in Buildings)
+            {
+                writer.Write(mark.Type);
+                writer.Write(mark.Position.x);
+                writer.Write(mark.Position.y);
+                writer.Write(mark.OwnedByStayers);
+            }
+
+            writer.Write(Places.Count);
+
+            foreach (PlaceMark place in Places)
+            {
+                writer.Write(place.Kind);
+                writer.Write(place.Name ?? string.Empty);
+                writer.Write(place.Position.x);
+                writer.Write(place.Position.y);
+            }
+
+            writer.Write(LastSite.x);
+            writer.Write(LastSite.y);
+            writer.Write(WoodedTiles);
+            writer.Write(PotentialWoodedTiles);
+            writer.Write(DeerAtLeave);
+        }
+
+        public static RegionMemory Read(System.IO.BinaryReader reader)
+        {
+            RegionMemory memory = new RegionMemory
+            {
+                Tile = reader.ReadInt32(),
+                LeftYear = reader.ReadInt32(),
+                RegionYear = reader.ReadInt32(),
+                Width = reader.ReadInt32(),
+                Height = reader.ReadInt32(),
+            };
+
+            int n = reader.ReadInt32();
+            memory.Stage = new int[n];
+            memory.Cause = new RegionVegetationCause[n];
+            memory.CauseYear = new int[n];
+            memory.Progress = new double[n];
+            memory.Stress = new int[n];
+
+            for (int i = 0; i < n; i++)
+            {
+                memory.Stage[i] = reader.ReadByte();
+                memory.Cause[i] = (RegionVegetationCause)reader.ReadByte();
+                memory.CauseYear[i] = reader.ReadInt32();
+                memory.Progress[i] = reader.ReadDouble();
+                memory.Stress[i] = reader.ReadInt32();
+            }
+
+            int zones = reader.ReadInt32();
+            memory.Herbivores = new double[zones];
+            memory.Predators = new double[zones];
+
+            for (int i = 0; i < zones; i++)
+            {
+                memory.Herbivores[i] = reader.ReadDouble();
+                memory.Predators[i] = reader.ReadDouble();
+            }
+
+            if (reader.ReadBoolean())
+            {
+                memory.Trace = TraceLog.Read(reader);
+            }
+
+            int paths = reader.ReadInt32();
+
+            for (int i = 0; i < paths; i++)
+            {
+                memory.PathTiles.Add(new Vector2Int(reader.ReadInt32(), reader.ReadInt32()));
+            }
+
+            int buildings = reader.ReadInt32();
+
+            for (int i = 0; i < buildings; i++)
+            {
+                memory.Buildings.Add(new BuildingMark
+                {
+                    Type = reader.ReadInt32(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                    OwnedByStayers = reader.ReadBoolean(),
+                });
+            }
+
+            int places = reader.ReadInt32();
+
+            for (int i = 0; i < places; i++)
+            {
+                memory.Places.Add(new PlaceMark
+                {
+                    Kind = reader.ReadInt32(),
+                    Name = reader.ReadString(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                });
+            }
+
+            memory.LastSite = new Vector2Int(reader.ReadInt32(), reader.ReadInt32());
+            memory.WoodedTiles = reader.ReadInt32();
+            memory.PotentialWoodedTiles = reader.ReadInt32();
+            memory.DeerAtLeave = reader.ReadDouble();
+            return memory;
+        }
+
         /// <summary>같은 시드로 다시 만든 땅에 남긴 상태를 덮는다(사전 실행이 끝난 직후에 부른다). 크기가 다르면 아무것도 하지 않는다.</summary>
         public bool RestoreLand(RegionSimulation region)
         {

@@ -494,6 +494,7 @@ namespace CivilizationSim.Society
 
             trace = restored;
             lastTiles.Clear();
+            trace.CloseAllSites(clock != null ? clock.CurrentDay : 1); // 이어 가는 터는 오늘부터 새 기록으로 연다
             NoteSettlements();
 
             if (paths != null)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -50,6 +51,10 @@ namespace CivilizationSim.World
             /// <summary>가는 땅에 기록이 있으면 그 땅의 마지막 터에 선다.</summary>
             public bool HasSite;
             public Vector2Int Site;
+            /// <summary>저장 파일에서 이어 가는 판이다 — 먼 길을 온 것이 아니라 같은 땅에서 그대로 이어진다.</summary>
+            public bool FromSave;
+            /// <summary>도구 단계(ToolTier 값). 떠나도 손에 익은 솜씨는 그대로다.</summary>
+            public int ToolTier;
         }
 
         public static HexWorld World { get; private set; }
@@ -76,6 +81,9 @@ namespace CivilizationSim.World
             Memories.Clear();
             Arrival = null;
             HomeRegionSeed = 0;
+            WorldSeed = 0;
+            pendingKnown = null;
+            pendingTile = -1;
         }
 
         /// <summary>세계가 아직 없으면 만든다. 시작 타일은 기준 기후에 가장 가까운, 들어가 살 수 있는 타일이다.</summary>
@@ -88,6 +96,7 @@ namespace CivilizationSim.World
 
             World = new HexWorld(worldSeed, settings);
             Known = new byte[World.Count];
+            WorldSeed = worldSeed;
             HomeRegionSeed = homeRegionSeed;
             double precipitation = 0.0;
             double temperature = 0.0;
@@ -101,6 +110,39 @@ namespace CivilizationSim.World
             HomeTile = World.FindClosestClimate(precipitation, temperature);
             CurrentTile = HomeTile;
             Reveal(CurrentTile);
+
+            // 저장 파일에서 이어 가는 판: 세계는 같은 시드로 다시 만들었고, 무리가 있던 타일과 아는 타일을 되돌린다
+            if (pendingKnown != null && pendingKnown.Length == Known.Length && pendingTile >= 0 && pendingTile < World.Count)
+            {
+                Array.Copy(pendingKnown, Known, Known.Length);
+                CurrentTile = pendingTile;
+            }
+
+            pendingKnown = null;
+            pendingTile = -1;
+        }
+
+        private static byte[] pendingKnown;
+        private static int pendingTile = -1;
+
+        /// <summary>세계를 만든 시드(저장 파일이 같은 세계인지 확인할 때 쓴다).</summary>
+        public static int WorldSeed { get; private set; }
+
+        /// <summary>
+        /// 저장 파일에서 이어 간다: 세계 상태를 비우고, 다음에 세계를 만들 때 되돌릴 무리의 타일·아는 타일을 걸어 둔다.
+        /// 남은 갈래와 떠난 땅의 기록은 바로 채운다. 그 뒤 씬을 다시 열면 된다.
+        /// </summary>
+        public static void PrepareRestore(int currentTile, byte[] known, List<LeftBand> leftBands, List<RegionMemory> memories)
+        {
+            Reset();
+            pendingTile = currentTile;
+            pendingKnown = known;
+            LeftBands.AddRange(leftBands);
+
+            for (int i = 0; i < memories.Count; i++)
+            {
+                Memories[memories[i].Tile] = memories[i];
+            }
         }
 
         /// <summary>그 타일을 살핀 것으로 하고, 이웃 타일은 멀리서 본 것으로 한다.</summary>

@@ -173,18 +173,33 @@ namespace CivilizationSim.Simulation
         /// </summary>
         private void RememberCurrentLand(Tribe tribe, bool someStay, int today)
         {
+            bandOrderSystem?.Trace?.CloseAllSites(today);
+            RegionMemory memory = CaptureCurrentLand(tribe, someStay);
+
+            if (memory != null)
+            {
+                WorldSession.Memories[WorldSession.CurrentTile] = memory;
+            }
+        }
+
+        /// <summary>
+        /// 지금 땅에서 사람이 바꾼 것을 기록으로 만든다(떠날 때, 저장할 때). ownedStay면 플레이어 부족의 다 지은 건물을 그들의 것으로 적는다.
+        /// 땅이 없으면 null.
+        /// </summary>
+        public RegionMemory CaptureCurrentLand(Tribe tribe, bool ownedStay)
+        {
             RegionSimulation region = worldGenerator != null ? worldGenerator.Region : null;
 
-            if (region == null || clock == null)
+            if (region == null || clock == null || tribe == null)
             {
-                return;
+                return null;
             }
 
+            bool someStay = ownedStay;
             RegionMemory memory = RegionMemory.Capture(WorldSession.CurrentTile, clock.Year, region);
 
             if (bandOrderSystem != null && bandOrderSystem.Trace != null)
             {
-                bandOrderSystem.Trace.CloseAllSites(today);
                 memory.Trace = bandOrderSystem.Trace;
                 memory.PathTiles.AddRange(bandOrderSystem.PathTiles);
             }
@@ -222,14 +237,14 @@ namespace CivilizationSim.Simulation
                 }
             }
 
-            WorldSession.Memories[WorldSession.CurrentTile] = memory;
+            return memory;
         }
 
         /// <summary>
         /// 돌아온 땅에 무리가 선 뒤: 흔적 기록과 길을 잇고, 옛 건물을 다시 놓고(남아 있던 갈래가 살아 있으면 그들의 집은 무리의 것으로,
         /// 아니면 버려진 채로), 무덤 터를 다시 세운다.
         /// </summary>
-        private void RestoreReturnedLand(Tribe tribe)
+        private void RestoreReturnedLand(Tribe tribe, bool fromSave)
         {
             RegionMemory memory = returnedMemory;
             returnedMemory = null;
@@ -248,7 +263,7 @@ namespace CivilizationSim.Simulation
                     RegionMemory.BuildingMark mark = memory.Buildings[i];
                     BuildingType type = (BuildingType)mark.Type;
 
-                    if (mark.OwnedByStayers && returnedStayers > 0
+                    if (mark.OwnedByStayers && (returnedStayers > 0 || fromSave)
                         && buildingManager.TryPlaceFinishedBuilding(tribe, type, mark.Position, worldGenerator))
                     {
                         continue;
@@ -318,6 +333,7 @@ namespace CivilizationSim.Simulation
             tribe.StoredStone = arrival.Stone;
             tribe.StoredOre = arrival.Ore;
             tribe.Orders.SetHuntLean(arrival.HuntLean);
+            tribe.ToolTier = (ToolTier)Mathf.Max((int)tribe.ToolTier, arrival.ToolTier);
 
             if (clock != null)
             {
@@ -328,7 +344,12 @@ namespace CivilizationSim.Simulation
             simulationManager?.SyncRegionYear();
             eraTransition?.RestoreSkipCount(arrival.EraSkips);
             bool returned = returnedMemory != null;
-            RestoreReturnedLand(tribe);
+            RestoreReturnedLand(tribe, arrival.FromSave);
+
+            if (arrival.FromSave)
+            {
+                return; // 저장해 둔 판을 이어 간다 — 기록창에 새 일을 적지 않는다
+            }
 
             string sentence = !returned ? $"{KoreanText.EunNeun(tribe.Name)} 먼 길 끝에 낯선 땅에 닿았다."
                 : arrival.StayersAtLeave <= 0 ? $"{KoreanText.EunNeun(tribe.Name)} 먼 길 끝에 옛 땅으로 돌아왔다."
@@ -575,6 +596,7 @@ namespace CivilizationSim.Simulation
                 EraSkips = eraTransition != null ? eraTransition.SkipCount : 0,
                 TribeName = tribe.Name,
                 FromTile = WorldSession.CurrentTile,
+                ToolTier = (int)tribe.ToolTier,
             };
             arrival.Food = Take(Mathf.RoundToInt(tribe.TotalFood * share), ref capacity);
             arrival.Wood = Take(Mathf.RoundToInt(tribe.StoredWood * share), ref capacity);
