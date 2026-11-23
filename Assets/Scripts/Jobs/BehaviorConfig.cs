@@ -267,6 +267,24 @@ namespace CivilizationSim.Jobs
         [Tooltip("불이 한 겹 번지는 데 걸리는 시간(초, 게임 시간).")]
         [SerializeField, Min(0.01f)] private float fireStepSeconds = 0.35f;
 
+        [Header("무리 명령 — 땅에 손대기(개간)")]
+        [Tooltip("개간하라는 명령이 있을 때 그 자리의 나무를 베는 작업의 점수(임시값). 불 놓기보다 낮고 채집 기본 3보다 높게.")]
+        [SerializeField] private float clearOrderScore = 3.6f;
+        [Tooltip("개간할 자리의 반경(칸) — 고른 칸을 가운데로 한 (2r+1)×(2r+1) 안의 덤불·숲을 벤다(임시값).")]
+        [SerializeField, Min(1)] private int clearRadius = 4;
+        [Tooltip("정착지에서 이 거리(칸)보다 먼 곳은 개간하라고 명령할 수 없다(임시값).")]
+        [SerializeField, Min(1)] private int clearMaxDistance = 30;
+        [Tooltip("개간 자리에 한 번에 걸어 두는 벌목 작업의 수(임시값) — 여러 사람이 함께 벤다.")]
+        [SerializeField, Min(1)] private int clearOpenJobs = 3;
+        [Tooltip("개간 벌목 한 칸의 작업량(Tick).")]
+        [SerializeField, Min(1)] private int clearWorkRequired = 3;
+
+        public float ClearOrderScore => clearOrderScore;
+        public int ClearRadius => clearRadius;
+        public int ClearMaxDistance => clearMaxDistance;
+        public int ClearOpenJobs => clearOpenJobs;
+        public int ClearWorkRequired => clearWorkRequired;
+
         public float FireOrderScore => fireOrderScore;
         public int FireWorkRequired => fireWorkRequired;
         public int FireMaxDistance => fireMaxDistance;

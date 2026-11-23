@@ -45,3 +45,4 @@ MonoBehaviour:
   travelDays: 10
   leftBandGrowth: 0.03
   leftBandCapacityPerMm: 0.02
+  maxCatchUpYears: 200

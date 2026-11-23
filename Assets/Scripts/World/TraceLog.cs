@@ -48,6 +48,10 @@ namespace CivilizationSim.World
         public List<Burn> Burns { get; } = new List<Burn>();
         /// <summary>불에 탄 적이 있는 칸(y * Width + x).</summary>
         public HashSet<int> BurnedTiles { get; } = new HashSet<int>();
+        /// <summary>무리 명령으로 개간한 칸(y * Width + x) — 나무·덤불을 베어 풀밭으로 연 칸.</summary>
+        public HashSet<int> ClearedTiles { get; } = new HashSet<int>();
+        /// <summary>개간한 기록(자리·날·벤 칸 수). Burn과 같은 형식이다.</summary>
+        public List<Burn> Clearings { get; } = new List<Burn>();
 
         public TraceLog(int width, int height)
         {
@@ -122,6 +126,19 @@ namespace CivilizationSim.World
             }
         }
 
+        public void AddClearedTile(Vector2Int tile)
+        {
+            if (tile.x >= 0 && tile.y >= 0 && tile.x < Width && tile.y < Height)
+            {
+                ClearedTiles.Add(tile.y * Width + tile.x);
+            }
+        }
+
+        public void AddClearing(int tribeId, Vector2Int position, int day, int tiles)
+        {
+            Clearings.Add(new Burn { TribeId = tribeId, Position = position, Day = day, Tiles = tiles });
+        }
+
         public void AddBurnedTile(Vector2Int tile)
         {
             if (tile.x >= 0 && tile.y >= 0 && tile.x < Width && tile.y < Height)
@@ -174,6 +191,24 @@ namespace CivilizationSim.World
             {
                 writer.Write(tile);
             }
+
+            writer.Write(Clearings.Count);
+
+            foreach (Burn clearing in Clearings)
+            {
+                writer.Write(clearing.TribeId);
+                writer.Write(clearing.Position.x);
+                writer.Write(clearing.Position.y);
+                writer.Write(clearing.Day);
+                writer.Write(clearing.Tiles);
+            }
+
+            writer.Write(ClearedTiles.Count);
+
+            foreach (int tile in ClearedTiles)
+            {
+                writer.Write(tile);
+            }
         }
 
         public static TraceLog Read(System.IO.BinaryReader reader)
@@ -216,6 +251,26 @@ namespace CivilizationSim.World
             for (int i = 0; i < burned; i++)
             {
                 trace.BurnedTiles.Add(reader.ReadInt32());
+            }
+
+            int clearings = reader.ReadInt32();
+
+            for (int i = 0; i < clearings; i++)
+            {
+                trace.Clearings.Add(new Burn
+                {
+                    TribeId = reader.ReadInt32(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                    Day = reader.ReadInt32(),
+                    Tiles = reader.ReadInt32(),
+                });
+            }
+
+            int cleared = reader.ReadInt32();
+
+            for (int i = 0; i < cleared; i++)
+            {
+                trace.ClearedTiles.Add(reader.ReadInt32());
             }
 
             return trace;

@@ -691,6 +691,12 @@ namespace CivilizationSim.Jobs
                 {
                     scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.SetFire, behaviorConfig.FireOrderScore));
                 }
+
+                // 개간: 부족이 풀밭으로 열기로 정한 자리가 있으면 그 자리의 나무를 벤다(벌목 작업은 BandOrderSystem이 걸어 둔다)
+                if (fireTribe != null && fireTribe.Orders != null && fireTribe.Orders.HasClearTarget)
+                {
+                    scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.ChopWood, behaviorConfig.ClearOrderScore));
+                }
             }
 
             // 휴식 — 피로가 쌓일수록 점수가 오른다. 굶주릴 때는 먹을 것을 구하는 일(+HungerFoodBonus)과 겨룬다.
@@ -856,6 +862,12 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>부족 창고의 나무가 목표(BehaviorConfig.WoodStockTarget) 이상이고, 짓기로 정한 건물에 들 나무도 모자라지 않는가.</summary>
+        private bool IsTribeClearing(Human human)
+        {
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null && tribe.Orders != null && tribe.Orders.HasClearTarget;
+        }
+
         private bool HasEnoughWood(Human human)
         {
             if (behaviorConfig == null || behaviorConfig.WoodStockTarget <= 0 || tribeManager == null || !human.HasTribe)
@@ -888,9 +900,9 @@ namespace CivilizationSim.Jobs
 
         private bool TryAssignJobOfType(Human human, JobType type)
         {
-            if (type == JobType.ChopWood && HasEnoughWood(human))
+            if (type == JobType.ChopWood && HasEnoughWood(human) && !IsTribeClearing(human))
             {
-                return false; // 쓸 만큼 쌓였으면 더 베지 않는다 — 벤 자리는 풀밭이 된다
+                return false; // 쓸 만큼 쌓였으면 더 베지 않는다 — 벤 자리는 풀밭이 된다(개간 명령이 있으면 계속 벤다)
             }
 
             if (!jobManager.TryReserveNearestJobOfType(human.Position, human.Id, type, out Job job))

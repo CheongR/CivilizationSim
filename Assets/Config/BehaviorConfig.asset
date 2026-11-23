@@ -105,3 +105,8 @@ MonoBehaviour:
   - 0.6
   fireMaxTiles: 220
   fireStepSeconds: 0.35
+  clearOrderScore: 3.6
+  clearRadius: 4
+  clearMaxDistance: 30
+  clearOpenJobs: 3
+  clearWorkRequired: 3

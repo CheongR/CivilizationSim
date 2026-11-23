@@ -24,7 +24,7 @@ namespace CivilizationSim.Simulation
     public class SaveSystem : MonoBehaviour
     {
         private const int Magic = 0x53564943; // "CIVS"
-        private const int Version = 1;
+        private const int Version = 2; // 2: 흔적 기록에 개간 자리
         private const string FileName = "save1.civ";
 
         [SerializeField] private TribeManager tribeManager;
