@@ -58,6 +58,42 @@ namespace CivilizationSim.UI
             return body || shackle;
         }));
 
+        private static Sprite flame, axe, camp, hourglass, berry, arrow, compass;
+
+        /// <summary>불 놓기 — 불꽃.</summary>
+        public static Sprite Flame => flame != null ? flame : (flame = Draw((x, y) =>
+            (Circle(x, y, 16f, 12f, 8f) || (y >= 12f && y <= 29f && Mathf.Abs(x - 16f) <= 8f * (29f - y) / 17f)) && !Circle(x, y, 16f, 10f, 3.2f)));
+
+        /// <summary>개간 — 도끼(자루 + 날).</summary>
+        public static Sprite Axe => axe != null ? axe : (axe = Draw((x, y) =>
+            (Mathf.Abs(x - y) <= 1.8f && x >= 5f && x <= 25f) || (Circle(x, y, 21f, 21f, 8f) && !Circle(x, y, 27f, 27f, 7f) && x + y >= 36f)));
+
+        /// <summary>터 — 움막(세모 + 문).</summary>
+        public static Sprite Camp => camp != null ? camp : (camp = Draw((x, y) =>
+            y >= 5f && y <= 27f && Mathf.Abs(x - 16f) <= 13f * (27f - y) / 22f && !(y <= 14f && Mathf.Abs(x - 16f) <= 3.5f * (14f - y) / 9f + 0.5f)));
+
+        /// <summary>시대 — 모래시계.</summary>
+        public static Sprite Hourglass => hourglass != null ? hourglass : (hourglass = Draw((x, y) =>
+            (y >= 5f && y <= 27f && Mathf.Abs(x - 16f) <= Mathf.Abs(y - 16f) * 0.8f + 1f) || ((y <= 6.5f && y >= 3.5f || y >= 25.5f && y <= 28.5f) && Mathf.Abs(x - 16f) <= 10f)));
+
+        /// <summary>채집 — 열매 세 알.</summary>
+        public static Sprite Berry => berry != null ? berry : (berry = Draw((x, y) =>
+            Circle(x, y, 10.5f, 12f, 6f) || Circle(x, y, 21.5f, 12f, 6f) || Circle(x, y, 16f, 21f, 6f)));
+
+        /// <summary>사냥 — 화살.</summary>
+        public static Sprite Arrow => arrow != null ? arrow : (arrow = Draw((x, y) =>
+            (Mathf.Abs(x - y) <= 1.5f && x >= 5f && x <= 22f) || (x >= 17f && y >= 17f && x <= 28f && y <= 28f && x + y >= 41f)
+            || (x <= 10f && y <= 10f && x >= 3f && y >= 3f && Mathf.Abs(x - y) <= 4f && Mathf.Abs(x - y) >= 2f)));
+
+        /// <summary>살피기 — 나침반(고리 + 바늘).</summary>
+        public static Sprite Compass => compass != null ? compass : (compass = Draw((x, y) =>
+        {
+            float dx = x - 16f;
+            float dy = y - 16f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            return (r >= 10.5f && r <= 13.5f) || Mathf.Abs(dx) / 3.2f + Mathf.Abs(dy) / 8.5f <= 1f;
+        }));
+
         private static Sprite Draw(System.Func<float, float, bool> inside)
         {
             const int size = 32;

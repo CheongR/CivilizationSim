@@ -137,6 +137,29 @@ public class SimulationHud : MonoBehaviour
             RefreshDetail(tribe, sick);
             RefreshNeighbors(tribe);
         }
+
+        HideBodyWhenFolded();
+    }
+
+    /// <summary>
+    /// 접힌 동안은 머리 줄(부족 이름·사람 수)만 보인다 — 지도자·씨족·다음 단계 같은 2층 정보는 펼쳤을 때만 보인다(화면을 지도에 내준다).
+    /// </summary>
+    private void HideBodyWhenFolded()
+    {
+        if (detailExpanded)
+        {
+            return;
+        }
+
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            Transform child = transform.GetChild(i);
+
+            if (child.name != "__Border" && child.name != "Header" && child.gameObject.activeSelf)
+            {
+                child.gameObject.SetActive(false);
+            }
+        }
     }
 
     private Tribe FindPlayerTribe()
@@ -517,7 +540,17 @@ public class SimulationHud : MonoBehaviour
     private void ApplyFold()
     {
         foldText.text = UITheme.FoldLabel(detailExpanded, true);
+
+        if (detailExpanded)
+        {
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                transform.GetChild(i).gameObject.SetActive(true);
+            }
+        }
+
         detailSection.SetActive(detailExpanded);
+        HideBodyWhenFolded();
     }
 
     /// <summary>라벨(왼쪽, 라벨색) + 값(오른쪽 나머지, 본문) 한 줄. 값 Text를 돌려준다.</summary>

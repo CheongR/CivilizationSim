@@ -15,49 +15,52 @@ namespace CivilizationSim.UI
     /// - 땅에 손대기: [불 놓기]를 누른 뒤 지도에서 불을 놓을 칸을 왼쪽 클릭한다. 부족의 한 사람이 걸어가 불을 놓는다.
     /// 믿음 자원을 쓰지 않고 바로 적용된다. 사람 개인에게 내리는 명령은 여기에 두지 않는다.
     /// 숫자는 보여 주지 않고 말("사냥 쪽으로")로만 보여 준다.
-    /// 빈 오브젝트 하나에 붙이면 미니맵 오른쪽(화면 왼쪽 아래)에 스스로 자리를 잡고 내용을 코드로 만든다.
+    /// - 개간: [개간]을 누른 뒤 지도에서 자리를 왼쪽 클릭한다. 그 둘레의 나무를 사람들이 베어 풀밭으로 연다.
+    /// 빈 오브젝트 하나에 붙이면 화면 아래 가운데에 가로 바로 자리를 잡고 내용을 코드로 만든다. 설명 글은 맨 아래 한 줄만 쓴다.
+    /// 빙의·꿈 같은 개입 바(GodUI)는 이 바 위에 접어 두고 [권능] 버튼으로 연다.
     /// </summary>
     public class BandOrdersUI : MonoBehaviour
     {
         [SerializeField] private TribeManager tribeManager;
         [SerializeField, Min(0.05f)] private float refreshInterval = 0.25f;
-
-        private const float Width = 300f;
-        private const float PanelHeight = 402f;
-        private const string EraHintIdle = "먼 뒷날로 넘어간다. 이 터에 남긴 것이 어떻게 되었는지는 지도에서 찾는다";
-
         [SerializeField] private EraTransition eraTransition;
-        private const string ScoutHintIdle = "방향을 누르면 다음 아침 한 사람이 그쪽을 살피러 간다";
-        private const string LandHintIdle = "개간은 고른 자리 둘레만 벤다. 불은 풀과 숲을 따라 번진다";
-        private const string FireHintIdle = LandHintIdle;
-        private const string FireHintPicking = "불을 놓을 자리를 지도에서 누른다 (Esc: 취소)";
-        private const string ClearHintPicking = "나무를 베어 열 자리를 지도에서 누른다 (Esc: 취소)";
-        private const string MoveHintIdle = "지은 것은 두고, 들 수 있는 만큼만 가져간다";
-        private const string MoveHintPicking = "옮길 자리를 지도에서 누른다 (Esc: 취소)";
-
         [SerializeField] private BandOrderSystem bandOrderSystem;
         [SerializeField] private GodManager godManager;
+        [SerializeField] private GodUI godUI;
+        [SerializeField] private PossessionSystem possessionSystem;
+        [Tooltip("알림 글이 맨 아래 줄에 머무는 시간(초, 멈춘 동안에도 흐른다).")]
+        [SerializeField, Min(1f)] private float hintSeconds = 6f;
+
+        private const float Width = 900f;
+        private const float PanelHeight = 126f;
+        private const float ControlTop = -30f;
+        private const float ControlHeight = 62f;
+        private const string IdleHint = "무리에게 이른다 — 누가 할지는 사람들이 정한다";
+        private const string FireHintPicking = "불을 놓을 자리를 지도에서 누른다 (Esc: 취소)";
+        private const string ClearHintPicking = "나무를 베어 열 자리를 지도에서 누른다 (Esc: 취소)";
+        private const string MoveHintPicking = "옮길 자리를 지도에서 누른다 — 지은 것은 두고 간다 (Esc: 취소)";
+
+        private enum Picking { None, Site, Fire, Clear }
 
         private Image background;
         private GameObject content;
         private Text stateText;
+        private Text hintText;
+        private float hintTimer;
         private readonly Image[] leanButtons = new Image[BandOrders.LeanSteps];
+        private readonly Image[] scoutButtons = new Image[8];
         private float refreshTimer;
         private Image moveButton;
         private Text moveLabel;
-        private Text moveHint;
-        private bool pickingSite;
         private Image fireButton;
         private Text fireLabel;
-        private Text fireHint;
-        private bool pickingFire;
         private Image clearButton;
         private Text clearLabel;
-        private bool pickingClear;
-        private readonly Image[] scoutButtons = new Image[8];
-        private Text scoutHint;
         private Image eraButton;
-        private Text eraHint;
+        private Text eraLabel;
+        private Image powerButton;
+        private Picking picking;
+        private bool powersShown;
         private Camera cam;
 
         private void Awake()
@@ -66,26 +69,30 @@ namespace CivilizationSim.UI
             bandOrderSystem = bandOrderSystem != null ? bandOrderSystem : FindAnyObjectByType<BandOrderSystem>();
             godManager = godManager != null ? godManager : FindAnyObjectByType<GodManager>();
             eraTransition = eraTransition != null ? eraTransition : FindAnyObjectByType<EraTransition>();
+            godUI = godUI != null ? godUI : FindAnyObjectByType<GodUI>();
+            possessionSystem = possessionSystem != null ? possessionSystem : FindAnyObjectByType<PossessionSystem>();
             BuildUi();
             SetVisible(false);
         }
 
         private void Update()
         {
-            if (pickingSite)
+            if (picking != Picking.None)
             {
-                UpdateSitePicking();
-            }
-            else if (pickingFire)
-            {
-                UpdateFirePicking();
-            }
-            else if (pickingClear)
-            {
-                UpdateClearPicking();
+                UpdatePicking();
             }
 
             // 멈춘 동안에도 명령을 바꿀 수 있어야 해서 unscaled 시간으로 갱신한다
+            if (hintTimer > 0f)
+            {
+                hintTimer -= Time.unscaledDeltaTime;
+
+                if (hintTimer <= 0f && picking == Picking.None)
+                {
+                    hintText.text = IdleHint;
+                }
+            }
+
             refreshTimer -= Time.unscaledDeltaTime;
 
             if (refreshTimer > 0f)
@@ -97,11 +104,20 @@ namespace CivilizationSim.UI
             Refresh();
         }
 
+        private Tribe PlayerTribe => tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
         private void Refresh()
         {
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            Tribe tribe = PlayerTribe;
             bool visible = tribe != null && tribe.Orders != null;
             SetVisible(visible);
+
+            // 개입 바: 부족을 고르기 전에는 화면 아래에 그대로, 고른 뒤에는 이 바 위에 접어 둔다(깃들어 있는 동안은 보인다)
+            if (godUI != null)
+            {
+                bool possessing = possessionSystem != null && (possessionSystem.IsPossessing || possessionSystem.IsTargeting);
+                godUI.SetInterventionDock(visible ? PanelHeight + UITheme.PanelGap : 0f, !visible || powersShown || possessing);
+            }
 
             if (!visible)
             {
@@ -116,33 +132,48 @@ namespace CivilizationSim.UI
             }
 
             stateText.text = BandOrders.LeanName(tribe.Orders.HuntLean);
-            RefreshFireButton(tribe);
-            RefreshClearButton(tribe);
 
             for (int i = 0; i < scoutButtons.Length; i++)
             {
                 scoutButtons[i].color = i == tribe.Orders.ScoutDirection ? UITheme.ToggleActive : UITheme.ButtonNormal;
             }
 
-            if (tribe.Orders.ScoutDirection < 0 && scoutHint.text != ScoutHintIdle)
+            bool fireOrdered = tribe.Orders.HasFireTarget;
+            bool clearOrdered = tribe.Orders.HasClearTarget;
+            moveButton.color = picking == Picking.Site ? UITheme.ToggleActive : UITheme.ButtonNormal;
+            moveLabel.text = picking == Picking.Site ? "자리 고르기" : "터 옮기기";
+            fireButton.color = picking == Picking.Fire || fireOrdered ? UITheme.ToggleActive : UITheme.ButtonNormal;
+            fireLabel.text = picking == Picking.Fire ? "자리 고르기" : fireOrdered ? "불 거두기" : "불 놓기";
+            clearButton.color = picking == Picking.Clear || clearOrdered ? UITheme.ToggleActive : UITheme.ButtonNormal;
+            clearLabel.text = picking == Picking.Clear ? "자리 고르기" : clearOrdered ? "개간 거두기" : "개간";
+            powerButton.color = godUI != null && godUI.IsInterventionBarShown ? UITheme.ToggleActive : UITheme.ButtonNormal;
+
+            bool skipping = eraTransition != null && eraTransition.IsSkipping;
+            eraButton.color = skipping ? UITheme.ToggleActive : UITheme.ButtonNormal;
+            eraLabel.text = skipping ? eraTransition.YearsDone + "해째" : "시대 넘기기";
+        }
+
+        /// <summary>맨 아래 줄에 한 줄 알린다. 잠시 뒤 평소 문구로 돌아간다.</summary>
+        private void Say(string message)
+        {
+            hintText.text = string.IsNullOrEmpty(message) ? IdleHint : message;
+            hintTimer = hintSeconds;
+        }
+
+        private void SetPicking(Picking mode)
+        {
+            picking = mode;
+
+            switch (mode)
             {
-                scoutHint.text = ScoutHintIdle; // 정찰꾼이 떠났다
+                case Picking.Site: hintText.text = MoveHintPicking; break;
+                case Picking.Fire: hintText.text = FireHintPicking; break;
+                case Picking.Clear: hintText.text = ClearHintPicking; break;
+                default: hintText.text = IdleHint; break;
             }
 
-            if (eraTransition != null && eraTransition.IsSkipping)
-            {
-                eraButton.color = UITheme.ToggleActive;
-                eraHint.text = eraTransition.YearsDone + "해째";
-            }
-            else
-            {
-                eraButton.color = UITheme.ButtonNormal;
-
-                if (eraHint.text.EndsWith("해째"))
-                {
-                    eraHint.text = EraHintIdle;
-                }
-            }
+            hintTimer = 0f;
+            refreshTimer = 0f;
         }
 
         private void OnEraClicked()
@@ -151,20 +182,18 @@ namespace CivilizationSim.UI
 
             if (eraTransition == null || !eraTransition.TrySkip(out reason))
             {
-                eraHint.text = reason ?? "지금은 넘길 수 없다";
+                Say(reason ?? "지금은 넘길 수 없다");
                 return;
             }
 
-            SetPicking(false);
-            pickingFire = false;
-            pickingClear = false;
-            eraHint.text = "0해째";
+            SetPicking(Picking.None);
+            Say("해가 지나간다 — 이 터에 남긴 것이 어떻게 되었는지는 지도에서 찾는다");
         }
 
         /// <summary>살피기: 다음 정찰꾼을 보낼 방향을 정한다. 같은 방향을 다시 누르면 거둔다.</summary>
         private void OnScoutClicked(int direction)
         {
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            Tribe tribe = PlayerTribe;
 
             if (tribe == null || tribe.Orders == null)
             {
@@ -172,15 +201,15 @@ namespace CivilizationSim.UI
             }
 
             tribe.Orders.ScoutDirection = tribe.Orders.ScoutDirection == direction ? -1 : direction;
-            scoutHint.text = tribe.Orders.ScoutDirection >= 0
-                ? BandOrders.DirectionNames[direction] + "쪽을 살피라고 일렀다 — 다음 아침에 떠난다"
-                : ScoutHintIdle;
-            Refresh();
+            Say(tribe.Orders.ScoutDirection >= 0
+                ? BandOrders.DirectionNames[direction] + "쪽을 살피라고 일렀다 — 다음 아침에 한 사람이 떠난다"
+                : "살피기를 거두었다");
+            refreshTimer = 0f;
         }
 
         private void OnLeanClicked(int index)
         {
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            Tribe tribe = PlayerTribe;
 
             if (tribe == null || tribe.Orders == null)
             {
@@ -188,47 +217,58 @@ namespace CivilizationSim.UI
             }
 
             tribe.Orders.SetHuntLean(index + BandOrders.LeanMin);
-            Refresh();
+            Say(BandOrders.LeanName(tribe.Orders.HuntLean) + " — 사냥에 기댈수록 사냥패가 자주, 여럿이 떠난다");
+            refreshTimer = 0f;
         }
 
         private void OnFireClicked()
         {
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            Tribe tribe = PlayerTribe;
 
             // 이미 정해 둔 칸이 있으면 버튼은 명령을 거둔다
-            if (!pickingFire && tribe != null && tribe.Orders.HasFireTarget && bandOrderSystem != null)
+            if (picking != Picking.Fire && tribe != null && tribe.Orders.HasFireTarget && bandOrderSystem != null)
             {
                 bandOrderSystem.CancelFireOrder(tribe);
-                fireHint.text = "불 놓기를 거두었다";
-                RefreshFireButton(tribe);
+                Say("불 놓기를 거두었다");
+                refreshTimer = 0f;
                 return;
             }
 
-            SetPicking(false);
-            moveHint.text = MoveHintIdle;
-            pickingClear = false;
-            RefreshClearButton(tribe);
-            pickingFire = !pickingFire;
-            fireHint.text = pickingFire ? FireHintPicking : FireHintIdle;
-            RefreshFireButton(tribe);
+            SetPicking(picking == Picking.Fire ? Picking.None : Picking.Fire);
         }
 
-        private void RefreshFireButton(Tribe tribe)
+        private void OnClearClicked()
         {
-            bool ordered = tribe != null && tribe.Orders != null && tribe.Orders.HasFireTarget;
-            fireButton.color = pickingFire || ordered ? UITheme.ToggleActive : UITheme.ButtonNormal;
-            fireLabel.text = pickingFire ? "자리 고르는 중" : ordered ? "불 놓기 거두기" : "불 놓기";
+            Tribe tribe = PlayerTribe;
+
+            if (picking != Picking.Clear && tribe != null && tribe.Orders.HasClearTarget && bandOrderSystem != null)
+            {
+                bandOrderSystem.CancelClearOrder(tribe);
+                Say("개간을 거두었다 — 벤 자리는 그대로 남는다");
+                refreshTimer = 0f;
+                return;
+            }
+
+            SetPicking(picking == Picking.Clear ? Picking.None : Picking.Clear);
         }
 
-        private void UpdateFirePicking()
+        private void OnMoveClicked()
         {
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+            SetPicking(picking == Picking.Site ? Picking.None : Picking.Site);
+        }
 
+        private void OnPowerClicked()
+        {
+            powersShown = !powersShown;
+            refreshTimer = 0f;
+        }
+
+        /// <summary>자리 고르기: 지도의 칸을 왼쪽 클릭하면 그 칸에 명령한다. 안 되는 자리면 이유를 보여 주고 계속 고른다.</summary>
+        private void UpdatePicking()
+        {
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
             {
-                pickingFire = false;
-                fireHint.text = FireHintIdle;
-                RefreshFireButton(tribe);
+                SetPicking(Picking.None);
                 return;
             }
 
@@ -237,6 +277,7 @@ namespace CivilizationSim.UI
                 return;
             }
 
+            Tribe tribe = PlayerTribe;
             cam = cam != null ? cam : Camera.main;
 
             if (tribe == null || cam == null)
@@ -245,7 +286,14 @@ namespace CivilizationSim.UI
             }
 
             Vector2 world = cam.ScreenToWorldPoint(Input.mousePosition);
-            OrderFire(tribe, new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y)));
+            Vector2Int target = new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y));
+
+            switch (picking)
+            {
+                case Picking.Site: OrderMove(tribe, target); break;
+                case Picking.Fire: OrderFire(tribe, target); break;
+                case Picking.Clear: OrderClear(tribe, target); break;
+            }
         }
 
         /// <summary>플레이어 부족에게 그 칸에 불을 놓으라고 명령한다.</summary>
@@ -255,71 +303,14 @@ namespace CivilizationSim.UI
 
             if (bandOrderSystem == null || !bandOrderSystem.TryOrderFire(tribe, target, out reason))
             {
-                fireHint.text = reason ?? "지금은 불을 놓을 수 없다";
+                hintText.text = reason ?? "지금은 불을 놓을 수 없다";
                 return false;
             }
 
-            pickingFire = false;
-            fireHint.text = "불을 놓을 자리를 정했다 — 한 사람이 그리로 간다";
-            RefreshFireButton(tribe);
+            picking = Picking.None;
+            Say("불을 놓을 자리를 정했다 — 한 사람이 그리로 간다");
+            refreshTimer = 0f;
             return true;
-        }
-
-        private void OnClearClicked()
-        {
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
-
-            // 이미 정해 둔 자리가 있으면 버튼은 명령을 거둔다
-            if (!pickingClear && tribe != null && tribe.Orders.HasClearTarget && bandOrderSystem != null)
-            {
-                bandOrderSystem.CancelClearOrder(tribe);
-                fireHint.text = "개간을 거두었다 — 벤 자리는 그대로 남는다";
-                RefreshClearButton(tribe);
-                return;
-            }
-
-            SetPicking(false);
-            moveHint.text = MoveHintIdle;
-            pickingFire = false;
-            RefreshFireButton(tribe);
-            pickingClear = !pickingClear;
-            fireHint.text = pickingClear ? ClearHintPicking : LandHintIdle;
-            RefreshClearButton(tribe);
-        }
-
-        private void RefreshClearButton(Tribe tribe)
-        {
-            bool ordered = tribe != null && tribe.Orders != null && tribe.Orders.HasClearTarget;
-            clearButton.color = pickingClear || ordered ? UITheme.ToggleActive : UITheme.ButtonNormal;
-            clearLabel.text = pickingClear ? "자리 고르는 중" : ordered ? "개간 거두기" : "개간";
-        }
-
-        private void UpdateClearPicking()
-        {
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
-
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
-            {
-                pickingClear = false;
-                fireHint.text = LandHintIdle;
-                RefreshClearButton(tribe);
-                return;
-            }
-
-            if (!Input.GetMouseButtonDown(0) || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
-            {
-                return;
-            }
-
-            cam = cam != null ? cam : Camera.main;
-
-            if (tribe == null || cam == null)
-            {
-                return;
-            }
-
-            Vector2 world = cam.ScreenToWorldPoint(Input.mousePosition);
-            OrderClear(tribe, new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y)));
         }
 
         /// <summary>플레이어 부족에게 그 자리 둘레의 나무를 베어 풀밭으로 열라고 명령한다.</summary>
@@ -329,60 +320,14 @@ namespace CivilizationSim.UI
 
             if (bandOrderSystem == null || !bandOrderSystem.TryOrderClear(tribe, target, out reason))
             {
-                fireHint.text = reason ?? "지금은 개간할 수 없다";
+                hintText.text = reason ?? "지금은 개간할 수 없다";
                 return false;
             }
 
-            pickingClear = false;
-            fireHint.text = "개간할 자리를 정했다 — 사람들이 가서 나무를 벤다";
-            RefreshClearButton(tribe);
+            picking = Picking.None;
+            Say("개간할 자리를 정했다 — 사람들이 가서 나무를 벤다");
+            refreshTimer = 0f;
             return true;
-        }
-
-        private void OnMoveClicked()
-        {
-            pickingFire = false;
-            pickingClear = false;
-            fireHint.text = FireHintIdle;
-            RefreshFireButton(tribeManager != null ? tribeManager.GetPlayerTribe() : null);
-            RefreshClearButton(tribeManager != null ? tribeManager.GetPlayerTribe() : null);
-            SetPicking(!pickingSite);
-            moveHint.text = pickingSite ? MoveHintPicking : MoveHintIdle;
-        }
-
-        private void SetPicking(bool picking)
-        {
-            pickingSite = picking;
-            moveButton.color = picking ? UITheme.ToggleActive : UITheme.ButtonNormal;
-            moveLabel.text = picking ? "자리 고르는 중" : "터 옮기기";
-        }
-
-        /// <summary>자리 고르기: 지도의 칸을 왼쪽 클릭하면 그 칸으로 터를 옮긴다. 못 가는 자리면 이유를 보여 주고 계속 고른다.</summary>
-        private void UpdateSitePicking()
-        {
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
-            {
-                SetPicking(false);
-                moveHint.text = MoveHintIdle;
-                return;
-            }
-
-            if (!Input.GetMouseButtonDown(0) || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
-            {
-                return;
-            }
-
-            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
-            cam = cam != null ? cam : Camera.main;
-
-            if (tribe == null || bandOrderSystem == null || cam == null)
-            {
-                return;
-            }
-
-            Vector2 world = cam.ScreenToWorldPoint(Input.mousePosition);
-            Vector2Int target = new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y));
-            OrderMove(tribe, target);
         }
 
         /// <summary>플레이어 부족의 터를 그 칸으로 옮기라고 명령한다. 성소(플레이어의 시야 근원)도 새 터로 간다.</summary>
@@ -392,7 +337,7 @@ namespace CivilizationSim.UI
 
             if (bandOrderSystem == null || !bandOrderSystem.TryMoveSettlement(tribe, target, out reason))
             {
-                moveHint.text = reason ?? "지금은 옮길 수 없다";
+                hintText.text = reason ?? "지금은 옮길 수 없다";
                 return false;
             }
 
@@ -401,8 +346,9 @@ namespace CivilizationSim.UI
                 godManager.SetSanctum(target);
             }
 
-            SetPicking(false);
-            moveHint.text = "새 터로 옮긴다 — 사람들이 걸어서 모인다";
+            picking = Picking.None;
+            Say("새 터로 옮긴다 — 사람들이 걸어서 모인다");
+            refreshTimer = 0f;
             return true;
         }
 
@@ -412,26 +358,19 @@ namespace CivilizationSim.UI
             UITheme.SetPanelVisible(background, visible);
             content.SetActive(visible);
 
-            if (!visible && pickingSite)
+            if (!visible && picking != Picking.None)
             {
-                SetPicking(false);
-            }
-
-            if (!visible)
-            {
-                pickingFire = false;
-                pickingClear = false;
+                picking = Picking.None;
             }
         }
 
         private void BuildUi()
         {
             RectTransform root = (RectTransform)transform;
-            root.anchorMin = Vector2.zero;
-            root.anchorMax = Vector2.zero;
-            root.pivot = Vector2.zero;
-            // 미니맵(MinimapUI: 왼쪽 아래 16, 박스 + 안쪽 여백) 오른쪽
-            root.anchoredPosition = new Vector2(16f + UITheme.Style.minimapSize + 24f + UITheme.PanelGap, 16f);
+            root.anchorMin = new Vector2(0.5f, 0f);
+            root.anchorMax = new Vector2(0.5f, 0f);
+            root.pivot = new Vector2(0.5f, 0f);
+            root.anchoredPosition = new Vector2(0f, UITheme.ScreenEdge);
             root.sizeDelta = new Vector2(Width, PanelHeight);
             background = UITheme.ApplyPanelStyle(gameObject, UITheme.HudFill);
 
@@ -443,223 +382,162 @@ namespace CivilizationSim.UI
             contentRect.offsetMin = Vector2.zero;
             contentRect.offsetMax = Vector2.zero;
 
-            Text title = CreateText(contentRect, "Title", new Vector2(12f, -8f), new Vector2(120f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
-            title.fontSize = UITheme.BodySize + 1;
-            title.text = "무리 명령 · 의존";
+            float x = 14f;
 
-            stateText = CreateText(contentRect, "State", new Vector2(Width - 12f - 150f, -8f), new Vector2(150f, 22f), UITheme.TextRole.Value, TextAnchor.MiddleRight);
+            // 의존: 열매 ▢▢▢▢▢ 화살
+            Text leanTitle = CreateText(contentRect, "LeanTitle", new Vector2(x, -7f), new Vector2(60f, 20f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            leanTitle.text = "의존";
+            stateText = CreateText(contentRect, "State", new Vector2(x + 60f, -7f), new Vector2(190f, 20f), UITheme.TextRole.Value, TextAnchor.MiddleRight);
             stateText.fontSize = UITheme.BodySize;
-
-            Text left = CreateText(contentRect, "Gather", new Vector2(12f, -42f), new Vector2(40f, 28f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
-            left.text = "채집";
-            Text right = CreateText(contentRect, "Hunt", new Vector2(Width - 12f - 40f, -42f), new Vector2(40f, 28f), UITheme.TextRole.Caption, TextAnchor.MiddleRight);
-            right.text = "사냥";
-
-            const float buttonWidth = 34f;
-            const float gap = 4f;
-            float rowWidth = leanButtons.Length * buttonWidth + (leanButtons.Length - 1) * gap;
-            float startX = (Width - rowWidth) * 0.5f;
+            CreateIcon(contentRect, "Gather", UIIcons.Berry, new Vector2(x, ControlTop - 17f), 28f);
+            const float leanWidth = 34f;
+            const float leanGap = 4f;
 
             for (int i = 0; i < leanButtons.Length; i++)
             {
                 int index = i;
-                GameObject button = new GameObject("Lean_" + i, typeof(RectTransform));
-                button.transform.SetParent(contentRect, false);
-                RectTransform rect = (RectTransform)button.transform;
-                rect.anchorMin = new Vector2(0f, 1f);
-                rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 1f);
-                rect.anchoredPosition = new Vector2(startX + i * (buttonWidth + gap), -42f);
-                rect.sizeDelta = new Vector2(buttonWidth, 28f);
-                Image image = button.AddComponent<Image>();
-                UITheme.ApplyButtonStyle(image, UITheme.ButtonNormal);
-                UITheme.ButtonBorder(button);
-                Button uiButton = button.AddComponent<Button>();
-                uiButton.targetGraphic = image;
-                uiButton.onClick.AddListener(() => OnLeanClicked(index));
-                leanButtons[i] = image;
+                leanButtons[i] = CreateButton(contentRect, "Lean_" + i, new Vector2(x + 36f + i * (leanWidth + leanGap), ControlTop - 13f),
+                    new Vector2(leanWidth, 36f), null, null, () => OnLeanClicked(index), out _);
             }
 
-            Text hint = CreateText(contentRect, "Hint", new Vector2(12f, -72f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
-            hint.text = "사냥에 기댈수록 사냥패가 자주, 여럿이 떠난다";
+            CreateIcon(contentRect, "Hunt", UIIcons.Arrow, new Vector2(x + 36f + leanButtons.Length * (leanWidth + leanGap) + 2f, ControlTop - 17f), 28f);
+            x += 250f;
+            CreateDivider(contentRect, x + 6f);
+            x += 12f;
 
             // 터
-            Text siteTitle = CreateText(contentRect, "SiteTitle", new Vector2(12f, -100f), new Vector2(120f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
-            siteTitle.fontSize = UITheme.BodySize + 1;
-            siteTitle.text = "무리 명령 · 터";
-
-            GameObject move = new GameObject("MoveButton", typeof(RectTransform));
-            move.transform.SetParent(contentRect, false);
-            RectTransform moveRect = (RectTransform)move.transform;
-            moveRect.anchorMin = new Vector2(0f, 1f);
-            moveRect.anchorMax = new Vector2(0f, 1f);
-            moveRect.pivot = new Vector2(0f, 1f);
-            moveRect.anchoredPosition = new Vector2(Width - 12f - 120f, -98f);
-            moveRect.sizeDelta = new Vector2(120f, 28f);
-            moveButton = move.AddComponent<Image>();
-            UITheme.ApplyButtonStyle(moveButton, UITheme.ButtonNormal);
-            UITheme.ButtonBorder(move);
-            Button moveUiButton = move.AddComponent<Button>();
-            moveUiButton.targetGraphic = moveButton;
-            moveUiButton.onClick.AddListener(OnMoveClicked);
-
-            GameObject moveLabelObject = new GameObject("Label", typeof(RectTransform));
-            moveLabelObject.transform.SetParent(move.transform, false);
-            RectTransform moveLabelRect = (RectTransform)moveLabelObject.transform;
-            moveLabelRect.anchorMin = Vector2.zero;
-            moveLabelRect.anchorMax = Vector2.one;
-            moveLabelRect.offsetMin = Vector2.zero;
-            moveLabelRect.offsetMax = Vector2.zero;
-            moveLabel = UITheme.StyleText(moveLabelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
-            moveLabel.fontSize = UITheme.CaptionSize + 1;
-            moveLabel.alignment = TextAnchor.MiddleCenter;
-            moveLabel.raycastTarget = false;
-            moveLabel.text = "터 옮기기";
-
-            moveHint = CreateText(contentRect, "MoveHint", new Vector2(12f, -134f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
-            moveHint.text = MoveHintIdle;
+            CreateSectionTitle(contentRect, "터", x);
+            moveButton = CreateButton(contentRect, "MoveButton", new Vector2(x, ControlTop), new Vector2(110f, ControlHeight), UIIcons.Camp, "터 옮기기", OnMoveClicked, out moveLabel);
+            x += 110f;
+            CreateDivider(contentRect, x + 6f);
+            x += 12f;
 
             // 땅에 손대기
-            Text landTitle = CreateText(contentRect, "LandTitle", new Vector2(12f, -170f), new Vector2(Width - 24f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
-            landTitle.fontSize = UITheme.BodySize + 1;
-            landTitle.text = "무리 명령 · 땅에 손대기";
+            CreateSectionTitle(contentRect, "땅에 손대기", x);
+            clearButton = CreateButton(contentRect, "ClearButton", new Vector2(x, ControlTop), new Vector2(84f, ControlHeight), UIIcons.Axe, "개간", OnClearClicked, out clearLabel);
+            fireButton = CreateButton(contentRect, "FireButton", new Vector2(x + 90f, ControlTop), new Vector2(84f, ControlHeight), UIIcons.Flame, "불 놓기", OnFireClicked, out fireLabel);
+            x += 174f;
+            CreateDivider(contentRect, x + 6f);
+            x += 12f;
 
-            GameObject fire = new GameObject("FireButton", typeof(RectTransform));
-            fire.transform.SetParent(contentRect, false);
-            RectTransform fireRect = (RectTransform)fire.transform;
-            fireRect.anchorMin = new Vector2(0f, 1f);
-            fireRect.anchorMax = new Vector2(0f, 1f);
-            fireRect.pivot = new Vector2(0f, 1f);
-            fireRect.anchoredPosition = new Vector2(Width * 0.5f + 4f, -198f);
-            fireRect.sizeDelta = new Vector2(Width * 0.5f - 16f, 28f);
-            fireButton = fire.AddComponent<Image>();
-            UITheme.ApplyButtonStyle(fireButton, UITheme.ButtonNormal);
-            UITheme.ButtonBorder(fire);
-            Button fireUiButton = fire.AddComponent<Button>();
-            fireUiButton.targetGraphic = fireButton;
-            fireUiButton.onClick.AddListener(OnFireClicked);
-
-            GameObject fireLabelObject = new GameObject("Label", typeof(RectTransform));
-            fireLabelObject.transform.SetParent(fire.transform, false);
-            RectTransform fireLabelRect = (RectTransform)fireLabelObject.transform;
-            fireLabelRect.anchorMin = Vector2.zero;
-            fireLabelRect.anchorMax = Vector2.one;
-            fireLabelRect.offsetMin = Vector2.zero;
-            fireLabelRect.offsetMax = Vector2.zero;
-            fireLabel = UITheme.StyleText(fireLabelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
-            fireLabel.fontSize = UITheme.CaptionSize + 1;
-            fireLabel.alignment = TextAnchor.MiddleCenter;
-            fireLabel.raycastTarget = false;
-            fireLabel.text = "불 놓기";
-
-            GameObject clear = new GameObject("ClearButton", typeof(RectTransform));
-            clear.transform.SetParent(contentRect, false);
-            RectTransform clearRect = (RectTransform)clear.transform;
-            clearRect.anchorMin = new Vector2(0f, 1f);
-            clearRect.anchorMax = new Vector2(0f, 1f);
-            clearRect.pivot = new Vector2(0f, 1f);
-            clearRect.anchoredPosition = new Vector2(12f, -198f);
-            clearRect.sizeDelta = new Vector2(Width * 0.5f - 16f, 28f);
-            clearButton = clear.AddComponent<Image>();
-            UITheme.ApplyButtonStyle(clearButton, UITheme.ButtonNormal);
-            UITheme.ButtonBorder(clear);
-            Button clearUiButton = clear.AddComponent<Button>();
-            clearUiButton.targetGraphic = clearButton;
-            clearUiButton.onClick.AddListener(OnClearClicked);
-
-            GameObject clearLabelObject = new GameObject("Label", typeof(RectTransform));
-            clearLabelObject.transform.SetParent(clear.transform, false);
-            RectTransform clearLabelRect = (RectTransform)clearLabelObject.transform;
-            clearLabelRect.anchorMin = Vector2.zero;
-            clearLabelRect.anchorMax = Vector2.one;
-            clearLabelRect.offsetMin = Vector2.zero;
-            clearLabelRect.offsetMax = Vector2.zero;
-            clearLabel = UITheme.StyleText(clearLabelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
-            clearLabel.fontSize = UITheme.CaptionSize + 1;
-            clearLabel.alignment = TextAnchor.MiddleCenter;
-            clearLabel.raycastTarget = false;
-            clearLabel.text = "개간";
-
-            fireHint = CreateText(contentRect, "FireHint", new Vector2(12f, -232f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
-            fireHint.text = LandHintIdle;
-
-            // 살피기
-            Text scoutTitle = CreateText(contentRect, "ScoutTitle", new Vector2(12f, -270f), new Vector2(150f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
-            scoutTitle.fontSize = UITheme.BodySize + 1;
-            scoutTitle.text = "무리 명령 · 살피기";
-
-            const float scoutWidth = 31f;
-            const float scoutGap = 4f;
+            // 살피기: 여덟 방향을 나침반 모양으로(가운데는 터)
+            CreateSectionTitle(contentRect, "살피기", x);
+            // BandOrders 방향 순서: 0 동, 1 북동, 2 북, 3 북서, 4 서, 5 남서, 6 남, 7 남동
+            int[] column = { 2, 2, 1, 0, 0, 0, 1, 2 };
+            int[] row = { 1, 0, 0, 0, 1, 2, 2, 2 };
+            const float cell = 30f;
+            const float cellHeight = 20f;
 
             for (int i = 0; i < scoutButtons.Length; i++)
             {
                 int direction = i;
-                GameObject button = new GameObject("Scout_" + i, typeof(RectTransform));
-                button.transform.SetParent(contentRect, false);
-                RectTransform rect = (RectTransform)button.transform;
-                rect.anchorMin = new Vector2(0f, 1f);
-                rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 1f);
-                rect.anchoredPosition = new Vector2(12f + i * (scoutWidth + scoutGap), -296f);
-                rect.sizeDelta = new Vector2(scoutWidth, 24f);
-                Image image = button.AddComponent<Image>();
-                UITheme.ApplyButtonStyle(image, UITheme.ButtonNormal);
-                Button uiButton = button.AddComponent<Button>();
-                uiButton.targetGraphic = image;
-                uiButton.onClick.AddListener(() => OnScoutClicked(direction));
-                scoutButtons[i] = image;
-
-                GameObject labelObject = new GameObject("Label", typeof(RectTransform));
-                labelObject.transform.SetParent(button.transform, false);
-                RectTransform labelRect = (RectTransform)labelObject.transform;
-                labelRect.anchorMin = Vector2.zero;
-                labelRect.anchorMax = Vector2.one;
-                labelRect.offsetMin = Vector2.zero;
-                labelRect.offsetMax = Vector2.zero;
-                Text label = UITheme.StyleText(labelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
-                label.alignment = TextAnchor.MiddleCenter;
-                label.raycastTarget = false;
-                label.text = BandOrders.DirectionNames[i];
+                scoutButtons[i] = CreateButton(contentRect, "Scout_" + i, new Vector2(x + column[i] * (cell + 1f), ControlTop - row[i] * (cellHeight + 1f)),
+                    new Vector2(cell, cellHeight), null, BandOrders.DirectionNames[i], () => OnScoutClicked(direction), out Text label);
+                label.fontSize = UITheme.CaptionSize - 1;
             }
 
-            scoutHint = CreateText(contentRect, "ScoutHint", new Vector2(12f, -324f), new Vector2(Width - 24f, 14f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
-            scoutHint.text = ScoutHintIdle;
+            CreateIcon(contentRect, "ScoutCenter", UIIcons.Compass, new Vector2(x + cell + 1f + 6f, ControlTop - cellHeight - 2f), 18f);
+            x += 3f * (cell + 1f);
+            CreateDivider(contentRect, x + 6f);
+            x += 12f;
 
             // 시대
-            Text eraTitle = CreateText(contentRect, "EraTitle", new Vector2(12f, -348f), new Vector2(120f, 22f), UITheme.TextRole.Title, TextAnchor.MiddleLeft);
-            eraTitle.fontSize = UITheme.BodySize + 1;
-            eraTitle.text = "시대";
+            CreateSectionTitle(contentRect, "시대", x);
+            eraButton = CreateButton(contentRect, "EraButton", new Vector2(x, ControlTop), new Vector2(96f, ControlHeight), UIIcons.Hourglass, "시대 넘기기", OnEraClicked, out eraLabel);
+            x += 96f;
+            CreateDivider(contentRect, x + 6f);
+            x += 12f;
 
-            GameObject era = new GameObject("EraButton", typeof(RectTransform));
-            era.transform.SetParent(contentRect, false);
-            RectTransform eraRect = (RectTransform)era.transform;
-            eraRect.anchorMin = new Vector2(0f, 1f);
-            eraRect.anchorMax = new Vector2(0f, 1f);
-            eraRect.pivot = new Vector2(0f, 1f);
-            eraRect.anchoredPosition = new Vector2(Width - 12f - 120f, -346f);
-            eraRect.sizeDelta = new Vector2(120f, 28f);
-            eraButton = era.AddComponent<Image>();
-            UITheme.ApplyButtonStyle(eraButton, UITheme.ButtonNormal);
-            UITheme.ButtonBorder(era);
-            Button eraUiButton = era.AddComponent<Button>();
-            eraUiButton.targetGraphic = eraButton;
-            eraUiButton.onClick.AddListener(OnEraClicked);
+            // 개입 바 열기(빙의·꿈·가호·신탁)
+            CreateSectionTitle(contentRect, "당신", x);
+            powerButton = CreateButton(contentRect, "PowerButton", new Vector2(x, ControlTop), new Vector2(Width - 14f - x, ControlHeight), UIIcons.Possession, "권능", OnPowerClicked, out _);
 
-            GameObject eraLabelObject = new GameObject("Label", typeof(RectTransform));
-            eraLabelObject.transform.SetParent(era.transform, false);
-            RectTransform eraLabelRect = (RectTransform)eraLabelObject.transform;
-            eraLabelRect.anchorMin = Vector2.zero;
-            eraLabelRect.anchorMax = Vector2.one;
-            eraLabelRect.offsetMin = Vector2.zero;
-            eraLabelRect.offsetMax = Vector2.zero;
-            Text eraLabel = UITheme.StyleText(eraLabelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
-            eraLabel.fontSize = UITheme.CaptionSize + 1;
-            eraLabel.alignment = TextAnchor.MiddleCenter;
-            eraLabel.raycastTarget = false;
-            eraLabel.text = "시대를 넘긴다";
+            hintText = CreateText(contentRect, "Hint", new Vector2(14f, -(PanelHeight - 28f)), new Vector2(Width - 28f, 20f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            hintText.text = IdleHint;
+        }
 
-            eraHint = CreateText(contentRect, "EraHint", new Vector2(12f, -380f), new Vector2(Width - 24f, 18f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
-            eraHint.text = EraHintIdle;
+        private void CreateSectionTitle(RectTransform parent, string title, float x)
+        {
+            Text text = CreateText(parent, "Title_" + title, new Vector2(x, -7f), new Vector2(120f, 20f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
+            text.text = title;
+        }
+
+        private void CreateDivider(RectTransform parent, float x)
+        {
+            GameObject go = new GameObject("Divider", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -8f);
+            rect.sizeDelta = new Vector2(1f, PanelHeight - 44f);
+            Image image = go.AddComponent<Image>();
+            image.color = UITheme.PanelBorder;
+            image.raycastTarget = false;
+        }
+
+        private Image CreateIcon(RectTransform parent, string name, Sprite sprite, Vector2 position, float size)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(size, size);
+            Image image = go.AddComponent<Image>();
+            image.sprite = sprite;
+            image.color = UITheme.TextPrimary;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>버튼 하나: 아이콘(있으면 위) + 이름(있으면 아래 또는 가운데). 배경 Image를 돌려준다.</summary>
+        private Image CreateButton(RectTransform parent, string name, Vector2 position, Vector2 size, Sprite icon, string label,
+            UnityEngine.Events.UnityAction onClick, out Text labelText)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            Image image = go.AddComponent<Image>();
+            UITheme.ApplyButtonStyle(image, UITheme.ButtonNormal);
+            UITheme.ButtonBorder(go);
+            Button button = go.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = image;
+            button.onClick.AddListener(onClick);
+            labelText = null;
+
+            if (icon != null)
+            {
+                Image iconImage = CreateIcon(rect, "Icon", icon, new Vector2((size.x - 26f) * 0.5f, -6f), 26f);
+                iconImage.color = UITheme.TextStrong;
+            }
+
+            if (label != null)
+            {
+                GameObject labelObject = new GameObject("Label", typeof(RectTransform));
+                labelObject.transform.SetParent(go.transform, false);
+                RectTransform labelRect = (RectTransform)labelObject.transform;
+                labelRect.anchorMin = Vector2.zero;
+                labelRect.anchorMax = new Vector2(1f, icon != null ? 0.42f : 1f);
+                labelRect.offsetMin = Vector2.zero;
+                labelRect.offsetMax = Vector2.zero;
+                labelText = UITheme.StyleText(labelObject.AddComponent<Text>(), UITheme.TextRole.Caption);
+                labelText.color = UITheme.TextPrimary;
+                labelText.alignment = TextAnchor.MiddleCenter;
+                labelText.raycastTarget = false;
+                labelText.text = label;
+            }
+
+            return image;
         }
 
         private Text CreateText(RectTransform parent, string name, Vector2 position, Vector2 size, UITheme.TextRole role, TextAnchor anchor)

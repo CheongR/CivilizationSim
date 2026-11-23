@@ -107,18 +107,22 @@ namespace CivilizationSim.UI
             {
                 case TextRole.Headline:
                     SetText(text, HeadlineSize, FontStyle.Bold, TextStrong);
+                    UseFont(text, Style.titleFont != null ? Style.titleFont : Style.boldFont);
                     break;
                 case TextRole.Title:
                     SetText(text, TitleSize, FontStyle.Bold, TextTitle);
+                    UseFont(text, Style.titleFont != null ? Style.titleFont : Style.boldFont);
                     break;
                 case TextRole.Value:
                     SetText(text, ValueSize, FontStyle.Bold, TextStrong);
+                    UseFont(text, Style.boldFont);
                     break;
                 case TextRole.Body:
                     SetText(text, BodySize, FontStyle.Normal, TextPrimary);
                     break;
                 case TextRole.Emphasis:
                     SetText(text, EmphasisSize, FontStyle.Bold, TextStrong);
+                    UseFont(text, Style.boldFont);
                     break;
                 default:
                     SetText(text, CaptionSize, FontStyle.Normal, TextSecondary);
@@ -127,6 +131,16 @@ namespace CivilizationSim.UI
 
             AddShadow(text);
             return text;
+        }
+
+        /// <summary>굵은 역할에 따로 그린 글꼴이 있으면 그것을 쓴다(픽셀 글꼴은 엔진이 굵게 만든 모양이 뭉개진다).</summary>
+        private static void UseFont(Text text, Font font)
+        {
+            if (font != null)
+            {
+                text.font = font;
+                text.fontStyle = FontStyle.Normal;
+            }
         }
 
         private static void SetText(Text text, int size, FontStyle fontStyle, Color color)
@@ -196,7 +210,8 @@ namespace CivilizationSim.UI
             return opensDownward ? "펼치기 ▼" : "펼치기 ▲";
         }
 
-        public static Font Font => sharedFont != null ? sharedFont : (sharedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        public static Font Font => Style.font != null ? Style.font
+            : sharedFont != null ? sharedFont : (sharedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         public static Sprite PanelSprite => panelSprite != null ? panelSprite : (panelSprite = CreateRoundedSprite(Style.panelRadius, 0));
         public static Sprite ButtonSprite => buttonSprite != null ? buttonSprite : (buttonSprite = CreateRoundedSprite(Style.buttonRadius, 0));

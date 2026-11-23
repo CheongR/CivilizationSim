@@ -372,7 +372,7 @@ namespace CivilizationSim.UI
             root.offsetMax = Vector2.zero;
 
             GameObject button = CreateButton(root, "OpenButton", "세계 지도 (M)", new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(16f + UITheme.Style.minimapSize + 24f + UITheme.PanelGap + 300f + UITheme.PanelGap, 16f), new Vector2(120f, 30f), () => SetOpen(!open));
+                new Vector2(16f, 16f + UITheme.Style.minimapSize + 24f + UITheme.PanelGap), new Vector2(120f, 30f), () => SetOpen(!open)); // 미니맵 바로 위
             button.GetComponent<RectTransform>().pivot = Vector2.zero;
         }
 
