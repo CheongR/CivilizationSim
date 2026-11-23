@@ -287,6 +287,15 @@
 - **관련 파일**: `Society/MeaningSystem.cs`, `Society/MeaningConfig.cs`, `Simulation/UrgentEventSystem.cs`, `Simulation/UrgentEventConfig.cs`, `Society/LeadershipSystem.cs`, `Society/TribeManager.cs`, `Society/DiseaseResponse.cs`, `Simulation/CrisisSystem.cs`, `World/Landmark.cs`, `Jobs/IBehaviorModifier.cs`, `Core/Outcome.cs`, `Core/OutcomeLog.cs`
 - **DevLog**: 2026-11-16
 
+### 2.29 화면 구성 — 지도가 먼저, 무리 명령 바, 땅의 일로 멈춤
+
+- **설계 의도**: 플레이어가 화면에서 지도를 먼저 보고, 계절마다 터·의존·땅에 손대기를 다시 정할 이유를 만나게 한다. 글자 패널(지도자·씨족·믿음·진행 막대)은 접어 두고, 플레이어가 실제로 쓰는 무리 명령을 화면 아래 가운데에 둔다. 정보는 문장보다 아이콘과 지도 위 표시로 보인다.
+- **구현 방식**: `BandOrdersUI`가 폭 900의 가로 바를 코드로 만든다 — 묶음마다 아이콘 버튼(`UIIcons`의 열매·화살·움막·도끼·불꽃·나침반·모래시계), 설명은 맨 아래 한 줄(`Say`가 적고 몇 초 뒤 평소 문구로). 자리 고르기(터·불·개간)는 `Picking` 열거형 하나로 다룬다. 개입 바는 `GodUI.SetInterventionDock(높이, 보임)`으로 무리 명령 바 위에 올리고 [권능] 버튼으로 여닫는다(고르기 창도 같이 올라간다). `SimulationHud`는 접힌 동안 머리 줄만 남기고 나머지 자식을 끈다. 글꼴과 색은 `UIStyleConfig`(font·boldFont·titleFont, 색·모서리)에서 읽고 `UITheme.StyleText`가 굵은 역할에 따로 그린 글꼴을 쓴다. 멈춤은 `UrgentEventSystem`이 낸다: 계절(`SimulationClock.SeasonChanged`), 가뭄(지역 코어의 해가 넘어간 날 `RegionWeather.IsDrought`), 터 둘레 5×5구역의 열매 비율(`RegionZones.FruitCount / PatchCount`), 무리를 알게 된 날(`Tribe.HerdKnownInDirection`). 멈춘 까닭은 `BandOrdersUI`가 위 띠 아래에 한 줄로 띄운다. `HerdTrackView`는 플레이어 부족이 기억하는 무리의 칸에 발굽 자국 스프라이트를 놓고, 카메라를 멀리 빼면 자국을 키운다. 사냥패의 최소 마릿수는 의존 칸마다 다르다(`BehaviorConfig.GetHuntPartyMinHerd`).
+- **사용 기술**: 코드로 그린 32×32 아이콘 스프라이트, 동적 글꼴(TTF)을 ScriptableObject로 연결, `Time.unscaledDeltaTime`으로 도는 알림 타이머.
+- **트레이드오프·대안**: 캔버스가 1920×1080 기준으로 늘어나 픽셀 글꼴이 화면 픽셀에 정확히 맞지 않는다(맞추려면 정수 배율 캔버스가 필요하다). 리치 텍스트의 `<b>`는 엔진이 굵게 그려 따로 그린 굵은 글꼴과 모양이 다르다. 개입 바를 접어 두면 그 안의 상태 줄(빙의 안내 등)이 안 보여, 깃들어 있는 동안은 스스로 보이게 했다. 계절마다 멈추는 것은 한 해에 네 번 플레이어를 부르는 가장 단순한 방법이다 — 자주 끊긴다고 느끼면 `UrgentEventConfig`에서 끈다.
+- **관련 파일**: `UI/BandOrdersUI.cs`, `UI/GodUI.cs`(`SetInterventionDock`), `UI/SimulationHud.cs`, `UI/ResourceBarUI.cs`, `UI/UITheme.cs`, `UI/UIStyleConfig.cs`, `UI/UIIcons.cs`, `Simulation/UrgentEventSystem.cs`, `Simulation/UrgentEventConfig.cs`, `World/HerdTrackView.cs`, `Jobs/BehaviorConfig.cs`, `Assets/Fonts/`
+- **DevLog**: 2026-11-23
+
 ## 3. 앞으로 기록할 주제
 
 구현돼 있지만 아직 이 문서에 정리하지 않은 시스템이다. 구조가 굳으면 위 템플릿으로 추가한다.
