@@ -242,6 +242,8 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(0f)] private float orderLeanScorePerStep = 0.75f;
         [Tooltip("의존 다섯 칸(채집에 기댄다 → 사냥에 기댄다)마다 사냥패를 다시 보내기까지의 날수(임시값). 가운데 칸은 huntPartyCooldownDays와 같게 둔다.")]
         [SerializeField] private int[] orderLeanPartyCooldownDays = { 40, 24, 15, 10, 6 };
+        [Tooltip("의존 칸마다 사냥패를 보내는 무리의 최소 마릿수(임시값) — 채집에 기댄다 ~ 사냥에 기댄다. 사냥에 기대면 작은 무리도 쫓아 그 터의 사슴이 빨리 준다.")]
+        [SerializeField] private int[] orderLeanPartyMinHerd = { 6, 5, 4, 3, 2 };
         [Tooltip("의존 다섯 칸마다 사냥패의 사람 수(최대)에 더하는 값(임시값).")]
         [SerializeField] private int[] orderLeanPartySizeBonus = { -1, 0, 0, 1, 2 };
 
@@ -334,6 +336,13 @@ namespace CivilizationSim.Jobs
         public int ScoutLeadDays => scoutLeadDays;
         public int HuntPartyCooldownDays => huntPartyCooldownDays;
         public int HuntPartyMinHerd => huntPartyMinHerd;
+
+        /// <summary>의존 칸(0~4)에 따른 "사냥패를 보낼 만한 무리"의 최소 마릿수. 사냥에 기댈수록 작은 무리에도 간다. 표가 비어 있으면 huntPartyMinHerd.</summary>
+        public int GetHuntPartyMinHerd(int leanIndex)
+        {
+            return orderLeanPartyMinHerd != null && leanIndex >= 0 && leanIndex < orderLeanPartyMinHerd.Length
+                ? Mathf.Max(1, orderLeanPartyMinHerd[leanIndex]) : huntPartyMinHerd;
+        }
         public float SleepRecoveryMultiplier => sleepRecoveryMultiplier;
         public int HuntDetectRadius => huntDetectRadius;
         public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;

@@ -28,6 +28,7 @@ namespace CivilizationSim.UI
         [SerializeField] private GodManager godManager;
         [SerializeField] private GodUI godUI;
         [SerializeField] private PossessionSystem possessionSystem;
+        [SerializeField] private UrgentEventSystem urgentEventSystem;
         [Tooltip("알림 글이 맨 아래 줄에 머무는 시간(초, 멈춘 동안에도 흐른다).")]
         [SerializeField, Min(1f)] private float hintSeconds = 6f;
 
@@ -59,6 +60,8 @@ namespace CivilizationSim.UI
         private Image eraButton;
         private Text eraLabel;
         private Image powerButton;
+        private GameObject notice;
+        private Text noticeText;
         private Picking picking;
         private bool powersShown;
         private Camera cam;
@@ -71,6 +74,7 @@ namespace CivilizationSim.UI
             eraTransition = eraTransition != null ? eraTransition : FindAnyObjectByType<EraTransition>();
             godUI = godUI != null ? godUI : FindAnyObjectByType<GodUI>();
             possessionSystem = possessionSystem != null ? possessionSystem : FindAnyObjectByType<PossessionSystem>();
+            urgentEventSystem = urgentEventSystem != null ? urgentEventSystem : FindAnyObjectByType<UrgentEventSystem>();
             BuildUi();
             SetVisible(false);
         }
@@ -117,6 +121,15 @@ namespace CivilizationSim.UI
             {
                 bool possessing = possessionSystem != null && (possessionSystem.IsPossessing || possessionSystem.IsTargeting);
                 godUI.SetInterventionDock(visible ? PanelHeight + UITheme.PanelGap : 0f, !visible || powersShown || possessing);
+            }
+
+            // 게임이 멈춘 까닭(계절이 바뀜, 열매가 바닥남 등)을 화면 위쪽 가운데에 알린다
+            string reason = visible && urgentEventSystem != null ? urgentEventSystem.ActiveReason : null;
+            notice.SetActive(reason != null);
+
+            if (reason != null)
+            {
+                noticeText.text = reason + "  " + UITheme.Small("멈춤 · Space로 계속");
             }
 
             if (!visible)
@@ -454,6 +467,29 @@ namespace CivilizationSim.UI
 
             hintText = CreateText(contentRect, "Hint", new Vector2(14f, -(PanelHeight - 28f)), new Vector2(Width - 28f, 20f), UITheme.TextRole.Caption, TextAnchor.MiddleLeft);
             hintText.text = IdleHint;
+
+            // 멈춘 까닭 알림 — 위 띠 바로 아래 가운데(이 바의 부모 캔버스에 둔다)
+            notice = new GameObject("PauseNotice", typeof(RectTransform));
+            notice.transform.SetParent(root.parent, false);
+            RectTransform noticeRect = (RectTransform)notice.transform;
+            noticeRect.anchorMin = new Vector2(0.5f, 1f);
+            noticeRect.anchorMax = new Vector2(0.5f, 1f);
+            noticeRect.pivot = new Vector2(0.5f, 1f);
+            noticeRect.anchoredPosition = new Vector2(0f, -(ResourceBarUI.Height + 14f));
+            noticeRect.sizeDelta = new Vector2(620f, 46f);
+            UITheme.ApplyPanelStyle(notice, UITheme.HudStripFill);
+            GameObject noticeLabel = new GameObject("Label", typeof(RectTransform));
+            noticeLabel.transform.SetParent(notice.transform, false);
+            RectTransform noticeLabelRect = (RectTransform)noticeLabel.transform;
+            noticeLabelRect.anchorMin = Vector2.zero;
+            noticeLabelRect.anchorMax = Vector2.one;
+            noticeLabelRect.offsetMin = Vector2.zero;
+            noticeLabelRect.offsetMax = Vector2.zero;
+            noticeText = UITheme.StyleText(noticeLabel.AddComponent<Text>(), UITheme.TextRole.Headline);
+            noticeText.alignment = TextAnchor.MiddleCenter;
+            noticeText.supportRichText = true;
+            noticeText.raycastTarget = false;
+            notice.SetActive(false);
         }
 
         private void CreateSectionTitle(RectTransform parent, string title, float x)

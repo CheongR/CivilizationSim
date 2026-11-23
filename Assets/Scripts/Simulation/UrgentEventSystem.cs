@@ -28,8 +28,14 @@ namespace CivilizationSim.Simulation
         [SerializeField] private TribeManager tribeManager;
         [SerializeField] private SimulationManager simulationManager;
 
+        [SerializeField] private WorldGenerator worldGenerator;
+
         private int hungryDays;
         private bool hungerRaised;
+        private bool fruitLowRaised;
+        private int lastRegionYear = -1;
+        private bool wasDrought;
+        private bool herdKnown;
 
         private bool strikeWarned;
 
@@ -51,6 +57,7 @@ namespace CivilizationSim.Simulation
             clock = clock != null ? clock : FindAnyObjectByType<SimulationClock>();
             tribeManager = tribeManager != null ? tribeManager : FindAnyObjectByType<TribeManager>();
             simulationManager = simulationManager != null ? simulationManager : FindAnyObjectByType<SimulationManager>();
+            worldGenerator = worldGenerator != null ? worldGenerator : FindAnyObjectByType<WorldGenerator>();
         }
 
         private void OnEnable()
@@ -69,6 +76,7 @@ namespace CivilizationSim.Simulation
             if (clock != null)
             {
                 clock.DayAdvanced += HandleDayAdvanced;
+                clock.SeasonChanged += HandleSeasonChanged;
             }
         }
 
@@ -88,7 +96,113 @@ namespace CivilizationSim.Simulation
             if (clock != null)
             {
                 clock.DayAdvanced -= HandleDayAdvanced;
+                clock.SeasonChanged -= HandleSeasonChanged;
             }
+        }
+
+        /// <summary>계절이 바뀌었다 — 한 해에 네 번, 플레이어가 지도를 보고 터·의존을 다시 정할 때다.</summary>
+        private void HandleSeasonChanged(Season season)
+        {
+            Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
+            if (config == null || !config.PauseOnSeasonChange || tribe == null || tribe.Population <= 0)
+            {
+                return;
+            }
+
+            Raise(SeasonText.Name(season) + "이 왔다", SettlementCenter(tribe));
+        }
+
+        /// <summary>
+        /// 땅의 일(임시안): 가뭄이 시작된 해, 터 둘레의 열매가 바닥난 날, 정찰꾼이 사냥감 무리를 처음 본 날에 멈춘다.
+        /// 무엇을 해야 하는지는 알려 주지 않는다 — 일어난 일만 말한다.
+        /// </summary>
+        private void CheckLand(Tribe tribe)
+        {
+            RegionSimulation region = worldGenerator != null ? worldGenerator.Region : null;
+
+            if (region == null)
+            {
+                return;
+            }
+
+            // 가뭄: 지역 코어가 해를 넘긴 날, 그해가 가뭄이고 앞 해는 아니었을 때
+            if (region.Year != lastRegionYear)
+            {
+                bool first = lastRegionYear < 0;
+                lastRegionYear = region.Year;
+                bool drought = region.Weather.IsDrought(region.Year - 1);
+
+                if (!first && config.PauseOnDrought && drought && !wasDrought)
+                {
+                    Raise("비가 오지 않는다 — 가뭄이 들었다", SettlementCenter(tribe));
+                }
+
+                wasDrought = drought;
+            }
+
+            // 터 둘레의 열매
+            if (config.FruitLowShare > 0f && SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                RegionZones zones = region.Zones;
+                int zx = tribe.SettlementPosition.x / zones.ZoneSize;
+                int zy = tribe.SettlementPosition.y / zones.ZoneSize;
+                int fruit = 0;
+                int patches = 0;
+
+                for (int y = zy - 2; y <= zy + 2; y++)
+                {
+                    for (int x = zx - 2; x <= zx + 2; x++)
+                    {
+                        if (x < 0 || y < 0 || x >= zones.ZonesX || y >= zones.ZonesY)
+                        {
+                            continue;
+                        }
+
+                        int zone = y * zones.ZonesX + x;
+                        fruit += zones.FruitCount(zone);
+                        patches += zones.PatchCount(zone);
+                    }
+                }
+
+                float share = patches > 0 ? fruit / (float)patches : 1f;
+
+                if (!fruitLowRaised && share < config.FruitLowShare)
+                {
+                    fruitLowRaised = true;
+                    Raise("터 둘레의 열매가 바닥났다", SettlementCenter(tribe));
+                }
+                else if (fruitLowRaised && share > config.FruitRecoverShare)
+                {
+                    fruitLowRaised = false;
+                }
+            }
+
+            // 사냥감 무리를 처음 알게 된 날(잊었다가 다시 알게 된 날도)
+            bool knows = tribe.HasHerdSighting;
+
+            for (int i = 0; !knows && i < tribe.HerdKnownInDirection.Length; i++)
+            {
+                knows = tribe.HerdKnownInDirection[i];
+            }
+
+            if (knows && !herdKnown && config.PauseOnFirstHerd)
+            {
+                Vector2 focus = SettlementCenter(tribe);
+
+                for (int i = 0; i < tribe.HerdKnownInDirection.Length; i++)
+                {
+                    if (tribe.HerdKnownInDirection[i])
+                    {
+                        focus = new Vector2(tribe.HerdKnownTile[i].x + 0.5f, tribe.HerdKnownTile[i].y + 0.5f);
+                        break;
+                    }
+                }
+
+                Raise("정찰꾼이 사냥감 무리를 보고 돌아왔다", focus);
+            }
+
+            herdKnown = knows;
         }
 
         /// <summary>
@@ -98,6 +212,11 @@ namespace CivilizationSim.Simulation
         private void HandleDayAdvanced(int day)
         {
             Tribe tribe = tribeManager != null ? tribeManager.GetPlayerTribe() : null;
+
+            if (config != null && tribe != null && tribe.Population > 0)
+            {
+                CheckLand(tribe);
+            }
 
             if (config == null || config.PauseAfterHungryDays <= 0 || tribe == null || tribe.Population <= 0)
             {

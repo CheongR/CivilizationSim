@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CivilizationSim.Simulation.UrgentEventConfig
   pauseOnCrisisWarning: 1
   pauseDaysBeforeStrike: 1
-  urgentDeliberationTopics:
-  - succession
-  - challenge
-  - split
-  - crossroads
-  - rival
+  urgentDeliberationTopics: []
+  pauseOnSeasonChange: 1
+  pauseOnDrought: 1
+  fruitLowShare: 0.08
+  fruitRecoverShare: 0.3
+  pauseOnFirstHerd: 1
   pauseAfterHungryDays: 3
   hungerStakes: 0.9

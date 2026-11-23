@@ -1349,7 +1349,7 @@ namespace CivilizationSim.Jobs
                 int partyCooldown = behaviorConfig.GetHuntPartyCooldownDays(leanIndex);
 
                 if (tribe.HasHerdSighting && today - tribe.LastHuntPartyDay >= partyCooldown
-                    && CountHerd(tribe.HerdSightingHerdId) >= behaviorConfig.HuntPartyMinHerd)
+                    && CountHerd(tribe.HerdSightingHerdId) >= behaviorConfig.GetHuntPartyMinHerd(leanIndex))
                 {
                     tribe.HasHerdSighting = false;
                     tribe.LastHuntPartyDay = today;
@@ -1526,7 +1526,7 @@ namespace CivilizationSim.Jobs
                 {
                     // 부족이 무리를 본 방향과 칸을 기억한다 — 그 뒤로는 그 방향만, 사냥패 간격에 한 번쯤 살핀다.
                     // 사냥패를 보낼 만한 무리(HuntPartyMinHerd마리 이상)면 사냥패가 갈 자리로도 적는다. 작은 무리는 불어날 때까지 두고 다음에 다시 본다
-                    bool worthHunting = CountHerd(seen.HerdId) >= behaviorConfig.HuntPartyMinHerd;
+                    bool worthHunting = CountHerd(seen.HerdId) >= behaviorConfig.GetHuntPartyMinHerd(tribe.Orders != null ? tribe.Orders.LeanIndex : -1);
                     int today = nightClock != null ? nightClock.CurrentDay : 0;
 
                     if (human.ForayDirection >= 0 && human.ForayDirection < tribe.HerdKnownInDirection.Length)
