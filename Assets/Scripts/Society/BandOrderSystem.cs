@@ -478,6 +478,50 @@ namespace CivilizationSim.Society
         /// <summary>지도에 보이는 길 칸의 수.</summary>
         public int PathTileCount => pathViews.Count;
 
+        /// <summary>지도에 보이는 길 칸(떠난 땅의 기록에 남긴다).</summary>
+        public IEnumerable<Vector2Int> PathTiles => pathViews.Keys;
+
+        /// <summary>
+        /// 떠났다 돌아온 땅의 흔적 기록을 잇는다(새로 쌓던 기록은 버린다 — 돌아온 직후라 거의 없다).
+        /// 길로 남았던 칸은 다시 길로 보이고, 아직 맨땅인 탄 자리는 다시 검게 보인다.
+        /// </summary>
+        public void RestoreTrace(TraceLog restored, IEnumerable<Vector2Int> paths)
+        {
+            if (restored == null || worldGenerator == null || restored.Width != worldGenerator.Width || restored.Height != worldGenerator.Height)
+            {
+                return;
+            }
+
+            trace = restored;
+            lastTiles.Clear();
+            NoteSettlements();
+
+            if (paths != null)
+            {
+                foreach (Vector2Int tile in paths)
+                {
+                    if (worldGenerator.TryGetTileData(tile, out TileData data) && data.IsWalkable && !data.HasBuilding)
+                    {
+                        worldGenerator.CutVegetation(tile); // 지나간 해 동안 덤불이 섰어도 길은 사람이 다니며 다시 연다
+                        ShowMark(pathViews, tile, pathColor, "Path_");
+                    }
+                }
+            }
+
+            RegionSimulation region = worldGenerator.Region;
+
+            if (region != null)
+            {
+                foreach (int index in trace.BurnedTiles)
+                {
+                    if (region.Vegetation.Stage[index] == RegionVegetation.StageBare && region.Vegetation.Cause[index] == RegionVegetationCause.Human)
+                    {
+                        ShowScorch(new Vector2Int(index % trace.Width, index / trace.Width), scorchColor);
+                    }
+                }
+            }
+        }
+
         private readonly Dictionary<Vector2Int, SpriteRenderer> pathViews = new Dictionary<Vector2Int, SpriteRenderer>();
 
         private void ShowScorch(Vector2Int tile, Color color)

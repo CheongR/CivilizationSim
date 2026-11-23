@@ -7,7 +7,7 @@ namespace CivilizationSim.World
     /// 한 판 동안 이어지는 세계의 상태 (재설계 계획 3.9 E). 세계 지도, 지금 무리가 있는 타일, 살핀 타일, 떠나온 땅에 남은 갈래,
     /// 그리고 다른 타일로 옮겨 갈 때 들고 가는 것(<see cref="Arrival"/>)을 갖는다.
     /// 먼 땅으로 떠나면 씬을 다시 열어 그 타일의 지형 지도를 새로 만든다 — 씬이 바뀌어도 남아야 해서 정적 상태로 둔다.
-    /// 저장하지 않는다(저장은 따로 만든다). "처음부터"와 Play 시작 때 비운다.
+    /// 떠나온 땅은 <see cref="Memories"/>에 사람이 바꾼 것만 남긴다(돌아오면 다시 만들고 덮는다). "처음부터"와 Play 시작 때 비운다.
     /// </summary>
     public static class WorldSession
     {
@@ -26,6 +26,8 @@ namespace CivilizationSim.World
             public int HuntLean;
             public int LeftYear;
             public string Name;
+            /// <summary>떠날 때 남은 사람 수. 돌아오면 떠나온 땅의 기록(RegionMemory)에서 이 수로 시작해 연 단위 함수로 따라잡는다.</summary>
+            public int StartPopulation;
         }
 
         /// <summary>다른 타일로 옮겨 가는 무리가 들고 가는 것. 새 지형 지도가 만들어진 뒤 한 번 쓰고 비운다.</summary>
@@ -41,6 +43,13 @@ namespace CivilizationSim.World
             public int EraSkips;
             public string TribeName;
             public int FromTile;
+            /// <summary>가는 땅에 남아 있던 갈래가 떠날 때의 사람 수(그 땅의 기록이 있을 때). 따라잡기가 끝나면 남은 수만큼 무리에 더한다.</summary>
+            public int StayersAtLeave;
+            /// <summary>가는 땅의 기록을 떠난 뒤 흐른 해(따라잡기).</summary>
+            public int CatchUpYears;
+            /// <summary>가는 땅에 기록이 있으면 그 땅의 마지막 터에 선다.</summary>
+            public bool HasSite;
+            public Vector2Int Site;
         }
 
         public static HexWorld World { get; private set; }
@@ -50,6 +59,8 @@ namespace CivilizationSim.World
         public static byte[] Known { get; private set; }
         public static List<LeftBand> LeftBands { get; } = new List<LeftBand>();
         public static ArrivalData Arrival { get; set; }
+        /// <summary>떠나온 땅의 기록(타일 번호 → 기록). 그 땅으로 돌아가면 쓰고 지운다.</summary>
+        public static Dictionary<int, RegionMemory> Memories { get; } = new Dictionary<int, RegionMemory>();
         /// <summary>시작 타일의 지형 지도 시드(씬의 WorldGenerator에 적힌 값).</summary>
         public static int HomeRegionSeed { get; private set; }
         public static bool HasWorld => World != null;
@@ -62,6 +73,7 @@ namespace CivilizationSim.World
             HomeTile = -1;
             Known = null;
             LeftBands.Clear();
+            Memories.Clear();
             Arrival = null;
             HomeRegionSeed = 0;
         }

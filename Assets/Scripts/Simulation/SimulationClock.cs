@@ -28,6 +28,13 @@ namespace CivilizationSim.Simulation
         public int DayOfSeason => timeConfig != null ? (CurrentDay - 1) % timeConfig.DaysPerSeason + 1 : CurrentDay;
         /// <summary>몇 해째인가(1부터).</summary>
         public int Year => SeasonsElapsed / SeasonText.Count + 1;
+
+        /// <summary>그날이 몇 해째인가(1부터) — <see cref="Year"/>와 같은 셈.</summary>
+        public int YearOfDay(int day)
+        {
+            int seasons = timeConfig != null ? (Mathf.Max(1, day) - 1) / timeConfig.DaysPerSeason + (int)timeConfig.StartSeason : 0;
+            return seasons / SeasonText.Count + 1;
+        }
         /// <summary>지금 얼마나 밤인가(0 = 낮, 1 = 한밤).</summary>
         public float NightAmount => timeConfig != null ? timeConfig.GetNightAmount(DayProgress) : 0f;
         public bool IsNight => NightAmount >= 0.5f;

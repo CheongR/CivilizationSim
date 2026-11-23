@@ -206,6 +206,41 @@ namespace CivilizationSim.Society
         }
 
         /// <summary>
+        /// 버려진 건물을 그 자리에 바로 세운다(어느 부족의 것도 아니다) — 떠났다 돌아온 땅에 옛 건물을 다시 놓을 때 쓴다.
+        /// 물·산이거나 이미 무언가 서 있으면 세우지 않는다.
+        /// </summary>
+        public bool PlaceRuin(BuildingType type, Vector2Int position, WorldGenerator world)
+        {
+            if (world == null)
+            {
+                return false;
+            }
+
+            Building building = new Building(nextBuildingId, type, SimulationIds.None, position) { IsComplete = true, Abandoned = true };
+
+            foreach (Vector2Int tilePosition in building.GetOccupiedTiles())
+            {
+                if (!world.TryGetTileData(tilePosition, out TileData tile) || !tile.IsWalkable || tile.HasBuilding)
+                {
+                    return false;
+                }
+            }
+
+            nextBuildingId++;
+            buildings.Add(building);
+
+            foreach (Vector2Int tilePosition in building.GetOccupiedTiles())
+            {
+                if (world.TryGetTileData(tilePosition, out TileData tile))
+                {
+                    tile.BuildingId = building.Id;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// 한 부족이 터를 옮길 때 건물을 두고 간다 — 다 지은 건물은 버려진 채 그 자리에 남고(어느 부족의 것도 아님), 짓던 것은 사라진다.
         /// 버려진 건물의 수를 돌려준다.
         /// </summary>

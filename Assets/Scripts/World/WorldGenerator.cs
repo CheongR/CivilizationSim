@@ -70,6 +70,10 @@ public class WorldGenerator : MonoBehaviour
     public int TerrainVersion { get; private set; }
     /// <summary>한 칸의 타일 종류가 바뀌었다(해 넘김의 식생 변화, 벌목). 나무 아이콘처럼 칸마다 그려 둔 쪽이 그 칸만 고친다.</summary>
     public event Action<Vector2Int> TileTerrainChanged;
+    /// <summary>
+    /// 지역 코어의 사전 실행이 끝났다 — 타일을 칠하기 전이다. 떠났다 돌아온 땅이면 여기서 기록을 덮고 흐른 해만큼 돌린다(WorldMapSystem).
+    /// </summary>
+    public event Action<RegionSimulation> RegionPrerunDone;
 
     private TileType[] generatedTiles = Array.Empty<TileType>();
     private TileData[] generatedTileData = Array.Empty<TileData>();
@@ -113,7 +117,9 @@ public class WorldGenerator : MonoBehaviour
 
     private void Start()
     {
-        if (generateOnStart)
+        // SimulationManager.Start가 먼저 만들었으면 다시 만들지 않는다(Start 순서는 정해져 있지 않다) —
+        // 두 번 만들면 사전 실행이 두 번 돌고, 떠났다 돌아온 땅에 덮은 기록이 새 땅으로 지워진다
+        if (generateOnStart && !HasGeneratedWorld)
         {
             Generate();
         }
@@ -154,6 +160,7 @@ public class WorldGenerator : MonoBehaviour
 
             region = new RegionSimulation(width, height, seed, regionCoreConfig.Settings, climate);
             region.Prerun();
+            RegionPrerunDone?.Invoke(region);
             regionMountain = MarkRegionMountains();
             generatedTiles = BuildRegionTileTypes();
         }
@@ -521,6 +528,12 @@ public class WorldGenerator : MonoBehaviour
 
     /// <summary>땅이 만든 장소의 종류 수(샘·동굴·큰 나무·큰 바위). 그 뒤의 종류(무덤 터)는 사람이 만든다.</summary>
     private const int NaturalLandmarkKinds = 4;
+
+    /// <summary>사람이 만든 장소(무덤 터)인가 — 땅을 다시 만들면 사라지므로 떠난 땅의 기록에 남긴다.</summary>
+    public static bool IsManMadeLandmark(LandmarkKind kind)
+    {
+        return (int)kind >= NaturalLandmarkKinds;
+    }
 
     /// <summary>종류를 차례로 돌려 네 종류가 고르게 나오게 한다.</summary>
     private LandmarkKind NextLandmarkKind()

@@ -33,6 +33,10 @@ namespace CivilizationSim.World
         [Tooltip("남은 갈래의 사람 수 상한에 곱하는 값 — 상한 = 연 강수(mm) × 이 값(임시값).")]
         [SerializeField, Min(0f)] private float leftBandCapacityPerMm = 0.02f;
 
+        [Header("돌아온 땅 (두 지도 잇기)")]
+        [Tooltip("떠났다 돌아온 땅을 따라잡을 때 돌리는 해의 상한(임시값) — 넘으면 그만큼만 돌린다. 땅을 다시 만드는 동안 한꺼번에 돈다.")]
+        [SerializeField, Min(0)] private int maxCatchUpYears = 200;
+
         public int WorldSeed => worldSeed;
         public HexWorld.Settings World => world;
         public int ScoutDays => scoutDays;
@@ -42,5 +46,6 @@ namespace CivilizationSim.World
         public int TravelDays => travelDays;
         public float LeftBandGrowth => leftBandGrowth;
         public float LeftBandCapacityPerMm => leftBandCapacityPerMm;
+        public int MaxCatchUpYears => maxCatchUpYears;
     }
 }

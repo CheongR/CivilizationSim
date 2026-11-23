@@ -110,6 +110,18 @@ namespace CivilizationSim.World
             }
         }
 
+        /// <summary>열린 터 기록을 모두 닫는다(무리가 이 땅을 떠날 때). 다시 돌아오면 새 기록이 열린다.</summary>
+        public void CloseAllSites(int today)
+        {
+            for (int i = 0; i < Sites.Count; i++)
+            {
+                if (Sites[i].IsOpen)
+                {
+                    Sites[i].ToDay = today;
+                }
+            }
+        }
+
         public void AddBurnedTile(Vector2Int tile)
         {
             if (tile.x >= 0 && tile.y >= 0 && tile.x < Width && tile.y < Height)

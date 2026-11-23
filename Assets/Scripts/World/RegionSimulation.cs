@@ -70,6 +70,12 @@ namespace CivilizationSim.World
             Fauna.Settle(Settings.FaunaSettleYears);
         }
 
+        /// <summary>떠났던 땅을 다시 만든 뒤, 떠날 때의 해로 맞춘다(그 해의 강수·가뭄이 같은 순서로 이어진다).</summary>
+        public void RestoreYear(int year)
+        {
+            Year = year < 0 ? 0 : year;
+        }
+
         /// <summary>한 해를 돌린다. 원래 식생이 정해진 뒤에만 식생이 움직인다.</summary>
         public void StepYear()
         {

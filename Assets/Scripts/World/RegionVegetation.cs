@@ -82,6 +82,26 @@ namespace CivilizationSim.World
             LastYearWater = new double[n];
         }
 
+        /// <summary>사람이 바꿀 수 있는 식생 상태(단계·까닭·까닭의 해·회복 진행·가뭄 압박)를 복사해 둔다 — 떠난 땅의 기록(RegionMemory).</summary>
+        public void CopyChangeableState(int[] stage, RegionVegetationCause[] cause, int[] causeYear, double[] progressCopy, int[] stressCopy)
+        {
+            Array.Copy(Stage, stage, Stage.Length);
+            Array.Copy(Cause, cause, Cause.Length);
+            Array.Copy(CauseYear, causeYear, CauseYear.Length);
+            Array.Copy(progress, progressCopy, progress.Length);
+            Array.Copy(stress, stressCopy, stress.Length);
+        }
+
+        /// <summary>복사해 둔 식생 상태를 되돌린다. 같은 시드로 다시 만든 땅(원래 식생이 같다)에만 쓴다.</summary>
+        public void RestoreChangeableState(int[] stage, RegionVegetationCause[] cause, int[] causeYear, double[] progressCopy, int[] stressCopy)
+        {
+            Array.Copy(stage, Stage, Stage.Length);
+            Array.Copy(cause, Cause, Cause.Length);
+            Array.Copy(causeYear, CauseYear, CauseYear.Length);
+            Array.Copy(progressCopy, progress, progress.Length);
+            Array.Copy(stressCopy, stress, stress.Length);
+        }
+
         /// <summary>계절이 끝날 때 토양 수분을 적는다. 기준 기간이면 원래 식생을 정할 평균에 더한다.</summary>
         public void RecordSeason(int seasonIndex, RegionHydrology hydrology)
         {
