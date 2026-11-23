@@ -175,6 +175,30 @@ namespace CivilizationSim.World
         /// <summary>지금 타일의 지형 지도를 만들 시드. 시작 타일은 씬에 적힌 시드를 그대로 쓴다.</summary>
         public static int CurrentRegionSeed => World == null || CurrentTile == HomeTile ? HomeRegionSeed : World.RegionSeed(CurrentTile);
 
+        /// <summary>지금 타일의 지형 지도 기복 배율 — 시작 타일의 지형 종류를 1로 둔 상대값. 시작 타일·세계 없음은 1.</summary>
+        public static float CurrentReliefFactor(WorldMapConfig config)
+        {
+            if (World == null || config == null || CurrentTile == HomeTile || CurrentTile < 0 || HomeTile < 0)
+            {
+                return 1f;
+            }
+
+            return config.ReliefOf(World.Terrain[CurrentTile]) / Mathf.Max(0.01f, config.ReliefOf(World.Terrain[HomeTile]));
+        }
+
+        /// <summary>지금 타일의 기반암이 돌·광석 광맥 기준에 더하는 값 — 시작 타일의 기반암을 0으로 둔 상대값.</summary>
+        public static Vector2 CurrentDepositShift(WorldMapConfig config)
+        {
+            if (World == null || config == null || CurrentTile == HomeTile || CurrentTile < 0 || HomeTile < 0)
+            {
+                return Vector2.zero;
+            }
+
+            HexBedrock now = World.Bedrock[CurrentTile];
+            HexBedrock home = World.Bedrock[HomeTile];
+            return new Vector2(config.StoneLevelOf(now) - config.StoneLevelOf(home), config.OreLevelOf(now) - config.OreLevelOf(home));
+        }
+
         /// <summary>지금 타일의 기후 입력. 시작 타일은 기준 기후 그대로다.</summary>
         public static RegionClimate CurrentClimate(RegionClimate baseClimate)
         {

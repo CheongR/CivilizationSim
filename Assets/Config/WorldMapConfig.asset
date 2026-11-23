@@ -45,4 +45,16 @@ MonoBehaviour:
   travelDays: 10
   leftBandGrowth: 0.03
   leftBandCapacityPerMm: 0.02
+  plainRelief: 0.8
+  hillRelief: 1.2
+  stoneLevelByBedrock:
+  - -0.05
+  - 0
+  - 0.02
+  - 0.06
+  oreLevelByBedrock:
+  - 0
+  - 0.06
+  - -0.05
+  - 0.08
   maxCatchUpYears: 200

@@ -63,6 +63,10 @@ public class WorldGenerator : MonoBehaviour
 
     private RegionSimulation region;
     private bool[] regionMountain = Array.Empty<bool>();
+    /// <summary>세계 타일의 기반암이 돌(x)·광석(y) 광맥 기준에 더하는 값. 시작 타일은 0.</summary>
+    private Vector2 depositShift;
+    /// <summary>세계 타일의 지형 종류에 따른 기복 배율(시작 타일 1). 산의 비율에도 곱한다.</summary>
+    private float reliefFactor = 1f;
 
     /// <summary>이 지형 지도의 지역 코어. regionCoreConfig가 비어 있으면 null.</summary>
     public RegionSimulation Region => region;
@@ -158,7 +162,26 @@ public class WorldGenerator : MonoBehaviour
                 climate = WorldSession.CurrentClimate(climate);
             }
 
-            region = new RegionSimulation(width, height, seed, regionCoreConfig.Settings, climate);
+            // 세계 타일의 지형 종류는 기복을, 기반암은 돌·광석 광맥을 바꾼다(R6-2). 시작 타일은 그대로다
+            RegionCoreSettings settings = regionCoreConfig.Settings;
+            depositShift = Vector2.zero;
+            reliefFactor = 1f;
+
+            if (worldMapConfig != null)
+            {
+                float relief = WorldSession.CurrentReliefFactor(worldMapConfig);
+
+                if (!Mathf.Approximately(relief, 1f))
+                {
+                    settings = settings.Clone();
+                    settings.ReliefMeters *= relief;
+                    reliefFactor = relief;
+                }
+
+                depositShift = WorldSession.CurrentDepositShift(worldMapConfig);
+            }
+
+            region = new RegionSimulation(width, height, seed, settings, climate);
             region.Prerun();
             RegionPrerunDone?.Invoke(region);
             regionMountain = MarkRegionMountains();
@@ -436,7 +459,8 @@ public class WorldGenerator : MonoBehaviour
     {
         double[] elevation = region.Terrain.Elevation;
         bool[] mountain = new bool[elevation.Length];
-        int count = Mathf.FloorToInt(elevation.Length * regionCoreConfig.MountainTopFraction);
+        // 세계 타일의 기복 배율만큼 산의 비율도 바꾼다(평지 타일은 산이 적다). 시작 타일은 1
+        int count = Mathf.FloorToInt(elevation.Length * regionCoreConfig.MountainTopFraction * reliefFactor);
 
         if (count <= 0)
         {
@@ -842,8 +866,8 @@ public class WorldGenerator : MonoBehaviour
                 if (tileTypes[index] == TileType.Hill)
                 {
                     float mineralNoise = FractalNoise(nx * mineralScale, ny * mineralScale, seed ^ 0x1a2b3c4d, 4, 0.5f);
-                    bool inStoneDeposit = mineralNoise >= stoneDepositLevel;
-                    bool inOreDeposit = mineralNoise >= oreDepositLevel;
+                    bool inStoneDeposit = mineralNoise >= stoneDepositLevel + depositShift.x;
+                    bool inOreDeposit = mineralNoise >= oreDepositLevel + depositShift.y;
 
                     if (!inStoneDeposit || HashToUnit(x, y, seed ^ 0x7ed55d16) >= stonePatchDensity)
                     {
