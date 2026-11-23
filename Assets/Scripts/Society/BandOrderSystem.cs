@@ -174,6 +174,8 @@ namespace CivilizationSim.Society
                 NoteSettlements();
             }
 
+            FillOtherTribeOrders();
+
             // 풀이 돌아온 칸의 탄 자리 표시를 지운다
             if (scorchViews.Count > 0 && fireFront.Count == 0 && worldGenerator != null)
             {
@@ -197,6 +199,54 @@ namespace CivilizationSim.Society
                     scorchViews.Remove(scorchRemove[i]);
                 }
             }
+        }
+
+        /// <summary>
+        /// 플레이어가 이끌지 않는 부족(사람 유닛으로 사는 동안 — 부족을 고르기 전)의 무리 명령을 간단한 규칙으로 채운다:
+        /// 사냥감 무리를 아는 부족(본 무리, 무리가 있다고 기억하는 방향)은 사냥 쪽으로, 모르는 부족은 채집 쪽으로 기운다. 터 옮기기·불·개간·살피기는 내리지 않는다.
+        /// 같은 BandOrders 구조를 쓴다(CLAUDE.md 3번 원칙 2).
+        /// </summary>
+        private void FillOtherTribeOrders()
+        {
+            if (tribeManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Tribe> tribes = tribeManager.Tribes;
+
+            for (int i = 0; i < tribes.Count; i++)
+            {
+                Tribe tribe = tribes[i];
+
+                if (tribe.IsPlayerControlled || tribe.IsNumeric || tribe.Dissolved || tribe.Orders == null)
+                {
+                    continue;
+                }
+
+                tribe.Orders.SetHuntLean(KnowsHerd(tribe) ? 1 : -1);
+            }
+        }
+
+        /// <summary>그 부족이 사냥감 무리를 알고 있는가 — 지금 본 무리가 있거나, 무리가 있다고 기억하는 방향이 있다.</summary>
+        private static bool KnowsHerd(Tribe tribe)
+        {
+            if (tribe.HasHerdSighting)
+            {
+                return true;
+            }
+
+            bool[] known = tribe.HerdKnownInDirection;
+
+            for (int i = 0; known != null && i < known.Length; i++)
+            {
+                if (known[i])
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>그 칸에 불을 놓으라고 명령할 수 있는가. 안 되면 화면에 보일 이유를 돌려준다. 불이 어디까지 번질지는 알려 주지 않는다.</summary>
