@@ -35,6 +35,56 @@ namespace CivilizationSim.Society
             }
         }
 
+        private float keepJobsTimer;
+
+        private void Update()
+        {
+            keepJobsTimer -= Time.deltaTime;
+
+            if (keepJobsTimer <= 0f)
+            {
+                keepJobsTimer = 1f;
+                KeepBuildJobs();
+            }
+        }
+
+        /// <summary>
+        /// 짓던 사람이 지치거나 밤이 되어 내려놓으면 건설 작업은 취소되어 사라진다 — 아직 다 짓지 못한 건물에 작업이 없으면 다시 걸어 둔다.
+        /// (걸어 두지 않으면 그 건물은 끝까지 지어지지 않는다.)
+        /// </summary>
+        private void KeepBuildJobs()
+        {
+            if (jobManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Job> jobs = jobManager.Jobs;
+
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                Building building = buildings[i];
+
+                if (building.IsComplete || building.Abandoned)
+                {
+                    continue;
+                }
+
+                bool hasJob = false;
+
+                for (int j = 0; j < jobs.Count && !hasJob; j++)
+                {
+                    hasJob = jobs[j].Type == JobType.Build && jobs[j].TargetTile == building.Position
+                        && jobs[j].Status != JobStatus.Cancelled && jobs[j].Status != JobStatus.Complete;
+                }
+
+                if (!hasJob)
+                {
+                    jobManager.CreateJob(JobType.Build, building.Position, building.WorkRequired);
+                }
+            }
+        }
+
         /// <summary>
         /// 배치 가능 여부만 검사한다(자원 소모 없음) — 배치 미리보기용. Position은 건물이
         /// 차지할 사각형의 왼쪽 아래 모서리이고, type의 크기(<see cref="Building.GetFootprint"/>)
