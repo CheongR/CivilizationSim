@@ -1191,11 +1191,6 @@ namespace CivilizationSim.UI
             Tribe tribe = godManager != null ? godManager.PlayerTribe : null;
             int count = tribe != null ? tribe.BeliefContents.Count : 0;
 
-            if (lastBeliefCount == 0 && count > 0)
-            {
-                beliefsExpanded = true; // 첫 믿음이 생기면 펼쳐 보인다
-            }
-
             lastBeliefCount = count;
             // 내용이 없으면 한 줄로 접어 둔다 — 빈 큰 패널은 두지 않는다(9단계)
             beliefTitleText.text = "공통된 믿음  " + UITheme.Small(count > 0 ? count + "개" : "·  아직 없음");
@@ -1299,6 +1294,56 @@ namespace CivilizationSim.UI
 
         // ---------- UI 만들기 ----------
 
+        private RectTransform interventionBar;
+        private float dockOffset;
+
+        /// <summary>개입 바(빙의·꿈·가호·신탁)가 지금 보이는가.</summary>
+        public bool IsInterventionBarShown => interventionBar != null && interventionBar.gameObject.activeSelf;
+
+        /// <summary>
+        /// 개입 바의 자리와 보임을 정한다 — 무리 명령 바(BandOrdersUI)가 화면 아래 가운데를 쓰는 동안에는 그 위로 올리고, 접어 둘 수 있다.
+        /// bottomOffset은 화면 아래에서 더 띄우는 높이(px)다. 고르기 창(꿈·가호·신탁)도 같이 올라간다.
+        /// </summary>
+        public void SetInterventionDock(float bottomOffset, bool shown)
+        {
+            if (interventionBar == null)
+            {
+                return;
+            }
+
+            float delta = bottomOffset - dockOffset;
+            dockOffset = bottomOffset;
+            interventionBar.anchoredPosition = new Vector2(0f, UITheme.ScreenEdge + bottomOffset);
+
+            if (!Mathf.Approximately(delta, 0f))
+            {
+                ShiftPopup(dreamPopup, delta);
+                ShiftPopup(blessingPopup, delta);
+                ShiftPopup(oraclePopup, delta);
+            }
+
+            if (interventionBar.gameObject.activeSelf != shown)
+            {
+                interventionBar.gameObject.SetActive(shown);
+
+                if (!shown)
+                {
+                    dreamPopup.SetActive(false);
+                    blessingPopup.SetActive(false);
+                    oraclePopup.SetActive(false);
+                }
+            }
+        }
+
+        private static void ShiftPopup(GameObject popup, float delta)
+        {
+            if (popup != null)
+            {
+                RectTransform rect = (RectTransform)popup.transform;
+                rect.anchoredPosition += new Vector2(0f, delta);
+            }
+        }
+
         private void BuildUi()
         {
             RectTransform root = (RectTransform)transform;
@@ -1311,6 +1356,7 @@ namespace CivilizationSim.UI
             const float barWidth = 620f;
             float half = InterventionBarHeight * 0.5f;
             RectTransform bar = CreatePanel(root, "InterventionBar", new Vector2(0.5f, 0f), new Vector2(0f, UITheme.ScreenEdge), new Vector2(barWidth, InterventionBarHeight));
+            interventionBar = bar;
             powerHeaderText = CreateRoleText(bar, "PowerHeader", new Vector2(0f, half - 25f), new Vector2(barWidth - 32f, 26f), UITheme.TextRole.Body, TextAnchor.MiddleCenter);
             powerHeaderText.supportRichText = true;
             statusText = CreateRoleText(bar, "Status", new Vector2(0f, half - 50f), new Vector2(barWidth - 32f, 20f), UITheme.TextRole.Caption, TextAnchor.MiddleCenter);

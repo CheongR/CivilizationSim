@@ -63,6 +63,10 @@ public class WorldGenerator : MonoBehaviour
 
     private RegionSimulation region;
     private bool[] regionMountain = Array.Empty<bool>();
+    /// <summary>세계 타일의 기반암이 돌(x)·광석(y) 광맥 기준에 더하는 값. 시작 타일은 0.</summary>
+    private Vector2 depositShift;
+    /// <summary>세계 타일의 지형 종류에 따른 기복 배율(시작 타일 1). 산의 비율에도 곱한다.</summary>
+    private float reliefFactor = 1f;
 
     /// <summary>이 지형 지도의 지역 코어. regionCoreConfig가 비어 있으면 null.</summary>
     public RegionSimulation Region => region;
@@ -70,6 +74,10 @@ public class WorldGenerator : MonoBehaviour
     public int TerrainVersion { get; private set; }
     /// <summary>한 칸의 타일 종류가 바뀌었다(해 넘김의 식생 변화, 벌목). 나무 아이콘처럼 칸마다 그려 둔 쪽이 그 칸만 고친다.</summary>
     public event Action<Vector2Int> TileTerrainChanged;
+    /// <summary>
+    /// 지역 코어의 사전 실행이 끝났다 — 타일을 칠하기 전이다. 떠났다 돌아온 땅이면 여기서 기록을 덮고 흐른 해만큼 돌린다(WorldMapSystem).
+    /// </summary>
+    public event Action<RegionSimulation> RegionPrerunDone;
 
     private TileType[] generatedTiles = Array.Empty<TileType>();
     private TileData[] generatedTileData = Array.Empty<TileData>();
@@ -113,7 +121,9 @@ public class WorldGenerator : MonoBehaviour
 
     private void Start()
     {
-        if (generateOnStart)
+        // SimulationManager.Start가 먼저 만들었으면 다시 만들지 않는다(Start 순서는 정해져 있지 않다) —
+        // 두 번 만들면 사전 실행이 두 번 돌고, 떠났다 돌아온 땅에 덮은 기록이 새 땅으로 지워진다
+        if (generateOnStart && !HasGeneratedWorld)
         {
             Generate();
         }
@@ -152,8 +162,28 @@ public class WorldGenerator : MonoBehaviour
                 climate = WorldSession.CurrentClimate(climate);
             }
 
-            region = new RegionSimulation(width, height, seed, regionCoreConfig.Settings, climate);
+            // 세계 타일의 지형 종류는 기복을, 기반암은 돌·광석 광맥을 바꾼다(R6-2). 시작 타일은 그대로다
+            RegionCoreSettings settings = regionCoreConfig.Settings;
+            depositShift = Vector2.zero;
+            reliefFactor = 1f;
+
+            if (worldMapConfig != null)
+            {
+                float relief = WorldSession.CurrentReliefFactor(worldMapConfig);
+
+                if (!Mathf.Approximately(relief, 1f))
+                {
+                    settings = settings.Clone();
+                    settings.ReliefMeters *= relief;
+                    reliefFactor = relief;
+                }
+
+                depositShift = WorldSession.CurrentDepositShift(worldMapConfig);
+            }
+
+            region = new RegionSimulation(width, height, seed, settings, climate);
             region.Prerun();
+            RegionPrerunDone?.Invoke(region);
             regionMountain = MarkRegionMountains();
             generatedTiles = BuildRegionTileTypes();
         }
@@ -429,7 +459,8 @@ public class WorldGenerator : MonoBehaviour
     {
         double[] elevation = region.Terrain.Elevation;
         bool[] mountain = new bool[elevation.Length];
-        int count = Mathf.FloorToInt(elevation.Length * regionCoreConfig.MountainTopFraction);
+        // 세계 타일의 기복 배율만큼 산의 비율도 바꾼다(평지 타일은 산이 적다). 시작 타일은 1
+        int count = Mathf.FloorToInt(elevation.Length * regionCoreConfig.MountainTopFraction * reliefFactor);
 
         if (count <= 0)
         {
@@ -521,6 +552,12 @@ public class WorldGenerator : MonoBehaviour
 
     /// <summary>땅이 만든 장소의 종류 수(샘·동굴·큰 나무·큰 바위). 그 뒤의 종류(무덤 터)는 사람이 만든다.</summary>
     private const int NaturalLandmarkKinds = 4;
+
+    /// <summary>사람이 만든 장소(무덤 터)인가 — 땅을 다시 만들면 사라지므로 떠난 땅의 기록에 남긴다.</summary>
+    public static bool IsManMadeLandmark(LandmarkKind kind)
+    {
+        return (int)kind >= NaturalLandmarkKinds;
+    }
 
     /// <summary>종류를 차례로 돌려 네 종류가 고르게 나오게 한다.</summary>
     private LandmarkKind NextLandmarkKind()
@@ -829,8 +866,8 @@ public class WorldGenerator : MonoBehaviour
                 if (tileTypes[index] == TileType.Hill)
                 {
                     float mineralNoise = FractalNoise(nx * mineralScale, ny * mineralScale, seed ^ 0x1a2b3c4d, 4, 0.5f);
-                    bool inStoneDeposit = mineralNoise >= stoneDepositLevel;
-                    bool inOreDeposit = mineralNoise >= oreDepositLevel;
+                    bool inStoneDeposit = mineralNoise >= stoneDepositLevel + depositShift.x;
+                    bool inOreDeposit = mineralNoise >= oreDepositLevel + depositShift.y;
 
                     if (!inStoneDeposit || HashToUnit(x, y, seed ^ 0x7ed55d16) >= stonePatchDensity)
                     {

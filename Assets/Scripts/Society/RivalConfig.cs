@@ -22,7 +22,9 @@ namespace CivilizationSim.Society
         [SerializeField] private string[] names = { "붉은 돌", "물안개", "늑대 이빨", "검은 숲", "갈대밭" };
 
         [Header("수치 시뮬레이션")]
-        [Tooltip("하루마다 인구가 이 비율만큼 는다(소수점은 쌓아 둔다).")]
+        [Tooltip("켜면 이웃 부족은 해마다 연 단위 함수(BandYearModel)로 산다 — 자기 터 둘레의 식생·사슴이 먹여 살릴 수 있는 만큼 늘거나 줄고, 사냥·벌목이 땅에 남는다(재설계 계획 3.3). 끄면 아래 하루 비율로 늘기만 한다.")]
+        [SerializeField] private bool useBandYearModel = true;
+        [Tooltip("하루마다 인구가 이 비율만큼 는다(소수점은 쌓아 둔다). 연 단위 함수를 끈 때만 쓴다.")]
         [SerializeField, Min(0f)] private float growthPerDay = 0.01f;
         [Tooltip("이 날이 지나면 가장 가까운 타 부족이 먼저 찾아온다(정찰하지 않아도).")]
         [SerializeField, Min(1)] private int autoContactDay = 70;
@@ -60,6 +62,7 @@ namespace CivilizationSim.Society
         public IReadOnlyList<BeliefContentDefinition> BeliefPool => beliefPool;
         public string GetName(int i) => names.Length > 0 ? names[i % names.Length] : $"타 부족 {i + 1}";
         public float GrowthPerDay => growthPerDay;
+        public bool UseBandYearModel => useBandYearModel;
         public int AutoContactDay => autoContactDay;
         public int InteractionIntervalDays => interactionIntervalDays;
         public int GiftFood => giftFood;

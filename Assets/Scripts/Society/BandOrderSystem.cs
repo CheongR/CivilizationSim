@@ -135,6 +135,7 @@ namespace CivilizationSim.Society
 
             footfallTimer = footfallInterval;
             KeepFireJobs();
+            KeepClearJobs();
             IReadOnlyList<Human> humans = humanManager.Humans;
 
             for (int i = 0; i < humans.Count; i++)
@@ -173,6 +174,8 @@ namespace CivilizationSim.Society
                 NoteSettlements();
             }
 
+            FillOtherTribeOrders();
+
             // 풀이 돌아온 칸의 탄 자리 표시를 지운다
             if (scorchViews.Count > 0 && fireFront.Count == 0 && worldGenerator != null)
             {
@@ -196,6 +199,54 @@ namespace CivilizationSim.Society
                     scorchViews.Remove(scorchRemove[i]);
                 }
             }
+        }
+
+        /// <summary>
+        /// 플레이어가 이끌지 않는 부족(사람 유닛으로 사는 동안 — 부족을 고르기 전)의 무리 명령을 간단한 규칙으로 채운다:
+        /// 사냥감 무리를 아는 부족(본 무리, 무리가 있다고 기억하는 방향)은 사냥 쪽으로, 모르는 부족은 채집 쪽으로 기운다. 터 옮기기·불·개간·살피기는 내리지 않는다.
+        /// 같은 BandOrders 구조를 쓴다(CLAUDE.md 3번 원칙 2).
+        /// </summary>
+        private void FillOtherTribeOrders()
+        {
+            if (tribeManager == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Tribe> tribes = tribeManager.Tribes;
+
+            for (int i = 0; i < tribes.Count; i++)
+            {
+                Tribe tribe = tribes[i];
+
+                if (tribe.IsPlayerControlled || tribe.IsNumeric || tribe.Dissolved || tribe.Orders == null)
+                {
+                    continue;
+                }
+
+                tribe.Orders.SetHuntLean(KnowsHerd(tribe) ? 1 : -1);
+            }
+        }
+
+        /// <summary>그 부족이 사냥감 무리를 알고 있는가 — 지금 본 무리가 있거나, 무리가 있다고 기억하는 방향이 있다.</summary>
+        private static bool KnowsHerd(Tribe tribe)
+        {
+            if (tribe.HasHerdSighting)
+            {
+                return true;
+            }
+
+            bool[] known = tribe.HerdKnownInDirection;
+
+            for (int i = 0; known != null && i < known.Length; i++)
+            {
+                if (known[i])
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>그 칸에 불을 놓으라고 명령할 수 있는가. 안 되면 화면에 보일 이유를 돌려준다. 불이 어디까지 번질지는 알려 주지 않는다.</summary>
@@ -282,6 +333,239 @@ namespace CivilizationSim.Society
                     orders.FireJobId = jobManager.CreateJob(JobType.SetFire, orders.FireTarget,
                         behaviorConfig != null ? behaviorConfig.FireWorkRequired : 4).Id;
                 }
+            }
+        }
+
+        // 개간: 부족마다 아직 베지 않은 칸(y * Width + x)과 벤 칸 수
+        private readonly Dictionary<int, HashSet<int>> clearRemaining = new Dictionary<int, HashSet<int>>();
+        private readonly Dictionary<int, int> clearDone = new Dictionary<int, int>();
+        private readonly List<int> clearScratch = new List<int>();
+
+        /// <summary>그 자리를 개간하라고 명령할 수 있는가. 안 되면 화면에 보일 이유를 돌려준다.</summary>
+        public bool CanOrderClear(Tribe tribe, Vector2Int target, out string reason)
+        {
+            reason = null;
+
+            if (tribe == null || worldGenerator == null || jobManager == null || tribe.IsNumeric || !SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                reason = "나무를 벨 사람이 없다";
+                return false;
+            }
+
+            if (!worldGenerator.TryGetTileData(target, out TileData tile) || !tile.IsWalkable)
+            {
+                reason = "사람이 설 수 없는 자리다";
+                return false;
+            }
+
+            int maxDistance = behaviorConfig != null ? behaviorConfig.ClearMaxDistance : 30;
+
+            if (Mathf.Abs(target.x - tribe.SettlementPosition.x) + Mathf.Abs(target.y - tribe.SettlementPosition.y) > maxDistance)
+            {
+                reason = "터에서 너무 멀다";
+                return false;
+            }
+
+            if (!worldGenerator.CanWalkBetween(tribe.SettlementPosition, target))
+            {
+                reason = "걸어서 닿을 수 없는 곳이다";
+                return false;
+            }
+
+            if (CollectWooded(target, null) == 0)
+            {
+                reason = "벨 나무가 없는 땅이다";
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>그 자리를 개간하라고 명령한다 — 둘레의 덤불·숲에 벌목 작업을 걸어 두면 부족의 사람들이 가서 벤다. 앞서 정한 자리가 있으면 바꾼다.</summary>
+        public bool TryOrderClear(Tribe tribe, Vector2Int target, out string reason)
+        {
+            if (!CanOrderClear(tribe, target, out reason))
+            {
+                return false;
+            }
+
+            CancelClearOrder(tribe);
+            HashSet<int> remaining = new HashSet<int>();
+            CollectWooded(target, remaining);
+            clearRemaining[tribe.Id] = remaining;
+            clearDone[tribe.Id] = 0;
+            tribe.Orders.HasClearTarget = true;
+            tribe.Orders.ClearTarget = target;
+            KeepClearJobs();
+            return true;
+        }
+
+        /// <summary>개간 명령을 거둔다. 이미 벤 칸은 그대로 풀밭이다.</summary>
+        public void CancelClearOrder(Tribe tribe)
+        {
+            if (tribe == null || tribe.Orders == null || !tribe.Orders.HasClearTarget)
+            {
+                return;
+            }
+
+            FinishClearing(tribe, false);
+        }
+
+        /// <summary>그 자리 둘레(BehaviorConfig.ClearRadius)에서 사람이 설 수 있는 덤불·숲 칸을 센다(into가 있으면 담는다).</summary>
+        private int CollectWooded(Vector2Int center, HashSet<int> into)
+        {
+            int radius = behaviorConfig != null ? behaviorConfig.ClearRadius : 4;
+            int count = 0;
+
+            for (int y = center.y - radius; y <= center.y + radius; y++)
+            {
+                for (int x = center.x - radius; x <= center.x + radius; x++)
+                {
+                    Vector2Int tile = new Vector2Int(x, y);
+
+                    if (worldGenerator.BurnableStage(tile) < RegionVegetation.StageShrub
+                        || !worldGenerator.TryGetTileData(tile, out TileData data) || !data.IsWalkable || data.HasBuilding)
+                    {
+                        continue;
+                    }
+
+                    count++;
+                    into?.Add(y * worldGenerator.Width + x);
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// 개간 명령이 있는 동안: 벤 칸을 흔적 기록에 적고, 아직 베지 않은 칸에 벌목 작업을 몇 개씩 걸어 둔다.
+        /// 다 베면 명령이 꺼지고 기록창에 한 줄 남는다.
+        /// </summary>
+        private void KeepClearJobs()
+        {
+            if (tribeManager == null || jobManager == null || worldGenerator == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Tribe> tribes = tribeManager.Tribes;
+
+            for (int i = 0; i < tribes.Count; i++)
+            {
+                Tribe tribe = tribes[i];
+
+                if (tribe.Orders == null || !tribe.Orders.HasClearTarget)
+                {
+                    continue;
+                }
+
+                if (!clearRemaining.TryGetValue(tribe.Id, out HashSet<int> remaining))
+                {
+                    tribe.Orders.HasClearTarget = false; // 불러온 판처럼 목록이 없으면 명령을 내려놓는다
+                    continue;
+                }
+
+                // 벤 칸(덤불·숲이 아니게 된 칸)을 적는다
+                clearScratch.Clear();
+
+                foreach (int index in remaining)
+                {
+                    Vector2Int tile = new Vector2Int(index % worldGenerator.Width, index / worldGenerator.Width);
+
+                    if (worldGenerator.BurnableStage(tile) < RegionVegetation.StageShrub)
+                    {
+                        clearScratch.Add(index);
+
+                        if (EnsureTrace())
+                        {
+                            trace.AddClearedTile(tile);
+                        }
+                    }
+                }
+
+                for (int k = 0; k < clearScratch.Count; k++)
+                {
+                    remaining.Remove(clearScratch[k]);
+                }
+
+                clearDone[tribe.Id] = clearDone[tribe.Id] + clearScratch.Count;
+
+                if (remaining.Count == 0)
+                {
+                    FinishClearing(tribe, true);
+                    continue;
+                }
+
+                // 열려 있는 벌목 작업이 모자라면 가까운 칸부터 더 걸어 둔다
+                int open = 0;
+                int wanted = behaviorConfig != null ? behaviorConfig.ClearOpenJobs : 3;
+                clearScratch.Clear();
+
+                foreach (int index in remaining)
+                {
+                    Vector2Int tile = new Vector2Int(index % worldGenerator.Width, index / worldGenerator.Width);
+
+                    if (worldGenerator.TryGetTileData(tile, out TileData data) && data.HasReservedJob)
+                    {
+                        open++;
+                    }
+                    else
+                    {
+                        clearScratch.Add(index);
+                    }
+                }
+
+                Vector2Int origin = tribe.SettlementPosition;
+                clearScratch.Sort((a, b) =>
+                    (Mathf.Abs(a % worldGenerator.Width - origin.x) + Mathf.Abs(a / worldGenerator.Width - origin.y))
+                    .CompareTo(Mathf.Abs(b % worldGenerator.Width - origin.x) + Mathf.Abs(b / worldGenerator.Width - origin.y)));
+
+                for (int k = 0; k < clearScratch.Count && open < wanted; k++)
+                {
+                    Vector2Int tile = new Vector2Int(clearScratch[k] % worldGenerator.Width, clearScratch[k] / worldGenerator.Width);
+
+                    if (!worldGenerator.TryGetTileData(tile, out TileData data) || !data.HasWood)
+                    {
+                        continue; // 나무 양이 없는 덤불 칸은 벌목 작업으로 벨 수 없다 — 다른 칸부터
+                    }
+
+                    Job job = jobManager.CreateJob(JobType.ChopWood, tile, behaviorConfig != null ? behaviorConfig.ClearWorkRequired : 3);
+                    data.ReserveJob(job.Id);
+                    open++;
+                }
+
+                // 남은 칸에 벨 나무가 하나도 없으면(나무 양 없는 덤불뿐) 여기서 끝낸다
+                if (open == 0)
+                {
+                    FinishClearing(tribe, true);
+                }
+            }
+        }
+
+        private void FinishClearing(Tribe tribe, bool completed)
+        {
+            int done = clearDone.TryGetValue(tribe.Id, out int value) ? value : 0;
+            Vector2Int target = tribe.Orders.ClearTarget;
+            tribe.Orders.HasClearTarget = false;
+            clearRemaining.Remove(tribe.Id);
+            clearDone.Remove(tribe.Id);
+
+            if (done <= 0)
+            {
+                return;
+            }
+
+            int today = clock != null ? clock.CurrentDay : 1;
+
+            if (EnsureTrace())
+            {
+                trace.AddClearing(tribe.Id, target, today, done);
+            }
+
+            if (completed)
+            {
+                simulationManager?.RecordEvent(new SimulationEvent(today, SimulationEventType.Scouting,
+                    $"{KoreanText.EunNeun(tribe.Name)} 숲을 베어 풀밭을 열었다.", tribeId: tribe.Id, position: target));
             }
         }
 
@@ -437,6 +721,12 @@ namespace CivilizationSim.Society
                 worldGenerator.CutVegetation(new Vector2Int(index % trace.Width, index / trace.Width));
             }
 
+            // 개간한 자리도 후손이 풀밭으로 두었다
+            foreach (int index in trace.ClearedTiles)
+            {
+                worldGenerator.CutVegetation(new Vector2Int(index % trace.Width, index / trace.Width));
+            }
+
             int max = 0;
 
             for (int i = 0; i < trace.Footfalls.Length; i++)
@@ -477,6 +767,51 @@ namespace CivilizationSim.Society
 
         /// <summary>지도에 보이는 길 칸의 수.</summary>
         public int PathTileCount => pathViews.Count;
+
+        /// <summary>지도에 보이는 길 칸(떠난 땅의 기록에 남긴다).</summary>
+        public IEnumerable<Vector2Int> PathTiles => pathViews.Keys;
+
+        /// <summary>
+        /// 떠났다 돌아온 땅의 흔적 기록을 잇는다(새로 쌓던 기록은 버린다 — 돌아온 직후라 거의 없다).
+        /// 길로 남았던 칸은 다시 길로 보이고, 아직 맨땅인 탄 자리는 다시 검게 보인다.
+        /// </summary>
+        public void RestoreTrace(TraceLog restored, IEnumerable<Vector2Int> paths)
+        {
+            if (restored == null || worldGenerator == null || restored.Width != worldGenerator.Width || restored.Height != worldGenerator.Height)
+            {
+                return;
+            }
+
+            trace = restored;
+            lastTiles.Clear();
+            trace.CloseAllSites(clock != null ? clock.CurrentDay : 1); // 이어 가는 터는 오늘부터 새 기록으로 연다
+            NoteSettlements();
+
+            if (paths != null)
+            {
+                foreach (Vector2Int tile in paths)
+                {
+                    if (worldGenerator.TryGetTileData(tile, out TileData data) && data.IsWalkable && !data.HasBuilding)
+                    {
+                        worldGenerator.CutVegetation(tile); // 지나간 해 동안 덤불이 섰어도 길은 사람이 다니며 다시 연다
+                        ShowMark(pathViews, tile, pathColor, "Path_");
+                    }
+                }
+            }
+
+            RegionSimulation region = worldGenerator.Region;
+
+            if (region != null)
+            {
+                foreach (int index in trace.BurnedTiles)
+                {
+                    if (region.Vegetation.Stage[index] == RegionVegetation.StageBare && region.Vegetation.Cause[index] == RegionVegetationCause.Human)
+                    {
+                        ShowScorch(new Vector2Int(index % trace.Width, index / trace.Width), scorchColor);
+                    }
+                }
+            }
+        }
 
         private readonly Dictionary<Vector2Int, SpriteRenderer> pathViews = new Dictionary<Vector2Int, SpriteRenderer>();
 

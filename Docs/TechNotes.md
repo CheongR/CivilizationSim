@@ -240,30 +240,43 @@
 
 ### 2.24 무리 명령과 흔적 기록 (3층 → 1층)
 
-- **설계 의도**: 플레이어가 사람 개인이 아니라 무리에게 명령한다 — 무엇에 기댈지(의존), 어디에 살지(터), 땅을 어떻게 바꿀지(불), 어느 쪽을 살필지. 명령은 목표와 비중만 정하고 누가 할지는 작업 AI의 점수가 정한다. 명령의 결과(버려진 터, 탄 자리, 준 사슴 무리)가 지도에 남아 다음 판단의 재료가 된다.
-- **구현 방식**: `BandOrders`는 `Tribe.Orders`에 붙은 데이터(의존 칸, 불 놓을 칸, 살필 방향). `BandOrderSystem`이 터 옮기기(`TryMoveSettlement` — 정착지 자리·타일 소유·배회 범위를 새 칸으로, 건물은 `BuildingManager.AbandonBuildingsOfTribe`, 창고는 사람 수 × 드는 양까지)와 불(`TryOrderFire` → `JobType.SetFire` 작업 → `JobAssignmentSystem.FireLit` → 한 겹씩 번지는 너비 우선 탐색, 칸마다 `WorldGenerator.BurnVegetation`)을 실행한다. 의존과 살피기는 작업 AI가 `tribe.Orders`를 직접 읽는다(사냥 점수, 사냥패 간격·사람 수, 다음 정찰 방향). `TraceLog`는 화면과 분리된 순수 데이터로 `BandOrderSystem.Trace`가 들고 있다.
-- **사용 기술**: C# 이벤트(`FireLit`, `SettlementMoved`), 시드가 있는 `System.Random`(같은 날 같은 칸의 불은 같은 모양), 칸마다 `SpriteRenderer` 하나인 탄 자리 표시.
-- **트레이드오프·대안**: 터 옮기기는 이동 중 상태가 없어 단순하지만, 명령하는 순간 시야·성소가 먼저 새 터로 간다. 불 놓기 작업은 부족을 가리지 않고 가장 가까운 사람이 예약한다(지금은 플레이어 부족만 불을 명령한다). 탄 자리 표시는 칸마다 오브젝트라 큰 불이 여러 번이면 수백 개가 된다 — 늘어나면 텍스처 한 장으로 바꾼다.
-- **관련 파일**: `Society/BandOrders.cs`, `Society/BandOrderSystem.cs`, `World/TraceLog.cs`, `UI/BandOrdersUI.cs`, `Jobs/JobAssignmentSystem.cs`(의존·살피기·불 놓기 작업), `Jobs/BehaviorConfig.cs`("무리 명령"), `World/WorldGenerator.cs`(`BurnVegetation`·`BurnableStage`), `Society/BuildingManager.cs`(`AbandonBuildingsOfTribe`)
-- **DevLog**: 2026-11-16
+- **설계 의도**: 플레이어가 사람 개인이 아니라 무리에게 명령한다 — 무엇에 기댈지(의존), 어디에 살지(터), 땅을 어떻게 바꿀지(불·개간), 어느 쪽을 살필지. 명령은 목표와 비중만 정하고 누가 할지는 작업 AI의 점수가 정한다. 명령의 결과(버려진 터, 탄 자리, 연 풀밭, 준 사슴 무리)가 지도에 남아 다음 판단의 재료가 된다.
+- **구현 방식**: `BandOrders`는 `Tribe.Orders`에 붙은 데이터(의존 칸, 불 놓을 칸, 개간할 자리, 살필 방향). `BandOrderSystem`이 터 옮기기(`TryMoveSettlement` — 정착지 자리·타일 소유·배회 범위를 새 칸으로, 건물은 `BuildingManager.AbandonBuildingsOfTribe`, 창고는 사람 수 × 드는 양까지), 불(`TryOrderFire` → `JobType.SetFire` 작업 → `JobAssignmentSystem.FireLit` → 한 겹씩 번지는 너비 우선 탐색, 칸마다 `WorldGenerator.BurnVegetation`), 개간(`TryOrderClear` — 둘레의 덤불·숲 칸 목록을 들고, 0.5초마다 벤 칸을 `TraceLog.ClearedTiles`에 옮기고 아직 안 벤 칸에 `JobType.ChopWood` 작업을 몇 개씩 걸어 둔다. 작업 AI는 개간 명령이 있으면 벌목에 점수를 더하고 나무가 넉넉해도 벤다)을 실행한다. 의존과 살피기는 작업 AI가 `tribe.Orders`를 직접 읽는다(사냥 점수, 사냥패 간격·사람 수, 다음 정찰 방향). 플레이어가 이끌지 않는 사람 유닛 부족의 의존은 `FillOtherTribeOrders`가 날마다 채운다(무리를 알면 사냥 쪽, 모르면 채집 쪽). `TraceLog`는 화면과 분리된 순수 데이터로 `BandOrderSystem.Trace`가 들고 있고, 저장과 떠난 땅의 기록에 이진으로 들어간다(`Write`/`Read`).
+- **사용 기술**: C# 이벤트(`FireLit`, `SettlementMoved`), 시드가 있는 `System.Random`(같은 날 같은 칸의 불은 같은 모양), 칸마다 `SpriteRenderer` 하나인 탄 자리 표시. 개간은 새 작업 종류 없이 기존 벌목 작업을 미리 걸어 두는 방식이다.
+- **트레이드오프·대안**: 터 옮기기는 이동 중 상태가 없어 단순하지만, 명령하는 순간 시야·성소가 먼저 새 터로 간다. 불 놓기·개간 작업은 부족을 가리지 않고 가장 가까운 사람이 예약한다(지금은 플레이어 부족만 땅에 손대기를 명령한다). 개간의 벌목은 나무를 창고에 계속 쌓는다(81칸에 760) — 쌓인 나무를 쓰는 곳이 생기기 전까지는 숫자만 커진다. 개간을 "벌목 작업 + 점수"로 만들어 작업 AI에 새 규칙을 거의 더하지 않았다(4번 구현 원칙 2). 탄 자리 표시는 칸마다 오브젝트라 큰 불이 여러 번이면 수백 개가 된다 — 늘어나면 텍스처 한 장으로 바꾼다.
+- **관련 파일**: `Society/BandOrders.cs`, `Society/BandOrderSystem.cs`, `World/TraceLog.cs`, `UI/BandOrdersUI.cs`, `Jobs/JobAssignmentSystem.cs`(의존·살피기·불 놓기·개간), `Jobs/BehaviorConfig.cs`("무리 명령"), `World/WorldGenerator.cs`(`BurnVegetation`·`BurnableStage`·`CutVegetation`), `Society/BuildingManager.cs`(`AbandonBuildingsOfTribe`)
+- **DevLog**: 2026-11-16, 2026-11-23
 
 ### 2.25 연 단위 함수와 시대 넘기기
 
 - **설계 의도**: 플레이어가 한 터에서 살아 본 뒤 먼 뒷날로 넘어가, 자기가 남긴 것(불 놓은 자리, 다닌 길, 벤 숲, 사냥당한 사슴 무리, 커진 마을)을 지도에서 찾게 한다. 건너뛴 시간도 같은 땅 계산 위에서 흐른다 — 따로 꾸며 낸 결과를 붙이지 않는다.
 - **구현 방식**: `EraTransition.SkipRoutine`(코루틴)이 시간을 멈추고(`TimeControl.AddHold`) 해마다 `WorldGenerator.StepRegionYear`(강수·물·식생 + 타일 다시 칠하기) → `BandYearModel.StepFaunaYear`(사슴·늑대) → `BandYearModel.StepYear`(사람 수·사냥·벌목)를 돌린다. 끝나면 `BandOrderSystem.ApplyTracesToLand`(불 자리 → 풀밭, 많이 다닌 칸 → 길), 날짜 넘김(`SimulationClock.JumpToDay` + `SimulationManager.SyncRegionYear`), 사람 바꾸기(옛 사람 `Departed`, 새 사람 `HumanManager.CreateHuman`), 마을 세우기(`BuildingManager.TryPlaceFinishedBuilding`) 순서다. `BandYearModel`은 Unity를 참조하지 않는 순수 C#이고 상태(`State`)와 값(`Settings`)을 밖에서 받는다.
 - **사용 기술**: 코루틴(해마다 한 프레임), `[Serializable]` 설정 클래스를 ScriptableObject(`EraConfig`)에 넣어 Inspector에서 조절.
-- **트레이드오프·대안**: 연 단위 함수의 값은 사람 유닛 계산에 맞춘 것이 아니라 두 계산이 다른 사람 수를 낼 수 있다(재설계 계획 3.3의 headless 비교가 남았다). 날짜를 건너뛰는 동안 `DayAdvanced`를 부르지 않아 날마다 도는 시스템(믿음·숙고·질병 등 동결된 것 포함)은 100년을 겪지 않는다.
-- **관련 파일**: `Simulation/EraTransition.cs`, `Simulation/EraConfig.cs`, `Society/BandYearModel.cs`, `Society/BandOrderSystem.cs`(`ApplyTracesToLand`), `World/TraceLog.cs`, `UI/BandOrdersUI.cs`
-- **DevLog**: 2026-11-16
+- **같은 함수를 쓰는 곳**: 이웃 부족(수치)은 게임의 해가 바뀔 때 `RivalTribeSystem.StepRivalYearsIfYearChanged`가 부족마다 `State`(사람 수는 소수로 이어 감)를 들고 한 해씩 돌린다. 떠나온 땅에 남은 갈래는 그 땅으로 돌아올 때 따라잡기(`WorldMapSystem.HandleRegionPrerunDone`) 안에서 돈다.
+- **트레이드오프·대안**: 연 단위 함수의 값은 사람 유닛 계산에 맞춘 것이 아니라 두 계산이 다른 사람 수를 낼 수 있다(재설계 계획 3.3의 비교가 남았다). 날짜를 건너뛰는 동안 `DayAdvanced`를 부르지 않아 날마다 도는 시스템(믿음·숙고·질병 등 동결된 것 포함)은 100년을 겪지 않는다. 이웃 부족은 한 번에 5년까지만 돌려, 시대 넘기기의 100년은 이웃에게 지나가지 않는다.
+- **관련 파일**: `Simulation/EraTransition.cs`, `Simulation/EraConfig.cs`, `Society/BandYearModel.cs`, `Society/BandOrderSystem.cs`(`ApplyTracesToLand`), `Society/RivalTribeSystem.cs`, `World/TraceLog.cs`, `UI/BandOrdersUI.cs`
+- **DevLog**: 2026-11-16, 2026-11-23
 
 ### 2.26 세계 지도 (육각 타일)와 먼 땅으로 떠나기
 
 - **설계 의도**: 플레이어가 지금 사는 땅 밖의 지형과 기후를 세계 지도에서 읽고, 살피러 보낸 뒤 떠날지 버틸지, 모두 갈지 일부만 갈지를 정하게 한다. 세계 타일 한 칸이 지형 지도 한 장이고, 그 타일의 기후가 지형 지도의 식생·사슴 수를 바꾼다.
 - **구현 방식**: `HexWorld`(순수 C#)가 시드에서 대륙·고도 → 기온(위도 + 고도) → 강수(위도 곡선 × 바다에서 먼 정도 × 산 뒤편) → 큰 강(웅덩이 메우기 → 흐름 누적) → 기반암 → 바이옴 이름표(`Classify`)를 만든다. 좌표는 뾰족한 쪽이 위인 육각 타일의 (열, 줄)이고 홀수 줄을 반 칸 민다(`Neighbor`). `ToRegionClimate`가 타일의 연 강수 비율과 기온 차이를 기준 기후에 입혀 지역 코어에 넘기고, 지형 지도의 시드는 `RegionSeed`(세계 시드 + 타일 번호)다. `WorldSession`(정적)이 지금 타일·살핀 타일(`Reveal` — 살핀 타일의 이웃은 멀리서 본 타일)·남은 갈래·들고 가는 것(`Arrival`)을 갖는다. `WorldMapSystem.TryScout`는 정해 둔 날수 뒤에 맞닿은 타일을 살핀 것으로 바꾸고, `TryMigrate`는 `Arrival`을 채운 뒤 씬을 다시 연다 — 새 씬의 `WorldGenerator`가 `WorldSession.CurrentRegionSeed`·`CurrentClimate`로 지형 지도를 만들고, 떠나온 무리가 그 땅에 서서 플레이어 부족이 된다. `WorldMapUI`는 열려 있는 동안 시간을 멈추고(`TimeControl.AddHold`), 타일 정보를 말로만 보여 준다.
 - **사용 기술**: 육각 격자의 offset 좌표, priority-flood 방식의 웅덩이 메우기와 흐름 누적, 씬 다시 열기 너머로 남는 정적 상태, `[Serializable]` 설정을 ScriptableObject(`WorldMapConfig`)에 넣기.
-- **트레이드오프·대안**: 씬을 다시 여는 방식이라 사람 이름·2층 상태·흔적 기록이 이어지지 않고, 떠나온 땅의 지형 지도(건물·바뀐 식생)는 남지 않는다 — 방문 기록과 따라잡기(R6-4)는 저장과 함께 만든다. 타일 가장자리 맞춤, 큰 강이 지형 지도로 들어오고 나가는 자리, 기반암에 따른 자원 배치는 만들지 않았다. 남은 갈래는 강수에서 나온 상한으로만 늘고 준다(`BandYearModel`을 쓰지 않음).
-- **관련 파일**: `World/HexWorld.cs`, `World/WorldSession.cs`, `World/WorldGenerator.cs`, `Simulation/WorldMapSystem.cs`, `Simulation/WorldMapConfig.cs`, `UI/WorldMapUI.cs`
-- **DevLog**: 2026-11-16
+- **두 지도 잇기(R6-4)**: 떠날 때 `RegionMemory.Capture`가 사람이 바꿀 수 있는 것만 복사한다 — 식생(`RegionVegetation.CopyChangeableState`: 단계·까닭·까닭의 해·회복 진행·가뭄 압박), 구역별 사슴·늑대 수, 지역 코어의 해, 그리고 `WorldMapSystem`이 채우는 흔적 기록·길·다 지은 건물·무덤 터·마지막 터. 땅의 나머지(고도·물·원래 식생)는 같은 시드로 다시 만들면 같아서 적지 않는다. 돌아오면 `WorldGenerator.RegionPrerunDone`(사전 실행 직후, 타일을 칠하기 전) 이벤트에서 `RestoreLand`로 덮고 흐른 해만큼 `RegionSimulation.StepYear` → `BandYearModel.StepFaunaYear` → 남은 갈래의 `BandYearModel.StepYear`를 돌린다. 그래서 첫 화면부터 따라잡은 땅으로 칠해진다. 건물·장소·흔적은 무리가 선 뒤(`TryApplyArrival`)에 놓는다. 세계 지도 정보 창은 기록이 있는 타일에 말 두 줄을 더한다(살다 떠난 땅, 떠날 때 숲이 성겼는지).
+- **타일 값 → 지형 지도(R6-2 일부)**: 타일의 지형 종류는 기복(`ReliefMeters` 배율)을, 기반암은 돌·광석 광맥의 노이즈 기준을 바꾼다. 둘 다 시작 타일 값으로 나눈(뺀) 상대값이라 시작 타일은 예전 그대로다(`WorldSession.CurrentReliefFactor`·`CurrentDepositShift`).
+- **트레이드오프·대안**: 씬을 다시 여는 방식이라 사람 이름·2층 상태가 이어지지 않는다. 땅을 통째로 저장하는 대신 시드 + 바뀐 값으로 두어 한 장의 기록이 약 1.2MB다(칸마다 단계·까닭 1바이트씩, 까닭의 해·가뭄 압박 4바이트, 회복 진행 8바이트). 남은 갈래는 세계 지도에서 보이는 수(강수 상한 규칙)와 돌아왔을 때 합쳐지는 수(땅 위의 연 단위 함수)가 따로 계산된다 — 땅이 로드되지 않은 타일에서 연 단위 함수를 돌릴 수 없어서다. 타일 가장자리 맞춤, 큰 강이 지형 지도로 들어오고 나가는 자리, 1차 생산을 기온·비옥도로 다시 계산하는 것은 만들지 않았다(가장자리는 재설계 계획 5장의 남은 결정, 1차 생산은 사용자가 확인한 R2 값을 바꾼다).
+- **곁들여 고친 것**: 씬이 열릴 때 `SimulationManager.Start`와 `WorldGenerator.Start`가 둘 다 `Generate`를 불러 사전 실행이 두 번 돌던 것을, `WorldGenerator.Start`가 이미 만든 땅이면 건너뛰게 했다(Start 순서는 정해져 있지 않다).
+- **관련 파일**: `World/HexWorld.cs`, `World/WorldSession.cs`, `World/WorldGenerator.cs`, `World/RegionMemory.cs`, `World/RegionVegetation.cs`, `Simulation/WorldMapSystem.cs`, `World/WorldMapConfig.cs`, `UI/WorldMapUI.cs`
+- **DevLog**: 2026-11-16, 2026-11-23
+
+### 2.28 저장 최소형
+
+- **설계 의도**: 플레이어가 판을 끊었다가 이어 가게 한다. 게임 의도 문서의 "저장: 시드 + 시뮬레이션 상태 + 흔적"을 가장 작은 형태로 만든다 — 땅을 읽고 남긴 것이 이어지는 것을 먼저 지키고, 사람 개개인과 2층 상태는 뒤로 미룬다.
+- **구현 방식**: `SaveSystem`(씬의 `SaveSystem` 오브젝트)이 F5/F9를 받는다. 저장은 `BinaryWriter`로 한 파일(`Application.persistentDataPath/save1.civ`)에 적는다: 머리(매직·판 번호) → 세계(세계 시드, 지금 타일, 아는 타일, 남은 갈래, 떠나온 땅의 기록들) → 지금 땅(`WorldMapSystem.CaptureCurrentLand` — 떠날 때와 같은 `RegionMemory`) → 플레이어 부족 수치 → 이웃 부족 수치. 임시 파일에 다 쓴 뒤 바꿔 넣는다. 불러오기는 파일을 읽어 `WorldSession.PrepareRestore`(다음에 세계를 만들 때 지금 타일·아는 타일을 되돌림), `WorldSession.Arrival`(`FromSave` 표시), 지금 땅을 떠난 땅의 기록 자리에 넣고 씬을 다시 연다 — 그 뒤는 먼 땅에서 돌아올 때와 같은 길(따라잡을 해 0)이다. 이웃 부족은 플레이어 부족이 선 다음 프레임에 `TribeManager.CreateTribe` + `RivalTribeSystem.AdoptAsNeighbor`로 세운다.
+- **사용 기술**: `System.IO.BinaryWriter/BinaryReader`, 씬 다시 열기 너머로 남는 정적 상태, `Time.unscaledDeltaTime`으로 사라지는 알림 글자.
+- **트레이드오프·대안**: JSON 대신 이진으로 적었다 — 칸마다 값이 6만 5천 개라 JSON이면 몇 배 커진다. 사람 개개인·2층 상태를 적지 않아 불러온 판은 같은 수의 새 사람과 빈 믿음에서 시작한다(R7 결정과 함께 넣는다). 판 번호(`Version`)가 다르면 읽지 않는다 — 판 번호를 올리면 이전 저장은 버려진다.
+- **관련 파일**: `Simulation/SaveSystem.cs`, `World/WorldSession.cs`, `World/RegionMemory.cs`, `World/TraceLog.cs`, `Simulation/WorldMapSystem.cs`
+- **DevLog**: 2026-11-23
 
 ### 2.27 뜻 붙이기 (2층 — 기대·공 돌리기·규범·의미 슬롯), 위기 임시안
 
@@ -273,6 +286,15 @@
 - **트레이드오프·대안**: 믿음 내용 18종(`BeliefContent`)에 태워 넣지 않고 따로 둔다 — 18종은 정해 둔 목록이고 여기는 본 대상마다 생겨서 한 구조에 넣으면 동결된 코드를 고쳐야 한다. 무덤 터를 새 구조 대신 눈에 띄는 장소의 한 종류로 둔 것은 그리기·이름표·지각을 다시 만들지 않기 위해서다 — 대신 땅이 만든 장소의 종류 수를 상수(`NaturalLandmarkKinds`)로 고정해 지도 생성 결과가 달라지지 않게 했다. 잡지 않는 대상을 음의 무한대로 알리는 것은 슬롯 인터페이스를 늘리지 않는 방법이다. 기대는 부족 단위다(사람마다 두지 않음 — 사회적 값은 부족 레벨). 같은 쪽 일이 거듭되면 기대가 따라가 어긋난 정도가 줄어, 늘 좋은 터에서는 좋은 일에 공이 돌아가지 않는다. 플레이어가 관여한 일은 Config로 빼 두었다(알아차림과 두 번 세지 않게).
 - **관련 파일**: `Society/MeaningSystem.cs`, `Society/MeaningConfig.cs`, `Simulation/UrgentEventSystem.cs`, `Simulation/UrgentEventConfig.cs`, `Society/LeadershipSystem.cs`, `Society/TribeManager.cs`, `Society/DiseaseResponse.cs`, `Simulation/CrisisSystem.cs`, `World/Landmark.cs`, `Jobs/IBehaviorModifier.cs`, `Core/Outcome.cs`, `Core/OutcomeLog.cs`
 - **DevLog**: 2026-11-16
+
+### 2.29 화면 구성 — 지도가 먼저, 무리 명령 바, 땅의 일로 멈춤
+
+- **설계 의도**: 플레이어가 화면에서 지도를 먼저 보고, 계절마다 터·의존·땅에 손대기를 다시 정할 이유를 만나게 한다. 글자 패널(지도자·씨족·믿음·진행 막대)은 접어 두고, 플레이어가 실제로 쓰는 무리 명령을 화면 아래 가운데에 둔다. 정보는 문장보다 아이콘과 지도 위 표시로 보인다.
+- **구현 방식**: `BandOrdersUI`가 폭 900의 가로 바를 코드로 만든다 — 묶음마다 아이콘 버튼(`UIIcons`의 열매·화살·움막·도끼·불꽃·나침반·모래시계), 설명은 맨 아래 한 줄(`Say`가 적고 몇 초 뒤 평소 문구로). 자리 고르기(터·불·개간)는 `Picking` 열거형 하나로 다룬다. 개입 바는 `GodUI.SetInterventionDock(높이, 보임)`으로 무리 명령 바 위에 올리고 [권능] 버튼으로 여닫는다(고르기 창도 같이 올라간다). `SimulationHud`는 접힌 동안 머리 줄만 남기고 나머지 자식을 끈다. 글꼴과 색은 `UIStyleConfig`(font·boldFont·titleFont, 색·모서리)에서 읽고 `UITheme.StyleText`가 굵은 역할에 따로 그린 글꼴을 쓴다. 멈춤은 `UrgentEventSystem`이 낸다: 계절(`SimulationClock.SeasonChanged`), 가뭄(지역 코어의 해가 넘어간 날 `RegionWeather.IsDrought`), 터 둘레 5×5구역의 열매 비율(`RegionZones.FruitCount / PatchCount`), 무리를 알게 된 날(`Tribe.HerdKnownInDirection`). 멈춘 까닭은 `BandOrdersUI`가 위 띠 아래에 한 줄로 띄운다. `HerdTrackView`는 플레이어 부족이 기억하는 무리의 칸에 발굽 자국 스프라이트를 놓고, 카메라를 멀리 빼면 자국을 키운다. 사냥패의 최소 마릿수는 의존 칸마다 다르다(`BehaviorConfig.GetHuntPartyMinHerd`).
+- **사용 기술**: 코드로 그린 32×32 아이콘 스프라이트, 동적 글꼴(TTF)을 ScriptableObject로 연결, `Time.unscaledDeltaTime`으로 도는 알림 타이머.
+- **트레이드오프·대안**: 캔버스가 1920×1080 기준으로 늘어나 픽셀 글꼴이 화면 픽셀에 정확히 맞지 않는다(맞추려면 정수 배율 캔버스가 필요하다). 리치 텍스트의 `<b>`는 엔진이 굵게 그려 따로 그린 굵은 글꼴과 모양이 다르다. 개입 바를 접어 두면 그 안의 상태 줄(빙의 안내 등)이 안 보여, 깃들어 있는 동안은 스스로 보이게 했다. 계절마다 멈추는 것은 한 해에 네 번 플레이어를 부르는 가장 단순한 방법이다 — 자주 끊긴다고 느끼면 `UrgentEventConfig`에서 끈다.
+- **관련 파일**: `UI/BandOrdersUI.cs`, `UI/GodUI.cs`(`SetInterventionDock`), `UI/SimulationHud.cs`, `UI/ResourceBarUI.cs`, `UI/UITheme.cs`, `UI/UIStyleConfig.cs`, `UI/UIIcons.cs`, `Simulation/UrgentEventSystem.cs`, `Simulation/UrgentEventConfig.cs`, `World/HerdTrackView.cs`, `Jobs/BehaviorConfig.cs`, `Assets/Fonts/`
+- **DevLog**: 2026-11-23
 
 ## 3. 앞으로 기록할 주제
 

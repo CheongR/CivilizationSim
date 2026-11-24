@@ -691,6 +691,12 @@ namespace CivilizationSim.Jobs
                 {
                     scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.SetFire, behaviorConfig.FireOrderScore));
                 }
+
+                // 개간: 부족이 풀밭으로 열기로 정한 자리가 있으면 그 자리의 나무를 벤다(벌목 작업은 BandOrderSystem이 걸어 둔다)
+                if (fireTribe != null && fireTribe.Orders != null && fireTribe.Orders.HasClearTarget)
+                {
+                    scoredTypes.Add(new KeyValuePair<JobType, float>(JobType.ChopWood, behaviorConfig.ClearOrderScore));
+                }
             }
 
             // 휴식 — 피로가 쌓일수록 점수가 오른다. 굶주릴 때는 먹을 것을 구하는 일(+HungerFoodBonus)과 겨룬다.
@@ -856,6 +862,12 @@ namespace CivilizationSim.Jobs
         }
 
         /// <summary>부족 창고의 나무가 목표(BehaviorConfig.WoodStockTarget) 이상이고, 짓기로 정한 건물에 들 나무도 모자라지 않는가.</summary>
+        private bool IsTribeClearing(Human human)
+        {
+            Tribe tribe = tribeManager != null && human.HasTribe ? tribeManager.GetTribe(human.TribeId) : null;
+            return tribe != null && tribe.Orders != null && tribe.Orders.HasClearTarget;
+        }
+
         private bool HasEnoughWood(Human human)
         {
             if (behaviorConfig == null || behaviorConfig.WoodStockTarget <= 0 || tribeManager == null || !human.HasTribe)
@@ -888,9 +900,9 @@ namespace CivilizationSim.Jobs
 
         private bool TryAssignJobOfType(Human human, JobType type)
         {
-            if (type == JobType.ChopWood && HasEnoughWood(human))
+            if (type == JobType.ChopWood && HasEnoughWood(human) && !IsTribeClearing(human))
             {
-                return false; // 쓸 만큼 쌓였으면 더 베지 않는다 — 벤 자리는 풀밭이 된다
+                return false; // 쓸 만큼 쌓였으면 더 베지 않는다 — 벤 자리는 풀밭이 된다(개간 명령이 있으면 계속 벤다)
             }
 
             if (!jobManager.TryReserveNearestJobOfType(human.Position, human.Id, type, out Job job))
@@ -1337,7 +1349,7 @@ namespace CivilizationSim.Jobs
                 int partyCooldown = behaviorConfig.GetHuntPartyCooldownDays(leanIndex);
 
                 if (tribe.HasHerdSighting && today - tribe.LastHuntPartyDay >= partyCooldown
-                    && CountHerd(tribe.HerdSightingHerdId) >= behaviorConfig.HuntPartyMinHerd)
+                    && CountHerd(tribe.HerdSightingHerdId) >= behaviorConfig.GetHuntPartyMinHerd(leanIndex))
                 {
                     tribe.HasHerdSighting = false;
                     tribe.LastHuntPartyDay = today;
@@ -1514,7 +1526,7 @@ namespace CivilizationSim.Jobs
                 {
                     // 부족이 무리를 본 방향과 칸을 기억한다 — 그 뒤로는 그 방향만, 사냥패 간격에 한 번쯤 살핀다.
                     // 사냥패를 보낼 만한 무리(HuntPartyMinHerd마리 이상)면 사냥패가 갈 자리로도 적는다. 작은 무리는 불어날 때까지 두고 다음에 다시 본다
-                    bool worthHunting = CountHerd(seen.HerdId) >= behaviorConfig.HuntPartyMinHerd;
+                    bool worthHunting = CountHerd(seen.HerdId) >= behaviorConfig.GetHuntPartyMinHerd(tribe.Orders != null ? tribe.Orders.LeanIndex : -1);
                     int today = nightClock != null ? nightClock.CurrentDay : 0;
 
                     if (human.ForayDirection >= 0 && human.ForayDirection < tribe.HerdKnownInDirection.Length)

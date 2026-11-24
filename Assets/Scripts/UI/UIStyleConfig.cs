@@ -11,23 +11,31 @@ namespace CivilizationSim.UI
     [CreateAssetMenu(fileName = "UIStyleConfig", menuName = "CivilizationSim/Config/UI Style")]
     public class UIStyleConfig : ScriptableObject
     {
+        [Header("글꼴")]
+        [Tooltip("본문 글꼴. 비어 있으면 Unity 기본 글꼴을 쓴다.")]
+        public Font font;
+        [Tooltip("굵은 글자 역할(제목·값)에 쓰는 글꼴. 비어 있으면 본문 글꼴을 굵게 그린다.")]
+        public Font boldFont;
+        [Tooltip("패널 제목·큰 알림에 쓰는 글꼴. 비어 있으면 굵은 글꼴을 쓴다.")]
+        public Font titleFont;
+
         [Header("배경")]
         [Tooltip("늘 떠 있는 패널 배경(부족 현황·사건 정보·개입 바·기록창·미니맵 등). 글자 뒤로 지형이 비치지 않을 만큼 불투명하게.")]
-        public Color panelBackground = new Color32(0x10, 0x12, 0x16, 0xF5);
+        public Color panelBackground = new Color32(0x1C, 0x18, 0x14, 0xF0);
         [Tooltip("위 띠·묶음 머리 칸·큰 알림 배경.")]
-        public Color stripBackground = new Color32(0x0E, 0x10, 0x13, 0xF2);
+        public Color stripBackground = new Color32(0x17, 0x13, 0x10, 0xF5);
         [Tooltip("위 띠 아래 1px 선.")]
-        public Color stripBottomLine = new Color32(0x26, 0x2A, 0x30, 0xFF);
+        public Color stripBottomLine = new Color32(0x4A, 0x3C, 0x2A, 0xFF);
         [Tooltip("고르기 창·모달(갈림길·게임 오버 등) 배경.")]
-        public Color modalBackground = new Color32(0x10, 0x12, 0x16, 0xFA);
+        public Color modalBackground = new Color32(0x1C, 0x18, 0x14, 0xFA);
         [Tooltip("패널 테두리(1px).")]
-        public Color panelBorder = new Color32(0x2A, 0x2E, 0x35, 0xFF);
-        [Min(0)] public int borderWidth = 1;
+        public Color panelBorder = new Color32(0x5C, 0x4A, 0x33, 0xFF);
+        [Min(0)] public int borderWidth = 2;
 
         [Header("모서리 반지름(px)")]
-        [Min(0)] public int panelRadius = 10;
-        [Min(0)] public int buttonRadius = 8;
-        [Min(0)] public int chipRadius = 4;
+        [Min(0)] public int panelRadius = 4;
+        [Min(0)] public int buttonRadius = 3;
+        [Min(0)] public int chipRadius = 2;
 
         [Header("여백(px)")]
         [Tooltip("패널 안쪽 여백.")]
@@ -57,13 +65,13 @@ namespace CivilizationSim.UI
 
         [Header("글자색")]
         [Tooltip("강조 — 제목·값.")]
-        public Color textStrong = new Color32(0xE8, 0xE6, 0xE1, 0xFF);
+        public Color textStrong = new Color32(0xF2, 0xE8, 0xD5, 0xFF);
         [Tooltip("본문.")]
-        public Color textBody = new Color32(0xC9, 0xCC, 0xD1, 0xFF);
+        public Color textBody = new Color32(0xD6, 0xCB, 0xB6, 0xFF);
         [Tooltip("라벨·보조.")]
-        public Color textLabel = new Color32(0x9A, 0xA0, 0xA8, 0xFF);
+        public Color textLabel = new Color32(0xA3, 0x98, 0x80, 0xFF);
         [Tooltip("비활성(잠긴 버튼 등).")]
-        public Color textDisabled = new Color32(0x7A, 0x7F, 0x88, 0xFF);
+        public Color textDisabled = new Color32(0x7A, 0x70, 0x5F, 0xFF);
 
         [Header("의미 색")]
         [Tooltip("플레이어·믿음 — 테두리·아이콘. 플레이어·믿음 관련 정보에만.")]
@@ -83,7 +91,7 @@ namespace CivilizationSim.UI
         [Tooltip("위 띠 높이(px). 띠 아래 패널들이 이만큼 내려간다.")]
         [Min(20)] public float topBarHeight = 54f;
         [Tooltip("위 띠 묶음 사이 세로 구분선.")]
-        public Color topBarDivider = new Color32(0x2C, 0x30, 0x37, 0xFF);
+        public Color topBarDivider = new Color32(0x40, 0x35, 0x2A, 0xFF);
         [Tooltip("위 띠 라벨 글자 크기(px). 값은 valueSize.")]
         [Min(6)] public int topBarLabelSize = 14;
 
@@ -108,14 +116,14 @@ namespace CivilizationSim.UI
         [Range(0f, 1f)] public float warningBackgroundAlpha = 0.12f;
 
         [Header("버튼")]
-        public Color buttonNormal = new Color32(0x1E, 0x21, 0x27, 0xFF);
+        public Color buttonNormal = new Color32(0x2A, 0x23, 0x1B, 0xFF);
         [Tooltip("선택 중(빙의 대상 고르기 등) — 밝은 배경.")]
-        public Color buttonSelected = new Color32(0x3A, 0x33, 0x26, 0xFF);
+        public Color buttonSelected = new Color32(0x4A, 0x3A, 0x22, 0xFF);
         [Tooltip("잠김 — 더 어둡게.")]
-        public Color buttonLocked = new Color32(0x17, 0x19, 0x1D, 0xFF);
+        public Color buttonLocked = new Color32(0x1F, 0x1A, 0x15, 0xFF);
         [Tooltip("사용 가능한 개입 버튼의 금빛 테두리.")]
         public Color buttonAvailableBorder = new Color32(0xA0, 0x7A, 0x44, 0xFF);
         [Tooltip("시간 버튼처럼 '지금 선택된 칸'의 배경.")]
-        public Color toggleActive = new Color32(0x3A, 0x3F, 0x48, 0xFF);
+        public Color toggleActive = new Color32(0x5A, 0x48, 0x30, 0xFF);
     }
 }

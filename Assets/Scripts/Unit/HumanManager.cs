@@ -85,7 +85,8 @@ namespace CivilizationSim.Unit
         /// 시작 부족 여럿의 무리를 만든다(부족 고르기). 첫 무리는 자원이 좋은 곳, 나머지는 그 둘레 regionRadius 안에서
         /// 다른 무리와 minSpacing 넘게 떨어진 곳 가운데 자원이 좋은 곳. 자리를 못 찾은 무리는 빠진다.
         /// </summary>
-        public List<List<Human>> SpawnHumanGroups(WorldGenerator world, int groupCount, int groupSize, int minSpacing, int regionRadius, int seed)
+        public List<List<Human>> SpawnHumanGroups(WorldGenerator world, int groupCount, int groupSize, int minSpacing, int regionRadius, int seed,
+            Vector2Int? firstCenter = null)
         {
             List<List<Human>> groups = new List<List<Human>>();
 
@@ -95,9 +96,10 @@ namespace CivilizationSim.Unit
             }
 
             System.Random random = new System.Random(seed);
-            // 첫 무리는 맵 안쪽에서 고른다 — 가장자리에 걸리면 나머지 무리가 들어갈 땅이 모자란다
+            // 첫 무리는 맵 안쪽에서 고른다 — 가장자리에 걸리면 나머지 무리가 들어갈 땅이 모자란다.
+            // 떠났다 돌아온 땅이면 옛 터에 선다(firstCenter)
             int margin = Mathf.Min(regionRadius / 2, Mathf.Min(world.Width, world.Height) / 4);
-            Vector2Int? first = FindResourceRichSpawnCenter(world, random, margin);
+            Vector2Int? first = firstCenter ?? FindResourceRichSpawnCenter(world, random, margin);
 
             if (first == null)
             {

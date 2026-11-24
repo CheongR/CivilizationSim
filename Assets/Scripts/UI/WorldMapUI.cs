@@ -278,6 +278,8 @@ namespace CivilizationSim.UI
                 builder.AppendLine("올해는 가물었다.");
             }
 
+            bool bandNoted = false;
+
             for (int i = 0; i < WorldSession.LeftBands.Count; i++)
             {
                 WorldSession.LeftBand band = WorldSession.LeftBands[i];
@@ -285,6 +287,21 @@ namespace CivilizationSim.UI
                 if (band.Tile == tile)
                 {
                     builder.AppendLine(band.Population > 0.0 ? "옛 무리의 사람들이 여기 남아 산다." : "옛 무리가 살던 땅이다. 지금은 아무도 없다.");
+                    bandNoted = true;
+                }
+            }
+
+            // 살다 떠난 땅: 떠날 때 본 모습을 말로만 적는다(무엇을 남겼는지는 돌아가서 지도로 본다)
+            if (WorldSession.Memories.TryGetValue(tile, out RegionMemory memory))
+            {
+                if (!bandNoted)
+                {
+                    builder.AppendLine("우리가 살다 떠난 땅이다.");
+                }
+
+                if (memory.PotentialWoodedTiles > 0 && memory.WoodedTiles < memory.PotentialWoodedTiles * 0.85f)
+                {
+                    builder.AppendLine("떠날 때 숲이 성겨져 있었다.");
                 }
             }
 
@@ -355,7 +372,7 @@ namespace CivilizationSim.UI
             root.offsetMax = Vector2.zero;
 
             GameObject button = CreateButton(root, "OpenButton", "세계 지도 (M)", new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(16f + UITheme.Style.minimapSize + 24f + UITheme.PanelGap + 300f + UITheme.PanelGap, 16f), new Vector2(120f, 30f), () => SetOpen(!open));
+                new Vector2(16f, 16f + UITheme.Style.minimapSize + 24f + UITheme.PanelGap), new Vector2(120f, 30f), () => SetOpen(!open)); // 미니맵 바로 위
             button.GetComponent<RectTransform>().pivot = Vector2.zero;
         }
 

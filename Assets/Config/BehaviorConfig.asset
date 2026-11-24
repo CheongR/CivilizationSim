@@ -88,6 +88,7 @@ MonoBehaviour:
   gatherStakesStarving: 0.5
   orderLeanScorePerStep: 0.75
   orderLeanPartyCooldownDays: 28000000180000000f0000000a00000006000000
+  orderLeanPartyMinHerd: 0600000005000000040000000300000002000000
   orderLeanPartySizeBonus: ffffffff00000000000000000100000002000000
   moveCarryPerPerson: 30
   moveMinDistance: 6
@@ -105,3 +106,8 @@ MonoBehaviour:
   - 0.6
   fireMaxTiles: 220
   fireStepSeconds: 0.35
+  clearOrderScore: 3.6
+  clearRadius: 4
+  clearMaxDistance: 30
+  clearOpenJobs: 3
+  clearWorkRequired: 3

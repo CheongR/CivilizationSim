@@ -33,6 +33,20 @@ namespace CivilizationSim.World
         [Tooltip("남은 갈래의 사람 수 상한에 곱하는 값 — 상한 = 연 강수(mm) × 이 값(임시값).")]
         [SerializeField, Min(0f)] private float leftBandCapacityPerMm = 0.02f;
 
+        [Header("타일 값 → 지형 지도 (R6-2)")]
+        [Tooltip("평지 타일의 지형 지도 기복(RegionCoreSettings.ReliefMeters)에 곱하는 값(임시값). 시작 타일의 지형 종류를 기준(1)으로 나눠 쓴다 — 시작 타일은 그대로다.")]
+        [SerializeField, Min(0.1f)] private float plainRelief = 0.8f;
+        [Tooltip("언덕 타일의 기복 배율(임시값).")]
+        [SerializeField, Min(0.1f)] private float hillRelief = 1.2f;
+        [Tooltip("기반암(화강암·석회암·화산암·퇴적암 순서)마다 돌 광맥의 노이즈 기준에 더하는 값 — 클수록 돌이 적다(임시값). 시작 타일의 기반암 값을 0으로 맞춰 쓴다.")]
+        [SerializeField] private float[] stoneLevelByBedrock = { -0.05f, 0f, 0.02f, 0.06f };
+        [Tooltip("기반암마다 광석 광맥의 기준에 더하는 값 — 클수록 광석이 적다(임시값).")]
+        [SerializeField] private float[] oreLevelByBedrock = { 0f, 0.06f, -0.05f, 0.08f };
+
+        [Header("돌아온 땅 (두 지도 잇기)")]
+        [Tooltip("떠났다 돌아온 땅을 따라잡을 때 돌리는 해의 상한(임시값) — 넘으면 그만큼만 돌린다. 땅을 다시 만드는 동안 한꺼번에 돈다.")]
+        [SerializeField, Min(0)] private int maxCatchUpYears = 200;
+
         public int WorldSeed => worldSeed;
         public HexWorld.Settings World => world;
         public int ScoutDays => scoutDays;
@@ -42,5 +56,24 @@ namespace CivilizationSim.World
         public int TravelDays => travelDays;
         public float LeftBandGrowth => leftBandGrowth;
         public float LeftBandCapacityPerMm => leftBandCapacityPerMm;
+        public int MaxCatchUpYears => maxCatchUpYears;
+
+        /// <summary>지형 종류의 기복 배율(산은 언덕 값).</summary>
+        public float ReliefOf(HexTerrain terrain)
+        {
+            return terrain == HexTerrain.Plain ? plainRelief : hillRelief;
+        }
+
+        public float StoneLevelOf(HexBedrock bedrock)
+        {
+            int i = (int)bedrock;
+            return stoneLevelByBedrock != null && i < stoneLevelByBedrock.Length ? stoneLevelByBedrock[i] : 0f;
+        }
+
+        public float OreLevelOf(HexBedrock bedrock)
+        {
+            int i = (int)bedrock;
+            return oreLevelByBedrock != null && i < oreLevelByBedrock.Length ? oreLevelByBedrock[i] : 0f;
+        }
     }
 }

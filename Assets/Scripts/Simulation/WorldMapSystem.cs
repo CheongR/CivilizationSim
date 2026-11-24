@@ -15,7 +15,8 @@ namespace CivilizationSim.Simulation
     /// - 떠나기: 살핀 이웃 타일로 무리가 옮겨 간다. 들 수 있는 만큼만 가져가고, 씬을 다시 열어 그 타일의 지형 지도를 새로 만든다.
     ///   일부만 떠나면 남은 사람들은 떠나온 땅의 갈래(WorldSession.LeftBand, 수치)로 남는다. 플레이어는 떠나는 쪽과 함께 간다.
     /// - 닿기: 새 지형 지도가 만들어지면 무리 하나가 그 땅에 서고, 플레이어 부족이 되며, 들고 온 것과 의존이 이어진다.
-    /// 떠나온 땅의 지형 지도(흔적, 건물)는 남기지 않는다 — 방문 기록은 저장과 함께 만든다.
+    /// - 두 지도 잇기(R6-4): 떠나는 땅에서 사람이 바꾼 것(식생·사슴·흔적·길·건물·무덤 터)을 RegionMemory로 남기고,
+    ///   돌아오면 같은 시드로 다시 만든 땅에 덮은 뒤 흐른 해만큼 따라잡는다. 남아 있던 갈래는 따라잡는 동안 연 단위 함수로 산다.
     /// </summary>
     public class WorldMapSystem : MonoBehaviour
     {
@@ -28,11 +29,20 @@ namespace CivilizationSim.Simulation
         [SerializeField] private TribeSelectionSystem tribeSelection;
         [SerializeField] private EraTransition eraTransition;
         [SerializeField] private TimeControl timeControl;
+        [SerializeField] private BandOrderSystem bandOrderSystem;
+        [SerializeField] private BuildingManager buildingManager;
 
         private int scoutTile = -1;
         private int scoutReturnDay;
         private int lastYear = -1;
         private bool arrivalApplied;
+        /// <summary>돌아온 땅의 기록 — 땅은 사전 실행 직후에 덮었고, 건물·장소·흔적은 무리가 선 뒤에 놓는다.</summary>
+        private RegionMemory returnedMemory;
+        /// <summary>돌아온 땅에 남아 있던 갈래가 따라잡기 끝에 몇 명인가(없으면 0).</summary>
+        private int returnedStayers;
+
+        /// <summary>마지막으로 돌아온 땅에서 따라잡은 해(확인용).</summary>
+        public int LastCatchUpYears { get; private set; }
 
         public WorldMapConfig Config => config;
         /// <summary>지금 살피러 나가 있는 타일. 없으면 −1.</summary>
@@ -52,6 +62,8 @@ namespace CivilizationSim.Simulation
             tribeSelection = tribeSelection != null ? tribeSelection : FindAnyObjectByType<TribeSelectionSystem>();
             eraTransition = eraTransition != null ? eraTransition : FindAnyObjectByType<EraTransition>();
             timeControl = timeControl != null ? timeControl : FindAnyObjectByType<TimeControl>();
+            bandOrderSystem = bandOrderSystem != null ? bandOrderSystem : FindAnyObjectByType<BandOrderSystem>();
+            buildingManager = buildingManager != null ? buildingManager : FindAnyObjectByType<BuildingManager>();
         }
 
         private void OnEnable()
@@ -65,6 +77,11 @@ namespace CivilizationSim.Simulation
             {
                 eraTransition.EraChanged += HandleEraChanged;
             }
+
+            if (worldGenerator != null)
+            {
+                worldGenerator.RegionPrerunDone += HandleRegionPrerunDone;
+            }
         }
 
         private void OnDisable()
@@ -77,6 +94,200 @@ namespace CivilizationSim.Simulation
             if (eraTransition != null)
             {
                 eraTransition.EraChanged -= HandleEraChanged;
+            }
+
+            if (worldGenerator != null)
+            {
+                worldGenerator.RegionPrerunDone -= HandleRegionPrerunDone;
+            }
+        }
+
+        /// <summary>
+        /// 떠났다 돌아온 땅이면(기록이 있으면) 같은 시드로 다시 만든 땅에 기록을 덮고, 떠난 뒤 흐른 해만큼 땅을 돌린다:
+        /// 해마다 지역 코어(강수 → 물 → 식생) → 사슴 개체 수 → 남아 있던 갈래의 한 해(연 단위 함수 — 사냥·벌목이 땅에 남는다).
+        /// 타일을 칠하기 전에 돌아서 지도는 따라잡은 모습으로 처음부터 보인다.
+        /// </summary>
+        private void HandleRegionPrerunDone(RegionSimulation region)
+        {
+            WorldSession.ArrivalData arrival = WorldSession.Arrival;
+
+            if (arrival == null || !WorldSession.Memories.TryGetValue(WorldSession.CurrentTile, out RegionMemory memory))
+            {
+                return;
+            }
+
+            WorldSession.Memories.Remove(WorldSession.CurrentTile);
+
+            if (!memory.RestoreLand(region))
+            {
+                return;
+            }
+
+            returnedMemory = memory;
+            int years = Mathf.Clamp(arrival.CatchUpYears, 0, config != null ? config.MaxCatchUpYears : 200);
+            LastCatchUpYears = years;
+            BandYearModel model = null;
+            BandYearModel.State stayers = null;
+
+            if (arrival.StayersAtLeave > 0 && memory.LastSite.x >= 0 && eraTransition != null && eraTransition.Config != null)
+            {
+                model = new BandYearModel(region, eraTransition.Config.Model);
+                stayers = new BandYearModel.State
+                {
+                    Population = arrival.StayersAtLeave,
+                    SiteX = memory.LastSite.x,
+                    SiteY = memory.LastSite.y,
+                    HuntLean = arrival.HuntLean,
+                    PeakPopulation = arrival.StayersAtLeave,
+                };
+            }
+
+            bool predationByField = region.Fauna.PredationByField;
+            region.Fauna.PredationByField = true; // 화면의 늑대가 없는 동안은 구역 계산이 포식한다
+
+            for (int year = 0; year < years; year++)
+            {
+                region.StepYear();
+                BandYearModel.StepFaunaYear(region);
+                model?.StepYear(stayers);
+            }
+
+            region.Fauna.PredationByField = predationByField;
+
+            if (stayers != null)
+            {
+                int unitCap = eraTransition.Config.UnitCap;
+                returnedStayers = Mathf.RoundToInt((float)stayers.Population);
+                arrival.Population = Mathf.Min(unitCap, arrival.Population + returnedStayers);
+            }
+            else if (arrival.StayersAtLeave > 0)
+            {
+                returnedStayers = arrival.StayersAtLeave; // 연 단위 함수를 못 쓰면 떠날 때의 수 그대로 합친다
+                arrival.Population += returnedStayers;
+            }
+        }
+
+        /// <summary>
+        /// 이 땅을 떠나기 전에 사람이 바꾼 것을 남긴다(땅은 시드로 다시 만든다): 식생·사슴, 흔적 기록, 길, 지은 건물, 무덤 터.
+        /// 남는 사람이 있으면 그들의 집은 그들의 것으로 적는다.
+        /// </summary>
+        private void RememberCurrentLand(Tribe tribe, bool someStay, int today)
+        {
+            bandOrderSystem?.Trace?.CloseAllSites(today);
+            RegionMemory memory = CaptureCurrentLand(tribe, someStay);
+
+            if (memory != null)
+            {
+                WorldSession.Memories[WorldSession.CurrentTile] = memory;
+            }
+        }
+
+        /// <summary>
+        /// 지금 땅에서 사람이 바꾼 것을 기록으로 만든다(떠날 때, 저장할 때). ownedStay면 플레이어 부족의 다 지은 건물을 그들의 것으로 적는다.
+        /// 땅이 없으면 null.
+        /// </summary>
+        public RegionMemory CaptureCurrentLand(Tribe tribe, bool ownedStay)
+        {
+            RegionSimulation region = worldGenerator != null ? worldGenerator.Region : null;
+
+            if (region == null || clock == null || tribe == null)
+            {
+                return null;
+            }
+
+            bool someStay = ownedStay;
+            RegionMemory memory = RegionMemory.Capture(WorldSession.CurrentTile, clock.Year, region);
+
+            if (bandOrderSystem != null && bandOrderSystem.Trace != null)
+            {
+                memory.Trace = bandOrderSystem.Trace;
+                memory.PathTiles.AddRange(bandOrderSystem.PathTiles);
+            }
+
+            if (SimulationIds.IsAssigned(tribe.SettlementId))
+            {
+                memory.LastSite = tribe.SettlementPosition;
+            }
+
+            if (buildingManager != null)
+            {
+                IReadOnlyList<Building> buildings = buildingManager.Buildings;
+
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    if (buildings[i].IsComplete)
+                    {
+                        memory.Buildings.Add(new RegionMemory.BuildingMark
+                        {
+                            Type = (int)buildings[i].Type,
+                            Position = buildings[i].Position,
+                            OwnedByStayers = someStay && !buildings[i].Abandoned && buildings[i].TribeId == tribe.Id,
+                        });
+                    }
+                }
+            }
+
+            IReadOnlyList<Landmark> landmarks = worldGenerator.Landmarks;
+
+            for (int i = 0; i < landmarks.Count; i++)
+            {
+                if (WorldGenerator.IsManMadeLandmark(landmarks[i].Kind))
+                {
+                    memory.Places.Add(new RegionMemory.PlaceMark { Kind = (int)landmarks[i].Kind, Name = landmarks[i].Name, Position = landmarks[i].Position });
+                }
+            }
+
+            return memory;
+        }
+
+        /// <summary>
+        /// 돌아온 땅에 무리가 선 뒤: 흔적 기록과 길을 잇고, 옛 건물을 다시 놓고(남아 있던 갈래가 살아 있으면 그들의 집은 무리의 것으로,
+        /// 아니면 버려진 채로), 무덤 터를 다시 세운다.
+        /// </summary>
+        private void RestoreReturnedLand(Tribe tribe, bool fromSave)
+        {
+            RegionMemory memory = returnedMemory;
+            returnedMemory = null;
+
+            if (memory == null || worldGenerator == null)
+            {
+                return;
+            }
+
+            bandOrderSystem?.RestoreTrace(memory.Trace, memory.PathTiles);
+
+            if (buildingManager != null)
+            {
+                for (int i = 0; i < memory.Buildings.Count; i++)
+                {
+                    RegionMemory.BuildingMark mark = memory.Buildings[i];
+                    BuildingType type = (BuildingType)mark.Type;
+
+                    if (mark.OwnedByStayers && (returnedStayers > 0 || fromSave)
+                        && buildingManager.TryPlaceFinishedBuilding(tribe, type, mark.Position, worldGenerator))
+                    {
+                        continue;
+                    }
+
+                    buildingManager.PlaceRuin(type, mark.Position, worldGenerator);
+                }
+            }
+
+            for (int i = 0; i < memory.Places.Count; i++)
+            {
+                RegionMemory.PlaceMark place = memory.Places[i];
+                bool exists = false;
+                IReadOnlyList<Landmark> landmarks = worldGenerator.Landmarks;
+
+                for (int k = 0; k < landmarks.Count && !exists; k++)
+                {
+                    exists = landmarks[k].Position == place.Position;
+                }
+
+                if (!exists)
+                {
+                    worldGenerator.AddLandmark((LandmarkKind)place.Kind, place.Name, place.Position);
+                }
             }
         }
 
@@ -122,6 +333,7 @@ namespace CivilizationSim.Simulation
             tribe.StoredStone = arrival.Stone;
             tribe.StoredOre = arrival.Ore;
             tribe.Orders.SetHuntLean(arrival.HuntLean);
+            tribe.ToolTier = (ToolTier)Mathf.Max((int)tribe.ToolTier, arrival.ToolTier);
 
             if (clock != null)
             {
@@ -131,8 +343,20 @@ namespace CivilizationSim.Simulation
 
             simulationManager?.SyncRegionYear();
             eraTransition?.RestoreSkipCount(arrival.EraSkips);
+            bool returned = returnedMemory != null;
+            RestoreReturnedLand(tribe, arrival.FromSave);
+
+            if (arrival.FromSave)
+            {
+                return; // 저장해 둔 판을 이어 간다 — 기록창에 새 일을 적지 않는다
+            }
+
+            string sentence = !returned ? $"{KoreanText.EunNeun(tribe.Name)} 먼 길 끝에 낯선 땅에 닿았다."
+                : arrival.StayersAtLeave <= 0 ? $"{KoreanText.EunNeun(tribe.Name)} 먼 길 끝에 옛 땅으로 돌아왔다."
+                : returnedStayers > 0 ? $"{KoreanText.EunNeun(tribe.Name)} 먼 길 끝에 옛 땅으로 돌아와 남아 있던 이들과 다시 한 무리가 되었다."
+                : $"{KoreanText.EunNeun(tribe.Name)} 먼 길 끝에 옛 땅으로 돌아왔다. 남아 있던 이들은 보이지 않았다.";
             simulationManager?.RecordEvent(new SimulationEvent(clock != null ? clock.CurrentDay : 1, SimulationEventType.SettlementFounded,
-                $"{KoreanText.EunNeun(tribe.Name)} 먼 길 끝에 낯선 땅에 닿았다.", tribeId: tribe.Id, position: tribe.SettlementPosition));
+                sentence, tribeId: tribe.Id, position: tribe.SettlementPosition));
         }
 
         private void HandleDayAdvanced(int day)
@@ -372,6 +596,7 @@ namespace CivilizationSim.Simulation
                 EraSkips = eraTransition != null ? eraTransition.SkipCount : 0,
                 TribeName = tribe.Name,
                 FromTile = WorldSession.CurrentTile,
+                ToolTier = (int)tribe.ToolTier,
             };
             arrival.Food = Take(Mathf.RoundToInt(tribe.TotalFood * share), ref capacity);
             arrival.Wood = Take(Mathf.RoundToInt(tribe.StoredWood * share), ref capacity);
@@ -384,20 +609,44 @@ namespace CivilizationSim.Simulation
                 {
                     Tile = WorldSession.CurrentTile,
                     Population = remaining,
+                    StartPopulation = remaining,
                     HuntLean = arrival.HuntLean,
                     LeftYear = clock != null ? clock.Year : 1,
                     Name = tribe.Name,
                 });
             }
 
-            // 가는 땅에 옛 갈래가 살고 있으면 다시 한 무리가 된다
+            // 떠나는 땅에서 사람이 바꾼 것을 남긴다(돌아오면 다시 만든 땅에 덮는다)
+            RememberCurrentLand(tribe, remaining > 0, today);
+            WorldSession.Memories.TryGetValue(tile, out RegionMemory memory);
+
+            if (memory != null)
+            {
+                arrival.HasSite = memory.LastSite.x >= 0;
+                arrival.Site = memory.LastSite;
+                arrival.CatchUpYears = clock != null ? Mathf.Max(0, clock.YearOfDay(arrival.Day) - memory.LeftYear) : 0;
+            }
+
+            // 가는 땅에 옛 갈래가 살고 있으면 다시 한 무리가 된다. 그 땅의 기록이 있으면 갈래가 지낸 해는 땅과 함께 따라잡는다(연 단위 함수)
             for (int i = WorldSession.LeftBands.Count - 1; i >= 0; i--)
             {
-                if (WorldSession.LeftBands[i].Tile == tile)
+                WorldSession.LeftBand band = WorldSession.LeftBands[i];
+
+                if (band.Tile != tile)
                 {
-                    arrival.Population += Mathf.RoundToInt((float)WorldSession.LeftBands[i].Population);
-                    WorldSession.LeftBands.RemoveAt(i);
+                    continue;
                 }
+
+                if (memory != null && memory.LastSite.x >= 0 && band.StartPopulation > 0)
+                {
+                    arrival.StayersAtLeave += band.StartPopulation;
+                }
+                else
+                {
+                    arrival.Population += Mathf.RoundToInt((float)band.Population);
+                }
+
+                WorldSession.LeftBands.RemoveAt(i);
             }
 
             WorldSession.Arrival = arrival;

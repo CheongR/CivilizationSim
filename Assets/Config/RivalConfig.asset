@@ -30,6 +30,7 @@ MonoBehaviour:
   - "\uB291\uB300 \uC774\uBE68"
   - "\uAC80\uC740 \uC232"
   - "\uAC08\uB300\uBC2D"
+  useBandYearModel: 1
   growthPerDay: 0.01
   autoContactDay: 70
   interactionIntervalDays: 12

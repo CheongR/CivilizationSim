@@ -393,14 +393,22 @@ namespace CivilizationSim.Simulation
             int groupSize = config.CandidateTribeSize;
 
             // 먼 땅에서 옮겨 온 판: 부족을 고르지 않고, 옮겨 온 무리 하나만 이 땅에 선다(WorldMapSystem이 플레이어 부족으로 삼는다)
+            Vector2Int? center = null;
+
             if (WorldSession.Arrival != null)
             {
                 count = 1;
                 groupSize = Mathf.Max(1, WorldSession.Arrival.Population);
+
+                // 떠났다 돌아온 땅이면 옛 터에 선다
+                if (WorldSession.Arrival.HasSite)
+                {
+                    center = WorldSession.Arrival.Site;
+                }
             }
 
             List<List<Human>> groups = humanManager.SpawnHumanGroups(worldGenerator, count, groupSize,
-                config.CandidateMinSpacing, config.CandidateRegionRadius, startingHumanSeed);
+                config.CandidateMinSpacing, config.CandidateRegionRadius, startingHumanSeed, center);
 
             if (groups.Count == 0)
             {

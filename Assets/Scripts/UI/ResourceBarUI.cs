@@ -167,14 +167,8 @@ namespace CivilizationSim.UI
                 AppendItem("", tribe.Name);
             }
 
-            AppendItem("인구", simulationManager.TotalPopulation.ToString());
-            AppendItem("정착지", CountSettlements(tribe) > 0 ? $"{CountSettlements(tribe)}곳" : "없음");
-
-            // 묶는 힘(6.3) — 인구에 비해 공통된 믿음이 모자라면 낮아진다. 낮으면 분열 압력.
-            if (beliefSystem != null && tribe != null)
-            {
-                AppendItem("묶는 힘", $"{Mathf.RoundToInt(beliefSystem.GetBindingForce(tribe) * 100f)}%");
-            }
+            // 위 띠에는 사람 수만 둔다 — 정착지 수·묶는 힘 같은 값은 부족 패널을 펼쳤을 때 본다
+            AppendItem("사람", simulationManager.TotalPopulation.ToString());
 
             tribeText.text = builder.ToString();
 
@@ -196,7 +190,7 @@ namespace CivilizationSim.UI
                     }
 
                     // 보유량은 굵게, 지난 하루 증감은 작은 글씨·부호·색으로 따로(UIControls 2.1 "증감량은 보유량과 구분")
-                    AppendItem(ResourceNames[i], amount.ToString(), UITheme.Delta(lastDayDeltas[i]));
+                    AppendItem(Dot(ResourceColors[i]) + " " + ResourceNames[i], amount.ToString(), UITheme.Delta(lastDayDeltas[i]));
                     any = true;
                 }
 
@@ -220,7 +214,9 @@ namespace CivilizationSim.UI
 
             // 시간 — 계절·"n일차" + 속도 버튼(지금 속도 칸을 밝게)
             string season = simulationClock != null ? SeasonText.Name(simulationClock.CurrentSeason) + " · " : "";
-            dayText.text = Label("시간  ") + Value($"{season}{simulationManager.CurrentDay}일차");
+            dayText.text = simulationClock != null
+                ? Label(simulationClock.Year + "해째  ") + Value(SeasonText.Name(simulationClock.CurrentSeason)) + Label("  " + simulationClock.DayOfSeason + "일")
+                : Value($"{season}{simulationManager.CurrentDay}일차");
 
             if (timeControl != null)
             {
@@ -239,8 +235,9 @@ namespace CivilizationSim.UI
         // 디자인 규칙(UITheme): 묶음 이름은 작은 라벨, 항목 이름은 라벨색 14, 값은 강조색 18 굵게
         private void StartGroup(string title)
         {
+            // 묶음 이름은 적지 않는다(글자를 줄인다) — 구분선이 묶음을 나눈다
             builder.Clear();
-            builder.Append(UITheme.GroupLabel(title)).Append("   ");
+            builder.Append(' ');
         }
 
         private void AppendItem(string label, string value, string suffix = "")
@@ -261,6 +258,14 @@ namespace CivilizationSim.UI
             {
                 builder.Append(' ').Append(suffix);
             }
+        }
+
+        // 자원마다 색 점 하나 — 이름을 읽지 않아도 구분되게(임시 색)
+        private static readonly string[] ResourceColors = { "D9607A", "C9735A", "E3C25A", "A9774A", "A8A8A8", "6FA8C9" };
+
+        private static string Dot(string hex)
+        {
+            return "<color=#" + hex + ">●</color>";
         }
 
         private static string Label(string text)

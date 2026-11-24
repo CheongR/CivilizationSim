@@ -48,6 +48,10 @@ namespace CivilizationSim.World
         public List<Burn> Burns { get; } = new List<Burn>();
         /// <summary>불에 탄 적이 있는 칸(y * Width + x).</summary>
         public HashSet<int> BurnedTiles { get; } = new HashSet<int>();
+        /// <summary>무리 명령으로 개간한 칸(y * Width + x) — 나무·덤불을 베어 풀밭으로 연 칸.</summary>
+        public HashSet<int> ClearedTiles { get; } = new HashSet<int>();
+        /// <summary>개간한 기록(자리·날·벤 칸 수). Burn과 같은 형식이다.</summary>
+        public List<Burn> Clearings { get; } = new List<Burn>();
 
         public TraceLog(int width, int height)
         {
@@ -110,6 +114,31 @@ namespace CivilizationSim.World
             }
         }
 
+        /// <summary>열린 터 기록을 모두 닫는다(무리가 이 땅을 떠날 때). 다시 돌아오면 새 기록이 열린다.</summary>
+        public void CloseAllSites(int today)
+        {
+            for (int i = 0; i < Sites.Count; i++)
+            {
+                if (Sites[i].IsOpen)
+                {
+                    Sites[i].ToDay = today;
+                }
+            }
+        }
+
+        public void AddClearedTile(Vector2Int tile)
+        {
+            if (tile.x >= 0 && tile.y >= 0 && tile.x < Width && tile.y < Height)
+            {
+                ClearedTiles.Add(tile.y * Width + tile.x);
+            }
+        }
+
+        public void AddClearing(int tribeId, Vector2Int position, int day, int tiles)
+        {
+            Clearings.Add(new Burn { TribeId = tribeId, Position = position, Day = day, Tiles = tiles });
+        }
+
         public void AddBurnedTile(Vector2Int tile)
         {
             if (tile.x >= 0 && tile.y >= 0 && tile.x < Width && tile.y < Height)
@@ -121,6 +150,130 @@ namespace CivilizationSim.World
         public void AddBurn(int tribeId, Vector2Int position, int day, int tiles)
         {
             Burns.Add(new Burn { TribeId = tribeId, Position = position, Day = day, Tiles = tiles });
+        }
+
+        /// <summary>저장 파일에 적는다(SaveSystem).</summary>
+        public void Write(System.IO.BinaryWriter writer)
+        {
+            writer.Write(Width);
+            writer.Write(Height);
+
+            for (int i = 0; i < Footfalls.Length; i++)
+            {
+                writer.Write(Footfalls[i]);
+            }
+
+            writer.Write(Sites.Count);
+
+            foreach (Site site in Sites)
+            {
+                writer.Write(site.TribeId);
+                writer.Write(site.Position.x);
+                writer.Write(site.Position.y);
+                writer.Write(site.FromDay);
+                writer.Write(site.ToDay);
+            }
+
+            writer.Write(Burns.Count);
+
+            foreach (Burn burn in Burns)
+            {
+                writer.Write(burn.TribeId);
+                writer.Write(burn.Position.x);
+                writer.Write(burn.Position.y);
+                writer.Write(burn.Day);
+                writer.Write(burn.Tiles);
+            }
+
+            writer.Write(BurnedTiles.Count);
+
+            foreach (int tile in BurnedTiles)
+            {
+                writer.Write(tile);
+            }
+
+            writer.Write(Clearings.Count);
+
+            foreach (Burn clearing in Clearings)
+            {
+                writer.Write(clearing.TribeId);
+                writer.Write(clearing.Position.x);
+                writer.Write(clearing.Position.y);
+                writer.Write(clearing.Day);
+                writer.Write(clearing.Tiles);
+            }
+
+            writer.Write(ClearedTiles.Count);
+
+            foreach (int tile in ClearedTiles)
+            {
+                writer.Write(tile);
+            }
+        }
+
+        public static TraceLog Read(System.IO.BinaryReader reader)
+        {
+            TraceLog trace = new TraceLog(reader.ReadInt32(), reader.ReadInt32());
+
+            for (int i = 0; i < trace.Footfalls.Length; i++)
+            {
+                trace.Footfalls[i] = reader.ReadInt32();
+            }
+
+            int sites = reader.ReadInt32();
+
+            for (int i = 0; i < sites; i++)
+            {
+                trace.Sites.Add(new Site
+                {
+                    TribeId = reader.ReadInt32(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                    FromDay = reader.ReadInt32(),
+                    ToDay = reader.ReadInt32(),
+                });
+            }
+
+            int burns = reader.ReadInt32();
+
+            for (int i = 0; i < burns; i++)
+            {
+                trace.Burns.Add(new Burn
+                {
+                    TribeId = reader.ReadInt32(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                    Day = reader.ReadInt32(),
+                    Tiles = reader.ReadInt32(),
+                });
+            }
+
+            int burned = reader.ReadInt32();
+
+            for (int i = 0; i < burned; i++)
+            {
+                trace.BurnedTiles.Add(reader.ReadInt32());
+            }
+
+            int clearings = reader.ReadInt32();
+
+            for (int i = 0; i < clearings; i++)
+            {
+                trace.Clearings.Add(new Burn
+                {
+                    TribeId = reader.ReadInt32(),
+                    Position = new Vector2Int(reader.ReadInt32(), reader.ReadInt32()),
+                    Day = reader.ReadInt32(),
+                    Tiles = reader.ReadInt32(),
+                });
+            }
+
+            int cleared = reader.ReadInt32();
+
+            for (int i = 0; i < cleared; i++)
+            {
+                trace.ClearedTiles.Add(reader.ReadInt32());
+            }
+
+            return trace;
         }
     }
 }

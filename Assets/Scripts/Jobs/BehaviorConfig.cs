@@ -242,6 +242,8 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(0f)] private float orderLeanScorePerStep = 0.75f;
         [Tooltip("의존 다섯 칸(채집에 기댄다 → 사냥에 기댄다)마다 사냥패를 다시 보내기까지의 날수(임시값). 가운데 칸은 huntPartyCooldownDays와 같게 둔다.")]
         [SerializeField] private int[] orderLeanPartyCooldownDays = { 40, 24, 15, 10, 6 };
+        [Tooltip("의존 칸마다 사냥패를 보내는 무리의 최소 마릿수(임시값) — 채집에 기댄다 ~ 사냥에 기댄다. 사냥에 기대면 작은 무리도 쫓아 그 터의 사슴이 빨리 준다.")]
+        [SerializeField] private int[] orderLeanPartyMinHerd = { 6, 5, 4, 3, 2 };
         [Tooltip("의존 다섯 칸마다 사냥패의 사람 수(최대)에 더하는 값(임시값).")]
         [SerializeField] private int[] orderLeanPartySizeBonus = { -1, 0, 0, 1, 2 };
 
@@ -266,6 +268,24 @@ namespace CivilizationSim.Jobs
         [SerializeField, Min(1)] private int fireMaxTiles = 220;
         [Tooltip("불이 한 겹 번지는 데 걸리는 시간(초, 게임 시간).")]
         [SerializeField, Min(0.01f)] private float fireStepSeconds = 0.35f;
+
+        [Header("무리 명령 — 땅에 손대기(개간)")]
+        [Tooltip("개간하라는 명령이 있을 때 그 자리의 나무를 베는 작업의 점수(임시값). 불 놓기보다 낮고 채집 기본 3보다 높게.")]
+        [SerializeField] private float clearOrderScore = 3.6f;
+        [Tooltip("개간할 자리의 반경(칸) — 고른 칸을 가운데로 한 (2r+1)×(2r+1) 안의 덤불·숲을 벤다(임시값).")]
+        [SerializeField, Min(1)] private int clearRadius = 4;
+        [Tooltip("정착지에서 이 거리(칸)보다 먼 곳은 개간하라고 명령할 수 없다(임시값).")]
+        [SerializeField, Min(1)] private int clearMaxDistance = 30;
+        [Tooltip("개간 자리에 한 번에 걸어 두는 벌목 작업의 수(임시값) — 여러 사람이 함께 벤다.")]
+        [SerializeField, Min(1)] private int clearOpenJobs = 3;
+        [Tooltip("개간 벌목 한 칸의 작업량(Tick).")]
+        [SerializeField, Min(1)] private int clearWorkRequired = 3;
+
+        public float ClearOrderScore => clearOrderScore;
+        public int ClearRadius => clearRadius;
+        public int ClearMaxDistance => clearMaxDistance;
+        public int ClearOpenJobs => clearOpenJobs;
+        public int ClearWorkRequired => clearWorkRequired;
 
         public float FireOrderScore => fireOrderScore;
         public int FireWorkRequired => fireWorkRequired;
@@ -316,6 +336,13 @@ namespace CivilizationSim.Jobs
         public int ScoutLeadDays => scoutLeadDays;
         public int HuntPartyCooldownDays => huntPartyCooldownDays;
         public int HuntPartyMinHerd => huntPartyMinHerd;
+
+        /// <summary>의존 칸(0~4)에 따른 "사냥패를 보낼 만한 무리"의 최소 마릿수. 사냥에 기댈수록 작은 무리에도 간다. 표가 비어 있으면 huntPartyMinHerd.</summary>
+        public int GetHuntPartyMinHerd(int leanIndex)
+        {
+            return orderLeanPartyMinHerd != null && leanIndex >= 0 && leanIndex < orderLeanPartyMinHerd.Length
+                ? Mathf.Max(1, orderLeanPartyMinHerd[leanIndex]) : huntPartyMinHerd;
+        }
         public float SleepRecoveryMultiplier => sleepRecoveryMultiplier;
         public int HuntDetectRadius => huntDetectRadius;
         public int HuntChaseTimeoutTicks => huntChaseTimeoutTicks;

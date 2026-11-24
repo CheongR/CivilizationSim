@@ -129,6 +129,8 @@ namespace CivilizationSim.Society
                 spawned = true;
             }
 
+            StepRivalYearsIfYearChanged();
+
             foreach (Tribe rival in new List<Tribe>(Rivals))
             {
                 Simulate(rival);
@@ -296,8 +298,105 @@ namespace CivilizationSim.Society
 
         // ---------- 수치 시뮬레이션 ----------
 
+        private readonly Dictionary<int, BandYearModel.State> yearStates = new Dictionary<int, BandYearModel.State>();
+        private BandYearModel yearModel;
+        private int lastRivalYear = -1;
+
+        private bool UsesYearModel => config != null && config.UseBandYearModel && worldGenerator != null && worldGenerator.Region != null
+            && EraModelSettings != null;
+
+        private EraTransition eraTransition;
+
+        /// <summary>연 단위 함수의 값 — 시대 넘기기와 같은 값(EraConfig.Model)을 쓴다.</summary>
+        private BandYearModel.Settings EraModelSettings
+        {
+            get
+            {
+                eraTransition = eraTransition != null ? eraTransition : FindAnyObjectByType<EraTransition>();
+                return eraTransition != null && eraTransition.Config != null ? eraTransition.Config.Model : null;
+            }
+        }
+
+        /// <summary>
+        /// 게임의 해가 바뀌면 이웃 부족마다 연 단위 함수(BandYearModel)로 한 해를 보낸다 — 자기 터 둘레의 식물성 식량과 사슴이
+        /// 먹여 살릴 수 있는 만큼 늘거나 줄고, 사냥은 구역의 사슴을 줄이며 나무는 터 가까이부터 벤다(재설계 계획 3.3).
+        /// 아무도 남지 않으면 그 부족은 흩어진다.
+        /// </summary>
+        private void StepRivalYearsIfYearChanged()
+        {
+            if (!UsesYearModel || clock == null)
+            {
+                return;
+            }
+
+            if (lastRivalYear < 0)
+            {
+                lastRivalYear = clock.Year;
+                return;
+            }
+
+            if (clock.Year == lastRivalYear)
+            {
+                return;
+            }
+
+            int years = Mathf.Clamp(clock.Year - lastRivalYear, 1, 5); // 시대 넘기기 같은 큰 건너뛰기는 여기서 다 돌리지 않는다
+            lastRivalYear = clock.Year;
+            yearModel = yearModel ?? new BandYearModel(worldGenerator.Region, EraModelSettings);
+
+            foreach (Tribe rival in new List<Tribe>(Rivals))
+            {
+                if (rival.Population <= 0)
+                {
+                    continue;
+                }
+
+                if (!yearStates.TryGetValue(rival.Id, out BandYearModel.State state))
+                {
+                    state = new BandYearModel.State { Population = rival.Population };
+                    yearStates[rival.Id] = state;
+                }
+
+                // 사람 수는 소수로 이어 간다(한 해에 1명이 안 되게 느는 것도 쌓인다). 정복·흡수·분열로 바뀌었으면 그 수에서 다시 시작한다
+                if (Mathf.RoundToInt((float)state.Population) != rival.Population)
+                {
+                    state.Population = rival.Population;
+                }
+
+                state.SiteX = rival.SettlementPosition.x;
+                state.SiteY = rival.SettlementPosition.y;
+                state.HuntLean = rival.Orders != null ? rival.Orders.HuntLean : 0;
+
+                for (int y = 0; y < years; y++)
+                {
+                    yearModel.StepYear(state);
+                }
+
+                rival.Population = Mathf.Max(0, Mathf.RoundToInt((float)state.Population));
+
+                if (rival.Population <= 0)
+                {
+                    rival.Dissolved = true;
+
+                    if (rival.Known)
+                    {
+                        Tribe player = PlayerTribe;
+                        simulationManager?.RecordEvent(new SimulationEvent(Day, SimulationEventType.RivalDiscovered,
+                            $"{rival.Name} 사람들의 연기가 더는 오르지 않는다.", tribeId: player != null ? player.Id : SimulationIds.None,
+                            position: rival.SettlementPosition));
+                    }
+                }
+            }
+        }
+
         private void Simulate(Tribe rival)
         {
+            if (UsesYearModel)
+            {
+                rival.StoredFood = rival.Population * 5; // 사람 수는 해마다 연 단위 함수가 정한다
+                return;
+            }
+
             growth.TryGetValue(rival.Id, out float value);
             value += rival.Population * config.GrowthPerDay;
             int whole = Mathf.FloorToInt(value);

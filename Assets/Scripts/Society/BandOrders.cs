@@ -28,6 +28,13 @@ namespace CivilizationSim.Society
         public int FireJobId = -1;
 
         /// <summary>
+        /// 땅에 손대기 — 개간: 나무·덤불을 베어 풀밭으로 열라고 정한 자리(가운데 칸)가 있는가. 그 둘레를 다 베면 꺼진다.
+        /// 누가 벨지는 작업 AI가 정한다(BandOrderSystem이 벌목 작업을 걸어 둔다).
+        /// </summary>
+        public bool HasClearTarget;
+        public Vector2Int ClearTarget;
+
+        /// <summary>
         /// 살피기: 다음 정찰꾼을 보낼 방향(0 동, 1 북동, 2 북, 3 북서, 4 서, 5 남서, 6 남, 7 남동). −1이면 부족이 알아서 정한다.
         /// 정찰꾼이 그 방향으로 떠나면 −1로 돌아간다(한 번 쓰는 명령).
         /// </summary>
